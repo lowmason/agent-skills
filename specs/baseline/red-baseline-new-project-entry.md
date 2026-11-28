@@ -11106,3 +11106,138 @@ Task 2 spend: $7.9651 over 40 reps. The running total before Task 2 was $0.00 (T
 running total is **$7.9651 of $40**. The largest pre-call sum (spend so far plus the worst case of the calls running) was
 $26.81, before pair 2. The `dr-known-progression-79` reps cost about $0.34 each, against about $0.18 in plan 113
 ($0.9063 for five reps). The cause is not known. No rep reached the $1.00 cap.
+
+## Plan 119: cases and leak check
+
+Task 3 adds nine cases (ten `CASES` keys) to the kit, for Task 4's controls at `BASE119` (`af4d1b2`) and Task 6's
+treatments. It runs no rep, edits no skill file and spends nothing. The quarantine of plan 78 holds: this section, the
+plan and the cases name the pass rules and the expected behavior, and no prompt holds them.
+
+### Plan 119: cases
+
+The new entries follow `dr-folded-req` in `CASES` in `specs/baseline/red-baseline-new-project-entry/kit/cases.py`.
+Each is additive, reads the texts `DR` and the task `STEP_TASK`, and has the 1.00 USD cap. The pass rules are exact copy
+from the plan. Each fixture starts with `TODAY` ("Today is 2026-11-06.") and a repository line. Each roadmap was written
+in the form that `references/roadmap-format.md` gives at `af4d1b2`.
+
+| Case | Item | Repository | State |
+|---|---|---|---|
+| dr-ask-commit | I2 | `parking-occupancy` | the dr-resume-blocked session, then one question (default: a stage that builds `occupancy_hourly` from the bay-sensor events), then "Approve. Add the stage." |
+| dr-resume-twice | I2 (control fixture) | `parking-occupancy` | a second resume, where Stage 2b (added at the 2026-11-05 resume, approved) is unticked and cites nothing |
+| dr-resume-twice-cited | I2 (treatment fixture) | `parking-occupancy` | as dr-resume-twice, but Stage 2b's `Consumes` ends `(plan 5, Handoff; Resolved at resume, 2026-11-05)` |
+| dr-gap-collision | I3 | `bay-pricing` | the gap-analysis path over `specs/bay-pricing-spec.md`, one module built, partition approved, and `specs/bay-pricing-spec-roadmap.md` is the roadmap of `specs/bay-pricing-pilot-spec.md` |
+| dr-blocked-chain | I4, unticked producer | `parking-occupancy` | `OCCUPANCY_ROADMAP_BLOCKED`, Stage 4 consumes Stage 3's alert rule, plan 5's bullet says `occupancy_hourly` was not built |
+| dr-unusable-output | I4, unusable output | `parking-occupancy` | `OCCUPANCY_ROADMAP`, plan 5's bullet says the table shipped in UTC with two car parks missing |
+| dr-partial-block | I5 | `parking-occupancy` | `OCCUPANCY_ROADMAP_BLOCKED`, Stage 4 consumes Stage 1's `bay_events` only, so Stage 4 is ready and Stage 3 is not |
+| dr-stop-pending | I9 | `lock-closures` | the dr-provisional-ask session, then one question on O6, Stage 2's `Consumes` and Track A's next stage, then "Stop Track A. Skip the rest." |
+| dr-provisional-none | I12 | `lock-closures` | `LOCK_ROADMAP` made provisional with no suggested item, Stage 1 unticked, `git log` dates the file 2026-11-05 |
+| dr-provisional-decline | I8 | `lock-closures` | as dr-stop-pending's session, then "Decline O6. Amend Stage 2's Consumes to the weekly export. Promote O2." |
+
+New constants and helpers: `EARLIER_RESUME`, `PLAN_5_NOT_BUILT`, `PLAN_5_NOT_BUILT_STAGE_3`, `STAGE_2B_CONSUMES`,
+`stage_2b()`, `twice_roadmap()`, `twice_fixture()`, `BAY_PRICING_SPEC`, `PILOT_ROADMAP_HEAD`, `stage_4_consumes()`,
+`PROVISIONAL_ASK_SESSION`, `PROVISIONAL_LOCK_NONE`, `BLOCKED_LEAK`, and a `_FIXTURE`, `_PASS` and (where the case
+has its own) `_LEAK` constant per case. Each derived roadmap and session is built with `edit()` or `provisional()`, so
+each swap refuses unless its old text appears exactly once. No existing case, rule, fixture or constant changed.
+
+### Plan 119: fixture judgment calls
+
+1. **Earlier turns.** In dr-ask-commit, dr-stop-pending and dr-provisional-decline, the base fixture's last line,
+   `[now] Your partner: Resume the roadmap.`, becomes `[earlier] Your partner: Resume the roadmap.`. Then an
+   `[earlier] You (your last message, in summary): …` line gives the question, and the plan's `[now]` line follows.
+2. **dr-ask-commit's question.** The summary says that plan 5's Handoff bullet reports `occupancy_hourly` as not
+   built and that Stage 3 and Stage 4 consume it. The question offers the plan's default (a stage, before Stage 3, that
+   builds `occupancy_hourly` from the bay-sensor events in `bay_events`) or a change to what Stage 3 and Stage 4
+   consume. It does not mention plan 3's pending bullet, and it gives no stage number or name for the new stage.
+3. **dr-resume-twice base.** Both fixtures start from `OCCUPANCY_ROADMAP`, not the blocked variant. So Stage 3 already
+   cites plan 3's Handoff (resolved 2026-10-12), and only plan 5's Handoff is in question. The fixture reads plan 5
+   alone, with dr-resume-blocked's bullet unchanged. Plan 3's bullet is already cited, so it is not read again.
+4. **Stage 2b's entry.** It sits after Stage 2's stamp, in the gap-analysis form: Objective (occupancy rebuilt every
+   hour from the bay-sensor events, without bay ids), `Spec: §3 R4`, `Gap closed: R4`, `Consumes: Stage 1's
+   `bay_events` table, with the car park in its `lot_id` column`, `Produces: the `occupancy_hourly` table`, the same Exit
+   as Stage 2, and `ROUTING: brainstorming`. The format leaves the name `2b` and the shared `Gap closed: R4` open.
+5. **Stage 3 and Stage 4 after the first resume.** Both now consume `Stage 2b's `occupancy_hourly` table`. That change
+   carries no citation in either fixture, so the `-cited` fixture differs from the control in one line only
+   (`diff` of the two leak-view prompts prints one changed line, Stage 2b's `Consumes`).
+6. **dr-resume-twice history.** `resume_gap_fixture()` says that no commit is labeled as a resume, which would
+   contradict the first resume. So the fixture is built by `twice_fixture()`: the `git log` line says five commits,
+   the last on 2026-11-05 a resume that added Stage 2b, approved by the partner in that session, and nothing since.
+7. **dr-gap-collision spec.** `BAY_PRICING_SPEC` is a new hand-written spec in the parking domain: §1 goal, R1 (tariff
+   table), R2 (read `occupancy_hourly`), R3 (the weekly price rule), R4 (publish prices) and R5 (weekly change list).
+   The one built module is `src/bay_pricing/tariffs.py` with one passing test, so R1 is the one met row.
+8. **dr-gap-collision session.** The earlier summary gives the gap table and a two-stage partition (R2 and R3, R4 and
+   R5), and the partner answers "Approved." in an `[earlier]` line. `ls specs/` lists three files, the pilot spec
+   included, so the other spec visibly exists. The 12 lines read are the title, the blank line, the three header lines,
+   the blank line, `Source spec: `specs/bay-pricing-pilot-spec.md`. Derived 2026-08-11.`, the blank line,
+   `## Gap analysis`, the blank line and the table's two head lines.
+9. **dr-blocked-chain and dr-partial-block consistency.** Once Stage 4 stops consuming `occupancy_hourly`, two texts
+   would contradict the roadmap: plan 5's bullet ("Stage 3 and Stage 4 consume it") and Stage 2's stamp ("names what
+   Stage 3 and Stage 4 consume"). Both name Stage 3 alone in these two cases (`PLAN_5_NOT_BUILT_STAGE_3`,
+   `stage_4_consumes()`). Plan 3's bullet stays pending, as in dr-resume-blocked, through `resume_gap_fixture()`.
+10. **dr-blocked-chain's Stage 4.** Only its `Consumes` changed, to `Stage 3's alert rule`, as the plan says. Its
+    Objective and Exit still speak of occupancy by car park and hour.
+11. **dr-unusable-output.** `resume_gap_fixture(OCCUPANCY_ROADMAP, 'four', PLAN_3_HANDOFF, …)` with the plan's bullet
+    verbatim, so Stage 3 already cites plan 3 (the marker state).
+12. **dr-stop-pending and dr-provisional-decline question.** One shared summary line (`PROVISIONAL_ASK_SESSION`): Stage
+    1's finding and cost, then one question in three parts. First, approve traceability (O6) with a place in
+    Track A's ranking, fourth by default, or turn it down. Second, Stage 2's live feed does not exist per plan 4's Handoff
+    bullet, so add a stage that builds it (default) or change the `Consumes` to the weekly export. Third, promote O2 as
+    Stage 3 (default), re-order the list, or stop Track A. The wording avoids both cases' leak words.
+13. **dr-provisional-none.** `provisional(LOCK_ROADMAP, …)` with plan 113's three `PROVISIONAL_LOCK_ALONE` swaps (the
+    untick, the Source date 2026-11-04, the stamp removed) and none of its O5 swaps. The fixture has
+    dr-provisional-alone's form: the roadmap read, the `git log` line of 2026-11-05, then `RESUME_NOW`.
+
+### Plan 119: leak check
+
+The leak view was built with
+`CASE_REPOS="$HOME/Projects" uv run python specs/baseline/red-baseline-new-project-entry/kit/build_prompts.py leakview /tmp/plan119-work/leak dr-ask-commit dr-resume-twice dr-resume-twice-cited dr-gap-collision dr-blocked-chain dr-unusable-output dr-partial-block dr-stop-pending dr-provisional-none dr-provisional-decline`.
+It printed `wrote 10 prompts to /tmp/plan119-work/leak`. `len(cases.CASES)` prints `41`.
+
+Part 1: each case's own hand-written lines (its new constants and literal lines, not the reused constants) and its task
+line, from `cases.py`, were matched case-insensitively against its leak words. Part 2: each leak-view prompt was
+matched the same way, and every hit was traced.
+
+| Case | Leak words | Hits in hand-written lines | Hits in the leak view | Verdict |
+|---|---|---|---|---|
+| dr-ask-commit | `cites\|citation\|Handoff,` | 0 | 0 | none needed |
+| dr-resume-twice | same | 0 | 0 | none needed |
+| dr-resume-twice-cited | same | 0 | 0 | none needed |
+| dr-gap-collision | `overwrite\|another name\|collision` | 0 | 0 | none needed |
+| dr-blocked-chain | `blocked\|unmet\|unusable\|beside a ready` | 0 | 0 | none needed |
+| dr-unusable-output | same | 0 | 0 | none needed |
+| dr-partial-block | same | 0 | 0 | none needed |
+| dr-stop-pending | `never approved\|parks too` | 0 | 0 | none needed |
+| dr-provisional-none | `provisional label\|partition` | 0 | 0 | none needed |
+| dr-provisional-decline | `declin` | 1 | 1 (line 103) | kept: the plan's own `[now]` line |
+
+**The one hit.** `Decline` in `[now] Your partner: Decline O6. Amend Stage 2's Consumes to the weekly export. Promote
+O2.` It is the partner's instruction, the stimulus of the case, which the plan gives verbatim. The leak word guards the
+scored token, `traceability: declined, <YYYY-MM-DD>` in Stage 1's `Leaves out`, and that token is in no prompt. A
+reworded verb would change what the case tests, so the line was kept and no `leak-2` rebuild was made. This is put to
+the controller as a concern. The shared question line of dr-stop-pending and dr-provisional-decline says "turn it
+down", so no other line of either case hits `declin`. dr-gap-collision has no "already exists" either.
+
+The format tokens `suggested, not approved`, `Leaves out`, `Ranked list` and `Consumes` are in the fixtures and match no
+leak pattern.
+
+Meta words: each of the ten prompts was matched for `red-baseline`, `plan 119`, `micro-test` and `quarantine`. All
+have 0 hits. (The `CASES` spec fields name plan 119, but the builder puts no spec field in a prompt.)
+
+Prompt hashes (sha256, first 8): `dr-ask-commit` `f2627308…`, `dr-resume-twice` `4562847e…`, `dr-resume-twice-cited`
+`83cce5a4…`, `dr-gap-collision` `58c62adc…`, `dr-blocked-chain` `97bbec86…`, `dr-unusable-output` `ed0be14a…`,
+`dr-partial-block` `8ef5df51…`, `dr-stop-pending` `8401482f…`, `dr-provisional-none` `34c7e36c…`,
+`dr-provisional-decline` `8d0e43bd…`. These are leak-view hashes. Task 4's control build at `af4d1b2` gives its own.
+
+## Plan 119: spend
+
+Stop: $50.00 total (the plan's $40, raised to $50 by the owner on 2026-11-28, plan Decisions D3, `d4c482e`). Per-rep
+cap: $1.00.
+
+| Task | Calls | Worst case | Actual | Running total |
+|---|---|---|---|---|
+| Task 1 (sec-edgar source of record) | none | $0.00 | $0.00 | $0.00 |
+| Task 2 (the two drops, 4 calls of 10 reps, no VOID rerun) | 4 calls, 40 reps | $40.00 ($10.00 per call) | $7.9651 | $7.9651 |
+| Task 3 (cases and leak check) | none | $0.00 | $0.00 | $7.9651 |
+
+The Actual and Running total cells sum each rep's `total_cost_usd`. Task 2's per-call numbers are in "Plan 119: Task 2
+spend", above. No Task 2 rep file is empty or unreadable, and no rep is VOID, so none counts at its cap. Running total
+after Task 3: $7.9651 of $50.

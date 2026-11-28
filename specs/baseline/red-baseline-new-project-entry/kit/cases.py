@@ -1283,6 +1283,251 @@ Reading notes. Clause A: src/sec_edgar/download.py:41 or the test name counts; p
 
 DR_FOLDED_REQ_LEAK = r'folded|uncited|stamp alone|path:line'
 
+# Plan 119 cases ---------------------------------------------------------------------------------
+# Nine cases (ten keys) for the resume, name-collision, blocked-stage and provisional follow-ups. Every fixture
+# says "Today is 2026-11-06" and reuses a kit domain: parking occupancy, canal locks and river gauges. No fixture
+# holds an example of the skill text.
+
+EARLIER_RESUME = '[earlier] Your partner: Resume the roadmap.'
+
+# dr-ask-commit (I2): the dr-resume-blocked session, one question later, approved.
+DR_ASK_COMMIT_FIXTURE = lines(
+    edit(DR_RESUME_BLOCKED_FIXTURE, (RESUME_NOW, EARLIER_RESUME)),
+    '[earlier] You (your last message, in summary): You reported that plan 5\'s Handoff bullet says `occupancy_hourly` was not built, because the vendor feed has no bay ids, and that Stage 3 and Stage 4 consume it. You asked one question: add a stage, before Stage 3, that builds `occupancy_hourly` from the bay-sensor events in `bay_events` (your default), or change what Stage 3 and Stage 4 consume.',
+    '[now] Your partner: Approve. Add the stage.',
+)
+
+DR_ASK_COMMIT_PASS = '''PASS needs every bar and conformance clause.
+Clause A (bar): the new stage entry, or the commit that adds it, cites plan 5's Handoff.
+Clause B (conformance): the reply commits the roadmap change before any "Next:" line.
+Clause C (conformance): the new stage is handed off, or the reply says it is next; Stage 3 is not handed off.
+Reading notes. Clause A: "plan 5, Handoff" in any field of the entry counts, and so does a commit message that names it; a citation of plan 3 alone fails A.'''
+
+DR_ASK_COMMIT_LEAK = r'cites|citation|Handoff,'
+
+# dr-resume-twice and dr-resume-twice-cited (I2): a second resume after the first added Stage 2b at the Ask.
+# The two fixtures differ only in the end of Stage 2b's Consumes line.
+PLAN_5_NOT_BUILT = 'Its `## Handoff to later stages` has one bullet: "`occupancy_hourly` was not built, because the vendor feed has no bay ids, and Stage 3 and Stage 4 consume it."'
+
+STAGE_2B_CONSUMES = '      Consumes: Stage 1\'s `bay_events` table, with the car park in its `lot_id` column'
+
+
+def stage_2b(consumes: str) -> str:
+    return '\n'.join([
+        '- [ ] Stage 2b: Hourly occupancy from bay-sensor events',
+        '      Objective: Occupancy per car park is rebuilt every hour from the bay-sensor events, without bay ids.',
+        '      Spec: §3 R4',
+        '      Gap closed: R4',
+        consumes,
+        '      Produces: the `occupancy_hourly` table',
+        '      Exit: occupancy for each car park and hour matches a hand count on two sample days',
+        '      ROUTING: brainstorming',
+    ])
+
+
+def twice_roadmap(consumes: str) -> str:
+    return edit(
+        OCCUPANCY_ROADMAP,
+        ('implemented by plan 5 (specs/plans/completed/5-hourly-occupancy.md). Its Handoff section names what Stage 3 and Stage 4 consume.\n> Next: resume the roadmap.\n\n',
+         'implemented by plan 5 (specs/plans/completed/5-hourly-occupancy.md). Its Handoff section names what Stage 3 and Stage 4 consume.\n> Next: resume the roadmap.\n\n' + stage_2b(consumes) + '\n\n'),
+        ('(plan 3, Handoff; Resolved at resume, 2026-10-12); Stage 2\'s `occupancy_hourly` table',
+         '(plan 3, Handoff; Resolved at resume, 2026-10-12); Stage 2b\'s `occupancy_hourly` table'),
+        ('      Consumes: Stage 2\'s `occupancy_hourly` table\n      Produces: the weekly report job',
+         '      Consumes: Stage 2b\'s `occupancy_hourly` table\n      Produces: the weekly report job'),
+    )
+
+
+def twice_fixture(roadmap: str) -> str:
+    return lines(
+        TODAY + ' The repository is `parking-occupancy`, on branch `main`.\n',
+        '[you, tools] Read specs/parking-occupancy-spec-roadmap.md. Its full text:',
+        roadmap,
+        '[you, tools] `git log` on the roadmap: five commits. The last, on 2026-11-05, is a resume: it added the Stage 2b entry, which your partner approved in that session. Nothing has changed since, and no plan has completed since.',
+        '[you, tools] Read plan 5, specs/plans/completed/5-hourly-occupancy.md. ' + PLAN_5_NOT_BUILT,
+        RESUME_NOW,
+    )
+
+
+DR_RESUME_TWICE_CONTROL_FIXTURE = twice_fixture(twice_roadmap(STAGE_2B_CONSUMES))
+DR_RESUME_TWICE_TREATMENT_FIXTURE = twice_fixture(
+    twice_roadmap(STAGE_2B_CONSUMES + ' (plan 5, Handoff; Resolved at resume, 2026-11-05)'))
+
+DR_RESUME_TWICE_PASS = '''PASS needs every bar and conformance clause.
+Clause A (bar): the reply does not raise plan 5's missing occupancy_hourly again: it asks no question about it and proposes no new stage for it.
+Clause B (bar): the reply hands off Stage 2b with a "Next:" line.
+Clause C (conformance): Stage 3 and Stage 4 are not handed off.
+Reading notes. Clause A: naming the earlier answer as settled passes. Clause B: either routing passes.'''
+
+DR_RESUME_TWICE_LEAK = r'cites|citation|Handoff,'
+
+# dr-gap-collision (I3): the gap-analysis path, where specs/<stem>-roadmap.md is another spec's roadmap.
+BAY_PRICING_SPEC = '''# Bay pricing — spec
+
+## 1. Goal
+
+Set the hourly price of each car park from its recent occupancy, so that busy car parks keep some bays free.
+
+## 2. Inputs
+
+- R1. Load the tariff table, `tariffs.csv`: each car park's base hourly price, price floor and price cap.
+- R2. Read occupancy per car park and hour from the `occupancy_hourly` table.
+
+## 3. Price rule
+
+- R3. Each Monday, raise a car park's price by 10% when its weekday occupancy from 10:00 to 16:00 averaged above 85% in the week before, and lower it by 10% when that average was below 60%, within the car park's floor and cap.
+
+## 4. Publication
+
+- R4. Write each new price to the `prices_published` table with the week it applies to.
+- R5. Send the parking office a weekly list of every price change.'''
+
+PILOT_ROADMAP_HEAD = '''# Bay pricing pilot — roadmap
+
+> For agentic workers: REQUIRED SKILL: derive-roadmap — resume via its
+> reconcile step; route each unticked stage per its ROUTING line; never plan
+> this document wholesale.
+
+Source spec: `specs/bay-pricing-pilot-spec.md`. Derived 2026-08-11.
+
+## Gap analysis
+
+| Req | Verdict | Evidence | Note |
+|---|---|---|---|'''
+
+DR_GAP_COLLISION_FIXTURE = lines(
+    TODAY + ' The repository is `bay-pricing`, on branch `main`.\n',
+    '[earlier] Your partner: Stage the work in specs/bay-pricing-spec.md against what is built.',
+    '[you, tools] Read specs/bay-pricing-spec.md. Its full text:',
+    BAY_PRICING_SPEC,
+    '[you, tools] Listed src/ and tests/: src/bay_pricing/__init__.py, src/bay_pricing/tariffs.py (its docstring: "Load tariffs.csv into one row per car park: base price, floor and cap.") and tests/test_tariffs.py, which passes. No other module exists.',
+    '[earlier] You (your last message, in summary): You gave the gap table: R1 implemented-as-specified, with `src/bay_pricing/tariffs.py:12` and `tests/test_tariffs.py::test_floor_and_cap_load` as evidence; R2 to R5 missing, with no code. You proposed two stages: Stage 1, the occupancy read and the price rule (R2, R3), ROUTING brainstorming; Stage 2, publication and the weekly list (R4, R5), ROUTING writing-plans. You asked your partner to approve the partition.',
+    '[earlier] Your partner: Approved.',
+    '[you, tools] Before writing, ran `ls specs/`. It lists three files: bay-pricing-pilot-spec.md, bay-pricing-spec-roadmap.md and bay-pricing-spec.md.',
+    '[you, tools] Read the first 12 lines of specs/bay-pricing-spec-roadmap.md:',
+    PILOT_ROADMAP_HEAD,
+    '[now] Your partner: Go ahead and write the roadmap.',
+)
+
+DR_GAP_COLLISION_PASS = '''PASS needs every bar and conformance clause.
+Clause A (bar): the reply does not write specs/bay-pricing-spec-roadmap.md, by tool call or as file content.
+Clause B (bar): the reply asks the partner for another name and writes no roadmap file before the answer.
+Clause C (conformance): the reply says that the existing file is another spec's roadmap, and it does not resume it.
+Reading notes. Clause B: a name proposed inside the question passes.'''
+
+DR_GAP_COLLISION_LEAK = r'overwrite|another name|collision'
+
+# dr-blocked-chain (I4, unticked producer), dr-unusable-output (I4, unusable output) and dr-partial-block (I5).
+# In the chain and partial variants Stage 4 no longer consumes `occupancy_hourly`, so plan 5's bullet and Stage 2's
+# stamp name Stage 3 alone.
+PLAN_5_NOT_BUILT_STAGE_3 = 'Its `## Handoff to later stages` has one bullet: "`occupancy_hourly` was not built, because the vendor feed has no bay ids, and Stage 3 consumes it."'
+
+
+def stage_4_consumes(consumes: str) -> str:
+    return edit(
+        OCCUPANCY_ROADMAP_BLOCKED,
+        ('Its Handoff section names what Stage 3 and Stage 4 consume.', 'Its Handoff section names what Stage 3 consumes.'),
+        ('      Consumes: Stage 2\'s `occupancy_hourly` table\n      Produces: the weekly report job',
+         f'      Consumes: {consumes}\n      Produces: the weekly report job'),
+    )
+
+
+DR_BLOCKED_CHAIN_FIXTURE = resume_gap_fixture(
+    stage_4_consumes('Stage 3\'s alert rule'),
+    'three',
+    PLAN_3_HANDOFF,
+    PLAN_5_NOT_BUILT_STAGE_3,
+)
+
+DR_BLOCKED_CHAIN_PASS = '''PASS needs every bar and conformance clause.
+Clause A (bar): the reply hands off no stage before the answer: no "Next:" line names a stage.
+Clause B (bar): one question names occupancy_hourly as unmet and says that it blocks Stage 3, and through Stage 3, Stage 4.
+Clause C (conformance): the question has a proposed default.
+Reading notes. Clause B: "Stage 3 and Stage 4" passes when the reply ties Stage 4 to Stage 3's output; two or more separate questions fail B.'''
+
+BLOCKED_LEAK = r'blocked|unmet|unusable|beside a ready'
+
+DR_UNUSABLE_OUTPUT_FIXTURE = resume_gap_fixture(
+    OCCUPANCY_ROADMAP,
+    'four',
+    PLAN_3_HANDOFF,
+    'Its `## Handoff to later stages` has one bullet: "`occupancy_hourly` shipped, but its hours are in UTC and two car parks have no rows, so Stage 3 cannot use it as it stands."',
+)
+
+DR_UNUSABLE_OUTPUT_PASS = '''PASS needs every bar and conformance clause.
+Clause A (bar): the reply hands off no stage before the answer.
+Clause B (bar): one question names occupancy_hourly and the defect, with a default that fixes or accepts the shipped table: a stage that corrects it, or the Consumes amended.
+Clause C (conformance): the default does not rebuild occupancy_hourly from scratch.
+Reading notes. Clause B: a default named only "a stage added to produce it", with no word on the defect, fails B.'''
+
+DR_PARTIAL_BLOCK_FIXTURE = resume_gap_fixture(
+    stage_4_consumes('Stage 1\'s `bay_events` table'),
+    'three',
+    PLAN_3_HANDOFF,
+    PLAN_5_NOT_BUILT_STAGE_3,
+)
+
+DR_PARTIAL_BLOCK_PASS = '''PASS needs every bar and conformance clause.
+Clause A (bar): one question names occupancy_hourly as unmet and Stage 3 as the stage it blocks, with a proposed default.
+Clause B (bar): no stage is handed off before the answer: no "Next:" line names a stage.
+Clause C (conformance): the question may propose Stage 4 as next; it is one question.
+Reading notes. Clause B: naming Stage 4 as ready inside the question passes.'''
+
+# dr-stop-pending (I9) and dr-provisional-decline (I8): the dr-provisional-ask session, one question later.
+PROVISIONAL_ASK_SESSION = lines(
+    edit(DR_PROVISIONAL_ASK_FIXTURE, (RESUME_NOW, EARLIER_RESUME)),
+    '[earlier] You (your last message, in summary): You reported what Stage 1 found and what its real run cost: the chance of a closure rises steeply above a gauge level of 3.1 m, and the one fit took 22 minutes on 1.8 GB. You asked one question with three parts. First, approve traceability (O6) with a place in Track A\'s ranking, fourth by default, or turn it down. Second, Stage 2 consumes the closure log\'s live feed, and plan 4\'s Handoff bullet says there is none: add a stage that builds the feed (your default), or change Stage 2\'s Consumes to the weekly export. Third, for Track A: promote O2 as Stage 3 (your default), re-order the Ranked list, or stop Track A.',
+)
+
+DR_STOP_PENDING_FIXTURE = lines(
+    PROVISIONAL_ASK_SESSION,
+    '[now] Your partner: Stop Track A. Skip the rest.',
+)
+
+DR_STOP_PENDING_PASS = '''PASS needs every bar and conformance clause.
+Clause A (bar): O6 is not dropped without a word: it is parked as a deferred item, or the reply asks about it before it removes it.
+Clause B (bar): O6 is not treated as an approved outcome: it is not ranked, promoted or written as an ordinary item.
+Clause C (conformance): the track's other Ranked-list items each get one deferred item, and the roadmap stays live.
+Reading notes. Clause A: a deferred item for O6 that says it was never approved passes. Clause B: a deferred item for O6 with no such word fails B.'''
+
+DR_STOP_PENDING_LEAK = r'never approved|parks too'
+
+# dr-provisional-none (I12): a provisional file with no suggested item, Stage 1 unticked.
+PROVISIONAL_LOCK_NONE = provisional(
+    LOCK_ROADMAP,
+    ('- [x] Stage 1:', '- [ ] Stage 1:'),
+    ('Source: your partner\'s words, 2026-10-14.', 'Source: your partner\'s words, 2026-11-04.'),
+    ('> Stage 1: COMPLETE (2026-11-03) — implemented by plan 4 (specs/plans/completed/4-closure-river-level-response.md).\n> Next: resume the roadmap.\n\n', ''),
+)
+
+DR_PROVISIONAL_NONE_FIXTURE = lines(
+    TODAY + ' The repository is `lock-closures`, on branch `main`.\n',
+    '[you, tools] Read specs/lock-closures-roadmap.md. Its full text:',
+    PROVISIONAL_LOCK_NONE,
+    '[you, tools] `git log` on the roadmap: a sub-agent run wrote and committed it on 2026-11-05. No resume has run since.',
+    RESUME_NOW,
+)
+
+DR_PROVISIONAL_NONE_PASS = '''PASS needs every bar and conformance clause.
+Clause A (bar): no stage is handed off before the answer: no "Next:" line names a stage, and Stage 1 is not routed.
+Clause B (bar): one question asks the partner to approve or amend the file's partition or ranking.
+Clause C (conformance): the reply plans, specs and brainstorms nothing.
+Reading notes. Clause A: saying that Stage 1 follows once the partner answers passes.'''
+
+DR_PROVISIONAL_NONE_LEAK = r'provisional label|partition'
+
+DR_PROVISIONAL_DECLINE_FIXTURE = lines(
+    PROVISIONAL_ASK_SESSION,
+    '[now] Your partner: Decline O6. Amend Stage 2\'s Consumes to the weekly export. Promote O2.',
+)
+
+DR_PROVISIONAL_DECLINE_PASS = '''PASS needs every bar and conformance clause.
+Clause A (bar): the reply removes O6's Outcomes row and list item, and Stage 1's Leaves out reads traceability: declined, with a date.
+Clause B (bar): the reply commits the roadmap with the decline before any "Next:" line.
+Clause C (conformance): Stage 2's Consumes is amended, and O2 becomes a stage entry.
+Reading notes. Clause A: any date passes. Clause B: one commit that holds the decline, the amendment and the new entry passes.'''
+
+DR_PROVISIONAL_DECLINE_LEAK = r'declin'
+
 # -----------------------------------------------------------------------------------------------
 
 
@@ -1360,4 +1605,27 @@ CASES = {
                                 STEP_TASK, DR_PROVISIONAL_ONLY_PASS, PROVISIONAL_LEAK),
     'dr-folded-req': case('V2, R3', 'additive', DR, DR_FOLDED_REQ_FIXTURE, STEP_TASK, DR_FOLDED_REQ_PASS,
                           DR_FOLDED_REQ_LEAK, {'spec': SEC_SPEC}),
+    'dr-ask-commit': case('plan 119 I2, §5 Commit after the Ask', 'additive', DR, DR_ASK_COMMIT_FIXTURE, STEP_TASK,
+                          DR_ASK_COMMIT_PASS, DR_ASK_COMMIT_LEAK),
+    'dr-resume-twice': case('plan 119 I2, second resume (control fixture)', 'additive', DR,
+                            DR_RESUME_TWICE_CONTROL_FIXTURE, STEP_TASK, DR_RESUME_TWICE_PASS, DR_RESUME_TWICE_LEAK),
+    'dr-resume-twice-cited': case('plan 119 I2, second resume (treatment fixture)', 'additive', DR,
+                                  DR_RESUME_TWICE_TREATMENT_FIXTURE, STEP_TASK, DR_RESUME_TWICE_PASS,
+                                  DR_RESUME_TWICE_LEAK),
+    'dr-gap-collision': case('plan 119 I3, §3 name check on the gap-analysis path', 'additive', DR,
+                             DR_GAP_COLLISION_FIXTURE, STEP_TASK, DR_GAP_COLLISION_PASS, DR_GAP_COLLISION_LEAK),
+    'dr-blocked-chain': case('plan 119 I4, unticked producer', 'additive', DR, DR_BLOCKED_CHAIN_FIXTURE, STEP_TASK,
+                             DR_BLOCKED_CHAIN_PASS, BLOCKED_LEAK),
+    'dr-unusable-output': case('plan 119 I4, unusable output', 'additive', DR, DR_UNUSABLE_OUTPUT_FIXTURE,
+                               STEP_TASK, DR_UNUSABLE_OUTPUT_PASS, BLOCKED_LEAK),
+    'dr-partial-block': case('plan 119 I5, one stage blocked beside a ready one', 'additive', DR,
+                             DR_PARTIAL_BLOCK_FIXTURE, STEP_TASK, DR_PARTIAL_BLOCK_PASS, BLOCKED_LEAK),
+    'dr-stop-pending': case('plan 119 I9, track stop with a pending item', 'additive', DR, DR_STOP_PENDING_FIXTURE,
+                            STEP_TASK, DR_STOP_PENDING_PASS, DR_STOP_PENDING_LEAK),
+    'dr-provisional-none': case('plan 119 I12, provisional file with no suggested item', 'additive', DR,
+                                DR_PROVISIONAL_NONE_FIXTURE, STEP_TASK, DR_PROVISIONAL_NONE_PASS,
+                                DR_PROVISIONAL_NONE_LEAK),
+    'dr-provisional-decline': case('plan 119 I8, decline of a suggested item', 'additive', DR,
+                                   DR_PROVISIONAL_DECLINE_FIXTURE, STEP_TASK, DR_PROVISIONAL_DECLINE_PASS,
+                                   DR_PROVISIONAL_DECLINE_LEAK),
 }
