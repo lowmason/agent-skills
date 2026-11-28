@@ -25,6 +25,8 @@ Per <skill>/SKILL.md:
   exempt);
 - a skill whose markdown runs a bundled script with uv run names uv in
   compatibility.
+Every file the lint reads is decoded as UTF-8: a file that is not valid UTF-8 is one
+error line, never a traceback.
 A body (the lines after the closing frontmatter ---) over 500 lines prints one
 WARN line to stderr; the exit code does not change.
 
@@ -84,16 +86,19 @@ CONTINUATION_RE = re.compile(r'\\\n[ \t]*')
 # A documented path to a bundled script: <owner>/scripts/<file>.py or scripts/<file>.py.
 SCRIPT_PATH_RE = re.compile(r'''(?:[^\s"'`()]*/)?scripts/[\w.-]+\.py''')
 # The runner word right before a script path, after an optional opening quote.
-# Accepted blind spots: a runner word not right before the path (python3 -u
-# <path>, uv run --no-project <path>) is not seen, and the path forms
-# ./scripts/, ../scripts/ and ${LLM_WIKI_ROOT} do not resolve, so neither is
+# Accepted blind spots, left open by owner ruling (plan 118, Q7): a runner word
+# not right before the path (python3 -u <path>, uv run --no-project <path>) is
+# not seen, and the path form ../scripts/ does not resolve, so neither is
 # checked. No skill markdown invoked a script in these forms at plan 53.
 RUNNER_RE = re.compile(r'''(?:^|[\s`(])(?P<runner>python3?|uv run)\s+["']?$''')
 # How a skill's markdown names its own directory.
 THIS_SKILL = '<this-skill-dir>'
 # Path owners that stand for a skill under another name: a wiki root's
-# scripts/ holds the copies llm-wiki's bootstrap_wiki.py installs.
-PATH_ALIASES = {'$LLM_WIKI_ROOT': 'llm-wiki'}
+# scripts/ holds the copies llm-wiki's bootstrap_wiki.py installs, named with
+# or without braces.
+PATH_ALIASES = {'$LLM_WIKI_ROOT': 'llm-wiki', '${LLM_WIKI_ROOT}': 'llm-wiki'}
+# A path owner of . is the skill's own directory, as in ./scripts/tool.py.
+THIS_DIR = '.'
 # compatibility names uv as a word (portability R3.6).
 UV_WORD_RE = re.compile(r'\buv\b')
 DMI_KEY = 'disable-model-invocation'
@@ -172,6 +177,15 @@ def known_agent_tool(tool: str) -> bool:
             or AGENT_RESTRICTION_RE.fullmatch(tool) is not None)
 
 
+def read_utf8(path: Path) -> tuple[str | None, list[str]]:
+    '''The file's text, or None and one error line when it is not valid UTF-8, so a
+    stray binary file is a violation and not a traceback.'''
+    try:
+        return path.read_text(encoding='utf-8'), []
+    except UnicodeDecodeError:
+        return None, [f'{path}: is not valid UTF-8 (UnicodeDecodeError)']
+
+
 def _check_model_pin(md: Path, fm: dict) -> list[str]:
     '''Fail a skill or command `model:` that is a Haiku (AUTO_MODE_DROPPED_MODEL_RE).'''
     model = fm.get('model')
@@ -199,10 +213,14 @@ def _check_value_shapes(sk: Path, fm: dict) -> list[str]:
     of 1 to COMPATIBILITY_CAP characters.'''
     errs = [f'{sk}: {key} contains < or >' for key in ('name', 'description')
             if ANGLE_BRACKET_RE.search(str(fm.get(key) or ''))]
-    meta = fm.get('metadata', {})
-    if not (isinstance(meta, dict)
-            and all(isinstance(k, str) and isinstance(v, str) for k, v in meta.items())):
-        errs.append(f'{sk}: metadata must map strings to strings (quote a value such as version: "1.0")')
+    if 'metadata' in fm:
+        meta = fm['metadata']
+        if meta is None:
+            errs.append(f'{sk}: metadata is null; remove the key or map strings to strings')
+        elif not (isinstance(meta, dict)
+                  and all(isinstance(k, str) and isinstance(v, str) for k, v in meta.items())):
+            errs.append(f'{sk}: metadata must map strings to strings '
+                        '(quote a value such as version: "1.0")')
     if 'compatibility' in fm:
         compat = fm['compatibility']
         if not (isinstance(compat, str) and 1 <= len(compat.strip()) <= COMPATIBILITY_CAP):
@@ -226,8 +244,11 @@ def _check_invocation_parity(skill_dir: Path, fm: dict) -> list[str]:
             return [f'{sk}: {DMI_KEY}: true needs {CODEX_POLICY} with '
                     'policy.allow_implicit_invocation: false, so Codex keeps the skill manual-only too']
         return errs
+    policy_text, read_errs = read_utf8(policy_file)
+    if policy_text is None:
+        return errs + read_errs
     try:
-        data = yaml.safe_load(policy_file.read_text())
+        data = yaml.safe_load(policy_text)
     except yaml.YAMLError as exc:
         return errs + [f'{policy_file}: does not parse as YAML ({type(exc).__name__})']
     if errs:
@@ -243,10 +264,16 @@ def _check_invocation_parity(skill_dir: Path, fm: dict) -> list[str]:
     return []
 
 
+def _is_runnable(script: Path) -> bool:
+    '''Whether the script carries a __main__ guard. A script that is not valid UTF-8
+    counts as runnable, so check_script_headers reports it.'''
+    text, _ = read_utf8(script)
+    return text is None or MAIN_GUARD_RE.search(text) is not None
+
+
 def runnable_scripts(skill_dir: Path) -> list[Path]:
     '''The skill's scripts/*.py files that carry a __main__ guard.'''
-    return [p for p in sorted((skill_dir / 'scripts').glob('*.py'))
-            if MAIN_GUARD_RE.search(p.read_text())]
+    return [p for p in sorted((skill_dir / 'scripts').glob('*.py')) if _is_runnable(p)]
 
 
 def script_metadata(text: str) -> dict | None:
@@ -264,19 +291,27 @@ def _normalize_distribution(name: str) -> str:
     return re.sub(r'[-_.]+', '-', name).lower()
 
 
+# Exception names whose handler catches an ImportError: it, its subclass, and their bases.
+IMPORT_ERROR_CATCHERS = frozenset({'ImportError', 'ModuleNotFoundError', 'Exception', 'BaseException'})
+
+
 def _catches_import_error(handler: ast.ExceptHandler) -> bool:
+    '''A bare handler, or one naming IMPORT_ERROR_CATCHERS (alone or in a tuple).'''
+    if handler.type is None:
+        return True
     caught = handler.type.elts if isinstance(handler.type, ast.Tuple) else [handler.type]
-    return any(isinstance(t, ast.Name) and t.id in ('ImportError', 'ModuleNotFoundError')
-               for t in caught)
+    return any(isinstance(t, ast.Name) and t.id in IMPORT_ERROR_CATCHERS for t in caught)
 
 
 def required_imports(tree: ast.Module, siblings: set[str]) -> set[str]:
     '''Top-level names of the third-party modules a script imports, at any depth,
-    except inside a try that catches ImportError or ModuleNotFoundError (portability
-    R3.4: those are optional). The stdlib and sibling modules are left out.'''
+    except inside a try or try/except* that catches ImportError (portability R3.4:
+    those are optional), by name or through a bare except, Exception or BaseException.
+    The stdlib and sibling modules are left out.'''
     optional: set[int] = set()
     for node in ast.walk(tree):
-        if isinstance(node, ast.Try) and any(_catches_import_error(h) for h in node.handlers):
+        if (isinstance(node, (ast.Try, ast.TryStar))
+                and any(_catches_import_error(h) for h in node.handlers)):
             optional.update(id(sub) for stmt in node.body for sub in ast.walk(stmt))
     names: set[str] = set()
     for node in ast.walk(tree):
@@ -297,7 +332,10 @@ def check_script_headers(skill_dir: Path, vendored: frozenset[str] = VENDORED_SC
     for script in runnable_scripts(skill_dir):
         if f'skills/{skill_dir.name}/scripts/{script.name}' in vendored:
             continue
-        text = script.read_text()
+        text, read_errs = read_utf8(script)
+        if text is None:
+            errs += read_errs
+            continue
         try:
             meta = script_metadata(text)
         except tomllib.TOMLDecodeError as exc:
@@ -331,38 +369,51 @@ def check_script_headers(skill_dir: Path, vendored: frozenset[str] = VENDORED_SC
 
 def resolve_bundled_script(path: str, skill_dir: Path) -> Path | None:
     '''The runnable bundled script a documented path names, or None. The owner
-    before scripts/ is THIS_SKILL, a PATH_ALIASES key or a skill directory
-    name; a bare scripts/<file>.py is this skill's.'''
+    before scripts/ is THIS_SKILL, THIS_DIR, a PATH_ALIASES key or a skill
+    directory name; a bare scripts/<file>.py is this skill's.'''
     parts = path.split('/')
     owner = parts[-3] if len(parts) >= 3 else THIS_SKILL
-    skill = skill_dir.name if owner == THIS_SKILL else PATH_ALIASES.get(owner, owner)
+    skill = skill_dir.name if owner in (THIS_SKILL, THIS_DIR) else PATH_ALIASES.get(owner, owner)
     script = skill_dir.parent / skill / 'scripts' / parts[-1]
-    if script.is_file() and MAIN_GUARD_RE.search(script.read_text()):
+    if script.is_file() and _is_runnable(script):
         return script
     return None
 
 
-def bundled_invocations(skill_dir: Path) -> list[tuple[Path, str, str]]:
-    '''(markdown file, runner, path) for each place the skill's markdown runs a
-    runnable bundled script with python, python3 or uv run, in file order.'''
+def bundled_invocations(skill_dir: Path) -> list[tuple[Path, str, str, Path | None]]:
+    '''(markdown file, runner, path as written, resolved script) for each place the
+    skill's markdown runs a runnable bundled script with python, python3 or uv run,
+    in file order. A markdown file with a hidden part in its path inside the skill
+    (.pytest_cache/, .draft.md) is skipped, and so is one that is not valid UTF-8.
+    The check reads the path inside the skill, never the absolute path, because a
+    skill may sit under .claude/skills/.'''
     found = []
     for md in sorted(skill_dir.rglob('*.md')):
-        text = CONTINUATION_RE.sub(' ', md.read_text())
+        if any(part.startswith('.') for part in md.relative_to(skill_dir).parts):
+            continue
+        text, _ = read_utf8(md)
+        if text is None:
+            continue
+        text = CONTINUATION_RE.sub(' ', text)
         for m in SCRIPT_PATH_RE.finditer(text):
             line_start = text.rfind('\n', 0, m.start()) + 1
             runner = RUNNER_RE.search(text[line_start:m.start()])
-            if runner and resolve_bundled_script(m.group(), skill_dir):
-                found.append((md, runner.group('runner'), m.group()))
+            if not runner:
+                continue
+            script = resolve_bundled_script(m.group(), skill_dir)
+            if script:
+                found.append((md, runner.group('runner'), m.group(), script))
     return found
 
 
-def check_invocations(skill_dir: Path, vendored: frozenset[str] = VENDORED_SCRIPTS) -> list[str]:
+def check_invocations(skill_dir: Path, invocations: list[tuple[Path, str, str, Path | None]],
+                      vendored: frozenset[str] = VENDORED_SCRIPTS) -> list[str]:
     '''The skill's markdown runs each bundled script as uv run <path>, which
     reads the script's header, never with python or python3 (portability R3.5).
-    A vendored script has no header, so its documented runner stands.'''
+    A vendored script has no header, so its documented runner stands. invocations
+    is bundled_invocations(skill_dir), which check_skill computes once.'''
     errs: list[str] = []
-    for md, runner, path in bundled_invocations(skill_dir):
-        script = resolve_bundled_script(path, skill_dir)
+    for md, runner, path, script in invocations:
         if runner == 'uv run' or f'skills/{script.parent.parent.name}/scripts/{script.name}' in vendored:
             continue
         errs.append(f'{md}: runs {path} with {runner}; use uv run {path}, '
@@ -370,10 +421,11 @@ def check_invocations(skill_dir: Path, vendored: frozenset[str] = VENDORED_SCRIP
     return errs
 
 
-def _check_compatibility_names_uv(skill_dir: Path, fm: dict) -> list[str]:
+def _check_compatibility_names_uv(skill_dir: Path, fm: dict,
+                                  invocations: list[tuple[Path, str, str, Path | None]]) -> list[str]:
     '''A skill whose markdown runs a bundled script with uv run names uv in
     compatibility (portability R3.6-R3.7), so a host can tell it needs uv.'''
-    if not any(runner == 'uv run' for _, runner, _ in bundled_invocations(skill_dir)):
+    if not any(runner == 'uv run' for _, runner, _, _ in invocations):
         return []
     if UV_WORD_RE.search(str(fm.get('compatibility') or '')):
         return []
@@ -382,9 +434,11 @@ def _check_compatibility_names_uv(skill_dir: Path, fm: dict) -> list[str]:
 
 
 def check_skill(skill_dir: Path) -> list[str]:
-    errs: list[str] = []
     sk = skill_dir / 'SKILL.md'
-    text = sk.read_text()
+    text, read_errs = read_utf8(sk)
+    if text is None:
+        return read_errs
+    errs: list[str] = []
     m = FRONTMATTER_RE.match(text)
     if not m:
         return [f'{sk}: no frontmatter block']
@@ -413,9 +467,10 @@ def check_skill(skill_dir: Path) -> list[str]:
     errs += _check_license(sk, fm)
     errs += _check_value_shapes(sk, fm)
     errs += _check_invocation_parity(skill_dir, fm)
+    invocations = bundled_invocations(skill_dir)
     errs += check_script_headers(skill_dir)
-    errs += check_invocations(skill_dir)
-    errs += _check_compatibility_names_uv(skill_dir, fm)
+    errs += check_invocations(skill_dir, invocations)
+    errs += _check_compatibility_names_uv(skill_dir, fm, invocations)
     for key in fm:
         if key not in SPEC_KEYS | HOST_KEYS:
             errs.append(f"{sk}: frontmatter key {key!r} is not allowed by this repo's lint")
@@ -435,7 +490,9 @@ def skill_body_warning(skill_dir: Path) -> str | None:
     '''One WARN line for a SKILL.md body over BODY_LINE_ADVISORY lines, counted
     as wc -l counts the lines after the closing frontmatter ---.'''
     sk = skill_dir / 'SKILL.md'
-    text = sk.read_text()
+    text, _ = read_utf8(sk)
+    if text is None:
+        return None  # check_skill reports the unreadable file
     m = FRONTMATTER_RE.match(text)
     if not m:
         return None  # check_skill reports the missing block
@@ -461,7 +518,9 @@ def strict_violations(skill_dir: Path) -> list[str]:
 
 
 def _parse_frontmatter(md: Path) -> tuple[dict | None, list[str]]:
-    text = md.read_text()
+    text, read_errs = read_utf8(md)
+    if text is None:
+        return None, read_errs
     m = FRONTMATTER_RE.match(text)
     if not m:
         return None, [f'{md}: no frontmatter block']
@@ -551,7 +610,8 @@ def check_readonly_roster(agents_dir: Path | None = None,
     errs: list[str] = []
     marked: dict[str, Path] = {}
     for md in sorted(d.glob('*.md')):
-        if not any(ln.strip() == READONLY_HEADING for ln in md.read_text().splitlines()):
+        text, _ = read_utf8(md)  # check_agent_file reports a file that is not valid UTF-8
+        if text is None or not any(ln.strip() == READONLY_HEADING for ln in text.splitlines()):
             continue
         fm, _ = _parse_frontmatter(md)
         marked[str((fm or {}).get('name') or md.stem)] = md
