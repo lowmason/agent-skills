@@ -1304,6 +1304,40 @@ def test_assignments_before_other_commands_stay_unread():
     assert guard.classify('GIT_EXTERNAL_DIFF=rm ls') is None
 
 
+def test_repository_and_config_removing_assignments_stay_allowed():
+    for line in ('GIT_DIR=.git git log', 'GIT_WORK_TREE=. git status',
+                 'GIT_INDEX_FILE=i git ls-files', 'GIT_COMMON_DIR=c git log',
+                 'GIT_COMMON=c git log', 'GIT_CONFIG_NOSYSTEM=1 git log',
+                 'GIT_TERMINAL_PROMPT=0 git ls-remote',
+                 'GIT_CONFIG_GLOBAL=/dev/null git log',
+                 'GIT_CONFIG_SYSTEM=/dev/null git log',
+                 'TZ=UTC GIT_PAGER=cat git log', 'TZ+=x git log'):
+        assert guard.classify(line) is None, line
+
+
+def test_config_pointing_and_unlisted_assignments_are_denied():
+    for line in ('XDG_CONFIG_HOME=/tmp/x git log', 'GIT_CONFIG_COUNT=1 git log',
+                 'GIT_CONFIG_KEY_0=core.pager git log', 'GIT_CONFIG_VALUE_0=x git log',
+                 'GIT_CONFIG=/tmp/x git log', 'EDITOR=x git log',
+                 'GIT_CONFIG_SYSTEM=/tmp/x git log', 'GIT_PAGER= git log',
+                 'GIT_PAGER=Cat git log', 'TZ=UTC UNLISTED=1 git log',
+                 'UNLISTED=1 /usr/bin/git log', 'env TZ=UTC PAGER=x git log'):
+        reason = guard.classify(line)
+        assert reason is not None and 'hooks/README.md' in reason, line
+
+
+def test_an_assignment_denial_names_the_variable_and_not_the_value():
+    for line, name in (('GIT_PAGER=QQV git log', 'GIT_PAGER'),
+                       ('ZZNAME=QQV git log', 'ZZNAME')):
+        reason = guard.classify(line)
+        assert name in reason and 'listed variables' in reason, line
+        assert 'QQV' not in reason, line
+
+
+def test_a_git_denial_comes_before_an_assignment_denial():
+    assert 'git stash' in guard.classify('UNLISTED=1 git stash')
+
+
 def test_bare_git_and_info_flags_are_allowed():
     assert guard.classify('git') is None
     assert guard.classify('git --version') is None
