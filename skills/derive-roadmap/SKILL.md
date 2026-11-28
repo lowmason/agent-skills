@@ -123,8 +123,8 @@ whatever its filename. A user calling a headerless document "the roadmap"
 is the same case: say the header is missing and confirm before treating
 this as fresh entry.
 
-If `specs/<name>-roadmap.md` exists with another source, ask for another name:
-never overwrite it. Write `specs/<name>-roadmap.md` in the target repo per
+If `specs/<name>-roadmap.md` exists, ask for another name: never overwrite it.
+Write `specs/<name>-roadmap.md` in the target repo per
 `references/roadmap-format.md`. Hard brevity budget: cite spec §-refs, never
 restate requirement text — writing-plans copies constraints verbatim later, and
 a roadmap that restates them is a second source of truth that will drift.
