@@ -14,7 +14,7 @@ description: >
   "which metro is Y in", "was this code valid in", delineation, county change, OMB bulletin,
   central / outlying county, commuting threshold.
 license: MIT
-compatibility: Requires uv to run bundled scripts (dependencies are declared inline); Python 3.11+.
+compatibility: Requires uv to run bundled scripts (dependencies are declared inline); Python 3.11+. Rebuilding data/ with scripts/build.py needs network access to Census and OMB unless run with --offline.
 metadata:
   author: Lowell Mason
   version: "0.2"
