@@ -31,7 +31,7 @@ UV_REASON = 'Caused by: no cached Python 3.13 and uv is offline'
 CHECKS = {'check_frontmatter', 'check_provenance', 'check_snippets',
           'check_conformance', 'declared_dependencies', 'sync_runtime_assets', 'cc_guide_lint',
           'check_links', 'suite_registry', 'versions_check', 'reviewer_block', 'deferral_lint',
-          'helper_paths', 'compaction_waiver_guard'}
+          'helper_paths', 'reference_tocs', 'compaction_waiver_guard'}
 # The text of skills/writing-plans/scripts/test_deferral_scan.py's PLAN_4 fixture: a
 # deferral sentence with no marker, which the deferral lint flags on line 1.
 PLAN_4 = '''**Out of scope (deferred to a future plan):** audit §9 P2 — cross-skill wiring (§6), token-economy trims, personalization passes (§7), and the critic items (§8). The audit doc stays in `specs/` until those land.'''
@@ -266,6 +266,24 @@ def test_bare_helper_reference_is_refused(clone):
     assert head(clone) == before
     assert failed_names(result) == {'helper_paths'}, result.stderr
     assert 'skills/subagent-driven-development/references/batching.md:' in result.stdout + result.stderr
+
+
+def test_missing_reference_toc_is_refused(clone):
+    '''The fifteenth lint fails a commit that adds a references/ file over 100 lines,
+    with 2 or more ## headings, and no ## Contents list of them.'''
+    ref = clone / 'skills' / 'clean-code' / 'references' / 'long.md'
+    body = ['# Long reference', '']
+    for heading in ('First', 'Second', 'Third'):
+        body += [f'## {heading}', ''] + [f'{heading} line {n}.' for n in range(37)] + ['']
+    ref.write_text('\n'.join(body[:120]) + '\n')
+    assert len(ref.read_text().splitlines()) == 120
+    git(clone, 'add', 'skills/clean-code/references/long.md')
+    before = head(clone)
+    result = commit(clone, '-m', 'reference with no contents')
+    assert result.returncode != 0, result.stderr
+    assert head(clone) == before
+    assert failed_names(result) == {'reference_tocs'}, result.stderr
+    assert 'skills/clean-code/references/long.md: 120 lines and 3 ## headings' in result.stdout + result.stderr
 
 
 def test_hook_fails_open_without_uv(clone, tmp_path):

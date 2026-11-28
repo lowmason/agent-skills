@@ -60,6 +60,13 @@ every waived file with the check itself and fails on any late-heading finding. I
 fails by design once the last waiver goes. Then the lint line and the test retire
 together.
 
+`check_reference_tocs.py` is the fifteenth commit lint: a Markdown file
+under `../skills/*/references/` that is over 100 lines and has 2 or more
+`## ` headings must start its headings with a `## Contents` list. The list's
+bullets must equal the other `## ` headings, in order and word for word.
+`--write` writes or refreshes each failing list, and a second run changes
+nothing.
+
 `versions.toml` is the one file where a person sets the dev Python, the freeze date, each pinned
 package version and each cited-only version (design: `specs/completed/package-versions.md`). `versions.py` reads
 it: `sync` writes `.python-version`, `uv.toml` and `skills/uv.toml`, `run` and `verify` install a
