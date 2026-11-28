@@ -1352,6 +1352,19 @@ def test_a_git_denial_comes_before_an_assignment_denial():
     assert 'git stash' in guard.classify('UNLISTED=1 git stash')
 
 
+def test_lasting_assignments_git_reads_are_checked():
+    for line in ('export GIT_EXTERNAL_DIFF=rm; git diff', 'GIT_EXTERNAL_DIFF=rm\ngit diff',
+                 'typeset -x GIT_PAGER=rm', 'export PAGER=rm', 'export HOME=/tmp/x',
+                 'declare GIT_UNLISTED=1'):
+        reason = guard.classify(line)
+        assert reason is not None and 'hooks/README.md' in reason, line
+
+
+def test_lasting_assignments_git_does_not_read_stay_unread():
+    for line in ('export FOO=rm', 'X=$(pwd)', 'export GIT_PAGER=cat', 'local n=1'):
+        assert guard.classify(line) is None, line
+
+
 def test_bare_git_and_info_flags_are_allowed():
     assert guard.classify('git') is None
     assert guard.classify('git --version') is None

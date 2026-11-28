@@ -247,6 +247,15 @@ GIT_ENV_PROGRAM_VALUES = {
     'PAGER': frozenset({'cat'}),
 }
 
+# An assignment that lasts past one command: a standalone one, or one in the
+# arguments of a DECLARATION_COMMANDS word. It sets the variable for any later
+# git command in the call, so it is checked as an assignment before git
+# (_classify_assignment), but only for the names git reads: each GIT_* name and
+# GIT_READ_NAMES. The check runs wherever such an assignment appears, whether or
+# not git follows it (hooks/README.md).
+DECLARATION_COMMANDS = frozenset({'export', 'typeset', 'declare', 'local', 'readonly', 'integer'})
+GIT_READ_NAMES = frozenset({'PAGER', 'EDITOR', 'VISUAL', 'HOME', 'XDG_CONFIG_HOME'})
+
 # A read-only route to what the denied verb was probably reaching for. Naming it
 # lets the agent report accurately to its controller instead of retrying blind.
 # Only consulted for verbs that reach the fail-closed default, so do NOT add keys
@@ -959,12 +968,23 @@ def _classify_assignment(word):
             'listed variables before git; see hooks/README.md.')
 
 
+def _classify_lasting_assignment(word):
+    """The reason to deny an assignment `word` that lasts past one command, or
+    None. Only the names git reads are checked (_classify_assignment)."""
+    name = ASSIGNMENT.match(word).group().rstrip('+=')
+    if not name.startswith('GIT_') and name not in GIT_READ_NAMES:
+        return None
+    return _classify_assignment(word)
+
+
 def _classify_subcommand(tokens):
     """Classify the command at each place it may start (_command_starts); the
     first denial stands. Before git, each assignment the walk skipped must be
-    a listed one (_classify_assignment). Past 64 such places it fails closed,
-    since a long run of them would make the walk slow, and a hook that times
-    out lets the call go on."""
+    a listed one (_classify_assignment). So must each lasting assignment of a
+    name git reads: those the walk skipped where there is no command, and
+    those in a declaration command's arguments (_classify_lasting_assignment).
+    Past 64 such places it fails closed, since a long run of them would make
+    the walk slow, and a hook that times out lets the call go on."""
     starts = _command_starts_with_prefix(_without_redirections(tokens))
     for count, start in enumerate(starts, 1):
         if count > 64:
@@ -974,17 +994,23 @@ def _classify_subcommand(tokens):
         if start is None:
             return ENV_SPLIT_STRING
         seq, k = start
-        words = seq[k:]
-        if not words:
-            continue
-        name = _command_name(words[0])
-        if name == 'git':
-            reason = _classify_git(words[1:])
-            for word in seq[:k]:
-                if reason is None and ASSIGNMENT.match(word):
-                    reason = _classify_assignment(word)
+        if k == len(seq):  # no command: each assignment lasts
+            reason = None
+            lasting = seq[:k]
         else:
-            reason = _classify_non_git(name, words[1:])
+            name = _command_name(seq[k])
+            args = seq[k + 1:]
+            if name == 'git':
+                reason = _classify_git(args)
+                for word in seq[:k]:
+                    if reason is None and ASSIGNMENT.match(word):
+                        reason = _classify_assignment(word)
+            else:
+                reason = _classify_non_git(name, args)
+            lasting = args if name in DECLARATION_COMMANDS else []
+        for word in lasting:
+            if reason is None and ASSIGNMENT.match(word):
+                reason = _classify_lasting_assignment(word)
         if reason is not None:
             return reason
     return None
