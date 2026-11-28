@@ -473,6 +473,15 @@ def test_skill_scan_workflow_triggers_and_permissions():
     assert wf['permissions'] == {'contents': 'read'}
 
 
+def test_skill_scan_workflow_runs_weekly():
+    '''The plan-test above only needs one non-empty cron. This one needs each cron to be a weekly one: one
+    minute, one hour, any day of the month, any month, and one day of the week.'''
+    wf = drift_workflow(SCAN_WORKFLOW)
+    on = wf.get('on', wf.get(True))
+    crons = [entry['cron'] for entry in on['schedule']]
+    assert crons and all(re.fullmatch(r'[0-5]?\d ([01]?\d|2[0-3]) \* \* [0-6]', cron) for cron in crons), crons
+
+
 def test_skill_scan_workflow_pins_actions_and_bounds_the_job():
     text = SCAN_WORKFLOW.read_text()
     jobs = drift_workflow(SCAN_WORKFLOW)['jobs'].values()
