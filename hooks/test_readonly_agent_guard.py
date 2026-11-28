@@ -1269,6 +1269,41 @@ def test_exec_path_with_any_value_is_denied():
         assert reason is not None and 'hooks/README.md' in reason, line
 
 
+def test_listed_assignments_before_git_stay_allowed():
+    for line in ('GIT_PAGER=cat git log', 'GIT_OPTIONAL_LOCKS=0 git status',
+                 'TZ=UTC git log', 'env GIT_PAGER=cat /usr/bin/git log'):
+        assert guard.classify(line) is None, line
+
+
+def test_program_naming_assignments_before_git_are_denied():
+    for line in ('GIT_EXTERNAL_DIFF=rm git diff', 'GIT_PAGER=rm git log',
+                 'PAGER=rm git log', 'GIT_EXEC_PATH=/tmp/x git status',
+                 'GIT_CONFIG_GLOBAL=/tmp/x git log', 'HOME=/tmp/x git log',
+                 'GIT_CONFIG_PARAMETERS=x git log', 'UNLISTED=1 git log',
+                 'GIT_PAGER+=cat git log'):
+        reason = guard.classify(line)
+        assert reason is not None and 'hooks/README.md' in reason, line
+
+
+def test_quoted_assignment_values():
+    assert guard.classify("GIT_PAGER='cat' git log") is None
+    assert guard.classify("GIT_PAGER='cat -R' git log") is not None
+
+
+def test_assignments_through_prefix_utilities():
+    for line in ('time env GIT_EXTERNAL_DIFF=rm git diff',
+                 'env -i GIT_PAGER=rm git log', 'X=1 git log'):
+        assert guard.classify(line) is not None, line
+
+
+def test_glued_git_with_an_assignment_before_it():
+    assert guard.classify('GIT_EXTERNAL_DIFF=rm git(.) diff') is not None
+
+
+def test_assignments_before_other_commands_stay_unread():
+    assert guard.classify('GIT_EXTERNAL_DIFF=rm ls') is None
+
+
 def test_bare_git_and_info_flags_are_allowed():
     assert guard.classify('git') is None
     assert guard.classify('git --version') is None

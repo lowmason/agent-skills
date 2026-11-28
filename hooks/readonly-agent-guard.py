@@ -230,6 +230,23 @@ GIT_CONFIG_PROGRAM_VALUES = {
     'core.pager': frozenset({'cat'}),
 }
 
+# Assignments allowed before git, as a plain prefix or as env's operands.
+# GIT_ENV_NAMES holds names allowed with any value. GIT_ENV_PROGRAM_VALUES holds
+# names whose value names a program or points git at config, each with the only
+# values allowed. A name in neither denies. GIT_COMMON is no git variable: scripts
+# hold `git rev-parse --git-common-dir` in it. The lists came from a sweep of the
+# commands agents ran; add a name only from such evidence (hooks/README.md).
+GIT_ENV_NAMES = frozenset({
+    'GIT_COMMON', 'GIT_COMMON_DIR', 'GIT_CONFIG_NOSYSTEM', 'GIT_DIR', 'GIT_INDEX_FILE',
+    'GIT_OPTIONAL_LOCKS', 'GIT_TERMINAL_PROMPT', 'GIT_WORK_TREE', 'TZ',
+})
+GIT_ENV_PROGRAM_VALUES = {
+    'GIT_CONFIG_GLOBAL': frozenset({'/dev/null'}),
+    'GIT_CONFIG_SYSTEM': frozenset({'/dev/null'}),
+    'GIT_PAGER': frozenset({'cat'}),
+    'PAGER': frozenset({'cat'}),
+}
+
 # A read-only route to what the denied verb was probably reaching for. Naming it
 # lets the agent report accurately to its controller instead of retrying blind.
 # Only consulted for verbs that reach the fail-closed default, so do NOT add keys
@@ -841,7 +858,15 @@ def _stop_index(words, i, known=None):
 def _command_starts(words):
     """Yield the words from each place the command may start: [] where there is
     no command, None where env's -S hides it. The first is where _stop_index
-    stops.
+    stops. The walk is _command_starts_with_prefix's."""
+    for start in _command_starts_with_prefix(words):
+        yield None if start is None else start[0][start[1]:]
+
+
+def _command_starts_with_prefix(words):
+    """Yield (seq, k) for each place the command may start, the command being
+    seq[k:] and the words before it seq[:k]; None where env's -S hides it. The
+    first is where _stop_index stops.
 
     A word the walk stops at may still only lead the command, so it is read
     both ways: as the command, and as a word the walk goes on past. The walk
@@ -890,7 +915,7 @@ def _command_starts(words):
         if key in visited:
             continue
         visited.add(key)
-        yield seq[k:]
+        yield seq, k
         if k == len(seq):
             continue
         stop = seq[k]
@@ -915,24 +940,49 @@ def _command_starts(words):
             queue(k, seq[:k] + [stop.glued] + seq[k + 1:])
 
 
+def _classify_assignment(word):
+    """The reason to deny an assignment `word` before git, or None. The reason
+    names the variable, never the value."""
+    match = ASSIGNMENT.match(word)
+    name = match.group().rstrip('+=')
+    if name in GIT_ENV_NAMES:
+        return None
+    if name in GIT_ENV_PROGRAM_VALUES:
+        appends = match.group().endswith('+=')
+        if not appends and word[match.end():] in GIT_ENV_PROGRAM_VALUES[name]:
+            return None
+        return ('`' + name + '` before git names a program or points git at '
+                'config, and this value is not one the guard allows. The guard '
+                'allows only listed variables and values before git; see '
+                'hooks/README.md.')
+    return ('`' + name + '` is not a listed variable, and the guard allows only '
+            'listed variables before git; see hooks/README.md.')
+
+
 def _classify_subcommand(tokens):
     """Classify the command at each place it may start (_command_starts); the
-    first denial stands. Past 64 such places it fails closed, since a long run
-    of them would make the walk slow, and a hook that times out lets the call
-    go on."""
-    starts = _command_starts(_without_redirections(tokens))
-    for count, words in enumerate(starts, 1):
+    first denial stands. Before git, each assignment the walk skipped must be
+    a listed one (_classify_assignment). Past 64 such places it fails closed,
+    since a long run of them would make the walk slow, and a hook that times
+    out lets the call go on."""
+    starts = _command_starts_with_prefix(_without_redirections(tokens))
+    for count, start in enumerate(starts, 1):
         if count > 64:
             return ('A subcommand here has more than 64 places where its command '
                     'may start, more than this guard reads, so it fails closed. '
                     'Split the command into shorter ones.')
-        if words is None:
+        if start is None:
             return ENV_SPLIT_STRING
+        seq, k = start
+        words = seq[k:]
         if not words:
             continue
         name = _command_name(words[0])
         if name == 'git':
             reason = _classify_git(words[1:])
+            for word in seq[:k]:
+                if reason is None and ASSIGNMENT.match(word):
+                    reason = _classify_assignment(word)
         else:
             reason = _classify_non_git(name, words[1:])
         if reason is not None:
