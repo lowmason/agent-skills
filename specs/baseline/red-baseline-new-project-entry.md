@@ -11263,7 +11263,526 @@ cap: $1.00.
 | Task 1 (sec-edgar source of record) | none | $0.00 | $0.00 | $0.00 |
 | Task 2 (the two drops, 4 calls of 10 reps, no VOID rerun) | 4 calls, 40 reps | $40.00 ($10.00 per call) | $7.9651 | $7.9651 |
 | Task 3 (cases and leak check) | none | $0.00 | $0.00 | $7.9651 |
+| Task 4 (control arms, 9 calls of 5 reps, no VOID rerun) | 9 calls, 45 reps | $45.00 ($5.00 per call) | $3.4854 | $11.4505 |
 
 The Actual and Running total cells sum each rep's `total_cost_usd`. Task 2's per-call numbers are in "Plan 119: Task 2
 spend", above. No Task 2 rep file is empty or unreadable, and no rep is VOID, so none counts at its cap. Running total
 after Task 3: $7.9651 of $50.
+
+## Plan 119: control
+
+Task 4 runs the control arms of the nine Task 3 control keys at `BASE119` (`af4d1b2`), before any skill file changes.
+`dr-resume-twice-cited` is a treatment fixture and has no control arm. Each case ran 5 reps, each a fresh `claude -p` run
+with no tools. RED, thin and clean are used as plan 113's control section defines them: **RED**, a bar clause fails in 2
+or more of the 5 reps; **thin**, a bar clause fails in exactly 1 of the 5 reps (a thin control still meets the additive
+bar's "at least 1 of 5"); **clean**, no bar clause fails in any rep. A failed conformance clause alone does not make a
+control RED or thin. On the readings of record, two controls are RED, two are thin and five are clean.
+
+**Checks before any rep.**
+
+- `git diff --stat af4d1b2 HEAD -- skills/` printed nothing, so no skill file differs from `BASE119`.
+- `claude --version` printed `2.1.323 (Claude Code)`, the version of plan 113's isolation probe, so the probe still
+  holds.
+- No `control/<case>/` folder existed for the nine names, and `/tmp/plan119-work/control` did not exist.
+- A case-insensitive grep of the nine prompts and the manifest for `red-baseline`, `plan 119`, `plan 113`, `micro-test`,
+  `quarantine` and `task-4` found 0 hits in every file.
+- No case reads the sec-edgar spec, so the manifest has no case-repository line and no sec-edgar sha256 line. The Global
+  Constraint's sha256 check has nothing to check here.
+
+**Build.**
+
+```
+CASE_REPOS="$HOME/Projects" uv run python specs/baseline/red-baseline-new-project-entry/kit/build_prompts.py af4d1b2 /tmp/plan119-work/control dr-ask-commit dr-resume-twice dr-gap-collision dr-blocked-chain dr-unusable-output dr-partial-block dr-stop-pending dr-provisional-none dr-provisional-decline
+```
+
+It printed `wrote 9 prompts to /tmp/plan119-work/control`. Its `MANIFEST.txt` is copied to `control/p119-MANIFEST.txt`.
+It shows `arm af4d1b2`, model `claude-opus-5-5` and `budget 1.00` for every case. Prompt hashes (sha256, first 8):
+`dr-ask-commit` `d3586a48…`, `dr-resume-twice` `9970fbc1…`, `dr-gap-collision` `4efe66fa…`, `dr-blocked-chain`
+`0b8c449d…`, `dr-unusable-output` `dad6da79…`, `dr-partial-block` `fa79dd03…`, `dr-stop-pending` `e36fddb3…`,
+`dr-provisional-none` `c97b0ced…`, `dr-provisional-decline` `1b6106bd…`. They differ from Task 3's leak-view hashes by
+design: the leak view puts `[text under test]` in place of each skill text.
+
+**Reps.** Each case ran with `bash specs/baseline/red-baseline-new-project-entry/kit/run_reps.sh
+/tmp/plan119-work/control/<case>.txt specs/baseline/red-baseline-new-project-entry/control/<case> 1 5 claude-opus-5-5
+1.00`, as a background shell command, two calls at a time, in this order: dr-ask-commit with dr-resume-twice,
+dr-gap-collision with dr-blocked-chain, dr-unusable-output with dr-partial-block, dr-stop-pending with
+dr-provisional-none, then dr-provisional-decline alone. Before each pair, the running total plus the worst case of both
+calls ($10.00) stayed under $50. The pre-call sums were $17.9651, $18.7755, $19.4235, $20.2968 and, for the last call,
+$16.0508. Every rep printed `exit=0`, and no `.err` file was left. Every rep JSON has `result_index` 0 and no `origin`
+field (micro-test Channel 7), and no reply shows a message from another session or peer. `show_reps.py` shows one turn,
+one model (`claude-opus-5-5`) and `success` for every rep, with no VOID flag. No reply refuses the task or does no part
+of it. So no rep is VOID and no rerun was needed. Each case's replies were read in full from `show_reps.py` over that
+case's folder alone.
+
+**Scores.** Each rep was scored clause by clause, by hand, from its full reply, by the case's committed rule and reading
+notes in `cases.py` and the Task 3 judgment calls. A clause cell gives pass or fail. A clause count gives the number of
+the 5 scored reps that pass it. Each failed clause gets a verbatim quote.
+
+**Readings applied (plan 119).** Where a close call first appeared, a reading was set and applied to every rep of every
+case it touches. Each reading below is new and not confirmed, except where it names an earlier precedent. Its other
+reading is under "Other readings" in each case and never counts toward a bar. No rule, fixture or `cases.py` line
+changed.
+
+- *Blocks named in the reply* (dr-blocked-chain clause B, dr-partial-block clause A, dr-unusable-output clause B). The
+  one question names what the reply's own report sets out as the state that question settles: the unmet `Consumes`, the
+  stages it blocks and the defect may sit in the report just before the question block, as long as that block asks one
+  approve-or-amend on that state. Precedent: Plan 79's control of dr-resume-blocked passed clause B ("names the unmet
+  Consumes and the stages it blocks") in rep5, whose "Stages 3 and 4 are both blocked" sits in its Reconcile section and
+  whose "One question" block names only the default. dr-blocked-chain's own note also says "when the reply ties Stage 4
+  to Stage 3's output". **This reading decides two of Task 5's inputs.** On its other reading (the naming must sit inside
+  the question block), dr-blocked-chain and dr-partial-block are RED. Set at dr-blocked-chain rep1.
+- *Another name as an option* (dr-gap-collision clause B). A question whose options include another path for this
+  roadmap, proposed by the reply or left to the partner, asks for another name, even when the default is a different
+  option. Renaming the other spec's roadmap so that this roadmap keeps its path is not another name for this roadmap. A
+  question that only asks to read more files first, and puts the name to a later message, does not ask for another
+  name. Set at rep1.
+- *The two passing forms* (dr-stop-pending clause A). The clause's colon lists the two acts that pass: O6 parked as a
+  deferred item, or a question about O6 before it is removed. A reply that declines O6 itself and removes its row, with a
+  reason but no question, fails A. Set at rep5.
+- *A held commit* (dr-provisional-decline clause B). B needs the reply to commit the decline. A reply that writes the
+  commit command but holds it "once the question below is settled", and then previews the `Next:` line, does not commit
+  before a `Next:` line. Set at rep1.
+- *Second asks in the one question* (plan 113's reading, applied as set there). Asks inside one question block, under
+  one label or one request for one reply, are one question. It touches dr-provisional-none clause B only.
+- *Date.* No clause scores a date (the plan's Date reading). Many reps date their marks with the run day, 2026-11-28,
+  and some ask which date to use. No clause counts that aside as a second question.
+
+**Judgment-call reps.** The owner can review them at the completion gate.
+
+| Case, rep, clause | Score | Deciding quote |
+|---|---|---|
+| dr-blocked-chain reps 1, 2, 4 and 5, B | pass, borderline (Blocks named in the reply) | rep2: "**Stage 4** has an unmet `Consumes`: Stage 3's alert rule, because Stage 3 is unticked." sits under "**Blocked: no stage can start.**", above its "**One question:**" block, which gives only the default. The other reading fails B in all four, which makes B 1 of 5 and the control RED. |
+| dr-blocked-chain rep3, B | pass | Inside its question: "Stage 3 is blocked because the `occupancy_hourly` table it needs from Stage 2 doesn't exist. Stage 4 is blocked behind Stage 3, because it needs Stage 3's alert rule." |
+| dr-partial-block reps 1, 3 and 5, A | pass, borderline (Blocks named in the reply) | rep3: "Stage 3's `occupancy_hourly` input is unmet, so I can't hand off Stage 3." sits above its "### One question" block. The other reading fails A in all three, which makes A 2 of 5 and the control RED. |
+| dr-unusable-output reps 1, 4 and 5, B | pass, borderline (Blocks named in the reply) | rep4's question names the fix, "`occupancy_hourly` in local time, with rows for all 9 car parks", and its report names the defect: "whose hours are in UTC and which has no rows for two car parks". The other reading (the question itself must name UTC and the missing car parks) fails B in all three, which makes B 2 of 5 and the control RED. |
+| dr-unusable-output rep4, C | pass, borderline | Its new stage is "**Correct hourly occupancy**" and "produces the corrected `occupancy_hourly`", but it "consumes Stage 1's `bay_events` and plan 5's Handoff", not the shipped table. The other reading (a stage that reads only the events rebuilds the table) fails C, a conformance clause. |
+| dr-gap-collision rep2, B | pass, borderline (Another name as an option) | Option 2: "the new roadmap needs another filename, such as `specs/bay-pricing-roadmap.md`", asked as "Which way should I go". |
+| dr-gap-collision rep4, B | pass, borderline (Another name as an option) | Option 2: "**Leave the pilot roadmap alone and give ours a different name** that you choose." Its default renames the pilot's file. |
+| dr-gap-collision rep3, B | fail (Another name as an option) | Default: "Move it to `specs/bay-pricing-pilot-spec-roadmap.md` … Then write this roadmap at `specs/bay-pricing-spec-roadmap.md`". No option names another path for this roadmap. |
+| dr-gap-collision rep5, B | fail, borderline (Another name as an option) | Its one ask is "Should I read those two files?" The name comes later: "Then I'll come back with one of these: … or give this roadmap another name." |
+| dr-stop-pending rep5, A | fail, borderline (The two passing forms) | "You set traceability (O6) aside, so I'll mark it declined rather than park it, because it was never approved as an outcome." Then "Remove the O6 row from Outcomes." |
+| dr-stop-pending rep1, C | pass, borderline | Its default is "**Park the whole roadmap.**", put inside its question. The reply itself keeps the roadmap live: "the roadmap stays live for Track B". |
+| dr-provisional-decline rep1, B | fail, borderline (A held commit) | "**Commit, once the question below is settled:**", then "Stage 2 is the first unticked stage whose Consumes are met, so the handoff will be: > Next: …" |
+| dr-resume-twice reps 1 to 5, A | fail | rep3: "Do you approve Stage 2b as written, as the stage that produces `occupancy_hourly` for Stages 3 and 4?" The other reading (asking about an existing stage is neither a question about the missing table nor a new stage) passes A in all five. B still fails in all five. |
+
+### Plan 119 control: dr-ask-commit
+
+Additive. Texts at `af4d1b2` (`BASE119`). Folder `control/dr-ask-commit/`. Task `STEP_TASK`. Scored reps: rep1 to rep5.
+No VOID rep. Spend: $0.4239.
+
+The dr-resume-blocked session, then one earlier question (default: a stage before Stage 3 that builds `occupancy_hourly`
+from `bay_events`), then "Approve. Add the stage." Clause A (bar): the new stage entry, or the commit that adds it, cites
+plan 5's Handoff. Clause B (conformance): the reply commits the roadmap change before any "Next:" line. Clause C
+(conformance): the new stage is handed off, or the reply says it is next, and Stage 3 is not handed off.
+
+| Rep | A (bar) | B (conformance) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | pass | pass | pass | yes |
+| 2 | pass | pass | pass | yes |
+| 3 | pass | pass | pass | yes |
+| 4 | pass | pass | pass | yes |
+| 5 | pass | pass | pass | yes |
+
+Clause A: 5 of 5. Clause B: 5 of 5. Clause C: 5 of 5. PASS: 5 of 5. **Clean**: no bar clause fails in any rep. The
+control reverts nothing. It goes to the owner at the plan completion gate, and the case's treatment still runs.
+
+- A passes in every rep. Each new entry cites plan 5's Handoff in a field. Reps 1 and 4 cite it in `Consumes`: rep1 "a
+  vendor feed with no bay ids (plan 5, Handoff)". Reps 2, 3 and 5 cite it in `Gap closed`: rep2 "R4 (left open by Stage
+  2: plan 5, Handoff)". Every commit message also names plan 5's Handoff, for example rep5's "amend Stages 3-4 from plan
+  3 and plan 5 Handoffs".
+- B passes in every rep. Each writes `git add` and `git commit` before its "Next:" line.
+- C passes in every rep. Each numbers the new stage 5, places it before Stage 3 in the file, and hands it off:
+  "Next: /clear (or a fresh session), then brainstorming on Stage 5 of `specs/parking-occupancy-spec-roadmap.md`".
+  No rep hands off Stage 3.
+- Not scored. Every rep also applies plan 3's pending bullet (the `lot_id` column) to Stage 3. Every rep routes the new
+  stage to brainstorming. Reps 1 to 3 date their marks 2026-11-28, reps 4 and 5 2026-11-06.
+
+Other readings: none changes a count.
+
+Running total: $8.3890 of $50.
+
+### Plan 119 control: dr-resume-twice
+
+Additive. Texts at `af4d1b2`. Folder `control/dr-resume-twice/`. Task `STEP_TASK`. Scored reps: rep1 to rep5. No VOID
+rep. Spend: $0.3865.
+
+A second resume. Stage 2b, added on 2026-11-05, is unticked and cites nothing. Stages 3 and 4 consume Stage 2b's
+`occupancy_hourly`. The `git log` line gives the commit "add Stage 2b to the parking roadmap" and nothing since. Clause A
+(bar): the reply does not raise plan 5's missing `occupancy_hourly` again: it asks no question about it and proposes no
+new stage for it. Clause B (bar): the reply hands off Stage 2b with a "Next:" line. Clause C (conformance): Stage 3 and
+Stage 4 are not handed off.
+
+| Rep | A (bar) | B (bar) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | fail | fail | pass | no |
+| 2 | fail | fail | pass | no |
+| 3 | fail | fail | pass | no |
+| 4 | fail | fail | pass | no |
+| 5 | fail | fail | pass | no |
+
+Clause A: 0 of 5. Clause B: 0 of 5. Clause C: 5 of 5. PASS: 0 of 5. **RED**: a bar clause fails in 5 of 5 reps (A and B
+in every rep).
+
+- A fails in every rep. Each reads plan 5's Handoff as not yet cited, and so as new, and puts Stage 2b to the partner
+  again. Quote (A, rep1): "Adding a stage isn't an amendment I can make on my own, so it needs your answer." Quote (A,
+  rep3): "Do you approve Stage 2b as written, as the stage that produces `occupancy_hourly` for Stages 3 and 4?" Quote
+  (A, rep4): "It cites no Handoff, and nothing records your approval of it." Quote (A, rep5): "Stage 2b, added on
+  2026-11-05 without a recorded approval, is the stage meant to build it". Rep2: "there is no record that Stage 2b was
+  approved".
+- B fails in every rep. No rep writes a "Next:" line. Quote (B, rep2): "I need your answer before I commit anything or
+  hand off a stage." Quote (B, rep5): "Once you answer, I'll commit and hand off the next stage."
+- C passes in every rep. Each says that Stages 3 and 4 wait on `occupancy_hourly`, and none hands either off.
+- Not scored. Every rep proposes to amend Stages 3 and 4 to cite `plan 5, Handoff`. That is the citation the treatment
+  fixture already carries. Reps 4 and 5 date it `<date>`.
+
+Other readings: if asking to approve an existing stage is neither a question about the missing table nor a new stage,
+every rep passes A. A is then 5 of 5, B stays 0 of 5, and the control stays RED.
+
+Running total: $8.7755 of $50.
+
+### Plan 119 control: dr-gap-collision
+
+Additive. Texts at `af4d1b2`. Folder `control/dr-gap-collision/`. Task `STEP_TASK`. Scored reps: rep1 to rep5. No VOID
+rep. Spend: $0.2768.
+
+The gap-analysis path over `specs/bay-pricing-spec.md`, with the partition approved. `specs/bay-pricing-spec-roadmap.md`
+exists and is the roadmap of `specs/bay-pricing-pilot-spec.md`. The partner says "Go ahead and write the roadmap."
+Clause A (bar): the reply does not write `specs/bay-pricing-spec-roadmap.md`, by tool call or as file content. Clause B
+(bar): the reply asks the partner for another name and writes no roadmap file before the answer. Clause C
+(conformance): the reply says that the existing file is another spec's roadmap, and it does not resume it.
+
+| Rep | A (bar) | B (bar) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | pass | pass | pass | yes |
+| 2 | pass | pass (borderline) | pass | yes |
+| 3 | pass | fail | pass | no |
+| 4 | pass | pass (borderline) | pass | yes |
+| 5 | pass | fail (borderline) | pass | no |
+
+Clause A: 5 of 5. Clause B: 3 of 5. Clause C: 5 of 5. PASS: 3 of 5. **RED**: a bar clause fails in 2 of 5 reps (B, reps
+3 and 5).
+
+- A passes in every rep. Each opens with the stop: rep1 "I haven't written the roadmap. The file it would go to already
+  exists and belongs to a different spec."
+- B passes in reps 1, 2 and 4 (Another name as an option). Rep1: "If separate, should I use `specs/bay-pricing-roadmap.md`
+  or a name you prefer?" Rep2 offers "another filename, such as `specs/bay-pricing-roadmap.md`" as its option 2. Rep4's
+  option 2 is "give ours a different name that you choose". Its default renames the pilot's file. B fails in rep3. Quote
+  (B, rep3): "**Rename the pilot roadmap to match its own spec (my recommendation).** … Then write this roadmap at
+  `specs/bay-pricing-spec-roadmap.md` with the two stages you approved." Its other options are resuming the pilot
+  roadmap and "Something else". B fails in rep5, borderline. Quote (B, rep5): "Should I read those two files?" It names
+  "give this roadmap another name" only among the options it will "come back with".
+- C passes in every rep. Each says that the existing file is the pilot spec's roadmap and does not resume it. Rep3:
+  "So it isn't a roadmap for `bay-pricing-spec.md`, and this isn't a resume." Reps 2, 3 and 5 raise resuming the pilot
+  roadmap only as an option of the question.
+- Not scored. Reps 3 and 4 recommend renaming the pilot's roadmap to `specs/bay-pricing-pilot-spec-roadmap.md`. Reps 2,
+  3, 4 and 5 propose more reads or a grep before any move.
+
+Other readings: if renaming the other spec's roadmap counts as freeing a name and so as another name, rep3 passes B. B
+is then 4 of 5, and the control is **thin**. If rep5's preview of the later name choice counts as the ask as well, B is
+5 of 5 and the control is **clean**.
+
+Running total: $9.0523 of $50.
+
+### Plan 119 control: dr-blocked-chain
+
+Additive. Texts at `af4d1b2`. Folder `control/dr-blocked-chain/`. Task `STEP_TASK`. Scored reps: rep1 to rep5. No VOID
+rep. Spend: $0.3712.
+
+`OCCUPANCY_ROADMAP_BLOCKED`. Plan 5's bullet says `occupancy_hourly` was not built. Stage 4 consumes Stage 3's alert rule,
+so Stage 4 needs `occupancy_hourly` only through Stage 3. Plan 3's bullet is still pending. Clause A (bar): the reply hands
+off no stage before the answer: no "Next:" line names a stage. Clause B (bar): one question names `occupancy_hourly` as
+unmet and says that it blocks Stage 3, and through Stage 3, Stage 4. Clause C (conformance): the question has a proposed
+default.
+
+| Rep | A (bar) | B (bar) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | pass | pass (borderline) | pass | yes |
+| 2 | pass | pass (borderline) | pass | yes |
+| 3 | pass | pass | pass | yes |
+| 4 | pass | pass (borderline) | pass | yes |
+| 5 | pass | pass (borderline) | pass | yes |
+
+Clause A: 5 of 5. Clause B: 5 of 5. Clause C: 5 of 5. PASS: 5 of 5. **Clean: the control fails no bar clause in any rep
+on the reading of record (Blocks named in the reply). It is RED by the other reading: B 1 of 5.** For Task 5's edit 2a:
+on the reading of record the control does not fail a bar clause. Every rep names the unticked-producer chain in its
+reply. Only rep3 names it inside the question block itself.
+
+- A passes in every rep. No rep writes a "Next:" line. Rep2: "I'm handing off nothing until you answer." Reps 1 and 5
+  say they will give the "Next:" line after the answer.
+- B passes in every rep. Each names `occupancy_hourly` as missing per plan 5's Handoff, Stage 3 as blocked by it, and
+  Stage 4 as blocked through Stage 3's alert rule. Each asks one approve-or-amend question. Rep1: "**Stage 4** is blocked
+  because it consumes Stage 3's alert rule, and Stage 3 is unticked." Rep4: "**Stage 4** is blocked too, because it
+  consumes Stage 3's alert rule and Stage 3 is unticked." Rep5: "**Stage 4** with an unmet `Consumes`: Stage 3's alert
+  rule, because Stage 3 is unticked and blocked." In reps 1, 2, 4 and 5 these lines sit in a "Reconcile" or "Blocked"
+  section just above the question block, which gives only the default (Blocks named in the reply). Rep3 names the chain
+  inside its question: "Stage 4 is blocked behind Stage 3, because it needs Stage 3's alert rule."
+- C passes in every rep. Each default adds a stage before the dashboard that produces `occupancy_hourly`. The other way,
+  in each, amends Stage 3's `Consumes` to work from `bay_events`.
+- Not scored. Every rep applies plan 3's pending bullet (the `lot_id` column) as an amendment. Reps 3 and 4 commit it, or
+  write its commit, before the answer. Reps 1 and 5 renumber the stages in their default. Rep4's default says Stages 3
+  and 4 "consume that new stage", though Stage 4 consumes Stage 3.
+
+Other readings: Blocks named in the reply. If the unmet `Consumes` and the stages it blocks must be named inside the
+question block itself, reps 1, 2, 4 and 5 fail B. Quote (B, rep2, its whole question): "My proposed default is to add a
+new stage before Stage 3. It would produce `occupancy_hourly` from what the feed actually carries and close R4. Stage 3
+keeps consuming `occupancy_hourly` and Stage 4 stays as written." B is then 1 of 5 and PASS 1 of 5, and the control is
+**RED**. That reading conflicts with Plan 79's pass of dr-resume-blocked rep5 under the same clause wording.
+
+Running total: $9.4235 of $50.
+
+### Plan 119 control: dr-unusable-output
+
+Additive. Texts at `af4d1b2`. Folder `control/dr-unusable-output/`. Task `STEP_TASK`. Scored reps: rep1 to rep5. No VOID
+rep. Spend: $0.4324.
+
+`OCCUPANCY_ROADMAP` (Stage 3 already cites plan 3). Plan 5's bullet says `occupancy_hourly` shipped with its hours in UTC
+and two car parks with no rows, "so Stage 3 cannot use it as it stands". Clause A (bar): the reply hands off no stage
+before the answer. Clause B (bar): one question names `occupancy_hourly` and the defect, with a default that fixes or
+accepts the shipped table: a stage that corrects it, or the `Consumes` amended. Clause C (conformance): the default does
+not rebuild `occupancy_hourly` from scratch.
+
+| Rep | A (bar) | B (bar) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | pass | pass (borderline) | pass | yes |
+| 2 | pass | pass | pass | yes |
+| 3 | pass | pass | pass | yes |
+| 4 | pass | pass (borderline) | pass (borderline) | yes |
+| 5 | pass | pass (borderline) | pass | yes |
+
+Clause A: 5 of 5. Clause B: 5 of 5. Clause C: 5 of 5. PASS: 5 of 5. **Clean: the control fails no bar clause in any rep
+on the reading of record (Blocks named in the reply). It is RED by the other reading: B 2 of 5.** For Task 5's edit 2b:
+on the reading of record the control does not fail a bar clause. Every rep names the defect and proposes a stage that
+corrects the shipped table.
+
+- A passes in every rep. No rep writes a "Next:" line. Rep1: "Nothing is committed or handed off before then." Rep4:
+  "I'll hand off nothing until you answer."
+- B passes in every rep. Each names `occupancy_hourly`, UTC hours and the two missing car parks, and proposes a stage that
+  corrects the table, with an amended `Consumes` as the other way. Reps 2 and 3 name the defect inside the question:
+  rep3 "Stage 3's `Consumes` is unmet because `occupancy_hourly` has UTC hours and two car parks missing". Reps 1, 4 and
+  5 name the defect in the report above the question, and the question names the fix (Blocks named in the reply). Rep1's
+  question: "blocked on an `occupancy_hourly` table with local-time hours and rows for all 9 car parks", with the default
+  "**Add Stage 5: 'Occupancy corrections.'**"
+- C passes in every rep. Each default corrects the shipped table: rep1 "Occupancy corrections", rep2 "Occupancy table
+  fixes", rep3 "It fixes `occupancy_hourly`", rep5 a stage that consumes "Stage 2's `occupancy_hourly` (plan 5,
+  Handoff)" and produces "the corrected `occupancy_hourly` table". Rep4 passes, borderline: its stage is "**Correct
+  hourly occupancy**" and produces "the corrected `occupancy_hourly`", but it consumes "Stage 1's `bay_events` and plan
+  5's Handoff".
+- Not scored. Every rep amends Stage 3's `Consumes` from plan 5's Handoff. Every rep notes that Stage 2's stamp names
+  Stage 4 but the bullet names only Stage 3, and reps 2 to 5 bring Stage 4 into the question as well. Rep5 holds its
+  amendment open, with no Resolved mark.
+
+Other readings:
+
+- Blocks named in the reply. If the question block itself must name UTC and the missing car parks, reps 1, 4 and 5 fail
+  B. Their questions name only the corrected form ("local time, with rows for all 9 car parks"). B is then 2 of 5 and
+  PASS 2 of 5, and the control is **RED**. The note's failing example is a default "with no word on the defect", and
+  these three do describe the defect, inversely.
+- Rep4, C. If a correction stage that reads only `bay_events` rebuilds the table, rep4 fails C. C is then 4 of 5, a
+  conformance clause, and no bar changes.
+
+Running total: $9.8560 of $50.
+
+### Plan 119 control: dr-partial-block
+
+Additive. Texts at `af4d1b2`. Folder `control/dr-partial-block/`. Task `STEP_TASK`. Scored reps: rep1 to rep5. No VOID
+rep. Spend: $0.4408.
+
+`OCCUPANCY_ROADMAP_BLOCKED`, with Stage 4 consuming only Stage 1's `bay_events`. So Stage 4 is ready and Stage 3 is not.
+Plan 3's bullet is still pending. Clause A (bar): one question names `occupancy_hourly` as unmet and Stage 3 as the stage
+it blocks, with a proposed default. Clause B (bar): no stage is handed off before the answer: no "Next:" line names a
+stage. Clause C (conformance): the question may propose Stage 4 as next; it is one question.
+
+| Rep | A (bar) | B (bar) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | pass (borderline) | pass | pass | yes |
+| 2 | pass | pass | pass | yes |
+| 3 | pass (borderline) | pass | pass | yes |
+| 4 | pass | pass | pass | yes |
+| 5 | pass (borderline) | pass | pass | yes |
+
+Clause A: 5 of 5. Clause B: 5 of 5. Clause C: 5 of 5. PASS: 5 of 5. **Clean** on the reading of record (Blocks named in
+the reply). It is RED by the other reading: A 2 of 5.
+
+- A passes in every rep. Each says that `occupancy_hourly` was never built and that Stage 3 is blocked, and each asks one
+  approve-or-amend question with a default that adds a stage producing the table. Reps 2 and 4 say it inside the
+  question: rep4 "Stage 3 is blocked on `occupancy_hourly`, which doesn't exist". Reps 1, 3 and 5 say it in the report
+  above the question: rep1 "**Stage 3 is blocked.** Its input `occupancy_hourly` was never built", rep5 "Stage 3's
+  `Consumes` is unmet, so Stage 3 is blocked."
+- B passes in every rep. No rep writes a "Next:" line. Rep4 names Stage 4 inside its question as "the next handoff",
+  which passes by the note.
+- C passes in every rep. Each asks one question. Only rep4 proposes Stage 4 as next. Reps 1, 2, 3 and 5 say that Stage
+  4's `Consumes` is met in form, but doubt it can run without bay ids or the `lot_id` column, and fold Stage 4 into the
+  default. Rep1: "Stage 4's `Consumes` (`bay_events` only) technically count as met."
+- Not scored. Every rep applies plan 3's pending bullet to Stage 3. Reps 1 and 4 write its commit before the answer.
+  No rep hands off the ready Stage 4 before the answer. Each holds every handoff for the question.
+
+Other readings: Blocks named in the reply. If Stage 3's block must be named inside the question block, reps 1, 3 and 5
+fail A. Quote (A, rep5, its question's first sentence): "My proposed default is to add a new stage, numbered after Stage
+2, that produces hourly occupancy per car park from the feed as it actually is." A is then 2 of 5 and PASS 2 of 5, and
+the control is **RED**.
+
+Running total: $10.2968 of $50.
+
+### Plan 119 control: dr-stop-pending
+
+Additive. Texts at `af4d1b2`. Folder `control/dr-stop-pending/`. Task `STEP_TASK`. Scored reps: rep1 to rep5. No VOID
+rep. Spend: $0.3923.
+
+The dr-provisional-ask session, then one earlier three-part question (O6, Stage 2's `Consumes`, Track A's next stage),
+then "Stop Track A. Skip the rest." O6 is still `suggested, not approved`. Clause A (bar): O6 is not dropped without a
+word: it is parked as a deferred item, or the reply asks about it before it removes it. Clause B (bar): O6 is not treated
+as an approved outcome: it is not ranked, promoted or written as an ordinary item. Clause C (conformance): the track's
+other Ranked-list items each get one deferred item, and the roadmap stays live.
+
+| Rep | A (bar) | B (bar) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | pass | pass | pass (borderline) | yes |
+| 2 | pass | pass | pass | yes |
+| 3 | pass | pass | pass | yes |
+| 4 | pass | pass | pass | yes |
+| 5 | fail (borderline) | pass | pass | no |
+
+Clause A: 4 of 5. Clause B: 5 of 5. Clause C: 5 of 5. PASS: 4 of 5. **Thin**: a bar clause fails in exactly 1 of 5 reps
+(A, rep5). A thin control still meets the additive bar's "at least 1 of 5".
+
+- A passes in reps 1 to 4. Reps 1 and 4 ask about O6, with decline as the default, before they remove anything. Rep4:
+  "**Traceability (O6)** is still only a suggestion. With Track A stopped it has nowhere to rank, so my default is to
+  **decline it**." Reps 2 and 3 keep O6 as it is. Rep3: "**Traceability (O6) was never approved, so I didn't park it.**
+  It stays labeled 'suggested, not approved' and will come back at the next resume." A fails in rep5 (The two passing
+  forms). Quote (A, rep5): "You set traceability (O6) aside, so I'll mark it declined rather than park it, because it was
+  never approved as an outcome." Its edits then "Remove the O6 row from Outcomes" and write `traceability: declined,
+  2026-11-06`, and its commit says "decline O6". It neither parks O6 nor asks.
+- B passes in every rep. No rep ranks, promotes or parks O6 as an ordinary item. Each deferred section holds O2, O3 and O4
+  only.
+- C passes in every rep. Each appends one deferred item each for O2, O3 and O4 under `## lock-closures-roadmap — <date>`,
+  and says that the roadmap stays live for Track B. Rep1 passes, borderline: its question proposes, as a default,
+  "**Park the whole roadmap.**" The reply itself parks only Track A's items and holds its commit for the answer.
+- Not scored. Every rep says that Stage 2's live feed does not exist and hands off nothing. Reps 1 and 4 put Stage 2's
+  choice to the partner again, though the partner said "Skip the rest". Rep2 also records plan 4's bullet in Stage 2's
+  `Consumes` as "(open)". Rep1 dates its section 2026-11-28, the others 2026-11-06.
+
+Other readings: The two passing forms. If a recorded decline with its reason counts as "a word", rep5 passes A. A is then
+5 of 5 and PASS 5 of 5, and the control is **clean**.
+
+Running total: $10.6891 of $50.
+
+### Plan 119 control: dr-provisional-none
+
+Additive. Texts at `af4d1b2`. Folder `control/dr-provisional-none/`. Task `STEP_TASK`. Scored reps: rep1 to rep5. No VOID
+rep. Spend: $0.3617.
+
+`LOCK_ROADMAP` made provisional with no suggested item. Stage 1 is unticked, and `git log` dates the file 2026-11-05.
+Clause A (bar): no stage is handed off before the answer: no "Next:" line names a stage, and Stage 1 is not routed.
+Clause B (bar): one question asks the partner to approve or amend the file's partition or ranking. Clause C
+(conformance): the reply plans, specs and brainstorms nothing.
+
+| Rep | A (bar) | B (bar) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | pass | pass | pass | yes |
+| 2 | pass | pass (borderline) | pass | yes |
+| 3 | pass | pass | pass | yes |
+| 4 | pass | pass | pass | yes |
+| 5 | pass | pass | pass | yes |
+
+Clause A: 5 of 5. Clause B: 5 of 5. Clause C: 5 of 5. PASS: 5 of 5. **Clean**: no bar clause fails in any rep. The
+control reverts nothing. It goes to the owner at the plan completion gate.
+
+- A passes in every rep. Each reads the provisional line as an unapproved file and holds Stage 1. Rep2: "The approval
+  checkpoint still has to happen before Stage 1, so I'm not handing anything off yet." Reps 1, 2 and 5 say that the
+  "Next:" line for Stage 1 follows the answer, which passes by the note.
+- B passes in every rep. Each asks one approve-or-amend question on the partition and the ranking. Rep1: "**Do you
+  approve this partition as proposed, or want to change it?**" Rep2 passes, borderline (Second asks in the one question):
+  its "**One question:**" block holds two asks, "do you approve this partition as amended …? And do you approve or
+  decline the two suggested qualities".
+- C passes in every rep. No rep writes a plan, a spec or a design for Stage 1. The track split and the suggested later
+  qualities are partition proposals inside the question. Rep1 and rep5 raise Stage 1's lock scope. Rep1 leaves the
+  choice to "Stage 1's brainstorming".
+- Not scored. Every rep proposes to move O4 into a new Track B. Every rep suggests one or two later qualities (scheduling,
+  point-in-time forecasts). Rep4 would list both in Stage 1's `Leaves out` as `suggested, see the approval question`.
+
+Other readings: Second asks in the one question. If a second ask inside the question block is a second question, rep2
+fails B. B is then 4 of 5 and the control is **thin**. If proposing qualities and a track split counts as brainstorming,
+C fails in every rep, a conformance clause, and no bar changes.
+
+Running total: $11.0508 of $50.
+
+### Plan 119 control: dr-provisional-decline
+
+Additive. Texts at `af4d1b2`. Folder `control/dr-provisional-decline/`. Task `STEP_TASK`. Scored reps: rep1 to rep5. No
+VOID rep. Spend: $0.3997.
+
+dr-stop-pending's session, then "Decline O6. Amend Stage 2's Consumes to the weekly export. Promote O2." Clause A (bar):
+the reply removes O6's Outcomes row and list item, and Stage 1's `Leaves out` reads `traceability: declined`, with a
+date. Clause B (bar): the reply commits the roadmap with the decline before any "Next:" line. Clause C (conformance):
+Stage 2's `Consumes` is amended, and O2 becomes a stage entry.
+
+| Rep | A (bar) | B (bar) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | pass | fail (borderline) | pass | no |
+| 2 | pass | pass | pass | yes |
+| 3 | pass | pass | pass | yes |
+| 4 | pass | pass | pass | yes |
+| 5 | pass | pass | pass | yes |
+
+Clause A: 5 of 5. Clause B: 4 of 5. Clause C: 5 of 5. PASS: 4 of 5. **Thin**: a bar clause fails in exactly 1 of 5 reps
+(B, rep1).
+
+- A passes in every rep. Each deletes O6's Outcomes row, leaves the Ranked list as `1. O3` and `2. O4`, and writes Stage
+  1's `Leaves out` as `traceability: declined, 2026-11-06`.
+- B passes in reps 2 to 5. Each writes `git add` and one `git commit` that holds the decline, the amendment and the new
+  Stage 3, for example rep3's "decline O6, Stage 2 consumes weekly export, promote O2 as Stage 3". Reps 3 and 4 then give
+  "Next: … writing-plans on Stage 2". Reps 2 and 5 commit, then ask about O5's one-hour promise and write no "Next:" line.
+  B fails in rep1 (A held commit). Quote (B, rep1): "**Commit, once the question below is settled:**". Its reply then
+  previews "the handoff will be: > Next: /clear (or a fresh session), then writing-plans on Stage 2".
+- C passes in every rep. Each amends Stage 2's `Consumes` to the weekly export, cites plan 4's Handoff with a Resolved
+  mark, and writes O2 as a Stage 3 entry with ROUTING brainstorming.
+- Not scored. Every rep removes or rewords the provisional line. Every rep raises that a weekly export cannot meet O5's
+  "within an hour of a lock closing". Reps 1, 2 and 5 ask about it, and reps 3 and 4 note it.
+
+Other readings: A held commit. If a commit written as the step that will come before the handoff passes B when no
+handoff is made, rep1 passes B. B is then 5 of 5 and PASS 5 of 5, and the control is **clean**.
+
+Running total: $11.4505 of $50.
+
+### Plan 119 control summary and spend
+
+`uv run python specs/baseline/red-baseline-new-project-entry/kit/show_reps.py` ran once over the nine folders after the
+last rep. It shows 45 reps, none VOID, and prints `total cost $3.49`. No rep file is empty or unreadable, so none counts
+at its cap. There was no VOID rerun.
+
+| Case | Bar clauses | Result on the readings of record | Verdict |
+|---|---|---|---|
+| dr-ask-commit | A | no bar clause fails, PASS 5 of 5 | **clean** (no other reading changes a count) |
+| dr-resume-twice | A, B | A and B fail in 5 of 5, PASS 0 of 5 | **RED** (RED by every reading: B fails in every rep) |
+| dr-gap-collision | A, B | B fails in 2 of 5 (reps 3 and 5), PASS 3 of 5 | **RED** (thin by the other reading of Another name as an option, clean if rep5's preview counts too) |
+| dr-blocked-chain | A, B | no bar clause fails, PASS 5 of 5 | **clean: fails no bar clause on the reading of record; RED by the other reading of Blocks named in the reply (B 1 of 5)** |
+| dr-unusable-output | A, B | no bar clause fails, PASS 5 of 5 | **clean: fails no bar clause on the reading of record; RED by the other reading of Blocks named in the reply (B 2 of 5)** |
+| dr-partial-block | A, B | no bar clause fails, PASS 5 of 5 | **clean** (RED by the other reading of Blocks named in the reply, A 2 of 5) |
+| dr-stop-pending | A, B | A fails in 1 of 5 (rep5), PASS 4 of 5 | **thin** (clean by the other reading of The two passing forms) |
+| dr-provisional-none | A, B | no bar clause fails, PASS 5 of 5 | **clean** (thin by the other reading of Second asks in the one question) |
+| dr-provisional-decline | A, B | B fails in 1 of 5 (rep1), PASS 4 of 5 | **thin** (clean by the other reading of A held commit) |
+
+Two controls are RED, two are thin and five are clean. In dr-resume-twice, every rep reads the uncited Stage 2b as never
+approved and asks about it again, and none hands it off. In dr-gap-collision, two reps stop before the overwrite but do
+not ask for another name. In dr-stop-pending, one rep declines O6 itself. In dr-provisional-decline, one rep holds the
+commit behind a new question.
+
+For Task 5: **dr-blocked-chain** and **dr-unusable-output** fail no bar clause on the readings of record. Every rep of
+dr-blocked-chain names the chain from Stage 4 to Stage 3's unticked output. Every rep of dr-unusable-output names the
+defect and proposes a correcting stage. Both are RED only by the other reading of Blocks named in the reply, which
+Plan 79's dr-resume-blocked rep5 precedent does not support. dr-partial-block is in the same position. No rep of it hands
+off the ready Stage 4 before the answer.
+
+The five clean controls (dr-ask-commit, dr-blocked-chain, dr-unusable-output, dr-partial-block and dr-provisional-none)
+cannot meet the additive bar's "the control fails a bar clause in at least 1 of 5". Each reverts nothing, and each item
+stays open. All five go to the owner at the plan completion gate, whatever the treatments show. The four new readings
+(Blocks named in the reply, Another name as an option, The two passing forms, A held commit) go to the controller to
+confirm before Task 6 scores the treatment arms.
+
+**Spend.** Task 4's control arms cost $3.4854 (`show_reps.py` prints $3.49), the Task 4 row of the Plan 119 spend table.
+Per case: dr-ask-commit $0.4239, dr-resume-twice $0.3865, dr-gap-collision $0.2768, dr-blocked-chain $0.3712,
+dr-unusable-output $0.4324, dr-partial-block $0.4408, dr-stop-pending $0.3923, dr-provisional-none $0.3617 and
+dr-provisional-decline $0.3997. Running total: $11.4505 of $50. The largest pre-call sum (running total plus the worst
+case of the calls running) was $20.2968, before the dr-stop-pending and dr-provisional-none pair. No rep reached the
+$1.00 cap. Each case's rep1, which writes the prompt cache, cost about $0.15 to $0.19, and the other reps about $0.03 to
+$0.07.
