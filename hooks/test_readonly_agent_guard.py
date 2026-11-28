@@ -1365,6 +1365,44 @@ def test_lasting_assignments_git_does_not_read_stay_unread():
         assert guard.classify(line) is None, line
 
 
+def test_every_declaration_command_is_read():
+    for word in ('export', 'typeset', 'declare', 'local', 'readonly', 'integer',
+                 'command export', '/usr/bin/export'):
+        line = word + ' GIT_UNLISTED=1'
+        reason = guard.classify(line)
+        assert reason is not None and 'GIT_UNLISTED' in reason, line
+
+
+def test_lasting_assignments_of_each_name_git_reads():
+    for name in ('PAGER', 'EDITOR', 'VISUAL', 'HOME', 'XDG_CONFIG_HOME', 'GIT_CONFIG_PARAMETERS',
+                 'GIT_CONFIG_COUNT', 'GIT_CONFIG_KEY_0', 'GIT_CONFIG', 'GIT_CONFIG_GLOBAL'):
+        for line in ('export ' + name + '=QQV', name + '=QQV'):
+            reason = guard.classify(line)
+            assert reason is not None and name in reason and 'QQV' not in reason, line
+
+
+def test_lasting_assignments_of_names_git_does_not_read_any_value():
+    for line in ('export MYGIT_X=rm', 'export GIT=rm', 'export git_x=rm', 'export PAGERX=rm',
+                 'export XPAGER=rm', 'TZ=rm', 'export GIT_X', 'echo GIT_X=rm'):
+        assert guard.classify(line) is None, line
+
+
+def test_lasting_assignments_listed_names_and_values():
+    for line in ('export GIT_DIR=x', 'GIT_WORK_TREE=x', 'export GIT_CONFIG_GLOBAL=/dev/null',
+                 'PAGER=cat', 'readonly GIT_PAGER=cat'):
+        assert guard.classify(line) is None, line
+    for line in ('export GIT_PAGER+=cat', 'GIT_PAGER+=cat', "export GIT_PAGER='rm'",
+                 'export "GIT_PAGER=rm"'):
+        assert guard.classify(line) is not None, line
+
+
+def test_lasting_assignments_are_checked_wherever_they_appear():
+    for line in ('ls; GIT_X=1', 'A=1 GIT_X=1', 'export FOO=1 GIT_X=1', 'export -x A=1 GIT_X=1',
+                 '( GIT_X=1 )', '{ GIT_X=1; }', 'if true; then GIT_X=1; fi',
+                 'export GIT_X=1 >/dev/null', 'git log; export GIT_X=1'):
+        assert guard.classify(line) is not None, line
+
+
 def test_bare_git_and_info_flags_are_allowed():
     assert guard.classify('git') is None
     assert guard.classify('git --version') is None
