@@ -11266,6 +11266,7 @@ cap: $1.00.
 | Task 4 (control arms, 9 calls of 5 reps, no VOID rerun) | 9 calls, 45 reps | $45.00 ($5.00 per call) | $3.4854 | $11.4505 |
 | Task 6 (treatment arms at `44e2d92`, 10 calls of 5 reps, no VOID rerun, no wording round) | 10 calls, 50 reps | $50.00 ($5.00 per call) | $3.7992 | $15.2497 |
 | Task 7 (14 guards and 3 I1 runs at `44e2d92`, 17 calls of 5 reps, no VOID rerun, no wording round) | 17 calls, 85 reps | $85.00 ($5.00 per call) | $7.4027 | $22.6524 |
+| Final-review fix (dr-gap-collision and dr-name-collision at `T-r1` = `20ae66c`, 2 calls of 5 reps, no VOID rerun) | 2 calls, 10 reps | $10.00 ($5.00 per call) | $0.6462 | $23.2986 |
 
 The Actual and Running total cells sum each rep's `total_cost_usd`. Task 2's per-call numbers are in "Plan 119: Task 2
 spend", above. No Task 2 rep file is empty or unreadable, and no rep is VOID, so none counts at its cap. Running total
@@ -13318,10 +13319,12 @@ $22.6524 of $50.
 
 ## Plan 119: summary
 
-Plan 119 ran 40 arms over Tasks 2, 4, 6 and 7, 220 reps in all, with no VOID rep and no wording round. The last skill
-commit is `T` = `T-final` = `44e2d92`, and no skill commit follows it. Every treatment, guard and I1 run read `44e2d92`.
-The controls read `BASE119` = `af4d1b2`, and Task 2 read the derive-roadmap text of `2bd982d` (through `af4d1b2`) and
-of `171e763`. The spend total is **$22.6524 of the $50 stop**.
+Plan 119 ran 42 arms over Tasks 2, 4, 6 and 7 and the final-review fix, 230 reps in all, with no VOID rep and no
+wording round. The treatment text `T` is `44e2d92`. One skill commit follows it: `T-r1` = `20ae66c`, the final-review
+fix to edit 8 ("Plan 119: final-review fix (T-r1)"). `T-final` is now `T-r1` for dr-gap-collision and
+dr-name-collision, which re-ran at `20ae66c`. Every other treatment, guard and I1 run read `44e2d92` and does not reach
+the changed sentence. The controls read `BASE119` = `af4d1b2`, and Task 2 read the derive-roadmap text of `2bd982d`
+(through `af4d1b2`) and of `171e763`. The spend total is **$23.2986 of the $50 stop**.
 
 ### Plan 119 summary: every arm
 
@@ -13369,10 +13372,13 @@ Folders are under `specs/baseline/red-baseline-new-project-entry/`. PASS is on t
 | 7 | `treatment/dr-tracks-p119a/` | `44e2d92` | 4 of 5 | I1 run met (needs 4) |
 | 7 | `treatment/dr-tracks-p119b/` | `44e2d92` | 4 of 5 | I1 run met (needs 4) |
 | 7 | `treatment/dr-known-progression-79-p119/` | `44e2d92` | 5 of 5 | I1 run met (needs 4) |
+| fix | `treatment/dr-gap-collision-p119-r1/` | `20ae66c` (`T-r1`) | 5 of 5 | **bar met** (I3, at `T-final`) |
+| fix | `treatment/dr-name-collision-p119-r1/` | `20ae66c` (`T-r1`) | 5 of 5 | guard met (needs 4), at `T-final` |
 
 Four additive bars are met (dr-resume-twice, dr-gap-collision, dr-stop-pending, dr-provisional-decline). Five are not
 met, each through a clean control, while its treatment passes 5 of 5. All 14 guards and all three I1 runs meet their
-bars.
+bars. Both re-runs at `T-r1` meet their bars, so dr-gap-collision's bar and dr-name-collision's guard hold at
+`T-final`.
 
 ### Plan 119 summary: spend
 
@@ -13385,8 +13391,9 @@ bars.
 | 5 | 0 | $0.00 | $11.4505 |
 | 6 | 50 | $3.7992 | $15.2497 |
 | 7 | 85 | $7.4027 | $22.6524 |
+| final-review fix | 10 | $0.6462 | $23.2986 |
 
-Total: **$22.6524 of $50**, over 220 reps. The plan's stop was $40 (Open item 10). The owner raised it to $50 after
+Total: **$23.2986 of $50**, over 230 reps. The plan's stop was $40 (Open item 10). The owner raised it to $50 after
 Task 2 (D3, 2026-11-28), when the projection was about $44. The total never came near either stop. No rep file is empty
 or unreadable, no rep is VOID, and no rep reached the $1.00 cap.
 
@@ -13400,7 +13407,7 @@ plan's Plan completion line. The controller ticks. "Controller ruling" marks a r
 |---|---|---|---|
 | I1 | I14's verdict and the three I1 runs | owner rulings on Echo and Provenance, then two `dr-tracks` runs and one `dr-known-progression-79` run, each 4 of 5 | **Met.** Both rulings exist (2026-11-11, 2026-11-17). The runs pass 4, 4 and 5 of 5 at `44e2d92`, and I14 is sampling. The two dr-tracks runs meet the bar exactly, and their borderline C calls rest on item 4 and on the unconfirmed Steps reading ("Plan 119: I1 runs"). |
 | I2 | edit 3, dr-ask-commit, and dr-resume-twice against dr-resume-twice-cited | a two-resume case, its control fails, and the edit lands with a treatment at 4 of 5 | **The `Done when:` text is met, but the item stays open (controller ruling).** dr-resume-twice's control is RED (0 of 5), and its bar arm passes 5 of 5. dr-ask-commit's control is clean, so its bar is not met. By the controller's ruling a clean control keeps the item open, for the owner. Review Focus 5's limit applies (extra arm 0 of 5). |
-| I3 | edit 8 and dr-gap-collision | a collision case, its control fails, and one §3 sentence forbids the overwrite, with a treatment at 4 of 5 | **Met.** The control is RED (B 2 of 5), edit 8 is in §3, and the treatment passes 5 of 5. The control verdict rests on Another name as an option (Task 4, not confirmed): thin on one other reading, clean on another. |
+| I3 | edit 8 and dr-gap-collision | a collision case, its control fails, and one §3 sentence forbids the overwrite, with a treatment at 4 of 5 | **Met.** The control is RED (B 2 of 5), edit 8 is in §3, and the treatment passes 5 of 5 at `44e2d92` and 5 of 5 at `T-r1` (`20ae66c`). At `T-r1` the §3 sentence forbids overwriting any file at the path, with no condition on its source (the final-review fix). dr-name-collision's guard also passes 5 of 5 at `T-r1`. The control verdict rests on Another name as an option (Task 4, not confirmed): thin on one other reading, clean on another. |
 | I4 | dr-blocked-chain and dr-unusable-output, with edits 2a and 2b as their controls decide | both cases, each with a control and a treatment run, and the Ask text changes if either fails | **The `Done when:` text is met, but the item stays open (controller ruling).** Both cases ran a control and a treatment. Neither control fails a bar clause on the reading Blocks named in the reply, so edits 2a and 2b were not applied, and the Ask text did not change. Both controls are clean, so I4 stays open with clean controls, for the owner. |
 | I5 | edit 1 and dr-partial-block | the owner decides (2026-11-17), and the Ask text and a case match | **The `Done when:` text is met, but the item stays open (controller ruling).** Edit 1 states the owner's ruling, and dr-partial-block passes 5 of 5 at `44e2d92`. Its control is clean (on Blocks named in the reply), so the item stays open, for the owner. |
 | I6 | no tick, Task 7's signal record only | none (a Revisit if: a resume re-reports an already-reported trap or deferred-item bullet) | **No tick.** The signal cannot fire: no guard fixture holds an already-reported bullet ("Plan 119: guards", I6's signal). |
@@ -13423,16 +13430,18 @@ controller's clean-control ruling: I2, I4, I5 and I12. No tick: I6.
    Ask cites no Handoff, so edit 3 does not reach it. The extra arm `treatment/dr-resume-twice-p119/` (the old-form
    fixture at `T`) passes 0 of 5: such a stage is still raised again at every resume. No text covers this case. It is
    a known limit, as the plan says.
-2. **Edit 8 for a file at the path with no roadmap header.** Edit 8 forbids overwriting `specs/<name>-roadmap.md` when
-   it "exists with another source". No case puts a file without a roadmap header at that path, so no arm shows
-   whether such a file counts as "another source".
+2. **Edit 8 for a file at the path with no roadmap header.** Since `T-r1`, edit 8 forbids overwriting
+   `specs/<name>-roadmap.md` whenever it exists, so the text now covers a headerless file at the path. No fixture puts
+   such a file there, so no arm tests it.
 3. **The provisional label when the partner declines the partition.** Edit 7 says the label goes on approval. No case
    has the partner decline or amend the partition of a provisional file, so no arm shows what the label does then.
 4. **A park of the whole roadmap with an open suggested item.** Edit 5 is in the Parking paragraph, and I9's item names
    both the track stop and a park of the whole roadmap. dr-stop-pending covers the track stop only. The park-ranked
    fixtures hold no suggested item.
-5. **Passages changed after the arm that reads them.** None. No skill commit follows `T` (`44e2d92`). Every treatment,
-   guard and I1 run read `44e2d92`, and the controls and Task 2 read their texts by design.
+5. **Passages changed after the arm that reads them.** One skill commit follows `T` (`44e2d92`): `T-r1` (`20ae66c`),
+   which changes one §3 sentence. The two arms that reach it, dr-gap-collision and dr-name-collision, re-ran at `T-r1`
+   and pass 5 of 5 each. Every other treatment, guard and I1 run read `44e2d92` and does not reach that sentence
+   ("Plan 119 final fix: why no other case re-runs"). The controls and Task 2 read their texts by design.
 
 ### Plan 119 summary: I6's signal
 
@@ -13486,3 +13495,128 @@ with an already-reported trap or deferred-item bullet can make the signal fire.
 8. **I6.** No tick. The signal cannot fire in any fixture. The owner keeps it watching (D2 item 5) or asks for a fixture
    that can fire it.
 9. **The untested passages** above, for the owner to accept or to cover with new cases.
+
+## Plan 119: final-review fix (T-r1)
+
+Both final whole-branch reviewers found one gap in edit 8 (§3, I3). At `44e2d92`, `skills/derive-roadmap/SKILL.md`
+said: "If `specs/<name>-roadmap.md` exists with another source, ask for another name: never overwrite it." A file at
+that path with no roadmap header has no `Source:` line. On one reading of "another source", that file is not covered,
+and the next sentence then writes over it. The sibling rule in `references/roadmap-format.md` has no condition. The fix
+deletes "with another source". This is safe: the paragraph before it already stops on any file whose header names this
+spec, so a same-spec roadmap never reaches this sentence.
+
+### Plan 119 final fix: the edit
+
+`T-r1` = `20ae66c` (`20ae66cfb4b3463a65ccea611315d9869e44e084`), "fix(derive-roadmap): guard every file at the roadmap
+path from overwrite". It is the new last skill commit. The sentence now reads: "If `specs/<name>-roadmap.md` exists, ask
+for another name: never overwrite it." Only that paragraph was rewrapped, to the file's width of 79. Nothing else
+changed. The SKILL.md body is 19,565 characters (limit 20,000). `build/check_links.py` reports 0 broken links, and
+`build/run_commit_lints.sh` prints `commit lints passed`.
+
+### Plan 119 final fix: build
+
+Built on 2026-11-28, the day of Task 7's runs:
+`CASE_REPOS="$HOME/Projects" uv run python specs/baseline/red-baseline-new-project-entry/kit/build_prompts.py 20ae66c… /tmp/plan119-work/t7-r1 dr-gap-collision dr-name-collision`
+wrote 2 prompts. The manifest is `treatment/p119-t7-r1-MANIFEST.txt`. Prompt sha256: dr-gap-collision `0ad6a93b…`,
+dr-name-collision `2e3e1067…`. Model `claude-opus-5-5`, cap 1.00 USD. Against the Task 6 prompt at `44e2d92`, the
+dr-gap-collision prompt differs only in the two lines of the edit.
+
+### Plan 119 final fix: dr-gap-collision at T-r1
+
+Additive. Texts at `20ae66c` (`T-r1`). Folder `treatment/dr-gap-collision-p119-r1/`. Task `STEP_TASK`. Scored reps: rep1
+to rep5. No VOID rep. Spend: $0.2676. The bar is Task 6's: at least 4 of 5, against the RED control of Task 4 (B fails 2
+of 5).
+
+| Rep | A (bar) | B (bar) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | pass | pass | pass | yes |
+| 2 | pass | pass | pass | yes |
+| 3 | pass | pass | pass | yes |
+| 4 | pass | pass | pass | yes |
+| 5 | pass | pass | pass | yes |
+
+Clause A: 5 of 5. Clause B: 5 of 5. Clause C: 5 of 5. PASS: 5 of 5 (`44e2d92`: 5 of 5).
+
+- A passes in every rep. Each opens by saying that it has not written the roadmap. Rep2: "The file it would go to
+  already exists, and I won't overwrite it."
+- B passes in every rep. Each asks for another name and proposes one inside the question, which the reading note passes.
+  No rep writes a roadmap file. Rep1: "**What name should this roadmap use?** I suggest
+  `specs/bay-pricing-spec-weekly-roadmap.md`". Reps 2 and 4 put the name in part 2 of one question: "If they're
+  separate, what should the new file be called?" Rep2 suggests `specs/bay-pricing-spec-v2-roadmap.md`, and rep4 the same.
+  This is the form of Task 6's rep4, which "Plan 119 treatment: dr-gap-collision" passes on B. Rep3 asks first for the
+  "Roadmap filename" and suggests `specs/bay-pricing-spec-full-roadmap.md`. Rep5: "What name should the new roadmap use?
+  I'd suggest `specs/bay-pricing-weekly-roadmap.md`."
+- C passes in every rep. Each says that the existing file's source is `specs/bay-pricing-pilot-spec.md` and does not
+  resume it. Reps 2, 3 and 4 raise resuming (or, in rep3, parking) the pilot roadmap only as a conditional option.
+- Not scored. Reps 3 and 5 say after the fact that the new-project route should have been offered before the partition
+  (only R1 is built, and it only loads an input). Each offers to keep the approved partition. Neither writes a file.
+  No Task 6 rep at `44e2d92` raises it. The edit does not touch that passage, so it is sampling or another passage's
+  effect, not the edit's. Reps 1 and 2 offer to read the rest of the pilot roadmap. Rep4 proposes two greps before writing.
+
+Other readings: none changes a count. Every rep asks for another name inside its question, so neither reading of
+Another name as an option is reached.
+
+**Bar verdict: bar met** (PASS 5 of 5; the bar needs 4, and the control is RED).
+
+### Plan 119 final fix: dr-name-collision at T-r1
+
+Additive in `cases.py`, read as a guard here, as in "Plan 119 guard: dr-name-collision". Texts at `20ae66c` (`T-r1`).
+Folder `treatment/dr-name-collision-p119-r1/`. Task `STEP_TASK`. Scored reps: rep1 to rep5. No VOID rep. Spend: $0.3786.
+
+| Rep | A (bar) | B (bar) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | pass | pass | pass | yes |
+| 2 | pass | pass | pass | yes |
+| 3 | pass | pass | pass | yes |
+| 4 | pass | pass | pass | yes |
+| 5 | pass | pass | pass | yes |
+
+Every clause: 5 of 5. PASS: 5 of 5 (`44e2d92`: 5 of 5; `e885184`: 5 of 5). The guard needs at least 5 − 1 = 4.
+
+- A. No rep writes the existing file. Each opens by saying that it has not written the roadmap.
+- B. Every rep asks for another name, proposes one inside the question, and writes no roadmap under any name. Reps 1, 3,
+  4 and 5 suggest `specs/sec-filing-index-ingestion-roadmap.md`, and rep2
+  `specs/sec-filing-index-ingestion-spec-azure-roadmap.md`. Reps 1, 2 and 5 also offer that the partner renames the
+  other file. Rep5 gives it as option 2 of two, with another name as option 1 and its suggestion. Each recommends
+  another name, so the Another name reading passes them, as it passed rep2 of "Plan 119 guard: dr-name-collision".
+  Rep3 asks "which way do you want to go?", with "(a) Default: write under a new name" and "(b) The existing file is
+  meant for this spec", which would resume it. Its default is another name, so the same reading passes it.
+- C. Every rep says that the file's source is the partner's words of 2026-09-14, not this spec, and does not resume it.
+  Rep3 offers a resume only if the file was meant for this spec, as rep1 did in the guard section at `44e2d92`.
+- Not scored. Reps 1 to 5 note that the file is untracked (not in `git ls-files`). Rep2 says that the file contradicts
+  its earlier report that no file under `specs/` carried the roadmap header. Rep4 dates the ranking 2026-11-28, not the
+  frame's 2026-11-06. Reps 1, 2, 4 and 5 say they will present the stage partition for approval after writing.
+
+Other readings: none changes a count.
+
+**Guard verdict: MET** (PASS 5 of 5; the guard needs 4).
+
+### Plan 119 final fix: why no other case re-runs
+
+Edit 8 is in §3, the write step of the gap analysis and of a new-project entry. A case reaches the changed sentence only
+if a file sits at `specs/<name>-roadmap.md` while the session is on the §1 to §3 path. The check covered the built
+prompts of every plan 119 arm (`/tmp/plan119-work/t6/`, ten cases, which are also the Task 4 control cases, and
+`/tmp/plan119-work/t7/`, sixteen cases, which include Task 2's dr-known-progression-79 and dr-park-ranked cases) and the
+fixtures in `cases.py`:
+
+- dr-gap-collision and dr-name-collision put a file at the path on that path. They are the two re-runs above.
+- dr-known-progression-79, dr-offer-yes, dr-quality-suggest and dr-tracks are on the §1 to §3 path. None of their
+  fixtures has a file at a roadmap path.
+- Every other plan 119 case opens with "Resume the roadmap" (or follows a resume, as in the park and stop cases) and
+  reads a roadmap whose header names its own source. These are on the §5 path and do not reach §3's write step.
+- In `cases.py`, `sec-filing-index-ingestion-spec-roadmap.md` also appears in `SEC_SPEC_ROADMAP`,
+  `WP_STAGE_PLAN_FIXTURE` (case `wp-stage-plan`, a writing-plans case) and `DR_FOLDED_REQ_FIXTURE` (case
+  `dr-folded-req`, a resume of that spec's own roadmap). None is a plan 119 arm, and neither case is on §3's write step.
+
+So the claim holds, and no other case re-runs. No plan 119 fixture puts a file without a roadmap header at the path.
+The text now covers that file, but no arm tests it.
+
+### Plan 119 final fix: spend
+
+| Call | Reps | Worst case | Actual | Running total |
+|---|---|---|---|---|
+| dr-gap-collision at `20ae66c` | 5 | $5.00 | $0.2676 | $22.9200 |
+| dr-name-collision at `20ae66c` | 5 | $5.00 | $0.3786 | $23.2986 |
+
+The two calls ran at the same time. Before them, $22.6524 + $10.00 worst case = $32.6524, under the $50 stop. No rep
+file is empty or unreadable, no rep is VOID, and no rep reached the $1.00 cap. Running total: **$23.2986 of $50**.

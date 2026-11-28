@@ -1,0 +1,5 @@
+arm 20ae66cfb4b3463a65ccea611315d9869e44e084 (20ae66cfb4b3463a65ccea611315d9869e44e084)
+listing brainstorming, creative-thinking, derive-roadmap, describe-critique-methodology, design-architecture, executing-plans, subagent-driven-development, writing-plans, read at the arm's sha
+dr-gap-collision.txt sha256 0ad6a93bb7b924277a729fceb5176bdb191fc77911bfb0a9633eae3fb8db922e model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-name-collision.txt sha256 2e3e1067c444ea0a2eae7a5eb233f7936adb1b8f5ad24b53af1d428fee1c0233 model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+  read https://github.com/lowmason/sec-edgar 22c6767fb31de72eff8efbce4e2c20fa6c31508e specs/sec-filing-index-ingestion-spec.md whole sha256 c43fa45500db57e048eeea10befdcb7d48ce361068073c6e6211ef65c14576f6
