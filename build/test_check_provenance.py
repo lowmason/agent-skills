@@ -106,6 +106,19 @@ def test_bundled_licenses_report_a_copy_of_a_name_with_no_root_file_that_the_ski
     ]
 
 
+def test_bundled_licenses_report_a_copy_of_a_name_with_no_root_file_for_every_owner(tmp_path):
+    # BUNDLED_LICENSES maps one name to several skills, so each owner gets the wording, not the first or the last.
+    repo = _license_tree(tmp_path, {'adapted': ['LICENSE'], 'own': ['LICENSE']})
+    (repo / 'LICENSE-x').unlink()
+    for skill in ('adapted', 'own'):
+        (repo / 'skills' / skill / 'LICENSE-gone').write_text('stale copy\n')
+    assert bundled_license_violations(repo, ['adapted', 'own'], {'LICENSE-gone': ('adapted', 'own')}) == [
+        'BUNDLED_LICENSES: LICENSE-gone is not a root license file',
+        'skills/adapted/LICENSE-gone: copies LICENSE-gone, which is not a root license file',
+        'skills/own/LICENSE-gone: copies LICENSE-gone, which is not a root license file',
+    ]
+
+
 def test_bundled_licenses_table_names_no_plain_license():
     # LICENSE goes to every skill implicitly; listing it would hide a gap.
     assert 'LICENSE' not in BUNDLED_LICENSES
