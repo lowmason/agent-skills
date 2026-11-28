@@ -769,6 +769,17 @@ def test_a_void_event_in_the_record_of_the_load_is_not_after_it(world):
     assert outcome_of(rep)['rescued'] is True
 
 
+def test_an_error_result_on_the_record_after_the_load_lets_it_count(world):
+    # The boundary: the Skill call is record 2, with no tool result, and the error result is record 3.
+    use = {'type': 'tool_use', 'id': 's1', 'name': 'Skill', 'input': {'skill': TARGET}}
+    lines = [json.dumps({'type': 'system', 'subtype': 'init', 'skills': list(LISTED)}),
+             json.dumps({'type': 'assistant', 'message': {'content': [use]}}),
+             json.dumps({**RESULT, 'subtype': 'error_during_execution'})]
+    rep = write_rep(*world, lines=lines)
+    found = audit.audit_rep(rep)
+    assert found['first_void'] == 3 and outcome_of(rep)['rescued'] is True
+
+
 def test_a_rule_5_event_sits_at_the_tool_result_not_at_the_call(world):
     # Both calls go out in one assistant record. The quarantined text reaches the rep only with its tool result,
     # after the Skill call, so the load counts.
