@@ -1,6 +1,7 @@
 import ast
 import dataclasses
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -24,6 +25,7 @@ from check_frontmatter import (
     resolve_bundled_script,
     skill_body_warning,
     strict_violations,
+    CODEX_ADAPTER,
     PROJECT_LOCAL,
     READONLY_HEADING,
     REPO,
@@ -1131,6 +1133,18 @@ def test_the_angle_brackets_flag_gates_only_the_angle_bracket_check(tmp_path):
     metadata_error = f'{sk}: metadata must map strings to strings (quote a value such as version: "1.0")'
     assert check_skill(d) == [f'{sk}: description contains < or >', metadata_error]
     assert check_skill(d, dataclasses.replace(SHIPPED, angle_brackets=False)) == [metadata_error]
+
+
+def test_codex_adapter_profile_passes_the_generated_skills(tmp_path):
+    # Q5: the adapter profile skips the angle-bracket rule (fix-issue's `<number|url>`)
+    # and the bundled-path scan, and keeps license and Codex parity.
+    generated = sorted(d for d in (REPO / 'runtimes' / 'codex' / 'skills').iterdir() if d.is_dir())
+    assert [d.name for d in generated] == ['deferred', 'fix-issue', 'license-audit']
+    for d in generated:
+        assert check_skill(d, CODEX_ADAPTER) == [], d
+        copy = shutil.copytree(d, tmp_path / d.name)
+        (copy / 'agents' / 'openai.yaml').unlink()
+        assert check_skill(copy, CODEX_ADAPTER) == [f"{copy / 'SKILL.md'}: {PARITY_ERROR}"], d
 
 
 def _claude_skill(root: Path, dirname: str, frontmatter: str = '', body: str = '',

@@ -5,9 +5,11 @@
 (commands/). skills/ holds the skills that install, so each gets every SKILL.md check
 below (the SHIPPED profile). .claude/skills/ holds this repo's own Claude-only skills,
 which never install: each gets every check except license and the Codex parity rule
-(the PROJECT_LOCAL profile). An agent under .claude/agents/ gets the agent checks. The
-two roster checks read agents/ only, because a project-local agent belongs to no
-installed hook's roster.
+(the PROJECT_LOCAL profile). runtimes/codex/skills/ holds the generated Codex
+command skills: each gets every check except the angle-bracket rule and the
+bundled-path checks (the CODEX_ADAPTER profile). An agent under .claude/agents/
+gets the agent checks. The two roster checks read agents/ only, because a
+project-local agent belongs to no installed hook's roster.
 
 Per <skill>/SKILL.md:
 - the frontmatter parses as YAML (catches unquoted-scalar breakage);
@@ -216,6 +218,10 @@ class SkillProfile:
 SHIPPED = SkillProfile(True, True, True, True)
 # A skill under .claude/skills/, which is Claude-only and never installs (plan 118, Q6).
 PROJECT_LOCAL = SkillProfile(False, False, True, True)
+# A generated Codex command skill under runtimes/codex/skills/ (plan 118, Q5): its
+# description keeps the command's `<number|url>` usage, which is Anthropic's upload
+# rule and not Codex's, and its body is a command body with no bundled files.
+CODEX_ADAPTER = SkillProfile(license=True, codex_parity=True, bundled_paths=False, angle_brackets=False)
 
 
 def _check_model_pin(md: Path, fm: dict) -> list[str]:
@@ -742,6 +748,9 @@ def main(argv: list[str] | None = None) -> int:
                 print(warning, file=sys.stderr)
     for d in project_skill_dirs(REPO):
         errs += check_skill(d, PROJECT_LOCAL)
+    for d in sorted((REPO / 'runtimes' / 'codex' / 'skills').glob('*')):
+        if (d / 'SKILL.md').is_file():
+            errs += check_skill(d, CODEX_ADAPTER)
     for md in sorted((REPO / 'agents').glob('*.md')):
         errs += check_agent_file(md)
     for md in sorted((REPO / '.claude' / 'agents').glob('*.md')):

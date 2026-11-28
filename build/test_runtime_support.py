@@ -7,6 +7,7 @@ import tomllib
 from pathlib import Path
 
 import pytest
+import yaml
 
 
 REPO = Path(__file__).resolve().parent.parent
@@ -150,6 +151,91 @@ def test_write_removes_a_stale_generated_skill_folder(tmp_path, monkeypatch):
   sync.write({skills / 'kept' / 'SKILL.md': 'y\n'})
   assert not (skills / 'old').exists()
   assert (skills / 'kept' / 'SKILL.md').read_text() == 'y\n'
+
+
+# Codex has no command files: each command becomes a manual-only skill that the
+# user runs as `$<name>` or picks from `/skills` (plan 118, Task 5).
+CODEX_FIX_ISSUE_DESCRIPTION = (
+  'Fix a GitHub issue end-to-end — bugs only; feature-shaped issues route to '
+  'brainstorming. Usage — $fix-issue <number|url>'
+)
+
+
+def split_codex_command_skill(sync, path: Path) -> tuple[dict, str, str]:
+  '''The frontmatter, the copied body and the appended paragraph of a rendered skill.'''
+  frontmatter, body = sync.read_frontmatter(path)
+  copied, _, paragraph = body.rstrip('\n').rpartition('\n\n')
+  return frontmatter, copied, paragraph
+
+
+def test_codex_command_skill_keeps_manual_only_and_license(tmp_path):
+  sync = load_sync_module()
+  sources = sorted((REPO / 'commands').glob('*.md'))
+  assert sources
+  for source in sources:
+    canonical, canonical_body = sync.read_frontmatter(source)
+    rendered = tmp_path / f'{source.stem}.md'
+    rendered.write_text(sync.render_codex_command_skill(source))
+    frontmatter, copied, _ = split_codex_command_skill(sync, rendered)
+    description = (CODEX_FIX_ISSUE_DESCRIPTION if source.stem == 'fix-issue'
+                   else canonical['description'])
+    assert frontmatter == {
+      'name': source.stem,
+      'description': description,
+      'license': 'MIT',
+      'disable-model-invocation': True,
+    }, source
+    assert copied == canonical_body.rstrip(), source
+
+
+def test_codex_command_skill_names_the_dollar_form(tmp_path):
+  # Review Focus 1: a Codex user runs `$fix-issue 123`; Codex has no `/fix-issue`.
+  sync = load_sync_module()
+  rendered = tmp_path / 'fix-issue.md'
+  rendered.write_text(sync.render_codex_command_skill(REPO / 'commands' / 'fix-issue.md'))
+  frontmatter, _, paragraph = split_codex_command_skill(sync, rendered)
+  assert '$fix-issue' in frontmatter['description']
+  assert '/fix-issue' not in frontmatter['description']
+  assert '`$fix-issue`' in paragraph
+  assert '/skills' in paragraph
+  assert '`/fix-issue`' not in paragraph
+
+
+def test_codex_command_policy_forbids_implicit_invocation():
+  sync = load_sync_module()
+  text = sync.render_codex_policy()
+  assert yaml.safe_load(text) == {'policy': {'allow_implicit_invocation': False}}
+  assert text.startswith(sync.GENERATED_COMMENT)
+
+
+def test_codex_command_skill_refuses_a_model_invocable_command(tmp_path):
+  sync = load_sync_module()
+  source = tmp_path / 'ship.md'
+  source.write_text('---\ndescription: Ships it.\n---\nShip the argument.\n')
+  with pytest.raises(ValueError):
+    sync.render_codex_command_skill(source)
+
+
+def test_write_removes_a_stale_codex_command_skill_folder(tmp_path, monkeypatch):
+  # Review Focus 2: a renamed or removed command leaves no orphan skill, nested
+  # agents/openai.yaml included. Only paths under tmp_path are written.
+  sync = load_sync_module()
+  (tmp_path / 'old' / 'agents').mkdir(parents=True)
+  (tmp_path / 'old' / 'SKILL.md').write_text('x\n')
+  (tmp_path / 'old' / 'agents' / 'openai.yaml').write_text('x\n')
+  monkeypatch.setattr(sync, 'REPO', tmp_path)
+  monkeypatch.setattr(sync, 'CODEX_SKILLS', tmp_path)
+  monkeypatch.setattr(sync, 'GENERATED_DIRS', (tmp_path,))
+  expected = {
+    path: content
+    for path, content in sync.expected_assets().items()
+    if tmp_path in path.parents
+  }
+  assert tmp_path / 'fix-issue' / 'agents' / 'openai.yaml' in expected
+  sync.write(expected)
+  assert not (tmp_path / 'old').exists()
+  assert tmp_path.is_dir()
+  assert (tmp_path / 'fix-issue' / 'agents' / 'openai.yaml').read_text() == sync.render_codex_policy()
 
 
 def test_every_codex_adapter_parses_with_required_fields():
