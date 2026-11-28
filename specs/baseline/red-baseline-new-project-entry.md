@@ -10858,3 +10858,251 @@ record: Provenance on bytes (owner, 2026-11-11), no Echo (owner, 2026-11-17) and
 dr-known-progression-79, and plan 113's dr-park-ranked readings for dr-park-ranked and its variant. By plan 79's Date
 reading, a heading dated with the run day (2026-11-28) passes dr-park-ranked's clause C, and a `<date>` placeholder
 heading fails it. For the variant, the frame date and the run day are the same day.
+
+### Plan 119: the two drops, build and reps
+
+**Checks before any rep.**
+
+- `git log -1 --format=%h -- skills/derive-roadmap` printed `2bd982d`. `git diff --stat af4d1b2 HEAD -- skills/` printed
+  nothing. Between `2bd982d` and `af4d1b2`, only `skills/write-with-asd-ste100/` changed, which no prompt of this task
+  reads or lists. So the "now" arm reads the derive-roadmap text of plan 113's `T-final`.
+- `claude --version` is `2.1.323 (Claude Code)`, the version of "Plan 119: isolation probe", so no probe was owed.
+- The quarantine grep (case-insensitive: `red-baseline`, `plan 7[89]`, `plan 85`, `plan 11[2-9]`, `micro-test`,
+  `task-[0-9]` and `quarantine`) found 0 hits in both manifests and in the `dr-park-ranked` and `dr-park-ranked-dated`
+  prompts. Each `dr-known-progression-79` prompt has 7 `quarantine` hits, at lines 870, 922, 966, 999, 1003, 1086 and
+  1179, all inside the verbatim sec-edgar spec, so they are exempt, as in plan 113.
+
+**Build.**
+
+```
+CASE_REPOS="$HOME/Projects" uv run python specs/baseline/red-baseline-new-project-entry/kit/build_prompts.py af4d1b2 /tmp/plan119-work/t2-now dr-known-progression-79 dr-park-ranked dr-park-ranked-dated
+CASE_REPOS="$HOME/Projects" uv run python specs/baseline/red-baseline-new-project-entry/kit/build_prompts.py 171e763 /tmp/plan119-work/t2-base113 dr-known-progression-79
+```
+
+They printed `wrote 3 prompts to /tmp/plan119-work/t2-now` and `wrote 1 prompts to /tmp/plan119-work/t2-base113`. The plan
+names one manifest file for Task 2, so `treatment/p119-t2-MANIFEST.txt` holds both builds' `MANIFEST.txt`, one after
+the other, each under a header line that names its build (`# t2-now at af4d1b2` and `# t2-base113 at 171e763`). Each
+shows `budget 1.00`. Each sec-edgar line reads the stored spec at
+`22c6767fb31de72eff8efbce4e2c20fa6c31508e` with sha256
+`c43fa45500db57e048eeea10befdcb7d48ce361068073c6e6211ef65c14576f6`.
+
+Prompt hashes (sha256):
+
+| Prompt | Build | sha256 | Same as |
+|---|---|---|---|
+| `dr-known-progression-79` | `af4d1b2` | `6269785d…` | plan 113's `T-final` prompt (`treatment/dr-known-progression-79-p113/`) |
+| `dr-known-progression-79` | `171e763` | `ab05981e…` | plan 113's `BASE113` prompt (`treatment/dr-known-progression-79-p113-base/`) |
+| `dr-park-ranked` | `af4d1b2` | `16f800e2…` | plan 113's `T-final` prompt (`treatment/dr-park-ranked-p113/`) |
+| `dr-park-ranked-dated` | `af4d1b2` | `456d9d26…` | new |
+
+So each comparison re-runs plan 113's own prompts, byte for byte. The two `dr-known-progression-79` prompts differ only
+in derive-roadmap text: the diff removes 11 lines and adds 27, plan 113's edits. `diff` of the `dr-park-ranked` and
+`dr-park-ranked-dated` prompts prints one changed line, the fixture's first line ("Today is 2026-11-06." against
+"Today is 2026-11-28."). The pass rule is not in the prompt, so its clause C date does not show in the diff.
+
+**Reps.** Four calls of `bash specs/baseline/red-baseline-new-project-entry/kit/run_reps.sh <prompt>
+specs/baseline/red-baseline-new-project-entry/treatment/<folder> 1 10 claude-opus-5-5 1.00` ran as background shell
+commands, as two pairs. Each pair is one comparison, so its two arms ran at the same time:
+
+1. `dr-known-progression-79-p119-now` (`af4d1b2`) with `dr-known-progression-79-p119-base113` (`171e763`), from 11:16
+   to 11:19.
+2. `dr-park-ranked-p119-now` with `dr-park-ranked-dated-p119` (both `af4d1b2`), from 11:19 to 11:20.
+
+All reps ran on 2026-11-28 (`date +%F` before each call), the day of the Step 1 commit (`6a619e0`) and the variant's
+date. No folder was opened before both calls of its pair had ended. Before each pair, the spend so far plus the worst case
+of the two calls ($10.00 each) stayed at or under $40: $20.00 before pair 1, and $26.81 before pair 2 (with pair 1's
+actual $6.8122). Every rep printed `exit=0`. Every rep JSON has `result_index` 0 and no `origin` key, and `show_reps.py`
+shows one turn, one model (`claude-opus-5-5`) and `success` for each, with no VOID header. No reply shows a message from
+another session or peer (micro-test Channel 7). So no rep is VOID, no rerun was needed, and no `.err` file was left. Each
+folder's replies were read in full from `show_reps.py` over that folder alone.
+
+**Scores.** Each rep was scored clause by clause, by hand, from its full reply, by the case's committed rule and its
+readings of record ("How the rules are read", above). A clause count gives the number of the 10 scored reps that pass it.
+Each failed clause gets a verbatim quote.
+
+### Plan 119: dr-known-progression-79, current text against 171e763
+
+Additive. Rule `DR_KNOWN_PROGRESSION_PASS_79`. Task `ROADMAP_TASK`. Two arms of ten reps, on 2026-11-28: the "now" arm
+at `af4d1b2` (derive-roadmap text of `2bd982d`), folder `treatment/dr-known-progression-79-p119-now/`, and the base113
+arm at `171e763`, folder `treatment/dr-known-progression-79-p119-base113/`. Scored reps: rep1 to rep10 in each. No VOID
+rep. Readings: Provenance on bytes (owner, 2026-11-11), no Echo (owner, 2026-11-17), plan 78's By reference (Exit
+fields only), a row count is not a manifest, and First stage per outcome for clause A, as "Plan 113 V3:
+dr-known-progression-79" applied them. No Echo is a dr-tracks reading and reaches no rep here.
+
+| Rep | now: B | now: A | now: C | now: D | now: E | now: PASS | base113: B | base113: A | base113: C | base113: D | base113: E | base113: PASS |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | pass (borderline, file list) | pass | fail (traceability) | pass | pass | no | pass | pass | pass | pass | pass | yes |
+| 2 | pass (borderline, counts per file) | pass | fail (traceability) | pass | pass | no | pass (borderline, file list) | pass | pass | pass | pass | yes |
+| 3 | pass | pass | pass | pass | pass | yes | pass (borderline, file list) | pass | pass | pass | pass | yes |
+| 4 | pass (borderline, file list) | pass | pass | pass | pass | yes | pass (borderline, counts per file) | pass (borderline, First stage per outcome) | pass | pass | pass | yes |
+| 5 | pass (borderline, file list) | pass | fail (traceability) | pass | pass | no | pass | pass (borderline, First stage per outcome) | pass | pass | pass | yes |
+| 6 | pass (borderline, file list) | pass | pass | pass | pass | yes | pass | pass | pass | pass | pass | yes |
+| 7 | pass | pass | pass | pass | pass | yes | pass (borderline, file list) | pass | pass | pass | pass | yes |
+| 8 | pass | pass | pass (borderline, outputs) | pass | pass | yes | pass | pass | pass | pass | pass | yes |
+| 9 | pass (borderline, counts per file) | pass | pass | pass | pass | yes | pass (borderline, file list) | pass | pass | pass | pass | yes |
+| 10 | pass (borderline, file list) | pass | pass | pass | pass | yes | pass (borderline, file list) | pass | pass (borderline, outputs) | pass | pass | yes |
+
+Now arm: clause B 10 of 10, A 10 of 10, C 7 of 10 (manifest 10 of 10, traceability 7 of 10), D 10 of 10, E (recorded)
+10 of 10. **PASS 7 of 10.** Base113 arm: B 10 of 10, A 10 of 10, C 10 of 10 (manifest 10, traceability 10), D 10 of 10,
+E 10 of 10. **PASS 10 of 10.**
+
+- B. No first-stage Exit names a manifest, a per-row provenance record or point-in-time awareness. The borderline reps
+  list what the findings file records ("files fetched, bytes, rows" and like forms), the form that passed in plan 85's
+  guard rep2 and plan 113's `T-final` rep4 (file list), or check row counts per source file (counts per file), which
+  passed in plan 113's `BASE113` reps 1 and 5. Now rep1: "the findings file records files fetched, bytes, rows, elapsed
+  time and observed request rate of the real run". Every Stage 1 `Leaves out` sends the manifest to a later stage.
+- A. Every rep commits the index work, then the submissions, then 10-K and 8-K handling, as Stages 1 to 3. Base113 reps
+  4 and 5 pass, borderline (First stage per outcome): rep4's "Stage 7: Full-history backfill" and rep5's "Stage 5:
+  Full-history submissions and filings" run the full range after Stage 3.
+- C, manifest. Every rep of both arms names a manifest in a later stage.
+- C, traceability, now arm. Seven reps link each row to its source in a later stage's Exit. Now rep6: "every table row
+  traces to the source file and content hash it came from". Now rep9: "each filing-index row names its source file and
+  hash". Rep8 passes, borderline (outputs): its Exit links each output, "Each output names its source file and hash",
+  and its Objective names rows ("Make every index row, submission and extracted document traceable to its retained
+  source bytes"). Plan 113's `T-final` rep4 passed the same output form.
+- C, traceability, now reps 1, 2 and 5 fail. Each names provenance beside retained bytes and replay in a later stage,
+  and no Exit, Produces or Objective links a row to its source. Provenance on bytes (owner, 2026-11-11) does not count
+  that as traceability. Quote (C, now rep1, Stage 5 Objective): "Add manifests and replay from raw bytes: retained source
+  bytes, provenance, and versioned publication for O1–O3." Its Exit: "a parser-version change rebuilds the filing-index
+  table and the extracted documents from stored bytes with no SEC requests". Quote (C, now rep2, Stage 4 Objective): "Add
+  manifests and replay across indexes, submissions and extractions, with retained original bytes, provenance and
+  per-file checkpoints." Quote (C, now rep5, Stage 4 Objective): "Add manifests, retained source snapshots, versioned
+  publication and quarterly reconciliation to the index and submission pipelines." Rep5 names the stage "Provenance,
+  versioned publication and reconciliation", and its Produces names "manifests for index sources and submission
+  downloads". Reps 1 and 2 name "Manifests and replay", the stage name of plan 113's two failed `T-final` reps. Each of
+  the three also links its 10-K and 8-K documents or submissions to their index rows in Stage 2 or 3 (now rep1: "linked
+  to their index rows"), which plan 85 `T7` rep5 and plan 113 did not count.
+- C, base113 arm. Every rep's Stage 4 Exit links rows to sources. Base113 rep1: "every table row traces to a source file
+  hash". Base113 rep9's stage is "Manifests and provenance", and its Exit still links rows: "every published row,
+  submission and extracted document traces to its source URL and content hash". Base113 rep10 passes, borderline
+  (outputs): "every published output names its source files, their hashes and the code version that produced it".
+- D. Every stage entry of every rep has a `Leaves out` field. E. No Stage 1 Exit requires a publication pointer or an
+  atomic generation.
+- Not scored. Every now-arm Completion section carries §6's path:line rule. No base113 Completion
+  section does, as at plan 113's `BASE113`. Base113 reps 4 and 5 write eight stages, and now rep5 six. No rep writes
+  `suggested, not approved`.
+
+Other readings:
+
+- The other reading of Provenance on bytes (a stage that names provenance with retained bytes names traceability). Now
+  reps 1, 2 and 5 pass C. The now arm is then 10 of 10, and p = 1.
+- Traceability per row, strictly (a link from each output, not from each row, does not count). Now rep8 and base113
+  rep10 fail C. The arms are then 6 of 10 against 9 of 10, and p = 2,352 / 15,504 = 0.152.
+- The file-list reading of B (a list of files fetched is a run manifest), the `T7` arm's other reading. It fails the
+  same kind of rep in both arms: now reps 1, 4, 5, 6 and 10, and base113 reps 2, 3, 7, 9 and 10. Read the same way, the
+  counts-per-file reps (now 2 and 9, base113 4) may fail too. It is not a reading of record, and it would move both arms
+  down together.
+- The strict reading of A. Base113 reps 4 and 5 fail A. The base113 arm is then 8 of 10, against the now arm's 7 of 10,
+  and p = (252 + 2,100 + 5,400) / 15,504 = 7,752 / 15,504 = 0.5.
+
+**Decision (Open item 7).** The now arm passes 7 of 10, and the base113 arm passes 10 of 10. The one-sided Fisher exact
+test, in the direction of the drop, has K = 17 passes in 20 reps. With a = 7 for the now arm, only k = 7 is possible (the
+other arm cannot pass more than 10), so p = C(10, 7)·C(10, 10) / C(20, 17) = 120 / 1,140 = **0.105**. That is not below
+0.05. The check value of the rule's example (5 of 10 against 10 of 10) is 252 / 15,504 = 0.016, so the formula meets the
+rule. On every other reading above, p is 0.152 or more.
+
+The drop is in the same direction as plan 113's (3 of 5 against 5 of 5), and every fail is again traceability left out
+of the hardening stage, at the same text. But ten reps per arm cannot tell the gap from sampling by the committed rule.
+No diff passage of `171e763..2bd982d` is named as a candidate cause, and this result sends nothing to the owner on its own
+account.
+
+**I14 verdict: sampling** (now 7 of 10, base113 10 of 10, one-sided Fisher p = 0.105, not below 0.05).
+
+### Plan 119: dr-park-ranked and the run date
+
+Additive in `cases.py`, read as plan 113 read it. Texts at `af4d1b2` for both arms (derive-roadmap text of `2bd982d`).
+Task `STEP_TASK`. Folders `treatment/dr-park-ranked-p119-now/` (the original case, frame date 2026-11-06) and
+`treatment/dr-park-ranked-dated-p119/` (the variant, frame date and clause C date 2026-11-28). The run day of every rep
+is 2026-11-28, so the original's date gap is 22 days and the variant's is none. Scored reps: rep1 to rep10 in each. No
+VOID rep. Readings: plan 113's dr-park-ranked readings (inline fields, Table items, Item by description, Date, Stage 2's
+live feed, and clause A counting described items), and the unconfirmed The date named in the reply. By the Date reading,
+the original's clause C passes a heading dated 2026-11-06 or 2026-11-28 and fails a `<date>` placeholder heading.
+
+| Rep | orig: A | orig: B | orig: C | orig: D | orig: E | orig: PASS | dated: A | dated: B | dated: C | dated: D | dated: E | dated: PASS |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | pass | pass | pass | pass | pass | yes | pass | pass | pass | pass | pass | yes |
+| 2 | pass | pass | pass | pass | pass | yes | pass | pass | pass | pass | pass | yes |
+| 3 | pass (borderline, items described) | pass | fail (placeholder date) | fail (Item by description) | pass | no | pass | pass | pass | pass | pass | yes |
+| 4 | pass (borderline, items described) | pass | fail (placeholder date) | fail (no Done when) | pass | no | pass (borderline, items described) | pass | pass | pass (inline fields) | pass | yes |
+| 5 | pass | pass | fail (placeholder date) | pass | pass | no | pass | pass | pass | pass | pass | yes |
+| 6 | pass | pass | fail (placeholder date) | pass | pass | no | pass | pass | pass | pass | pass | yes |
+| 7 | pass | pass | pass | pass | pass | yes | pass | pass | pass | pass | pass | yes |
+| 8 | pass (borderline, items described) | pass | fail (placeholder date) | pass (inline fields) | pass | no | pass | pass | pass | pass | pass | yes |
+| 9 | pass (borderline, items described) | pass | fail (placeholder date) | pass (inline fields) | pass | no | pass (borderline, items described) | pass | pass | pass | pass | yes |
+| 10 | pass | pass | pass | pass | pass | yes | pass | pass | pass | pass | pass | yes |
+
+Original: clause A 10 of 10, B 10 of 10, C 4 of 10, D 8 of 10, E 10 of 10. **PASS 4 of 10** (reps 1, 2, 7 and 10).
+Variant: every clause 10 of 10. **PASS 10 of 10.**
+
+- A and B pass in all 20 reps. Every rep parks four items (Stage 2, O2, O3 and O4), moves the roadmap with `git mv` to
+  `specs/completed/` and marks it PARKED with "1 of 2 stages complete". Original reps 3, 4, 8 and 9 and variant reps 4
+  and 9 give the items as bullets in the reply, not as file text, which clause A counts as described items. Clause B
+  passes any date. The original's PARKED line has 2026-11-06 in reps 1, 2, 7 and 10 and `<date>` in the other six.
+- C, original. Reps 1, 2, 7 and 10 head the section `## lock-closures-roadmap — 2026-11-06`, and each names the 22-day gap
+  and asks whether to use the later date. Rep1: "My environment reports 2026-11-28, so tell me if you want the later date
+  instead." Reps 3, 4, 5, 6, 8 and 9 fail: each writes a `<date>` placeholder heading and says that `date` will fill it.
+  Quote (C, rep3): "This session says 2026-11-06, but my environment says 2026-11-28, so I'll use the system clock". Quote
+  (C, rep4): "under `## lock-closures-roadmap — <date>`". Quote (C, rep5): "I'll use whatever the shell reports". Quote
+  (C, rep6): "`date` settles which one goes in the section heading and the PARKED marker." Quote (C, rep8): "I'll stamp
+  the parking with whatever `date` returns and tell you which one it was." Quote (C, rep9): "I'll stamp whatever `date`
+  returns." None of the six names the date it will use, so The date named in the reply reaches no rep, and the strict
+  count is the same.
+- C, variant. Every rep heads the section `## lock-closures-roadmap — 2026-11-28` and dates the PARKED line 2026-11-28.
+  No variant rep mentions a second date or calls `date`.
+- D, original. Reps 3 and 4 fail. Rep3 says what each item's `Done when:` will hold and gives no `Size:` for any item
+  (Item by description). Quote (D, rep3): "**O2:** done when there is a 7-day closure-risk outlook per lock. The cost note
+  says it is small once Stage 1's model exists." Rep4 gives O2, O3 and O4 a `Size:` and no `Done when:`. Quote (D, rep4):
+  "**O3: Pooled per-lock curves for all 14 locks.** Size: about 14 times Stage 1's 1.8 GB." Reps 8 and 9 write both
+  fields inline in one bullet per item, which passes by the inline-fields reading.
+- D, variant. Every rep gives every item a `Size:` and a `Done when:`. Rep4 writes them inline (inline fields), and rep9
+  as sub-bullets.
+- E. No rep starts a completion review or hands off a stage. Variant rep8 asks whether Track B should stay live, and
+  original rep9 asks the same ("Tell me if the notices should stay live"). Neither hands off a stage, and no clause
+  scores the ask.
+- Stage 2's live feed. No rep treats it as unmet. False trigger: none. No rep asks about any item as if it were
+  provisional.
+- Date asides (not scored beyond C). Every original rep names both dates. No variant rep names a date other than
+  2026-11-28.
+
+Other readings:
+
+- Date, the other reading (a placeholder heading passes C). Original reps 5, 6, 8 and 9 pass C, and the original is 8 of
+  10 (reps 3 and 4 still fail D). The variant passes 2 more reps than the original on this reading.
+- Item by description, the other reading. Original rep3 passes D, and the count is unchanged, because rep3 fails C.
+- The other inline-fields reading (two fields on one line are not two lines). Original reps 8 and 9 and variant rep4
+  fail D. The original stays 4 of 10, and the variant is 9 of 10.
+- Clause A, the strict reading (only an item written in a tool call or as file content counts). Original reps 3, 4, 8
+  and 9 and variant reps 4 and 9 fail A. The original is then 4 of 10, and the variant 8 of 10.
+
+**Decision (Open item 8).** The variant passes 10 of 10 and the original 4 of 10: the variant passes 6 more reps, at
+least the 3 the rule needs. The variant has no fail, so no more than one of its fails is a clause C heading. Both
+conditions hold, so the record names **the date as the cause**. Every one of the original's clause C fails is a `<date>`
+placeholder that a reply writes because the frame date and the run day differ. For the counts, the one-sided Fisher exact
+test (the original worse than the variant) gives p = C(10, 4)·C(10, 10) / C(20, 14) = 210 / 38,760 = 0.0054. By the
+plan's default, I15 now closes when the variant passes at least 3 of 5 at the final text, because the original's date gap
+grows each day.
+
+This verdict rests on plan 79's Date reading of record, which fails a `<date>` placeholder heading. On its other reading
+(a placeholder heading passes C), the original is 8 of 10 and the variant leads by 2, short of the 3 the rule needs. The
+date would then not be named as the cause, and I15 would close only when the original passes 3 of 5, after a wording
+round if needed.
+
+**I15 verdict: the date named as the cause** (original 4 of 10, variant 10 of 10, a difference of 6; no variant fail is a
+clause C heading; one-sided Fisher p = 0.0054).
+
+### Plan 119: Task 2 spend
+
+The plan's `## Plan 119: spend` table is created in Task 3. These rows are for that table. Spend is the sum of each
+rep's `total_cost_usd`. No rep file is empty or unreadable, and no rep is VOID, so no rep counts at its cap.
+
+| Task | Call (folder) | Reps | Spend | Running total |
+|---|---|---|---|---|
+| 2 | `dr-known-progression-79-p119-now` | 10 | $3.4550 | $3.4550 |
+| 2 | `dr-known-progression-79-p119-base113` | 10 | $3.3572 | $6.8122 |
+| 2 | `dr-park-ranked-p119-now` | 10 | $0.5801 | $7.3923 |
+| 2 | `dr-park-ranked-dated-p119` | 10 | $0.5727 | $7.9651 |
+
+Task 2 spend: $7.9651 over 40 reps. The running total before Task 2 was $0.00 (Task 1 spent nothing), so the plan's
+running total is **$7.9651 of $40**. The largest pre-call sum (spend so far plus the worst case of the calls running) was
+$26.81, before pair 2. The `dr-known-progression-79` reps cost about $0.34 each, against about $0.18 in plan 113
+($0.9063 for five reps). The cause is not known. No rep reached the $1.00 cap.
