@@ -1025,3 +1025,16 @@ Closed earlier deferred items:
 Closed deferred items:
 - "**Let brainstorming's builder check read the project, once a run shows the waste" (deferred by brainstorming-improvements): the first run's count is 0. The builder check ran once with today's prompt (general-purpose, Opus 5.5) on `specs/derive-roadmap-provisional-items-and-folded-requirements.md` as drafted at `13f49ed`, with the repo exported at that commit. It raised 6 questions, and the project at `13f49ed` answers none of them. The builder read `skills/derive-roadmap/` and the kit's `cases.py` on its own and checked each question against them, so a builder that reads the project is not the gap the finding assumed. By this item's rule the prompt keeps its text and the item retires.
 - "**Rule on the trigger-rep VOID rule before the trigger runner is reused (plan 107, final review).** The" (deferred by 107-writing-skills-improvements): the owner ruled that a rep that loads the skill before its first void event counts as a load, and a rep that loads only after it stays void. `specs/baseline/red-baseline-codes-description.md` (VOID rule) records the ruling for every kit that copies the trigger runner. It changes no plan 111 verdict, because no rep there was void.
+
+## 121-readonly-guard-glued-qualifier-and-git-config — 2026-11-28
+Plan: specs/plans/completed/121-readonly-guard-glued-qualifier-and-git-config.md · Spec: specs/completed/readonly-guard-glued-qualifier-and-git-config.md (retired)
+
+Differences from the design:
+- Deviation (Task 2): `--config-env` now splits at the last `=`, as git does (final-review fix `c039c98`). Source: plan, Task 2.
+- Deviation (Task 6): the sweep listed no new value. The one guarded flip set `HOME` to an expansion (D4). Source: plan, Task 6.
+- Decision D2 (spec amendment): §1's false-positive example names only `git` and `sed`. Source: plan, `## Decisions`.
+- Deferred: 2 items. Source: specs/deferred_items.md, § 121-readonly-guard-glued-qualifier-and-git-config.
+
+Closed earlier deferred items:
+- "Allowlisted git verbs can run a program through configuration or the environment" (deferred by readonly-guard-leading-token-bypasses).
+- "A glob qualifier glued to the command word still hides the command from the read-only guard" (deferred by 90-readonly-guard-command-starts).

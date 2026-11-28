@@ -1,7 +1,11 @@
 # Read-only guard: the glued glob qualifier and programs named through git configuration — Design Spec
 
-**Status:** APPROVED (2026-11-28). The owner approved this file, its designer's calls included, on 2026-11-28. The
+**Status:** COMPLETE (2026-11-28), implemented by plan 121 (`specs/plans/completed/121-readonly-guard-glued-qualifier-and-git-config.md`).
+It was APPROVED on 2026-11-28. The owner approved this file, its designer's calls included, on 2026-11-28. The
 question was "Do you approve the spec, with its designer's calls?", and the owner answered "Approve it".
+
+**Amended 2026-11-28** by the owner's ruling D2 in `specs/plans/completed/121-readonly-guard-glued-qualifier-and-git-config.md`:
+§1's false-positive example now names only `git` and `sed`, since the flat reading already denied the rest.
 
 This spec answers two backlog items in `specs/deferred_items.md`:
 

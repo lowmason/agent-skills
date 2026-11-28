@@ -19,7 +19,7 @@
       or a softer "recommends" tier.
 
 ## readonly-guard-leading-token-bypasses (no plan; branch claude/objective-nash-accd9c) — 2026-09-28
-- [ ] Allowlisted git verbs can run a program through configuration or the environment
+- [x] Allowlisted git verbs can run a program through configuration or the environment
       (review section C, out of range). `git -c core.fsmonitor=<cmd> status`, `git -c
       diff.external=<cmd> diff` and `GIT_EXTERNAL_DIFF=<cmd> git diff` run `<cmd>` from
       verbs the allowlist passes: `_locate_git_verb` skips every `-c` value, and
@@ -32,6 +32,7 @@
       agent is seen setting such a key, or the guard is asked to stop arbitrary
       programs rather than drift off the read-only contract.
       → planned 2026-11-28: specs/plans/121-readonly-guard-glued-qualifier-and-git-config.md
+      → done 2026-11-28 (plan 121): `_classify_config` checks `-c` and `--config-env` keys against `GIT_CONFIG_KEYS` and `GIT_CONFIG_PROGRAM_VALUES`, `--exec-path=<dir>` denies, assignments before git meet `GIT_ENV_NAMES` and `GIT_ENV_PROGRAM_VALUES`, and lasting assignments of the names git reads are checked (`hooks/readonly-agent-guard.py`).
 - [x] Each of the eight readings holds for a whole line, so a line that needs the flat
       reading for one construct and the nested reading for another is misread by all of
       them (the round-2 review of 854947c: its R1-R4 and Codex P2a/P2b). This is the
@@ -5202,7 +5203,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
 - [ ] Two branches that each add a `cited` record in the same place of the sorted map conflict in `baseline.json`: both rewrite the closing brace line of the neighbouring entry. The conflict is loud, and taking one side drops the other file's record, so that file falls back to the stamp rule until its next `baseline cite`. Plan 89 accepted the limit: its Review Focus 3 holds only for records in different places, since D5 fixes one sorted JSON map (`build/cc_guide/baseline.py`, `state.py` `dump_baseline`). Size: plan. Revisit if: a real merge conflicts in the `cited` map of `build/cc_guide/baseline.json`.
 
 ## 90-readonly-guard-command-starts — 2026-11-12
-- [ ] A glob qualifier glued to the command word still hides the command from the read-only guard
+- [x] A glob qualifier glued to the command word still hides the command from the read-only guard
       (`hooks/readonly-agent-guard.py`). It is the one example of the eight-readings item (section
       `readonly-guard-leading-token-bypasses`) that plan 90 left open, first found in the round-2 review of 854947c,
       2026-09-28. The approved spec put it out of scope (`specs/completed/readonly-guard-command-starts.md`,
@@ -5214,6 +5215,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       guard denies the README's glued-qualifier example, while `print(git(x))` in a heredoc, `*(.)` and
       `(#i)readme*` still pass, and the README's "Not caught" bullet for it is removed.
       → planned 2026-11-28: specs/plans/121-readonly-guard-glued-qualifier-and-git-config.md
+      → done 2026-11-28 (plan 121): a group placeholder carries its glued word, and `_command_starts` also reads that word as the command, so the README example denies while `print(git(x))`, `*(.)` and `(#i)readme*` pass. The "Not caught" bullet is removed.
 
 ## claude/peaceful-gauss-1ce419 Step 4b review — 2026-11-12
 - [ ] **The re-vendored ste-lint.py rejects front matter that opens with an indented comment (Codex [P2], carried
@@ -6425,3 +6427,17 @@ review and the Plan Completion gate (2026-10-27) add the others.
       is a random suffix, not a private string. Size: quick-fix (run the `SCRATCH_RE` pass in the side-file branch of
       `save_fixtures`). Revisit if: a committed file under `build/cc_guide/probe_streams/` other than a `.jsonl`
       holds a `cc-guide-probe-` name.
+
+## 121-readonly-guard-glued-qualifier-and-git-config — 2026-11-28
+- [ ] The read-only guard checks only the words before git that `ASSIGNMENT` (`hooks/readonly-agent-guard.py`)
+      matches, so an assignment-shaped word it does not match, such as a subscripted or a non-ASCII name, is not
+      read before git or as a lasting assignment (plan 121 final review, Declined to judge; the owner ruled defer at
+      the completion gate). The Codex seat reviewed the branch and found no defect. It would take a check of how zsh
+      treats each such shape before a command, then either a wider match in `_classify_assignment`'s callers or a
+      README "Not caught" line. Size: plan. Revisit if: a review or a transcript sweep shows such a word before git
+      that zsh exports to git.
+- [ ] Harmless names before git that no list holds, such as the locale variables (`LC_ALL`, `LANG`, `LC_*`), are
+      denied by the read-only guard: `GIT_ENV_NAMES` (`hooks/readonly-agent-guard.py`) lists only `TZ` among them
+      (plan 121 final review, Declined to judge; the owner ruled defer at the completion gate). Plan 121's sweep saw
+      no such use. It would take adding the names to `GIT_ENV_NAMES`, with an allow test. Size: quick-fix. Revisit
+      if: a guarded agent's command is denied for a locale name before git.

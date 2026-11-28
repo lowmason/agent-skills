@@ -1,5 +1,7 @@
 # Read-only Guard Glued Qualifier and Git Config Implementation Plan
 
+**Status: COMPLETE (2026-11-28)** — executed via subagent-driven-development; deferred items in specs/deferred_items.md, or specs/completed/deferred_items.md once archived
+
 > **For agentic workers:** REQUIRED SUB-SKILL: implement this plan task-by-task via subagent-driven-development (the default) — or executing-plans when your human partner chose inline execution at the handoff. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** The read-only guard reads a word glued to a glob group as a command, and it checks git's `-c` and `--config-env` keys, `--exec-path=`, and the assignments that git reads against allowlists. Nothing that `8131b81` denies becomes allowed.
@@ -8,7 +10,7 @@
 
 **Tech Stack:** Python, stdlib only, 3.9-compatible (the guard); pytest (the tests); zsh (the Bash tool's shell).
 
-**Spec:** `specs/readonly-guard-glued-qualifier-and-git-config.md` (APPROVED 2026-11-28).
+**Spec:** `specs/completed/readonly-guard-glued-qualifier-and-git-config.md` (APPROVED 2026-11-28).
 
 ## Global Constraints
 
@@ -59,7 +61,7 @@
   - `_group_word(current, paren)` returns `_Token('()', expands=True, glued=before)`, a new token for each group, where it pops a glued plain word (the `current.pop()` at `:487`). Every other return is as today, `GROUP_WORD` included.
   - `_command_starts(words)` yields what it yields today, plus one more candidate for each stop word `stop` with `stop.glued is not None`: it queues `(k, seq[:k] + [stop.glued] + seq[k + 1:])`, like the `=` strip.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 # Spec §1: a glob group glued to a word where a command can start. zsh with
@@ -89,21 +91,21 @@ def test_glued_placeholder_carries_its_word():
     assert guard.GROUP_WORD.glued is None
 ```
 
-- [ ] **Step 2: Run them to verify they fail**
+- [x] **Step 2: Run them to verify they fail**
 
 Run: `uv run python build/run_suites.py hooks -- -k "glued"`
 Expected: `test_glued_qualifier_on_the_command_word_is_denied`, `test_glued_word_after_a_prefix` and `test_glued_placeholder_carries_its_word` FAIL; `test_glued_qualifier_lines_the_readme_allows_stay_allowed` PASSES (it pins today's behavior).
 
-- [ ] **Step 3: Implement the three changes in `hooks/readonly-agent-guard.py`**
+- [x] **Step 3: Implement the three changes in `hooks/readonly-agent-guard.py`**
 
 Add the `glued` keyword to `_Token.__new__` and its docstring. In `_group_word`, return the carrying token only on the glued-plain-word branch. In `_command_starts`, add the continuation after the `=` strip, and add one sentence on it to the docstring's list of continuations.
 
-- [ ] **Step 4: Run the whole suite**
+- [x] **Step 4: Run the whole suite**
 
 Run: `uv run python build/run_suites.py hooks`
 Expected: every test passes, on both interpreters.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add hooks/readonly-agent-guard.py hooks/test_readonly_agent_guard.py
@@ -141,7 +143,7 @@ GIT_CONFIG_PROGRAM_VALUES = {
 
 The planning sweep read 213,699 unique commands that `8131b81` allows, 33,368 of them run by a guarded agent. It found 11 `-c` keys in them, and no `--config-env` or `--exec-path=`. `diff.renames` and `status.showuntrackedfiles` come from the spec's own count. Values are listed exactly as seen, never normalized.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 def test_listed_config_keys_stay_allowed():
@@ -187,21 +189,23 @@ def test_exec_path_with_a_directory_is_denied():
     assert guard.classify('git --exec-path') is None
 ```
 
-- [ ] **Step 2: Run them to verify they fail**
+- [x] **Step 2: Run them to verify they fail**
 
 Run: `uv run python build/run_suites.py hooks -- -k "config or exec_path"`
 Expected: the deny assertions FAIL (today `-c` values are skipped), and `test_listed_config_keys_stay_allowed` PASSES.
 
-- [ ] **Step 3: Add the constants, `_normalize_config_key` and `_classify_config`, and call them from `_locate_git_verb`**
+- [x] **Step 3: Add the constants, `_normalize_config_key` and `_classify_config`, and call them from `_locate_git_verb`**
+
+> Deviation: the final review found that `--config-env` split its argument at the first `=`, while git splits it at the last. The fix (`c039c98`) uses `rpartition` there, and a new test pins it.
 
 Put one comment above the constants: what each holds, that a key absent from both denies, and that the lists came from a sweep (spec §3). The denial reason follows Denial text (Global Constraints).
 
-- [ ] **Step 4: Run the whole suite**
+- [x] **Step 4: Run the whole suite**
 
 Run: `uv run python build/run_suites.py hooks`
 Expected: every test passes, on both interpreters.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add hooks/readonly-agent-guard.py hooks/test_readonly_agent_guard.py
@@ -241,7 +245,7 @@ GIT_ENV_PROGRAM_VALUES = {
 
 `GIT_COMMON` is no git variable: scripts use it to hold `git rev-parse --git-common-dir` (56 standalone assignments in the sweep), and git ignores it, so Task 4 needs it listed. `GIT_COMMON_DIR` stays allowed by the spec's Non-goals. `HOME` and `XDG_CONFIG_HOME` get no value: none seen is fixed. `GIT_PAGER` is pinned by `test_…:494`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 def test_listed_assignments_before_git_stay_allowed():
@@ -279,21 +283,21 @@ def test_assignments_before_other_commands_stay_unread():
     assert guard.classify('GIT_EXTERNAL_DIFF=rm ls') is None
 ```
 
-- [ ] **Step 2: Run them to verify they fail**
+- [x] **Step 2: Run them to verify they fail**
 
 Run: `uv run python build/run_suites.py hooks -- -k "assignment"`
 Expected: the deny tests FAIL; the two allow tests and `test_assignments_before_other_commands_stay_unread` PASS.
 
-- [ ] **Step 3: Split `_command_starts`, add the constants and `_classify_assignment`, and call it from `_classify_subcommand`**
+- [x] **Step 3: Split `_command_starts`, add the constants and `_classify_assignment`, and call it from `_classify_subcommand`**
 
 Move the walk's body into `_command_starts_with_prefix` unchanged except for its yields. Derive the prefix after the walk from `(seq, k)`, never inside `_stop_index`: its `known` memo skips heads.
 
-- [ ] **Step 4: Run the whole suite**
+- [x] **Step 4: Run the whole suite**
 
 Run: `uv run python build/run_suites.py hooks`
 Expected: every test passes, on both interpreters. `test_command_starts_*` pass unedited.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add hooks/readonly-agent-guard.py hooks/test_readonly_agent_guard.py
@@ -314,7 +318,7 @@ git commit -m "fix(hooks): allow only listed assignments before git"
   - `_classify_lasting_assignment(word)` returns `None` for a name that neither starts with `GIT_` nor is in `GIT_READ_NAMES`, else `_classify_assignment(word)`.
   - `_classify_subcommand` runs `_classify_lasting_assignment` on each `ASSIGNMENT` word in `seq[:k]` when `k == len(seq)` (no command), and on each `ASSIGNMENT` word in `seq[k + 1:]` when `_command_name(seq[k])` is in `DECLARATION_COMMANDS`. Both run whatever follows in the line (spec §2c, unconditional).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 def test_lasting_assignments_git_reads_are_checked():
@@ -330,19 +334,19 @@ def test_lasting_assignments_git_does_not_read_stay_unread():
         assert guard.classify(line) is None, line
 ```
 
-- [ ] **Step 2: Run them to verify they fail**
+- [x] **Step 2: Run them to verify they fail**
 
 Run: `uv run python build/run_suites.py hooks -- -k "lasting"`
 Expected: `test_lasting_assignments_git_reads_are_checked` FAILS; the other PASSES.
 
-- [ ] **Step 3: Add the constants and `_classify_lasting_assignment`, and call it from `_classify_subcommand`**
+- [x] **Step 3: Add the constants and `_classify_lasting_assignment`, and call it from `_classify_subcommand`**
 
-- [ ] **Step 4: Run the whole suite**
+- [x] **Step 4: Run the whole suite**
 
 Run: `uv run python build/run_suites.py hooks`
 Expected: every test passes, on both interpreters.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add hooks/readonly-agent-guard.py hooks/test_readonly_agent_guard.py
@@ -352,16 +356,16 @@ git commit -m "fix(hooks): check lasting assignments of the names git reads"
 ### Task 5: The README (spec §4)
 
 **Files:**
-- Modify: `specs/readonly-guard-glued-qualifier-and-git-config.md` (§1, "False positives"; spec amendment)
+- Modify: `specs/completed/readonly-guard-glued-qualifier-and-git-config.md` (§1, "False positives"; spec amendment)
 - Modify: `hooks/README.md` ("Not caught", `:284-312`; group-word text, `:342-348`; the git option text; "Known false positives")
 
 **Interfaces:**
 - Consumes: the constant and function names of Tasks 1 to 4.
 - Produces: none.
 
-- [ ] **Step 0: Amend the spec's §1 example (spec amendment, approved as D2)**
+- [x] **Step 0: Amend the spec's §1 example (spec amendment, approved as D2)**
 
-In `specs/readonly-guard-glued-qualifier-and-git-config.md`, §1, "False positives", replace:
+In `specs/completed/readonly-guard-glued-qualifier-and-git-config.md`, §1, "False positives", replace:
 
 ```markdown
 **False positives.** A heredoc line, read as shell, that starts with a denied command name glued to a
@@ -381,7 +385,7 @@ heredoc-line class it resembles.
 
 Leave the spec's status line untouched.
 
-- [ ] **Step 1: Edit `hooks/README.md`**
+- [x] **Step 1: Edit `hooks/README.md`**
 
 1. Remove the glued-qualifier bullet (`:302-304`).
 2. Replace the git-config bullet (`:305-307`) with one bullet for what stays uncaught: configuration held in a repository or a file (`.git/config`, the global and system config files, `.gitattributes`), and the options and variables that point git at another repository (spec Non-goals).
@@ -391,15 +395,15 @@ Leave the spec's status line untouched.
 
 The prose follows the plain technical English rule (`rules/write-with-asd-ste100.md`).
 
-- [ ] **Step 2: Run the lints**
+- [x] **Step 2: Run the lints**
 
 Run: `bash build/run_commit_lints.sh`
 Expected: `commit lints passed`.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
-git add hooks/README.md specs/readonly-guard-glued-qualifier-and-git-config.md
+git add hooks/README.md specs/completed/readonly-guard-glued-qualifier-and-git-config.md
 git commit -m "docs(hooks): describe the glued-word reading and the git config allowlists"
 ```
 
@@ -415,11 +419,11 @@ The scripts are one-off, are written by the controller, and are never committed.
 - Consumes: the branch's guard (Tasks 1 to 4); `8131b81`'s guard; the corpus loader in `plan121-work/sweep.py` (planning).
 - Produces: the owner's ruling on each false-positive class, logged as a decision.
 
-- [ ] **Step 1: Fetch `8131b81`'s guard**
+- [x] **Step 1: Fetch `8131b81`'s guard**
 
 Run: `git show 8131b81:hooks/readonly-agent-guard.py > ~/.cache/agent-skills/scratch/plan121-work/old_guard.py`
 
-- [ ] **Step 2: Compare the two guards**
+- [x] **Step 2: Compare the two guards**
 
 `compare.py` loads both guards with `importlib` and reads three sources: the transcript corpus (as `sweep.py` loads it, with populations), every `str` constant in `hooks/test_readonly_agent_guard.py` (found with `ast`), and every backtick span and fenced-block line of `hooks/README.md`, on the branch and at `8131b81`. A guard denies an input when `classify` returns a reason or raises. Write each input whose result differs to `flips.jsonl`. Print denied→allowed and allowed→denied counts per source; split the corpus counts by guarded agent (a population in `READONLY_AGENTS`) and other.
 
@@ -429,19 +433,21 @@ Expected:
 - In the README at `8131b81`, allowed→denied for the glued-qualifier example and the three git-config examples under "Not caught". In the branch's README, for the examples of Task 5's three new false-positive bullets.
 - Note any other test-file or README flip for the owner (Step 5).
 
-- [ ] **Step 3: Classify each allowed→denied corpus flip**
+- [x] **Step 3: Classify each allowed→denied corpus flip**
 
 Give each row the class of the new guard's reason: `-c key`, `--config-env`, `--exec-path`, `before git`, `lasting` (by the name of the check that returned it), or `glued` when the reason is one that `8131b81` also gives. Print counts by class and population group. The planning sweep predicts these, by count of commands allowed today: `lasting` from a `HOME=` assignment (1 guarded, 9 other) and a `GIT_EXTERNAL_DIFF=` assignment (1 other), and `before git` none once the lists above are in.
 
-- [ ] **Step 4: Extend the lists for read-only uses**
+- [x] **Step 4: Extend the lists for read-only uses**
+
+> Deviation: nothing was listed. The one guarded-agent flip sets `HOME` to an expansion, not a fixed value, so spec §3 rule 2 gives no value to list (D4).
 
 For each guarded-agent flip whose git command is read-only, apply spec §3 rule 2: list the key or name if it names no program, or the harmless value seen if it takes one. Add each listed entry to a Task 2 or 3 allow test. Rerun the suite, then Step 2.
 
-- [ ] **Step 5: STOP, owner — the false positives**
+- [x] **Step 5: STOP, owner — the false positives**
 
 Report in chat, as counts only: the corpus size; denied→allowed (0); allowed→denied by class and population group; and what Step 4 listed. Point to `flips.jsonl` for the commands. Ask the owner to accept each remaining class or to ask for a narrower rule. A narrower rule that changes the spec needs a spec amendment task and a new code task, planned from the owner's answer before any code changes.
 
-- [ ] **Step 6: Log the ruling and commit**
+- [x] **Step 6: Log the ruling and commit**
 
 Add the owner's answer to `## Decisions` as the next decision, in the owner's words, then:
 
