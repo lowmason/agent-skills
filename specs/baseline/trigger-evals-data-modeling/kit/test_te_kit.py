@@ -815,6 +815,16 @@ def test_a_sibling_load_on_a_near_miss_is_not_a_false_load(world):
     assert row['skills'] == [SIBLING] and row['status'] == 'no-load'
 
 
+def test_a_near_miss_that_loads_its_sibling_and_its_target_is_a_false_load(world):
+    runs, tscratch = world
+    write_rep(runs, tscratch, prompt=NEAR, calls=[skill_use(SIBLING), skill_use(TARGET)])
+    result = triggers.tally(runs)
+    assert result['rates'][(TARGET, SONNET, 'all')] == {'loads': 0, 'load_reps': 0, 'false_loads': 1,
+                                                        'near_miss_reps': 1}
+    [row] = result['rows']
+    assert row['skills'] == [SIBLING, TARGET] and row['status'] == 'load'
+
+
 def ids_in(skill: str, label: str, part: str) -> list[str]:
     assigned = split.assign()
     return [qid for qid, query in queries.QUERIES[skill].items()
