@@ -1,4 +1,5 @@
 import ast
+import dataclasses
 import re
 import subprocess
 import sys
@@ -18,12 +19,16 @@ from check_frontmatter import (
     check_script_headers,
     check_skill,
     load_readonly_roster,
+    project_skill_dirs,
     required_imports,
     resolve_bundled_script,
     skill_body_warning,
     strict_violations,
+    PROJECT_LOCAL,
     READONLY_HEADING,
     REPO,
+    SHIPPED,
+    SkillProfile,
 )
 
 
@@ -1036,3 +1041,193 @@ def test_every_frontmatter_citation_leaves_the_parsed_frontmatter_unchanged():
             assert yaml.safe_load(''.join(f'{line}\n' for line in kept)) == yaml.safe_load(
                 ''.join(f'{line}\n' for line in front)), name
     assert cited, 'no tracked frontmatter carries a citation, so this test checked nothing'
+
+
+# Skill profiles (plan 118, Task 4): which checks a SKILL.md gets depends on
+# where it lives. skills/ ships and gets SHIPPED; .claude/skills/ never installs
+# and gets PROJECT_LOCAL.
+
+PROJECT_SKILL_FRONTMATTER = ('name: proj-skill\ndescription: Use when testing.\n'
+                             "argument-hint: '[issue]'\ndisable-model-invocation: true")
+LICENSE_ERROR = 'license is required, a non-empty string (repo policy, beyond the Agent Skills spec)'
+PARITY_ERROR = ('disable-model-invocation: true needs agents/openai.yaml with '
+                'policy.allow_implicit_invocation: false, so Codex keeps the skill manual-only too')
+
+
+def test_the_two_profiles_are_pinned_by_field_name():
+    # Task 5 builds a third profile by field name, so the names and values hold.
+    assert SHIPPED == SkillProfile(license=True, codex_parity=True, bundled_paths=True, angle_brackets=True)
+    assert PROJECT_LOCAL == SkillProfile(license=False, codex_parity=False, bundled_paths=True,
+                                         angle_brackets=True)
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        SHIPPED.license = False
+
+
+def test_project_profile_skips_license_and_parity(tmp_path):
+    # Q6: a .claude/skills skill is Claude-only, so it needs neither a license nor Codex's policy file.
+    d = make_skill(tmp_path, 'proj-skill', PROJECT_SKILL_FRONTMATTER, licensed=False)
+    assert check_skill(d, PROJECT_LOCAL) == []
+    sk = d / 'SKILL.md'
+    assert check_skill(d) == [f'{sk}: {LICENSE_ERROR}', f'{sk}: {PARITY_ERROR}']
+
+
+def test_project_profile_still_checks_name_and_paths(tmp_path):
+    d = make_skill(tmp_path, 'proj-dir', 'name: other-name\ndescription: Use when testing.', licensed=False)
+    with (d / 'SKILL.md').open('a') as f:
+        f.write('\nSee [x](references/x.md).\n')
+    sk = d / 'SKILL.md'
+    assert check_skill(d, PROJECT_LOCAL) == [
+        f"{sk}: name 'other-name' does not match directory 'proj-dir'",
+        f'{sk}: referenced path does not exist: references/x.md']
+
+
+def test_project_profile_still_checks_the_manual_only_flag_is_a_boolean(tmp_path):
+    # The flag's type is a Claude Code rule, not Codex parity: a quoted 'true' disables nothing.
+    d = make_skill(tmp_path, 'proj-quoted',
+                   "name: proj-quoted\ndescription: Use when testing.\ndisable-model-invocation: 'true'",
+                   licensed=False)
+    assert check_skill(d, PROJECT_LOCAL) == [
+        f"{d / 'SKILL.md'}: disable-model-invocation must be a YAML boolean, got 'true'"]
+
+
+def test_project_profile_still_checks_bundled_scripts(tmp_path):
+    d = _skill_running(tmp_path, 'proj-run', '```bash\npython <this-skill-dir>/scripts/tool.py\n```\n')
+    assert check_skill(d, PROJECT_LOCAL) == [
+        f"{d / 'SKILL.md'}: runs <this-skill-dir>/scripts/tool.py with python; "
+        "use uv run <this-skill-dir>/scripts/tool.py, which reads the script's PEP 723 header"]
+
+
+def test_the_license_flag_and_the_parity_flag_gate_independently(tmp_path):
+    d = make_skill(tmp_path, 'both-gates', 'name: both-gates\ndescription: Use when testing.\n'
+                   'disable-model-invocation: true', licensed=False)
+    sk = d / 'SKILL.md'
+    assert check_skill(d, dataclasses.replace(SHIPPED, license=False)) == [f'{sk}: {PARITY_ERROR}']
+    assert check_skill(d, dataclasses.replace(SHIPPED, codex_parity=False)) == [f'{sk}: {LICENSE_ERROR}']
+
+
+def test_the_bundled_paths_flag_gates_every_bundled_path_check(tmp_path):
+    # One skill breaks all four rules the flag gates: the link scan, the script
+    # header, the python-for-uv-run rule and the compatibility rule.
+    d = make_skill(tmp_path, 'bundled', 'name: bundled\ndescription: Use when testing.')
+    (d / 'scripts').mkdir()
+    (d / 'scripts' / 'bare.py').write_text('import json\n' + MAIN_GUARD)
+    (d / 'scripts' / 'run.py').write_text(RUNNABLE)
+    with (d / 'SKILL.md').open('a') as f:
+        f.write('See [gone](references/gone.md).\n\n```bash\n'
+                'python <this-skill-dir>/scripts/run.py\nuv run <this-skill-dir>/scripts/bare.py\n```\n')
+    errs = '\n'.join(check_skill(d))
+    for part in ('referenced path does not exist: references/gone.md',
+                 'a runnable script needs a PEP 723 script block',
+                 'with python; use uv run <this-skill-dir>/scripts/run.py',
+                 'so compatibility must name uv'):
+        assert part in errs, part
+    assert check_skill(d, dataclasses.replace(SHIPPED, bundled_paths=False)) == []
+
+
+def test_the_angle_brackets_flag_gates_only_the_angle_bracket_check(tmp_path):
+    d = make_skill(tmp_path, 'angled', "name: angled\ndescription: \"Use when asked to 'verify <page>'.\"\n"
+                   'metadata:\n  version: 1.0')
+    sk = d / 'SKILL.md'
+    metadata_error = f'{sk}: metadata must map strings to strings (quote a value such as version: "1.0")'
+    assert check_skill(d) == [f'{sk}: description contains < or >', metadata_error]
+    assert check_skill(d, dataclasses.replace(SHIPPED, angle_brackets=False)) == [metadata_error]
+
+
+def _claude_skill(root: Path, dirname: str, frontmatter: str = '', body: str = '',
+                  name: str | None = None) -> Path:
+    '''A skill directory under root/.claude/skills, with no license. name is the
+    frontmatter name, which defaults to the directory name.'''
+    d = root / '.claude' / 'skills' / dirname
+    d.mkdir(parents=True)
+    (d / 'SKILL.md').write_text(
+        f'---\nname: {name or dirname}\ndescription: Use when testing.\n{frontmatter}---\n\n# Body\n{body}')
+    return d
+
+
+def test_a_project_skill_dir_without_skill_md_is_skipped(tmp_path):
+    # Review Focus 5: a scratch folder or a dir mid-edit is not a skill, and a stray file is not a dir.
+    zeta = _claude_skill(tmp_path, 'zeta')
+    alpha = _claude_skill(tmp_path, 'alpha')
+    scratch = tmp_path / '.claude' / 'skills' / 'scratch'
+    scratch.mkdir()
+    (scratch / 'notes.md').write_text('# notes\n')
+    (tmp_path / '.claude' / 'skills' / 'README.md').write_text('# skills\n')
+    assert project_skill_dirs(tmp_path) == [alpha, zeta]
+
+
+def test_a_repo_without_project_skills_has_no_project_skill_dirs(tmp_path):
+    assert project_skill_dirs(tmp_path) == []
+    (tmp_path / '.claude').mkdir()
+    assert project_skill_dirs(tmp_path) == []
+
+
+def _lint_tree(root: Path, monkeypatch) -> None:
+    '''Point main at a throwaway repo root with an empty skills/. The two hook
+    scripts' paths are fixed when the module loads, so each test sets what the
+    roster checks do.'''
+    (root / 'skills').mkdir()
+    monkeypatch.setattr(check_frontmatter, 'REPO', root)
+
+
+def _stub_rosters(monkeypatch) -> None:
+    monkeypatch.setattr(check_frontmatter, 'check_readonly_roster', lambda: [])
+    monkeypatch.setattr(check_frontmatter, 'check_pinned_roster', lambda: [])
+
+
+def test_main_scans_project_skills_and_agents(tmp_path, monkeypatch, capsys):
+    # The skill has no license, so a SHIPPED scan would add a license line to the output.
+    _lint_tree(tmp_path, monkeypatch)
+    _stub_rosters(monkeypatch)
+    skill = _claude_skill(tmp_path, 'x', name='not-x') / 'SKILL.md'
+    agents = tmp_path / '.claude' / 'agents'
+    agents.mkdir()
+    (agents / 'y.md').write_text('---\nname: y\ndescription: Reviews things.\ntools: Read, Bogus\n---\nbody\n')
+    assert check_frontmatter.main([]) == 1
+    out, _ = capsys.readouterr()
+    assert sorted(out.splitlines()) == sorted([
+        f"{skill}: name 'not-x' does not match directory 'x'",
+        f"{agents / 'y.md'}: unknown tools ['Bogus']"])
+
+
+def test_main_passes_a_clean_project_skill_and_agent(tmp_path, monkeypatch, capsys):
+    _lint_tree(tmp_path, monkeypatch)
+    _stub_rosters(monkeypatch)
+    _claude_skill(tmp_path, 'clean', "argument-hint: '[issue]'\ndisable-model-invocation: true\n")
+    agents = tmp_path / '.claude' / 'agents'
+    agents.mkdir()
+    (agents / 'clean-agent.md').write_text('---\nname: clean-agent\ndescription: Reviews things.\n---\nbody\n')
+    assert check_frontmatter.main([]) == 0
+    assert capsys.readouterr() == ('', '')
+
+
+def test_strict_and_the_body_warning_stay_on_skills(tmp_path, monkeypatch, capsys):
+    # claude-helper carries a host key and a reserved name word, and every body runs 600 lines.
+    # Under .claude/skills neither --strict nor the warning applies; under skills/ both do.
+    _lint_tree(tmp_path, monkeypatch)
+    _stub_rosters(monkeypatch)
+    long_body = 'line\n' * 600
+    local = _claude_skill(tmp_path, 'claude-helper', "argument-hint: '[issue]'\n", long_body)
+    shipped = tmp_path / 'skills' / 'claude-shipped'
+    shipped.mkdir()
+    (shipped / 'SKILL.md').write_text(
+        f'---\nname: claude-shipped\ndescription: Use when testing.\nlicense: MIT\n---\n\n# Body\n{long_body}')
+    assert check_frontmatter.main(['--strict']) == 1
+    out, err = capsys.readouterr()
+    assert out.splitlines() == [
+        f"{shipped / 'SKILL.md'}: name contains the reserved word 'claude' (--strict)"]
+    assert [line.split(':')[0] for line in err.splitlines()] == [f"WARN {shipped / 'SKILL.md'}"]
+    assert str(local) not in out + err
+
+
+def test_the_roster_checks_stay_on_agents(tmp_path, monkeypatch, capsys):
+    # Q6: a project-local agent that pins a model, or carries the read-only heading, is in
+    # neither hook's roster, and adding it would be wrong. The rosters read agents/ only.
+    _lint_tree(tmp_path, monkeypatch)
+    monkeypatch.setattr(check_frontmatter, 'load_readonly_roster', lambda guard_path=None: frozenset())
+    monkeypatch.setattr(check_frontmatter, 'load_pinned_roster', lambda guard_path=None: frozenset())
+    agents = tmp_path / '.claude' / 'agents'
+    agents.mkdir(parents=True)
+    (agents / 'local-agent.md').write_text(
+        f'---\nname: local-agent\ndescription: Reviews things.\nmodel: sonnet\n---\n{READONLY_HEADING}\n')
+    assert check_frontmatter.main([]) == 0
+    assert capsys.readouterr() == ('', '')

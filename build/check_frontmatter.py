@@ -1,6 +1,13 @@
 #!/usr/bin/env python3
 # cc-guide: skills.frontmatter commands.overview subagents.frontmatter subagents.tools subagents.models @2.1.326
-'''Frontmatter and bundled-path lint for every skill in the repo (Gate A pattern).
+'''Frontmatter and bundled-path lint (Gate A pattern) for three kinds of file: skills
+(skills/ and .claude/skills/), agents (agents/ and .claude/agents/) and commands
+(commands/). skills/ holds the skills that install, so each gets every SKILL.md check
+below (the SHIPPED profile). .claude/skills/ holds this repo's own Claude-only skills,
+which never install: each gets every check except license and the Codex parity rule
+(the PROJECT_LOCAL profile). An agent under .claude/agents/ gets the agent checks. The
+two roster checks read agents/ only, because a project-local agent belongs to no
+installed hook's roster.
 
 Per <skill>/SKILL.md:
 - the frontmatter parses as YAML (catches unquoted-scalar breakage);
@@ -11,8 +18,9 @@ Per <skill>/SKILL.md:
 - license is a non-empty string (repo policy, beyond the spec);
 - name and description contain no < or >; metadata maps strings to strings;
   compatibility is a string of 1-500 characters;
-- disable-model-invocation is a YAML boolean, and it is true exactly when the
-  skill's agents/openai.yaml sets Codex's policy.allow_implicit_invocation: false;
+- disable-model-invocation is a YAML boolean, and (unless the profile skips Codex
+  parity) it is true exactly when the skill's agents/openai.yaml sets Codex's
+  policy.allow_implicit_invocation: false;
 - context is in CONTEXT_VALUES, and model is not haiku or a claude-haiku-* ID
   (not portable across providers);
 - every relative markdown-link target and every backticked references/ or
@@ -48,6 +56,7 @@ import importlib.util
 import re
 import sys
 import tomllib
+from dataclasses import dataclass
 from pathlib import Path
 
 import yaml
@@ -63,7 +72,7 @@ SPEC_KEYS = frozenset({'name', 'description', 'license', 'compatibility', 'metad
 # a skill that carries one; claude.ai uploads and spec-only validators reject
 # them, which is what --strict checks.
 HOST_KEYS = frozenset({'when_to_use', 'model', 'effort', 'context',
-                       'disable-model-invocation', 'agent'})
+                       'disable-model-invocation', 'agent', 'argument-hint'})
 # The spec caps compatibility at 500 characters.
 COMPATIBILITY_CAP = 500
 # The guide's skills.overview keeps a SKILL.md body under 500 lines; past it,
@@ -188,6 +197,27 @@ def read_utf8(path: Path) -> tuple[str | None, list[str]]:
         return None, [f'{path}: is not valid UTF-8 (UnicodeDecodeError)']
 
 
+@dataclass(frozen=True)
+class SkillProfile:
+    '''Which optional SKILL.md checks apply. The name, description, context, model,
+    key and metadata checks apply to every profile.
+    license: the repo-policy license rule (portability R1.4).
+    codex_parity: the disable-model-invocation / Codex policy file agreement (R1.6).
+    bundled_paths: the link and backticked-path scan, the script header rule, the
+        python-for-uv-run rule and the compatibility-names-uv rule.
+    angle_brackets: the rule that name and description hold no < or > (R1.5).'''
+    license: bool
+    codex_parity: bool
+    bundled_paths: bool
+    angle_brackets: bool
+
+
+# A skill under skills/, which installs.
+SHIPPED = SkillProfile(True, True, True, True)
+# A skill under .claude/skills/, which is Claude-only and never installs (plan 118, Q6).
+PROJECT_LOCAL = SkillProfile(False, False, True, True)
+
+
 def _check_model_pin(md: Path, fm: dict) -> list[str]:
     '''Fail a skill or command `model:` that is a Haiku (AUTO_MODE_DROPPED_MODEL_RE).'''
     model = fm.get('model')
@@ -209,12 +239,12 @@ def _check_license(sk: Path, fm: dict) -> list[str]:
     return [f'{sk}: license is required, a non-empty string (repo policy, beyond the Agent Skills spec)']
 
 
-def _check_value_shapes(sk: Path, fm: dict) -> list[str]:
+def _check_value_shapes(sk: Path, fm: dict, angle_brackets: bool) -> list[str]:
     '''The value shapes the Agent Skills spec defines: no < or > in name or
-    description, metadata as a string-to-string map, compatibility as a string
-    of 1 to COMPATIBILITY_CAP characters.'''
+    description (unless angle_brackets is False), metadata as a string-to-string
+    map, compatibility as a string of 1 to COMPATIBILITY_CAP characters.'''
     errs = [f'{sk}: {key} contains < or >' for key in ('name', 'description')
-            if ANGLE_BRACKET_RE.search(str(fm.get(key) or ''))]
+            if angle_brackets and ANGLE_BRACKET_RE.search(str(fm.get(key) or ''))]
     if 'metadata' in fm:
         meta = fm['metadata']
         if meta is None:
@@ -230,6 +260,15 @@ def _check_value_shapes(sk: Path, fm: dict) -> list[str]:
     return errs
 
 
+def _check_dmi_is_boolean(sk: Path, fm: dict) -> list[str]:
+    '''disable-model-invocation, when set, is a YAML boolean: a quoted 'true' is a
+    string, which disables nothing (portability R1.6).'''
+    dmi = fm.get(DMI_KEY)
+    if DMI_KEY in fm and not isinstance(dmi, bool):
+        return [f'{sk}: {DMI_KEY} must be a YAML boolean, got {dmi!r}']
+    return []
+
+
 def _check_invocation_parity(skill_dir: Path, fm: dict) -> list[str]:
     '''disable-model-invocation and Codex's policy.allow_implicit_invocation
     agree (portability R1.6), so a manual-only skill cannot auto-fire in Codex.
@@ -237,9 +276,7 @@ def _check_invocation_parity(skill_dir: Path, fm: dict) -> list[str]:
     is still reported.'''
     sk = skill_dir / 'SKILL.md'
     dmi = fm.get(DMI_KEY)
-    errs: list[str] = []
-    if DMI_KEY in fm and not isinstance(dmi, bool):
-        errs.append(f'{sk}: {DMI_KEY} must be a YAML boolean, got {dmi!r}')
+    errs = _check_dmi_is_boolean(sk, fm)
     policy_file = skill_dir / CODEX_POLICY
     if not policy_file.is_file():
         if dmi is True:
@@ -435,7 +472,8 @@ def _check_compatibility_names_uv(skill_dir: Path, fm: dict,
             'so compatibility must name uv']
 
 
-def check_skill(skill_dir: Path) -> list[str]:
+def check_skill(skill_dir: Path, profile: SkillProfile = SHIPPED) -> list[str]:
+    '''The violations in one skill directory, under the checks its profile turns on.'''
     sk = skill_dir / 'SKILL.md'
     text, read_errs = read_utf8(sk)
     if text is None:
@@ -466,26 +504,42 @@ def check_skill(skill_dir: Path) -> list[str]:
     if ctx is not None and ctx not in CONTEXT_VALUES:
         errs.append(f'{sk}: context must be one of {sorted(CONTEXT_VALUES)}, got {ctx!r}')
     errs += _check_model_pin(sk, fm)
-    errs += _check_license(sk, fm)
-    errs += _check_value_shapes(sk, fm)
-    errs += _check_invocation_parity(skill_dir, fm)
-    invocations = bundled_invocations(skill_dir)
-    errs += check_script_headers(skill_dir)
-    errs += check_invocations(skill_dir, invocations)
-    errs += _check_compatibility_names_uv(skill_dir, fm, invocations)
+    if profile.license:
+        errs += _check_license(sk, fm)
+    errs += _check_value_shapes(sk, fm, profile.angle_brackets)
+    if profile.codex_parity:
+        errs += _check_invocation_parity(skill_dir, fm)
+    else:
+        errs += _check_dmi_is_boolean(sk, fm)
+    if profile.bundled_paths:
+        invocations = bundled_invocations(skill_dir)
+        errs += check_script_headers(skill_dir)
+        errs += check_invocations(skill_dir, invocations)
+        errs += _check_compatibility_names_uv(skill_dir, fm, invocations)
     for key in fm:
         if key not in SPEC_KEYS | HOST_KEYS:
             errs.append(f"{sk}: frontmatter key {key!r} is not allowed by this repo's lint")
 
-    # Scan links/paths in prose only — fenced code blocks hold teaching
-    # examples and template snippets whose paths are not real files.
-    prose = strip_fenced_blocks(text)
-    for rel in LINK_RE.findall(prose) + TICK_PATH_RE.findall(prose):
-        if rel.startswith(('http://', 'https://', 'mailto:')):
-            continue
-        if not (skill_dir / rel).exists() and not (REPO / rel.lstrip('./')).exists():
-            errs.append(f'{sk}: referenced path does not exist: {rel}')
+    if profile.bundled_paths:
+        # Scan links/paths in prose only — fenced code blocks hold teaching
+        # examples and template snippets whose paths are not real files.
+        prose = strip_fenced_blocks(text)
+        for rel in LINK_RE.findall(prose) + TICK_PATH_RE.findall(prose):
+            if rel.startswith(('http://', 'https://', 'mailto:')):
+                continue
+            if not (skill_dir / rel).exists() and not (REPO / rel.lstrip('./')).exists():
+                errs.append(f'{sk}: referenced path does not exist: {rel}')
     return errs
+
+
+def project_skill_dirs(root: Path) -> list[Path]:
+    '''The directories under root/.claude/skills that hold a SKILL.md, sorted. A
+    folder without one (a scratch folder, or a skill mid-edit) and a stray file are
+    skipped, and so is a missing .claude/skills.'''
+    base = root / '.claude' / 'skills'
+    if not base.is_dir():
+        return []
+    return [d for d in sorted(base.iterdir()) if d.is_dir() and (d / 'SKILL.md').is_file()]
 
 
 def skill_body_warning(skill_dir: Path) -> str | None:
@@ -686,7 +740,11 @@ def main(argv: list[str] | None = None) -> int:
             warning = skill_body_warning(d)
             if warning:
                 print(warning, file=sys.stderr)
+    for d in project_skill_dirs(REPO):
+        errs += check_skill(d, PROJECT_LOCAL)
     for md in sorted((REPO / 'agents').glob('*.md')):
+        errs += check_agent_file(md)
+    for md in sorted((REPO / '.claude' / 'agents').glob('*.md')):
         errs += check_agent_file(md)
     for md in sorted((REPO / 'commands').glob('*.md')):
         errs += check_command_file(md)
