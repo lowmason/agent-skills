@@ -133,9 +133,11 @@ What this gives on the lines of Goal 1 (as traced from `split_subcommands` on `8
 **The word glued after a group.** `_split_tokens` drops a word that touches a group's `)` (`glued`, `:540-541`),
 so the placeholder carries only the word before the group. That is enough for Goal 1 *(designer's call)*.
 
-**False positives.** A heredoc line, read as shell, that starts with a denied command name glued to a
-parenthesis is denied, for example a Python line that calls a function named `rm`. The README records the class
-under "Known false positives", beside the heredoc-line class it resembles.
+**False positives.** A heredoc line, read as shell, that starts with `git` or `sed` glued to a parenthesis, and
+whose later words form a denied git command or an in-place `sed`, is denied *(owner, plan 121, 2026-11-28)*. The
+flat reading already denies such a line for every other denied command name, such as a Python line that calls a
+function named `rm`, so that is not new. The README records the class under "Known false positives", beside the
+heredoc-line class it resembles.
 
 ### 2. Item 2: the git config and environment allowlist
 
