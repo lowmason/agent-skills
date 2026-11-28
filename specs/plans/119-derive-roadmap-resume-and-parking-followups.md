@@ -88,7 +88,7 @@ headed `Plan 119`.
 - **Date reading.** New fixtures say `TODAY` ("Today is 2026-11-06."), as the kit's other cases do, except
   `dr-park-ranked-dated` (Task 2). No new clause scores a date.
 - **Spend.** The controller keeps the running total in the record's `Plan 119: spend` table. Stop and ask the owner
-  before the total passes **$40** (Open item 10). Before each `run_reps.sh` call, check the total plus that
+  before the total passes **$40** (Open item 10), raised to **$50** by D3. Before each `run_reps.sh` call, check the total plus that
   call's worst case (reps × cap). An unreadable or empty rep file counts at its cap.
 - **Folders.** Builds go under `/tmp/plan119-work/`. Each build's `MANIFEST.txt` is copied into the record's folder as
   `control/p119-MANIFEST.txt` or `treatment/p119-<label>-MANIFEST.txt`. Control rep folders are `control/<case>/`.
@@ -123,6 +123,9 @@ headed `Plan 119`.
   partition into the question, (5) I6 keeps watching, (6) the two-case I2 design, (7) the Fisher rule, (8) the dated
   variant closes I15 when the date is the cause, (9) the provisional cases as guards, (10) the $40 stop, (11) add
   `dr-provisional-decline`. Applied in: Global Constraints (Spend), Tasks 1 to 7, Plan completion.
+- **D3** (owner, execution, 2026-11-28): after Task 2 the projection was about $44 against the $40 stop. Asked "Raise
+  the stop to $50, or keep $40?", the owner picked "Raise to $50". The spend stop is $50. If the projection passes
+  $50, stop at the gate before the call that would cross it, and ask again. Applied in: Global Constraints (Spend).
 
 ## Open for plan review
 
