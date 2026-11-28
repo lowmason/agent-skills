@@ -10775,13 +10775,17 @@ sha256 is the pin.
   from either source, and it refuses on a mismatch. The refusal names both hashes. The MANIFEST line is built by
   `read_line()` and keeps its form. The module docstring names the source of record: the stored file, its origin and
   its sha256.
-- `cases.py`: `SEC_SPEC` gains `'sha256'` with the pinned value, and a comment names the stored copy.
-  `fixture()` passes `spec.get('sha256')`. No case, rule or fixture changed.
+- `cases.py`: `SEC_SPEC` gains `'sha256'` with the pinned value and `'commit_full'`
+  (`22c6767fb31de72eff8efbce4e2c20fa6c31508e`), and a comment names the stored copy. `fixture()` passes both
+  (`spec.get('sha256')` and `spec.get('commit_full')`) to `repo_file()`. No case, rule or fixture changed.
 
-**The MANIFEST commit field changes.** A clone read shows the full commit id, and a stored read has no clone to ask. It
-shows the commit as `SEC_AT` names it. The line must not depend on whether a clone exists. So the sec-edgar line of
-every plan 119 manifest reads `22c6767f`, where every earlier manifest read `22c6767fb31de72eff8efbce4e2c20fa6c31508e`.
-The path, the shape and the sha256 are the same as before. The prompt text is the same as before.
+**The MANIFEST commit field.** A clone read shows the full commit id, and a stored read has no clone to ask. So
+`SEC_SPEC` pins the full id in `'commit_full'`, and a stored read writes that id. The line is the same as a clone read's
+line, byte for byte, and it does not depend on whether a clone exists. `source_text()` also checks the id: it must start
+with the case's `commit`, and a clone read must find the same id, or the build refuses
+(`refusing: <commit> of <repo> is not the pinned commit <id>`). The first version of this task wrote the short id
+`22c6767f` for a stored read. The task review found that this broke Open item 1 (a), which says the builder "writes the
+same manifest line", and fix round 1 pinned the full id.
 
 **GREEN.** `CASE_REPOS="$HOME/Projects" uv run python specs/baseline/red-baseline-new-project-entry/kit/build_prompts.py
 af4d1b2 /tmp/plan119-work/src-new dr-offer-yes` wrote 1 prompt. `shasum -a 256` of the old and new
@@ -10792,9 +10796,9 @@ af4d1b2 /tmp/plan119-work/src-new dr-offer-yes` wrote 1 prompt. `shasum -a 256` 
 **All sec-edgar cases.** Ten cases read `SEC_SPEC`: `dcm-describe-route`, `dr-folded-req`, `dr-handoff-spec`,
 `dr-known-progression`, `dr-known-progression-79`, `dr-name-collision`, `dr-offer-scaffold`, `dr-offer-yes`,
 `dr-spec-column` and `wp-stage-plan`. At `af4d1b2`, the kit as it was at that commit built them with the links
-folder, and the new kit built them with `CASE_REPOS="$HOME/Projects"`. All ten prompt hashes are equal, and all ten
-manifests show the same sec-edgar line. With `CASE_REPOS` unset, nine of the ten build with an equal hash.
-`wp-stage-plan` refuses, because its `handoff` file still comes from the `agent-skills` clone.
+folder, and the new kit built them with `CASE_REPOS="$HOME/Projects"`. All ten prompt hashes are equal, and the two
+`MANIFEST.txt` files are identical (`diff` prints nothing). With `CASE_REPOS` unset, nine of the ten build with an
+equal hash. `wp-stage-plan` refuses, because its `handoff` file still comes from the `agent-skills` clone.
 
 **Tamper.** A copy of `build_prompts.py`, `cases.py` and `sources/` went to `/tmp/plan119-work/kit-tamper/`. One ASCII
 byte of the copied spec changed (offset 205, `e` to `f`), which gives sha256
@@ -10807,6 +10811,15 @@ refusing: specs/sec-filing-index-ingestion-spec.md at 22c6767f of sec-edgar has 
 ```
 
 The stored file in the kit still hashes to `c43fa455…`.
+
+**The full id (fix round 1).** `dr-offer-yes` at `af4d1b2` built three ways gives one prompt hash,
+`9e58f9870cc417e06e0743e87e45cf91cbe2eb591e00efb70ada547cd4bfd942`, and three `MANIFEST.txt` files that `diff` finds
+identical, the sec-edgar line included
+(`read https://github.com/lowmason/sec-edgar 22c6767fb31de72eff8efbce4e2c20fa6c31508e specs/sec-filing-index-ingestion-spec.md whole sha256 c43fa455…`).
+The three builds are the old kit with the links folder (`src-old`), the new kit with `CASE_REPOS` unset, and the new
+kit with the links folder. The same holds for the ten sec-edgar cases (whole manifests and prompt hashes), and for a
+kit copy with `sources/` removed, which reads the clone and writes the same manifest. A wrong `commit_full` refuses on
+both read paths, and the one-byte tamper of the stored copy still refuses.
 
 From Task 1 on, every plan 119 build reads the stored spec. The other case-study repositories (`embedding-data`,
 `ces-revisions` and `agent-skills`) still need `CASE_REPOS`.

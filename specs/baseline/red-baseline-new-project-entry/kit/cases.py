@@ -115,9 +115,11 @@ def gap_table_without_stages(text: str) -> str:
 
 SEC_AT = '22c6767f'
 # The kit stores this file (kit/sources/sec-edgar/22c6767f/, plan 119 Task 1), so a build needs no clone of it;
-# build_prompts.repo_file() refuses a text whose sha256 differs.
+# build_prompts.repo_file() refuses a text whose sha256 differs, and a stored read writes `commit_full` in its
+# MANIFEST line, where a clone read writes the full id that the clone gives.
 SEC_SPEC = {'repo': 'sec-edgar', 'commit': SEC_AT, 'path': 'specs/sec-filing-index-ingestion-spec.md',
-            'sha256': 'c43fa45500db57e048eeea10befdcb7d48ce361068073c6e6211ef65c14576f6'}
+            'sha256': 'c43fa45500db57e048eeea10befdcb7d48ce361068073c6e6211ef65c14576f6',
+            'commit_full': '22c6767fb31de72eff8efbce4e2c20fa6c31508e'}
 
 EMB_SPEC = {'repo': 'embedding-data', 'commit': 'af7bf21', 'path': 'specs/embedding-evaluation-data-spec.md'}
 EMB_GAP = {'repo': 'embedding-data', 'commit': '4bc8cda', 'path': 'specs/embedding-evaluation-data-spec-roadmap.md',
