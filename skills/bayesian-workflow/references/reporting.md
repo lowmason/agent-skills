@@ -1,11 +1,12 @@
 # Reporting Bayesian Analyses
 
 ## Contents
-- Canonical report artifact (`<slug>/report.md`)
+- Canonical report artifact
 - Reporting principles
-- Analysis report template (legacy / inline)
+- Analysis report template
 - Presentation template
 - Visualization standards
+- Adapting for your audience
 - Common reporting mistakes
 
 ## Canonical report artifact

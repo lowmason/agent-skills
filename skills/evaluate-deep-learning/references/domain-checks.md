@@ -7,6 +7,15 @@ not downloaded models, benchmark implementations or evidence of accelerator
 compatibility. Use deep-learning for model/training changes; use optimize-jax
 when timing, memory or execution parity becomes the immediate question.
 
+## Contents
+- Sequence and time-series models
+- Images and vision
+- Graphs, geometry, and declared symmetry
+- Scientific models and neural differential equations
+- Predictive uncertainty across domains
+- Generative models: quality, diversity, conditioning
+- LLM prompts, likelihood, and decoded outputs
+
 ## Sequence and time-series models
 
 Record the series/entity, information cutoff, context/window length, forecast

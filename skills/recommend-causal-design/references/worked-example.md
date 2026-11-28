@@ -4,6 +4,17 @@ This is a hypothetical pre-estimation memo. No dataset has been inspected and
 no diagnostics or effects are reported as computed. It demonstrates the memo
 contract in [reporting.md](reporting.md); sources are in [sources.md](sources.md).
 
+## Contents
+- 1. Decision and requested estimand
+- 2. Design and data inventory
+- 3. Causal structure and adjustment
+- 4. Identification assumptions and evidence
+- 5. Candidate comparison and primary choice
+- 6. Diagnostic, falsification and sensitivity plan
+- 7. Implementation handoff
+- 8. Sources
+- 9. Open questions and next action
+
 ## 1. Decision and requested estimand
 
 **Result:** the requested national effect is not identified by this design.

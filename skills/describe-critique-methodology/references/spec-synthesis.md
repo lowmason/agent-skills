@@ -1,5 +1,12 @@
 # Synthesize mode — triage and spec format
 
+## Contents
+- Critique triage table
+- Spec format
+- Locators
+- Routing header
+- Self-review, gate, handoff
+
 ## Critique triage table
 
 **First: was the critique adjudicated at all?** The prompt asks Chat for the

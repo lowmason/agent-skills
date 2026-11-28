@@ -6,6 +6,13 @@ execution stays JAX. This reference supplies small objective/state contracts;
 large checkpoint loading and accelerator recipes have separate verification
 limits.
 
+## Contents
+- Establish a supported loading path
+- Select the objective and trainable state
+- Shifts, attention and preference semantics
+- Canonical token/preference/update checks
+- Real recipe prerequisites and verification limits
+
 ## Establish a supported loading path
 
 Record exact architecture/configuration, artifact revision and format, tokenizer

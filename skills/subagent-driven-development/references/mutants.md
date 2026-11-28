@@ -4,6 +4,16 @@ Read this after GREEN and the commit, in a mutant task, before you report.
 
 A passing test proves little until a wrong version of the code makes it fail. Here you write wrong versions on purpose, and a script proves that your tests catch each one. The script also runs your tests once on the code as it was before the task, to show which tests need the task's change.
 
+## Contents
+- Terms
+- Where the rules come from
+- Steps
+- The mutants file
+- The trailer
+- Reading the run
+- Plan tests
+- Example
+
 ## Terms
 
 - **Mutant:** a small patch that makes the task's code wrong in a way a person could plausibly write. An example is code that no longer blanks fenced blocks before it matches. It changes code, never a test or a test fixture.

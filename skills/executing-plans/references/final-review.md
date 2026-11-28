@@ -2,6 +2,13 @@
 
 Read this when the last task's ledger line is written, and again after a compaction.
 
+## Contents
+- Review the whole plan
+- Fix pass
+- Complete the plan
+- Complete development
+- Hand off a roadmap stage
+
 ## Review the whole plan
 
 After the last task is verified, review the whole branch with two reviewers,

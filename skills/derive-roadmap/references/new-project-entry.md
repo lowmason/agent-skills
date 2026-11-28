@@ -2,6 +2,16 @@
 
 SKILL.md §7 gives the steps. This file gives the rules behind each one.
 
+## Contents
+- When you are here
+- Inputs
+- Checks you may run before the message
+- Outcomes and tracks
+- Cost notes
+- The one message
+- Stages
+- What stays out
+
 ## When you are here
 
 Your partner asked for a roadmap for a project with nothing built (defined in

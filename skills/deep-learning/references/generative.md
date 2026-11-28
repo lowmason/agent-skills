@@ -5,6 +5,11 @@ distinction between training an objective and assessing generated output.
 Training/state/recovery remain in [training.md](training.md); generated quality,
 diversity and comparison protocols go to evaluate-deep-learning.
 
+## Contents
+- Select an objective that matches the hypothesis
+- Canonical independent objective check
+- Conditioning and failure isolation
+
 ## Select an objective that matches the hypothesis
 
 | Family | Training quantity | Sampling contract |

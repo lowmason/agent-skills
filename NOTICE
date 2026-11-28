@@ -109,6 +109,7 @@ bayesian-workflow/
     The install lines in SKILL.md, README.md and three references, and
     the import error of scripts/calibration_check.py, use `uv add` where
     they used `pip install` (plan 77).
+    references/ files over 100 lines gained a ## Contents list (plan 118).
 
 recommend-causal-design/ selectively adapts the planning workflows of
 Robson Tigre's causal-planner in everyday-causal-skills (MIT, Copyright (c)
@@ -334,6 +335,7 @@ Changes from upstream:
     form (rule-code table plus a references/ detail file).
   - Examples rewritten to this stack (Polars/httpx BLS ETL); no upstream prose
     or code is reproduced.
+  - references/ files over 100 lines gained a ## Contents list (plan 118).
 
 clean-coder/ additionally draws on, by citation of the ideas only: Kent
 Beck, "Tidy First?" (O'Reilly, 2023) — the tidy/behavior commit separation
@@ -1239,6 +1241,7 @@ Changes from upstream:
     (specs/baseline/red-baseline-writing-skills-guard-run/prompts-*/)
     embed the skill's old and new text, upstream-derived parts included
     (MIT, LICENSE-superpowers).
+  - references/ files over 100 lines gained a ## Contents list (plan 118).
 
     brainstorming/
     dispatching-parallel-agents/

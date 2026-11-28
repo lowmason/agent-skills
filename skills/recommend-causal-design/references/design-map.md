@@ -5,6 +5,17 @@ designs by assumptions and target compatibility. Outcomes (continuous, binary,
 counts) inform the later estimator/likelihood, not the source of identification.
 Unit/period counts inform feasibility and inference, not a causal design verdict.
 
+## Contents
+- Experiments and noncompliance
+- Adjustment, matching, weighting and doubly robust estimation
+- Instrumental variables
+- Regression discontinuity
+- Difference-in-differences and event studies
+- Synthetic control
+- Interrupted time series
+- Longitudinal regimes, heterogeneous effects and specialist routes
+- Comparison format
+
 ## Experiments and noncompliance
 
 **Candidate:** individual or cluster randomization; randomized encouragement.

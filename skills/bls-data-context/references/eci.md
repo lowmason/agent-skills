@@ -2,6 +2,24 @@
 
 This file summarizes the BLS Employment Cost Index (ECI) from the listed BLS Handbook of Methods chapters and related BLS Monthly Labor Review (MLR) and research papers. It is written for AI-agent use: definitions are normalized, source status is flagged, and common caveats are included.
 
+## Contents
+- 1. Core definition and purpose
+- 2. Data source and collection
+- 3. Scope and exclusions
+- 4. Classification and publication dimensions
+- 5. Compensation concepts
+- 6. Current sample design
+- 7. Weighting, nonresponse, imputation, and benchmarking
+- 8. ECI index calculation
+- 9. Constant-dollar (real) ECI
+- 10. Seasonal adjustment
+- 11. Reliability, standard errors, and validation
+- 12. Presentation, access, and revisions
+- 13. Uses and common interpretation issues
+- 14. Historical and research context from supplied papers
+- 15. Agent decision rules and caveats
+- 16. Source map
+
 ## 1. Core definition and purpose
 
 The Employment Cost Index (ECI) is a quarterly Principal Federal Economic Indicator that measures change over time in the hourly labor cost to employers. It is designed to measure a "pure" change in labor costs by holding constant a fixed basket of labor and therefore removing the effects of employment shifts across broad industry and occupation categories.

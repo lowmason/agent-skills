@@ -20,6 +20,16 @@ Five callers use this file:
 - **The deferral scan** — Protocol step 5 runs `scan` before the `git mv`,
   and the commit lint runs `lint` (see Markers).
 
+## Contents
+- Thresholds
+- Backlog stats
+- Item notes
+- Deferred-item schema
+- Triage rubric
+- Markers
+- Archive and removal
+- Aged-tail gate
+
 ## Thresholds
 
 | Name | Value | Used by |

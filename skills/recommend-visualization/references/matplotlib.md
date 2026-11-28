@@ -4,6 +4,14 @@ Reach for matplotlib when the figure is the deliverable: a report or methodology
 multi-panel layout, precise control, and vector export (PDF/SVG/EPS). Verified on **matplotlib 3.11,
 Polars 1.42**.
 
+## Contents
+- The Polars → matplotlib boundary (one rule)
+- House conventions
+- The gotcha: it's imperative — you draw each group yourself
+- Templates
+- More chart families
+- Saving
+
 ## The Polars → matplotlib boundary (one rule)
 
 matplotlib speaks NumPy. **Convert at the render boundary with `.to_numpy()`** (whole frame) or

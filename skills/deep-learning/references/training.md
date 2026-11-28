@@ -5,6 +5,12 @@ state/randomness, numerical correctness, or resumable checkpoints. Domain
 contracts are in the neighboring references; comparative evidence belongs to
 evaluate-deep-learning.
 
+## Contents
+- Loss and update contract
+- Canonical sequence correctness example
+- Recovery versus export
+- Canonical next-update recovery example
+
 ## Loss and update contract
 
 Choose the eligible unit before reducing. Pooled token/timestep MSE is

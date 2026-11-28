@@ -4,6 +4,13 @@ Altair is the default for exploration and for anything declarative: the encoding
 [chart-selection.md](chart-selection.md) is almost a one-to-one translation into a Vega-Lite spec
 (mark + channels). Verified on **Altair 6.2, Polars 1.42, narwhals 2.x**.
 
+## Contents
+- The Polars → Altair boundary (one rule)
+- The gotcha: `MaxRowsError` at 5000 rows (still true in Altair 6)
+- Templates
+- More chart families
+- Saving
+
 ## The Polars → Altair boundary (one rule)
 
 **Aggregate and reshape lazily in Polars; materialize the small, plot-ready frame; hand it to

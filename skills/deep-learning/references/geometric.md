@@ -6,6 +6,11 @@ e3nn-jax Equinox or Linen path when representation-aware layers serve the task.
 Existing direct-JAX constructions can be valid: establish their algebra and
 check the same transformation contract.
 
+## Contents
+- Choose the required structure
+- Neighbors and aggregation contract
+- Canonical native symmetry example
+
 ## Choose the required structure
 
 Graph message passing encodes relations and permutation behavior; unconstrained

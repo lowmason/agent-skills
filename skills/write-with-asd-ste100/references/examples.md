@@ -2,6 +2,18 @@
 
 Each pair shows one task, with made-up text.
 
+## Contents
+- Write: a reply
+- Labels
+- Rewrite a text
+- Agent mode: a tool description
+- Agent mode: an error string
+- Agent mode: an instruction to another agent
+- Strict STE: safety text
+- Explain
+- Summarize
+- Diagram
+
 ## Write: a reply
 
 Before:

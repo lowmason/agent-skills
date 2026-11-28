@@ -6,6 +6,12 @@ contract. It introduces no tracking service, ledger script, install dependency
 or posterior-draw requirement. Keep records at the level needed to reconstruct
 the stated experiment and interpret the decision.
 
+## Contents
+- Record contract
+- Artifacts serve different guarantees
+- Small completed record: canonical arithmetic fixture
+- Comparing records
+
 ## Record contract
 
 | Field | Meaning and minimum useful detail |

@@ -5,6 +5,12 @@ memory partitioning or distributed checkpoint restore. Start with logical
 array/state contracts and single-device parity, then test the real topology.
 The runnable block verifies one-device placement only.
 
+## Contents
+- Define the placement contract
+- One-device API check
+- Distributed model and update state
+- Checkpoints and performance evidence
+
 ## Define the placement contract
 
 A mesh names axes over an arrangement of physical devices. A `PartitionSpec`

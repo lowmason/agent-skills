@@ -1,5 +1,29 @@
 # Employer Costs for Employee Compensation (ECEC)
 
+## Contents
+- 0. Source priority and conflict rules
+- 1. Source index
+- 2. What ECEC measures
+- 3. Scope and universe
+- 4. Compensation concepts and components
+- 5. Classifications and datatypes
+- 6. Data collection through the National Compensation Survey
+- 7. Current sample design
+- 8. Relationship to the 2011 design-research paper
+- 9. Weighting, nonresponse, imputation, and benchmarking
+- 10. Technical weighting formulas from the 2011 weighting paper
+- 11. Cost estimate calculation
+- 12. Compensation Percentile Estimates (CPE)
+- 13. Estimate reliability and variance
+- 14. Presentation, publications, and access
+- 15. Agent interpretation rules
+- 16. Operational status codes from the 2011 weighting paper
+- 17. Industry cells and strata context
+- 18. Worker inclusion/exclusion details from the 2011 weighting paper
+- 19. Common question patterns and recommended agent responses
+- 20. Minimal formula reference
+- 21. Final cautions for downstream AI agents
+
 ## 0. Source priority and conflict rules
 
 Use the current BLS Handbook of Methods ECEC pages as the first authority for current ECEC concepts, data sources, design, calculation, and presentation. The current Handbook pages used here are last-modified September 30, 2025. Use the 2007 and 2011 PDFs for historical and technical context, especially for benchmarking, weighting, variance, and sample-design research. If a current Handbook statement conflicts with an older PDF, follow the current Handbook.

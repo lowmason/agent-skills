@@ -8,6 +8,7 @@
 - Common state-space structures
 - Choosing the inference method
 - Common gotchas
+- Further reading
 
 ## When to use state-space models
 

@@ -11,6 +11,15 @@ sparse ground monitors against a satellite product, building a small **network o
 (Model 1: pooled linear regression; Models 2 & 3: multilevel by WHO super-region / by clustered
 region). Keep that framing in mind: visualization is how you *navigate* the network of models.
 
+## Contents
+- bayesplot → ArviZ correspondence (quick reference)
+- 1. Exploratory data analysis goes beyond just plotting the data (§2)
+- 2. Fake data can be almost as valuable as real data: prior predictive checks (§3, Fig 4)
+- 3. Graphical MCMC diagnostics: moving beyond trace plots (§4, Fig 5; supplement Fig 11)
+- 4. Posterior predictive checks are vital for model evaluation (§5, Figs 6–9)
+- 5. Pointwise plots for predictive model comparison (§6, Fig 10)
+- Discussion: visualization as workflow glue (§7)
+
 ## bayesplot → ArviZ correspondence (quick reference)
 
 | Paper figure | Purpose | bayesplot | ArviZ 1.x |

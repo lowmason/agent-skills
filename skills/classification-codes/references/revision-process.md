@@ -6,6 +6,14 @@ Facts below come from the Office of Management and Budget's Federal Register not
 BLS SOC pages cited in the last section; where a number is computed from the bundled files it
 says so.
 
+## Contents
+- Governance
+- What counts as an industry — the NAICS rules
+- What counts as an occupation — the SOC rules
+- Revision cadence and the three-notice cycle
+- What a revision looks like in the bundled files
+- Sources
+
 ## Governance
 
 | | NAICS | SOC |

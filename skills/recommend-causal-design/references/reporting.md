@@ -6,6 +6,17 @@ Every required field receives a value or `unknown/not applicable` plus a reason.
 Do not invent data, successful diagnostics, implementation results, or references
 to make the memo look complete. It must be usable in a fresh analysis session.
 
+## Contents
+- 1. Decision and requested estimand
+- 2. Design and data inventory
+- 3. Causal structure and adjustment
+- 4. Identification assumptions and evidence
+- 5. Candidate comparison and primary choice
+- 6. Diagnostic, falsification and sensitivity plan
+- 7. Implementation handoff
+- 8. Sources
+- 9. Open questions and next action
+
 ## 1. Decision and requested estimand
 
 Start with the primary recommendation or the precise non-identification result.
