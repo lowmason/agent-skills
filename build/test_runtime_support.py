@@ -238,6 +238,39 @@ def test_write_removes_a_stale_codex_command_skill_folder(tmp_path, monkeypatch)
   assert (tmp_path / 'fix-issue' / 'agents' / 'openai.yaml').read_text() == sync.render_codex_policy()
 
 
+def test_codex_description_renames_only_the_commands_own_token(tmp_path):
+  # A path segment, another command, and a longer name that starts with this one stay.
+  sync = load_sync_module()
+  source = tmp_path / 'ship.md'
+  source.write_text(
+    '---\ndescription: Run /ship, not /ship-all or /shipping; see docs/ship and /deploy. Usage — /ship <ref>\n'
+    'disable-model-invocation: true\n---\nShip it.\n'
+  )
+  rendered = tmp_path / 'rendered.md'
+  rendered.write_text(sync.render_codex_command_skill(source))
+  frontmatter, _ = sync.read_frontmatter(rendered)
+  assert frontmatter['description'] == (
+    'Run $ship, not /ship-all or /shipping; see docs/ship and /deploy. Usage — $ship <ref>'
+  )
+
+
+@pytest.mark.parametrize('value', ["'true'", 'false'])
+def test_codex_command_skill_refuses_a_flag_that_is_not_true(tmp_path, value):
+  # A quoted 'true' is a string, which disables nothing in Claude Code.
+  sync = load_sync_module()
+  source = tmp_path / 'ship.md'
+  source.write_text(f'---\ndescription: Ships it.\ndisable-model-invocation: {value}\n---\nShip it.\n')
+  with pytest.raises(ValueError, match='disable-model-invocation: true'):
+    sync.render_codex_command_skill(source)
+
+
+def test_codex_command_skills_are_a_generated_directory():
+  # write() removes stale files only inside GENERATED_DIRS, and the folder climb stops there.
+  sync = load_sync_module()
+  assert sync.CODEX_SKILLS == REPO / 'runtimes' / 'codex' / 'skills'
+  assert sync.CODEX_SKILLS in sync.GENERATED_DIRS
+
+
 def test_every_codex_adapter_parses_with_required_fields():
   for path in sorted((REPO / 'runtimes/codex/agents').glob('*.toml')):
     data = tomllib.loads(path.read_text())

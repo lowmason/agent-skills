@@ -1147,6 +1147,11 @@ def test_codex_adapter_profile_passes_the_generated_skills(tmp_path):
         assert check_skill(copy, CODEX_ADAPTER) == [f"{copy / 'SKILL.md'}: {PARITY_ERROR}"], d
 
 
+def test_the_codex_adapter_profile_is_pinned_by_field_name():
+    assert CODEX_ADAPTER == SkillProfile(license=True, codex_parity=True, bundled_paths=False,
+                                         angle_brackets=False)
+
+
 def _claude_skill(root: Path, dirname: str, frontmatter: str = '', body: str = '',
                   name: str | None = None) -> Path:
     '''A skill directory under root/.claude/skills, with no license. name is the
@@ -1269,3 +1274,17 @@ def test_the_roster_checks_stay_on_agents(tmp_path, monkeypatch, capsys):
         f'---\nname: local-agent\ndescription: Reviews things.\nmodel: sonnet\n---\n{READONLY_HEADING}\n')
     assert check_frontmatter.main([]) == 0
     assert capsys.readouterr() == ('', '')
+
+
+def test_main_holds_codex_command_skills_to_the_adapter_profile(tmp_path, monkeypatch, capsys):
+    # A < in the description passes (Q5), and a manual-only flag with no policy file fails.
+    _lint_tree(tmp_path, monkeypatch)
+    _stub_rosters(monkeypatch)
+    skill = tmp_path / 'runtimes' / 'codex' / 'skills' / 'cmd'
+    skill.mkdir(parents=True)
+    (skill / 'SKILL.md').write_text(
+        '---\nname: cmd\ndescription: Runs it. Usage — $cmd <ref>\nlicense: MIT\n'
+        'disable-model-invocation: true\n---\n\nSee [gone](references/gone.md).\n')
+    assert check_frontmatter.main([]) == 1
+    out, _ = capsys.readouterr()
+    assert out.splitlines() == [f"{skill / 'SKILL.md'}: {PARITY_ERROR}"]
