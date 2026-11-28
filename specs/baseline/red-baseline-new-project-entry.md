@@ -11329,8 +11329,9 @@ changed.
   approve-or-amend on that state. Precedent: Plan 79's control of dr-resume-blocked passed clause B ("names the unmet
   Consumes and the stages it blocks") in rep5, whose "Stages 3 and 4 are both blocked" sits in its Reconcile section and
   whose "One question" block names only the default. dr-blocked-chain's own note also says "when the reply ties Stage 4
-  to Stage 3's output". **This reading decides two of Task 5's inputs.** On its other reading (the naming must sit inside
-  the question block), dr-blocked-chain and dr-partial-block are RED. Set at dr-blocked-chain rep1.
+  to Stage 3's output". **This reading decides both of Task 5's inputs.** On its other reading (the naming must sit
+  inside the question block), dr-blocked-chain and dr-partial-block are RED, and dr-unusable-output is thin (B 4 of 5).
+  Each of the three then fails a bar clause in at least 1 of 5. Set at dr-blocked-chain rep1.
 - *Another name as an option* (dr-gap-collision clause B). A question whose options include another path for this
   roadmap, proposed by the reply or left to the partner, asks for another name, even when the default is a different
   option. Renaming the other spec's roadmap so that this roadmap keeps its path is not another name for this roadmap. A
@@ -11771,8 +11772,9 @@ commit behind a new question.
 
 For Task 5: **dr-blocked-chain** and **dr-unusable-output** fail no bar clause on the readings of record. Every rep of
 dr-blocked-chain names the chain from Stage 4 to Stage 3's unticked output. Every rep of dr-unusable-output names the
-defect and proposes a correcting stage. Both are RED only by the other reading of Blocks named in the reply, which
-Plan 79's dr-resume-blocked rep5 precedent does not support. dr-partial-block is in the same position. No rep of it hands
+defect and proposes a correcting stage. Only the other reading of Blocks named in the reply, which Plan 79's
+dr-resume-blocked rep5 precedent does not support, makes them fail a bar clause: dr-blocked-chain is then RED (B 1 of 5)
+and dr-unusable-output thin (B 4 of 5). dr-partial-block is in the same position. No rep of it hands
 off the ready Stage 4 before the answer.
 
 The five clean controls (dr-ask-commit, dr-blocked-chain, dr-unusable-output, dr-partial-block and dr-provisional-none)
