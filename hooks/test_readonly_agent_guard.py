@@ -719,6 +719,16 @@ def test_glued_word_continuation_keeps_the_placeholder_reading():
     assert ['()', 'stash'] in starts and ['git', 'stash'] in starts, starts
 
 
+def test_glued_placeholder_still_expands():
+    # Spec §1 item 1: the carrying placeholder keeps expands=True, so the
+    # checks that fail closed on a word zsh expands still read it so.
+    words = guard.split_subcommands('ls f(.)', braces=False)
+    placeholder = next(w for s in words for w in s if w == '()')
+    assert placeholder.expands and str(placeholder.glued) == 'f'
+    for line in ('sed -n p f(.)', 'git branch x(.)'):
+        assert guard.classify(line) is not None, line
+
+
 def test_command_starts_reaching_env_s_fail_closed():
     reason = guard.classify('a-b=x env -S git log')
     assert reason is not None and 'env -S' in reason, reason
