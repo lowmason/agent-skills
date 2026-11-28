@@ -365,6 +365,15 @@ def test_codex_install_links_shared_skill_and_native_agents(tmp_path):
   assert not (tmp_path / '.codex/commands').exists()
 
 
+def test_codex_install_links_command_skills(tmp_path):
+  result = run_install(tmp_path, 'codex', '--companions')
+  assert result.returncode == 0, result.stdout + result.stderr
+  for name in ('deferred', 'fix-issue', 'license-audit'):
+    link = tmp_path / '.agents/skills' / name
+    assert link.is_symlink()
+    assert link.resolve() == (REPO / 'runtimes/codex/skills' / name).resolve()
+
+
 def test_gemini_install_links_agy_skills_agents_and_command_skills(tmp_path):
   result = run_install(tmp_path, 'gemini', '--companions')
   assert result.returncode == 0, result.stdout + result.stderr
@@ -505,10 +514,11 @@ def installed_links(root: Path) -> set[str]:
       '.gemini/config/skills/writing-plans',
       '.gemini/config/skills/deferred',
     }),
-    # Codex has no command adapters, but /deferred's own skill dependency holds.
+    # Codex installs the generated command skills, so /deferred's dependency holds.
     ('codex', 'derive-roadmap', (), {
       '.agents/skills/derive-roadmap',
       '.agents/skills/writing-plans',
+      '.agents/skills/deferred',
     }),
     # So does dropping the command with --no-companions.
     ('claude', 'derive-roadmap', ('--no-companions',), {

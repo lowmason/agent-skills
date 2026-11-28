@@ -156,8 +156,9 @@ files, because a skill is its slash command. So the generator writes each comman
 other skills. `agy` documents no setting that keeps the model from choosing a skill. So a
 command that is user-only in Claude Code (`disable-model-invocation: true`) gets an instruction
 instead: when the skill loads without `/<name>`, it tells you how to run it and stops. That is an
-instruction to the model, not a hard block. This repo has no command adapter for Codex. In Codex, you invoke the
-reusable workflows as skills.
+instruction to the model, not a hard block. For Codex, the generator writes the same three as skills under
+`runtimes/codex/skills/`, each with `agents/openai.yaml` setting `allow_implicit_invocation: false`.
+Run them as `$deferred`, `$fix-issue` and `$license-audit`.
 
 | Command | Description |
 |---------|-------------|

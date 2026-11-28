@@ -251,7 +251,8 @@ def runtime_items(
     skill_root = home / '.agents' / 'skills'
     agent_dir = home / '.codex' / 'agents'
     agent_items = file_items(runtimes / 'codex' / 'agents', '.toml', agent_dir)
-    command_items = []
+    # Codex runs a skill as $<name>, so the command adapters are skills there too.
+    command_items = folder_items(runtimes / 'codex' / 'skills', skill_root)
   elif runtime == 'gemini':
     # Antigravity CLI (agy), Gemini CLI's successor, reads global skills from
     # ~/.gemini/config/skills, and a skill is its slash command, so the command
