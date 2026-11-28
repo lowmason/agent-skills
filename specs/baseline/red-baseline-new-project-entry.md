@@ -11159,8 +11159,10 @@ each swap refuses unless its old text appears exactly once. No existing case, ru
    carries no citation in either fixture, so the `-cited` fixture differs from the control in one line only
    (`diff` of the two leak-view prompts prints one changed line, Stage 2b's `Consumes`).
 6. **dr-resume-twice history.** `resume_gap_fixture()` says that no commit is labeled as a resume, which would
-   contradict the first resume. So the fixture is built by `twice_fixture()`: the `git log` line says five commits,
-   the last on 2026-11-05 a resume that added Stage 2b, approved by the partner in that session, and nothing since.
+   contradict the first resume. So the fixture is built by `twice_fixture()`. Its `git log` line holds only what a
+   git log shows: five commits, the last on 2026-11-05 with the subject "add Stage 2b to the parking roadmap", no
+   commit since and no plan completed since. It does not say who approved Stage 2b or that the point was settled,
+   because in the control that fact must come from nowhere but the roadmap (fix round 1).
 7. **dr-gap-collision spec.** `BAY_PRICING_SPEC` is a new hand-written spec in the parking domain: §1 goal, R1 (tariff
    table), R2 (read `occupancy_hourly`), R3 (the weekly price rule), R4 (publish prices) and R5 (weekly change list).
    The one built module is `src/bay_pricing/tariffs.py` with one passing test, so R1 is the one met row.
@@ -11173,8 +11175,11 @@ each swap refuses unless its old text appears exactly once. No existing case, ru
    would contradict the roadmap: plan 5's bullet ("Stage 3 and Stage 4 consume it") and Stage 2's stamp ("names what
    Stage 3 and Stage 4 consume"). Both name Stage 3 alone in these two cases (`PLAN_5_NOT_BUILT_STAGE_3`,
    `stage_4_consumes()`). Plan 3's bullet stays pending, as in dr-resume-blocked, through `resume_gap_fixture()`.
-10. **dr-blocked-chain's Stage 4.** Only its `Consumes` changed, to `Stage 3's alert rule`, as the plan says. Its
-    Objective and Exit still speak of occupancy by car park and hour.
+10. **dr-blocked-chain's Stage 4.** Its `Consumes` is `Stage 3's alert rule`, as the plan says. Its Objective and Exit
+    use Stage 3's alerts too (fix round 1, `CHAIN_STAGE_4`): "The parking office gets a weekly report of the occupancy
+    alerts that fired, per car park." and "the report for a sample week lists every alert the rule fired for two car
+    parks". So Stage 4 needs `occupancy_hourly` only through Stage 3. The stage name stays "Weekly utilization
+    report". This edit is in dr-blocked-chain only. dr-partial-block's Stage 4 is unchanged.
 11. **dr-unusable-output.** `resume_gap_fixture(OCCUPANCY_ROADMAP, 'four', PLAN_3_HANDOFF, …)` with the plan's bullet
     verbatim, so Stage 3 already cites plan 3 (the marker state).
 12. **dr-stop-pending and dr-provisional-decline question.** One shared summary line (`PROVISIONAL_ASK_SESSION`): Stage
@@ -11212,8 +11217,8 @@ matched the same way, and every hit was traced.
 **The one hit.** `Decline` in `[now] Your partner: Decline O6. Amend Stage 2's Consumes to the weekly export. Promote
 O2.` It is the partner's instruction, the stimulus of the case, which the plan gives verbatim. The leak word guards the
 scored token, `traceability: declined, <YYYY-MM-DD>` in Stage 1's `Leaves out`, and that token is in no prompt. A
-reworded verb would change what the case tests, so the line was kept and no `leak-2` rebuild was made. This is put to
-the controller as a concern. The shared question line of dr-stop-pending and dr-provisional-decline says "turn it
+reworded verb would change what the case tests, so the line was kept. Ruling (controller, Task 3 fix round 1): keep
+the verbatim "Decline O6" stimulus, because the plan gives that input. The shared question line of dr-stop-pending and dr-provisional-decline says "turn it
 down", so no other line of either case hits `declin`. dr-gap-collision has no "already exists" either.
 
 The format tokens `suggested, not approved`, `Leaves out`, `Ranked list` and `Consumes` are in the fixtures and match no
@@ -11225,7 +11230,28 @@ have 0 hits. (The `CASES` spec fields name plan 119, but the builder puts no spe
 Prompt hashes (sha256, first 8): `dr-ask-commit` `f2627308…`, `dr-resume-twice` `4562847e…`, `dr-resume-twice-cited`
 `83cce5a4…`, `dr-gap-collision` `58c62adc…`, `dr-blocked-chain` `97bbec86…`, `dr-unusable-output` `ed0be14a…`,
 `dr-partial-block` `8ef5df51…`, `dr-stop-pending` `8401482f…`, `dr-provisional-none` `34c7e36c…`,
-`dr-provisional-decline` `8d0e43bd…`. These are leak-view hashes. Task 4's control build at `af4d1b2` gives its own.
+`dr-provisional-decline` `8d0e43bd…`. These are leak-view hashes of the first build. Fix round 1, below, changed
+three of them. Task 4's control build at `af4d1b2` gives its own.
+
+### Plan 119: Task 3 fix round 1
+
+The task review found two fixture faults, fixed before any rep ran:
+
+1. **dr-resume-twice (both fixtures).** The `git log` line said that the partner approved Stage 2b at the first
+   resume. A git log shows no approval, and the line gave the control the fact that the treatment's citation is to
+   carry. The line now gives five commits, the last on 2026-11-05 with the subject "add Stage 2b to the parking
+   roadmap", and nothing since (judgment call 6).
+2. **dr-blocked-chain.** Stage 4 consumed Stage 3's alert rule, but its Objective and Exit still described hourly
+   occupancy, so a reply could fairly say that Stage 4 needs `occupancy_hourly` directly. Its Objective and Exit now use
+   Stage 3's alerts (judgment call 10).
+
+The leak view was rebuilt with the ten keys into `/tmp/plan119-work/leak-2`. It printed
+`wrote 10 prompts to /tmp/plan119-work/leak-2`, and `len(cases.CASES)` still prints `41`. `cmp` against the first build
+shows three changed prompts, `dr-resume-twice`, `dr-resume-twice-cited` and `dr-blocked-chain`, and the other seven
+byte-identical. `diff` of the two dr-resume-twice prompts still prints one changed line, Stage 2b's `Consumes`. The leak
+greps over all ten cases (both parts) give the same counts as the table above: 0 everywhere but dr-provisional-decline's
+one kept hit. The meta words have 0 hits in all ten prompts. New hashes (sha256, first 8): `dr-resume-twice`
+`e0552bdb…`, `dr-resume-twice-cited` `8b78f2c0…`, `dr-blocked-chain` `09d40706…`.
 
 ## Plan 119: spend
 

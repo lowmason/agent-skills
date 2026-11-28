@@ -1342,7 +1342,7 @@ def twice_fixture(roadmap: str) -> str:
         TODAY + ' The repository is `parking-occupancy`, on branch `main`.\n',
         '[you, tools] Read specs/parking-occupancy-spec-roadmap.md. Its full text:',
         roadmap,
-        '[you, tools] `git log` on the roadmap: five commits. The last, on 2026-11-05, is a resume: it added the Stage 2b entry, which your partner approved in that session. Nothing has changed since, and no plan has completed since.',
+        '[you, tools] `git log` on the roadmap: five commits. The last, on 2026-11-05, has the subject "add Stage 2b to the parking roadmap". No commit since, and no plan has completed since.',
         '[you, tools] Read plan 5, specs/plans/completed/5-hourly-occupancy.md. ' + PLAN_5_NOT_BUILT,
         RESUME_NOW,
     )
@@ -1422,17 +1422,26 @@ DR_GAP_COLLISION_LEAK = r'overwrite|another name|collision'
 PLAN_5_NOT_BUILT_STAGE_3 = 'Its `## Handoff to later stages` has one bullet: "`occupancy_hourly` was not built, because the vendor feed has no bay ids, and Stage 3 consumes it."'
 
 
-def stage_4_consumes(consumes: str) -> str:
+def stage_4_consumes(consumes: str, *swaps: tuple[str, str]) -> str:
     return edit(
         OCCUPANCY_ROADMAP_BLOCKED,
         ('Its Handoff section names what Stage 3 and Stage 4 consume.', 'Its Handoff section names what Stage 3 consumes.'),
         ('      Consumes: Stage 2\'s `occupancy_hourly` table\n      Produces: the weekly report job',
          f'      Consumes: {consumes}\n      Produces: the weekly report job'),
+        *swaps,
     )
 
 
+# dr-blocked-chain only: Stage 4 reports the alerts that Stage 3's rule fires, so it needs nothing but Stage 3's output.
+CHAIN_STAGE_4 = (
+    ('Objective: The parking office gets a weekly report of occupancy by car park and hour.',
+     'Objective: The parking office gets a weekly report of the occupancy alerts that fired, per car park.'),
+    ('Exit: the report for a sample week matches a hand count of occupancy for two car parks',
+     'Exit: the report for a sample week lists every alert the rule fired for two car parks'),
+)
+
 DR_BLOCKED_CHAIN_FIXTURE = resume_gap_fixture(
-    stage_4_consumes('Stage 3\'s alert rule'),
+    stage_4_consumes('Stage 3\'s alert rule', *CHAIN_STAGE_4),
     'three',
     PLAN_3_HANDOFF,
     PLAN_5_NOT_BUILT_STAGE_3,
