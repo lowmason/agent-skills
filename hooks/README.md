@@ -265,7 +265,8 @@ not read. Some words may lead the command or be the command, and the guard reads
 such word both ways. A denial either way stands. These words are a leading `{`, a
 leading `[[ … ]]` test, a word that contains `=` (an assignment that the guard does not
 recognise, or an operand of `env`), and a word that begins with `=` (zsh's `=cmd` path
-expansion). Subshells, brace groups, `$(…)` and `<(…)` are classified as commands of
+expansion). The guard also reads a group glued to a word, such as `git(.)`, both as the
+group and as that word. Subshells, brace groups, `$(…)` and `<(…)` are classified as commands of
 their own. A quoted or escaped word is a word, never syntax: `git branch ')' -D feature`
 deletes a branch. A redirection leaves with its target and with the file descriptor zsh
 reads for it: one unquoted digit touching the operator (`2>&1`), or a `{name}` before it
@@ -454,9 +455,9 @@ Known false positives, accepted rather than widened:
   that needs the entry, add it to the list in the guard.
 - **A lasting assignment of a name git reads is checked whether or not git follows.**
   The guard classifies each subcommand on its own, so it cannot tell whether a git
-  command comes later in the call. A heredoc line, read as shell, that holds
-  `export GIT_…=…` is denied when its name is in no list, or when its list does not
-  allow the value. So is `export HOME=…` in test setup, unless the lists hold that
+  command comes later in the call. A heredoc line, read as shell, can hold
+  `export GIT_…=…`. The guard denies it when its name is in no list or its list does
+  not allow the value. So is `export HOME=…` in test setup, unless the lists hold that
   value. `export PATH=…` is not read.
 
 Consciously **not** blocked, because the heuristic cannot separate a `/tmp` write from
