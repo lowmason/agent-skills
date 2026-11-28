@@ -1124,8 +1124,13 @@ def _classify_config(text, value_hidden):
 
     With `value_hidden` (`--config-env`) the value is an environment variable's,
     which this guard cannot see. The reason names the key, never the value.
+    git ends a `-c` key at the first `=`, but a `--config-env` name at the last,
+    since the variable's name may not hold one.
     """
-    key, equals, value = text.partition('=')
+    if value_hidden and '=' in text:
+        key, equals, value = text.rpartition('=')
+    else:
+        key, equals, value = text.partition('=')
     normalized = _normalize_config_key(key)
     if normalized in GIT_CONFIG_KEYS:
         return None

@@ -1662,3 +1662,28 @@ def test_missing_command_does_not_block(guard_env):
     proc = run_guard(p, guard_env)
     assert proc.returncode == 0
     assert proc.stdout.strip() == ''
+
+
+def test_config_env_name_ends_at_the_last_equals():
+    # git takes a `--config-env` name up to the last `=`, since the variable
+    # name may not hold one. A name that holds `=` is then no listed key.
+    for line, key in (('git --config-env=core.quotepath=x=QQV status', 'core.quotepath=x'),
+                      ('git --config-env core.quotepath=x=QQV status', 'core.quotepath=x'),
+                      ('git --config-env=user.name=y=QQV log', 'user.name=y'),
+                      ('git --config-env user.name=y=QQV log', 'user.name=y')):
+        reason = guard.classify(line)
+        assert reason is not None, line
+        assert '`' + key + '`' in reason and 'hooks/README.md' in reason, line
+        assert 'qqv' not in reason.lower(), line
+
+
+def test_dash_c_still_ends_its_key_at_the_first_equals():
+    for line in ('git -c user.name=a=b status', 'git -c=user.name=a=b status'):
+        assert guard.classify(line) is None, line
+    assert guard.classify('git -c core.pager=cat=x log') is not None
+
+
+def test_config_env_with_no_equals_keeps_its_result():
+    assert guard.classify('git --config-env core.quotepath status') is None
+    assert guard.classify('git --config-env=core.quotepath status') is None
+    assert guard.classify('git --config-env core.pager status') is not None
