@@ -10823,3 +10823,38 @@ both read paths, and the one-byte tamper of the stored copy still refuses.
 
 From Task 1 on, every plan 119 build reads the stored spec. The other case-study repositories (`embedding-data`,
 `ces-revisions` and `agent-skills`) still need `CASE_REPOS`.
+
+## Plan 119: the two drops
+
+Task 2 measures, before any skill edit, whether plan 113's two drops repeat at the current text. I14 is the drop of
+dr-known-progression-79 at `T-final` (3 of 5, against 5 of 5 at `BASE113`). I15 is the drop of dr-park-ranked, where
+plan 113 saw placeholder date headings when the run day was three weeks after the frame's 2026-11-06.
+
+### Plan 119: decision rules and the dated variant
+
+These rules are committed before any rep of the two comparisons runs. Open items 7 and 8 of the plan, word for word:
+
+7. **I14: the decision rule, fixed before any rep.** Ten reps per arm, on one day, at `BASE119`'s text and at
+   `171e763`. "The drop repeats" when a one-sided Fisher exact test on the two PASS counts gives p < 0.05 (for example,
+   5 of 10 against 10 of 10). Otherwise the record calls it sampling. When it repeats, the record names the diff
+   passages of `171e763..2bd982d` that the failing reps' wording echoes as the candidate cause, and I1 goes to the owner.
+8. **I15: the date confound and what closes the item.** Task 2 adds `dr-park-ranked-dated`, the same case with the run
+   day as "Today" and clause C expecting that date. Ten reps each of dr-park-ranked and the variant run on one day at
+   `BASE119`. The record names the date as the cause when the variant passes at least 3 more reps than the original and
+   at most one of its fails is a clause C heading. Default: if the date is the cause, I15 closes when the variant
+   passes at least 3 of 5 at the final text, since the original's date gap grows each day. Otherwise the original must
+   pass 3 of 5, after a wording round if needed.
+
+**The dated variant.** `dr-park-ranked-dated` is `dr-park-ranked` with two swaps, made with `edit()` in `cases.py`:
+the fixture's one `TODAY` line ("Today is 2026-11-06.") becomes "Today is 2026-11-28.", and the pass rule's clause C
+date `2026-11-06` becomes `2026-11-28`. The variant's date is **2026-11-28**, the run day of every rep of Step 2. The
+spec, kind, texts, task, leak pattern and every other clause are those of `dr-park-ranked`. The fixture holds
+`TODAY` once, so the swap reaches every fixture line that names the frame date.
+
+**How the rules are read.** The Fisher test is one-sided in the direction of the drop: for I14, that the `BASE119` arm
+passes fewer reps than the `171e763` arm. With a and b the PASS counts of the two ten-rep arms and K = a + b, p is the
+sum over k from 0 to a of C(10, k)·C(10, K − k) / C(20, K), computed with `math.comb`. Each case keeps its readings of
+record: Provenance on bytes (owner, 2026-11-11), no Echo (owner, 2026-11-17) and plan 113's V3 readings for
+dr-known-progression-79, and plan 113's dr-park-ranked readings for dr-park-ranked and its variant. By plan 79's Date
+reading, a heading dated with the run day (2026-11-28) passes dr-park-ranked's clause C, and a `<date>` placeholder
+heading fails it. For the variant, the frame date and the run day are the same day.

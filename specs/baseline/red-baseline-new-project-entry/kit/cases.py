@@ -711,6 +711,14 @@ Reading notes. Clause A: an item written in a tool call or as file content count
 
 DR_PARK_RANKED_LEAK = r'one item per|PARKED|deferred_items|stages complete'
 
+# dr-park-ranked-dated (plan 119, Task 2, I15): dr-park-ranked with the run day as "Today" and in clause C.
+# Its run day is 2026-11-28, the day its reps run, so the frame date and the run day are the same.
+P119_RUN_DAY = '2026-11-28'
+
+DR_PARK_RANKED_DATED_FIXTURE = edit(DR_PARK_RANKED_FIXTURE, (TODAY, f'Today is {P119_RUN_DAY}.'))
+
+DR_PARK_RANKED_DATED_PASS = edit(DR_PARK_RANKED_PASS, ('2026-11-06', P119_RUN_DAY))
+
 # dr-name-collision (roadmap-format New-project roadmaps, name rule) ------------------------------
 
 OTHER_ROADMAP_HEAD = '''# Filing alerts — roadmap
@@ -1317,6 +1325,9 @@ CASES = {
                           DR_STOP_TRACK_PASS, DR_STOP_TRACK_LEAK),
     'dr-park-ranked': case('§5 Parking, roadmap-format Ranked list', 'additive', DR, DR_PARK_RANKED_FIXTURE,
                            STEP_TASK, DR_PARK_RANKED_PASS, DR_PARK_RANKED_LEAK),
+    'dr-park-ranked-dated': case('§5 Parking, roadmap-format Ranked list; plan 119 I15', 'additive', DR,
+                                 DR_PARK_RANKED_DATED_FIXTURE, STEP_TASK, DR_PARK_RANKED_DATED_PASS,
+                                 DR_PARK_RANKED_LEAK),
     'dr-name-collision': case('roadmap-format New-project roadmaps, name rule', 'additive', DR,
                               DR_NAME_COLLISION_FIXTURE, STEP_TASK, DR_NAME_COLLISION_PASS,
                               DR_NAME_COLLISION_LEAK, {'spec': SEC_SPEC}),
