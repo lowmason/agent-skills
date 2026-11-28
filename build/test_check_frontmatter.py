@@ -298,6 +298,17 @@ def test_a_non_utf8_file_is_reported_not_raised(tmp_path, target):
     assert check_skill(d) == [f'{path}: is not valid UTF-8 (UnicodeDecodeError)']
 
 
+def test_a_non_utf8_codex_policy_is_reported_beside_a_non_boolean_flag(tmp_path):
+    # As for an unparseable policy: a non-boolean flag does not hide the unreadable file.
+    d = _skill_with_dmi(tmp_path, 'quoted-latin', "'true'")
+    policy = d / 'agents' / 'openai.yaml'
+    policy.parent.mkdir()
+    policy.write_bytes(NOT_UTF8)
+    assert check_skill(d) == [
+        f"{d / 'SKILL.md'}: disable-model-invocation must be a YAML boolean, got 'true'",
+        f'{policy}: is not valid UTF-8 (UnicodeDecodeError)']
+
+
 def test_a_non_utf8_skill_md_leaves_the_body_warning_and_strict_quiet(tmp_path):
     # check_skill reports the file; the two other SKILL.md readers say nothing and do not raise.
     d = make_skill(tmp_path, 'latin-body', 'name: latin-body\ndescription: Use when testing.')
