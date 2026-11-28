@@ -1174,6 +1174,49 @@ def test_global_options_do_not_smuggle_a_write_past_the_guard():
     assert guard.classify('git -c user.name=x commit -m y') is not None
 
 
+def test_listed_config_keys_stay_allowed():
+    for line in ('git -c core.pager=cat log', 'git -c core.quotepath=off status',
+                 'git -c=core.pager=cat log', 'git --config-env=core.quotepath=Q status',
+                 'git --config-env core.quotepath=Q status'):
+        assert guard.classify(line) is None, line
+
+
+def test_program_naming_config_is_denied():
+    for line in ('git -c core.fsmonitor=rm status', 'git -c diff.external=rm diff',
+                 'git -c core.pager=rm log', 'git -c=core.pager=rm log',
+                 'git --config-env=core.pager=P log', 'git --config-env core.pager=P log',
+                 'git -c alias.x=y status', 'git -c nokey status'):
+        reason = guard.classify(line)
+        assert reason is not None and 'hooks/README.md' in reason, line
+
+
+def test_config_key_without_a_value():
+    assert guard.classify('git -c core.fsmonitor status') is not None
+    assert guard.classify('git -c core.quotepath status') is None
+
+
+def test_config_key_case():
+    assert guard.classify('git -c Core.Pager=cat log') is None
+    assert guard.classify('git -c CORE.PAGER=rm log') is not None
+    assert guard._normalize_config_key('Diff.Tool.Cmd') == 'diff.Tool.cmd'
+    assert guard._normalize_config_key('core') is None
+
+
+def test_three_part_driver_keys_are_denied():
+    for line in ('git -c diff.x.textconv=rm diff', 'git -c filter.x.clean=rm status'):
+        assert guard.classify(line) is not None, line
+
+
+def test_quoted_config_values():
+    assert guard.classify("git -c 'core.pager=cat' log") is None
+    assert guard.classify("git -c 'core.pager=cat -R' log") is not None
+
+
+def test_exec_path_with_a_directory_is_denied():
+    assert guard.classify('git --exec-path=/tmp/x status') is not None
+    assert guard.classify('git --exec-path') is None
+
+
 def test_bare_git_and_info_flags_are_allowed():
     assert guard.classify('git') is None
     assert guard.classify('git --version') is None

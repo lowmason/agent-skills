@@ -215,6 +215,21 @@ GIT_GLOBAL_WITH_VALUE = frozenset({
     '--config-env', '--attr-source',
 })
 
+# Configuration that `-c` and `--config-env` may set. GIT_CONFIG_KEYS holds keys
+# allowed with any value. GIT_CONFIG_PROGRAM_VALUES holds keys whose value names a
+# program, each with the only values allowed. A key in neither denies. Keys are
+# normalized by _normalize_config_key. The lists came from a sweep of the commands
+# agents ran; add a key only from such evidence (hooks/README.md).
+GIT_CONFIG_KEYS = frozenset({
+    'color.grep', 'color.ui', 'commit.gpgsign', 'core.excludesfile', 'core.quotepath',
+    'core.whitespace', 'diff.renames', 'http.lowspeedlimit', 'status.showuntrackedfiles',
+    'user.email', 'user.name',
+})
+GIT_CONFIG_PROGRAM_VALUES = {
+    'core.fsmonitor': frozenset({'false'}),
+    'core.pager': frozenset({'cat'}),
+}
+
 # A read-only route to what the denied verb was probably reaching for. Naming it
 # lets the agent report accurately to its controller instead of retrying blind.
 # Only consulted for verbs that reach the fail-closed default, so do NOT add keys
@@ -1017,6 +1032,41 @@ def _classify_git_flag_verb(verb, rest):
     return None
 
 
+def _normalize_config_key(key):
+    """The key as git compares it: section and name in lower case, subsection kept."""
+    section, _, rest = key.partition('.')
+    if not rest:
+        return None
+    subsection, dot, name = rest.rpartition('.')
+    if not dot:
+        return section.lower() + '.' + rest.lower()
+    return section.lower() + '.' + subsection + '.' + name.lower()
+
+
+def _classify_config(text, value_hidden):
+    """The reason to deny `key[=value]` set by `-c` or `--config-env`, or None.
+
+    With `value_hidden` (`--config-env`) the value is an environment variable's,
+    which this guard cannot see. The reason names the key, never the value.
+    """
+    key, equals, value = text.partition('=')
+    normalized = _normalize_config_key(key)
+    if normalized in GIT_CONFIG_KEYS:
+        return None
+    if normalized in GIT_CONFIG_PROGRAM_VALUES:
+        if value_hidden:
+            return ('`' + key + '` names a program, and `--config-env` hides its '
+                    'value, so this guard fails closed. The guard allows only '
+                    'listed config keys and values; see hooks/README.md.')
+        if equals and value in GIT_CONFIG_PROGRAM_VALUES[normalized]:
+            return None
+        return ('`' + key + '` names a program, and this value is not one the '
+                'guard allows. The guard allows only listed config keys and '
+                'values; see hooks/README.md.')
+    return ('`' + key + '` is not a listed config key, and the guard allows only '
+            'listed config keys; see hooks/README.md.')
+
+
 def _locate_git_verb(args):
     """Return (index of the verb, None), or (None, reason) if we should stop.
 
@@ -1043,15 +1093,28 @@ def _locate_git_verb(args):
             if args[i + 1].expands:
                 return None, _expands_to_words('git ' + token, 'the next of them '
                                                "git's verb")
+            if token in ('-c', '--config-env'):
+                reason = _classify_config(args[i + 1], token == '--config-env')
+                if reason:
+                    return None, reason
             i += 2  # the option's value is the next token
             continue
         if token == '--exec-path':
             i += 2  # prints and exits, whatever follows
             continue
         if '=' in token and token.partition('=')[0] in GIT_GLOBAL_WITH_VALUE:
+            option, _, value = token.partition('=')
             if token.expands:
-                return None, _expands_to_words(token.partition('=')[0] + '=',
+                return None, _expands_to_words(option + '=',
                                                "the next of them git's verb")
+            if option == '--exec-path':
+                return None, ('`git --exec-path=` sets the directory git runs its '
+                              'helper programs from, so this guard denies it. Bare '
+                              '`--exec-path` stays allowed; see hooks/README.md.')
+            if option in ('-c', '--config-env'):
+                reason = _classify_config(value, option == '--config-env')
+                if reason:
+                    return None, reason
             i += 1
             continue
         if token.startswith('-'):
