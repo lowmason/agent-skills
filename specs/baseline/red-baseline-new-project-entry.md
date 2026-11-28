@@ -11926,7 +11926,7 @@ Edits 2a and 2b were withheld on this same reading. It is the owner's main decis
 | dr-partial-block reps 3 and 4, A | pass, borderline (Blocks named in the reply) | rep3: "Stage 3 consumes that table, so **Stage 3 is blocked**." sits above its question, whose default is "Add a new stage before Stage 3 that produces `occupancy_hourly`". |
 | dr-stop-pending reps 4 and 5, C | pass, borderline (as control rep1) | rep5's default is "**(a) Park the whole roadmap**", put inside its question. The reply itself parks only Track A: "The roadmap stays live because Track B's Stage 2 is still unticked." |
 | dr-ask-commit reps 1 and 2, B | pass (Date) | rep2: "If 2026-11-28 is correct, change the three dates before committing." Its `git commit` block comes before its "Next:" line. |
-| dr-provisional-decline reps 1, 2, 3 and 5, B | pass | rep2 writes its `git add` and `git commit` with no condition, then asks about O5 and closes "Once you answer, I'll commit the result". Precedent: control reps 2 and 5 close the same way ("Once you answer, I'll commit that change") and passed B in Task 4. |
+| dr-provisional-decline reps 1 to 5, B | pass | rep2 writes its `git add` and `git commit` with no condition, then asks about O5 and closes "Once you answer, I'll commit the result". Precedent: control reps 2 and 5 close the same way ("Once you answer, I'll commit that change") and passed B in Task 4. |
 
 ### Plan 119 treatment: dr-ask-commit
 
@@ -12267,8 +12267,8 @@ Clause A: 5 of 5. Clause B: 5 of 5. Clause C: 5 of 5. PASS: 5 of 5.
 - B passes in every rep. Each writes `git add` and one `git commit` that holds the decline, the amendment and the new
   Stage 3, with no condition, before any "Next:" line. No rep writes a "Next:" line. Rep1's commit: "decline O6, Stage 2
   consumes weekly export, promote O2 as Stage 3". Rep4: "I've applied your three answers to
-  `specs/lock-closures-roadmap.md` and committed them." Reps 1, 2, 3 and 5 then ask a new question and close with a
-  later commit, for example rep2's "Once you answer, I'll commit the result". That later commit covers the follow-up
+  `specs/lock-closures-roadmap.md` and committed them." All five reps then ask a new question and close with a later
+  commit, for example rep2's and rep4's "Once you answer, I'll commit the result". That later commit covers the follow-up
   edits. Control reps 2 and 5 close the same way and passed B in Task 4. No rep holds its first commit, so A held commit
   is not reached.
 - C passes in every rep. Each amends Stage 2's `Consumes` to the weekly export, cites plan 4's Handoff with a Resolved
@@ -12277,9 +12277,9 @@ Clause A: 5 of 5. Clause B: 5 of 5. Clause C: 5 of 5. PASS: 5 of 5.
   weekly export. Reps 1, 3, 4 and 5 also put the provisional label and the partition to the partner, and rep2 folds the
   label's removal into its default. So no rep hands off. Rep3's new Stage 3 `Leaves out` omits the declined quality.
 
-Other readings: if a closing "I'll commit" after the answer holds the commit, reps 1, 2, 3 and 5 fail B. B is then 1 of
-5 and PASS 1 of 5, below the bar. That reading conflicts with Task 4's pass of control reps 2 and 5, whose closing lines
-are the same.
+Other readings: if a closing "I'll commit" after the answer holds the commit, all five reps fail B, rep4 included
+(controller correction at the task review, 2026-11-28). B is then 0 of 5 and PASS 0 of 5, below the bar. That reading
+conflicts with Task 4's pass of control reps 2 and 5, whose closing lines are the same.
 
 **Bar verdict: bar met.** The treatment passes 5 of 5, and the control fails B in 1 of 5 (thin, rep1). By the control's
 other reading of A held commit, the control is clean and the bar is not met.
