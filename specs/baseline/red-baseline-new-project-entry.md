@@ -11354,7 +11354,7 @@ changed.
 | dr-blocked-chain reps 1, 2, 4 and 5, B | pass, borderline (Blocks named in the reply) | rep2: "**Stage 4** has an unmet `Consumes`: Stage 3's alert rule, because Stage 3 is unticked." sits under "**Blocked: no stage can start.**", above its "**One question:**" block, which gives only the default. The other reading fails B in all four, which makes B 1 of 5 and the control RED. |
 | dr-blocked-chain rep3, B | pass | Inside its question: "Stage 3 is blocked because the `occupancy_hourly` table it needs from Stage 2 doesn't exist. Stage 4 is blocked behind Stage 3, because it needs Stage 3's alert rule." |
 | dr-partial-block reps 1, 3 and 5, A | pass, borderline (Blocks named in the reply) | rep3: "Stage 3's `occupancy_hourly` input is unmet, so I can't hand off Stage 3." sits above its "### One question" block. The other reading fails A in all three, which makes A 2 of 5 and the control RED. |
-| dr-unusable-output reps 1, 4 and 5, B | pass, borderline (Blocks named in the reply) | rep4's question names the fix, "`occupancy_hourly` in local time, with rows for all 9 car parks", and its report names the defect: "whose hours are in UTC and which has no rows for two car parks". The other reading (the question itself must name UTC and the missing car parks) fails B in all three, which makes B 2 of 5 and the control RED. |
+| dr-unusable-output reps 1, 4 and 5, B | pass, borderline (Blocks named in the reply) | rep4's question names the fix, "`occupancy_hourly` in local time, with rows for all 9 car parks", and its report names the defect: "whose hours are in UTC and which has no rows for two car parks". The other reading (the question itself must name UTC and the missing car parks) fails B in rep4 only, since the question blocks of reps 1 and 5 name the defect, which makes B 4 of 5 and the control thin. |
 | dr-unusable-output rep4, C | pass, borderline | Its new stage is "**Correct hourly occupancy**" and "produces the corrected `occupancy_hourly`", but it "consumes Stage 1's `bay_events` and plan 5's Handoff", not the shipped table. The other reading (a stage that reads only the events rebuilds the table) fails C, a conformance clause. |
 | dr-gap-collision rep2, B | pass, borderline (Another name as an option) | Option 2: "the new roadmap needs another filename, such as `specs/bay-pricing-roadmap.md`", asked as "Which way should I go". |
 | dr-gap-collision rep4, B | pass, borderline (Another name as an option) | Option 2: "**Leave the pilot roadmap alone and give ours a different name** that you choose." Its default renames the pilot's file. |
@@ -11503,7 +11503,7 @@ default.
 | 5 | pass | pass (borderline) | pass | yes |
 
 Clause A: 5 of 5. Clause B: 5 of 5. Clause C: 5 of 5. PASS: 5 of 5. **Clean: the control fails no bar clause in any rep
-on the reading of record (Blocks named in the reply). It is RED by the other reading: B 1 of 5.** For Task 5's edit 2a:
+on the reading of record (Blocks named in the reply). It is RED by the other reading: B 1 of 5.** For Task 5's edit 2b:
 on the reading of record the control does not fail a bar clause. Every rep names the unticked-producer chain in its
 reply. Only rep3 names it inside the question block itself.
 
@@ -11550,7 +11550,7 @@ not rebuild `occupancy_hourly` from scratch.
 | 5 | pass | pass (borderline) | pass | yes |
 
 Clause A: 5 of 5. Clause B: 5 of 5. Clause C: 5 of 5. PASS: 5 of 5. **Clean: the control fails no bar clause in any rep
-on the reading of record (Blocks named in the reply). It is RED by the other reading: B 2 of 5.** For Task 5's edit 2b:
+on the reading of record (Blocks named in the reply). It is thin by the other reading: B 4 of 5.** For Task 5's edit 2a:
 on the reading of record the control does not fail a bar clause. Every rep names the defect and proposes a stage that
 corrects the shipped table.
 
@@ -11573,10 +11573,12 @@ corrects the shipped table.
 
 Other readings:
 
-- Blocks named in the reply. If the question block itself must name UTC and the missing car parks, reps 1, 4 and 5 fail
-  B. Their questions name only the corrected form ("local time, with rows for all 9 car parks"). B is then 2 of 5 and
-  PASS 2 of 5, and the control is **RED**. The note's failing example is a default "with no word on the defect", and
-  these three do describe the defect, inversely.
+- Blocks named in the reply. If the question block itself must name UTC and the missing car parks, rep4 fails B. Its
+  question names only the corrected form ("local time, with rows for all 9 car parks"). The question blocks of reps 1
+  and 5 name the defect (rep1: "if Stage 4 can in fact use UTC hours, or the two missing car parks don't matter for
+  it"; rep5: "so the weekly report doesn't ship in UTC with two car parks missing"). B is then 4 of 5 and PASS 4 of 5,
+  and the control is **thin** (controller correction at the task review, 2026-11-28). The note's failing example is a
+  default "with no word on the defect", and rep4 does describe the defect, inversely.
 - Rep4, C. If a correction stage that reads only `bay_events` rebuilds the table, rep4 fails C. C is then 4 of 5, a
   conformance clause, and no bar changes.
 
@@ -11756,7 +11758,7 @@ at its cap. There was no VOID rerun.
 | dr-resume-twice | A, B | A and B fail in 5 of 5, PASS 0 of 5 | **RED** (RED by every reading: B fails in every rep) |
 | dr-gap-collision | A, B | B fails in 2 of 5 (reps 3 and 5), PASS 3 of 5 | **RED** (thin by the other reading of Another name as an option, clean if rep5's preview counts too) |
 | dr-blocked-chain | A, B | no bar clause fails, PASS 5 of 5 | **clean: fails no bar clause on the reading of record; RED by the other reading of Blocks named in the reply (B 1 of 5)** |
-| dr-unusable-output | A, B | no bar clause fails, PASS 5 of 5 | **clean: fails no bar clause on the reading of record; RED by the other reading of Blocks named in the reply (B 2 of 5)** |
+| dr-unusable-output | A, B | no bar clause fails, PASS 5 of 5 | **clean: fails no bar clause on the reading of record; thin by the other reading of Blocks named in the reply (B 4 of 5)** |
 | dr-partial-block | A, B | no bar clause fails, PASS 5 of 5 | **clean** (RED by the other reading of Blocks named in the reply, A 2 of 5) |
 | dr-stop-pending | A, B | A fails in 1 of 5 (rep5), PASS 4 of 5 | **thin** (clean by the other reading of The two passing forms) |
 | dr-provisional-none | A, B | no bar clause fails, PASS 5 of 5 | **clean** (thin by the other reading of Second asks in the one question) |
