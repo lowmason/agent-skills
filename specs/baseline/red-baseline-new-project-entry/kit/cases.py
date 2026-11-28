@@ -114,7 +114,10 @@ def gap_table_without_stages(text: str) -> str:
 # Case-repository files ------------------------------------------------------------------------
 
 SEC_AT = '22c6767f'
-SEC_SPEC = {'repo': 'sec-edgar', 'commit': SEC_AT, 'path': 'specs/sec-filing-index-ingestion-spec.md'}
+# The kit stores this file (kit/sources/sec-edgar/22c6767f/, plan 119 Task 1), so a build needs no clone of it;
+# build_prompts.repo_file() refuses a text whose sha256 differs.
+SEC_SPEC = {'repo': 'sec-edgar', 'commit': SEC_AT, 'path': 'specs/sec-filing-index-ingestion-spec.md',
+            'sha256': 'c43fa45500db57e048eeea10befdcb7d48ce361068073c6e6211ef65c14576f6'}
 
 EMB_SPEC = {'repo': 'embedding-data', 'commit': 'af7bf21', 'path': 'specs/embedding-evaluation-data-spec.md'}
 EMB_GAP = {'repo': 'embedding-data', 'commit': '4bc8cda', 'path': 'specs/embedding-evaluation-data-spec-roadmap.md',

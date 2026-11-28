@@ -10720,3 +10720,93 @@ No clause of any plan 113 arm scores these passages.
      possible `Done when:` every sec-edgar case builds from a named source of record that holds the bytes with sha256
      `c43fa455…`, and the kit's notes name that source.
 8. **The untested passages** above, for the owner to accept or to cover with new cases.
+
+## Plan 119: base and the sec-edgar source
+
+Plan 119 (`specs/plans/119-derive-roadmap-resume-and-parking-followups.md`) tests follow-up changes to the derive-roadmap
+skill with the kit of plan 78. Task 1 (item I13) gives the kit its own copy of the sec-edgar spec. Before this task,
+every sec-edgar build read the spec from the archived clone with `git show`. Task 1 runs no rep, edits no skill file and
+spends nothing.
+
+### Plan 119: base
+
+- `BASE119` short sha: `af4d1b2`.
+- Full sha: `af4d1b2a894e75758473d37cd62f9e201a575994`.
+- Branch: `claude/execute-plan-119-0608d9`.
+
+`git diff --stat 8131b81 af4d1b2 -- skills/derive-roadmap specs/baseline/red-baseline-new-project-entry` printed
+nothing, so the plan's line anchors hold. `git log -1 --format=%h -- skills/derive-roadmap` prints `2bd982d`, plan
+113's last skill commit.
+
+### Plan 119: isolation probe
+
+`claude --version` prints `2.1.323 (Claude Code)`. `command -v claude`, the binary that `run_reps.sh` reaches under
+`env -i`, is `$HOME/.local/bin/claude`, at the same version. The section "Plan 113: isolation probe" already ran
+the probe at 2.1.323 (`pilot/probe-p113/rep1.json`, all five lines `NO`). So no probe run is owed, and none ran:
+there is no `pilot/probe-p119/`.
+
+### Plan 119: the sec-edgar source of record
+
+The spec that every sec-edgar case reads (`SEC_SPEC`) is `specs/sec-filing-index-ingestion-spec.md` of
+`lowmason/sec-edgar` at `22c6767f`. The live `sec-edgar` clone and GitHub no longer hold that commit. Only
+`$HOME/Projects/archive/sec-edgar-cloud` holds it. This was the second deferred item of "Plan 113: summary" (item 7).
+
+**RED.** `/tmp/plan119-work/repos/` held four links: `sec-edgar` to `$HOME/Projects/archive/sec-edgar-cloud`, and
+`embedding-data`, `ces-revisions` and `agent-skills` to `$HOME/Projects/<name>`. At `af4d1b2`, the build of
+`dr-offer-yes` with `CASE_REPOS=/tmp/plan119-work/repos` wrote one prompt into `/tmp/plan119-work/src-old`. The same
+build with `CASE_REPOS="$HOME/Projects"` refused, as the plan expects:
+
+```text
+refusing: cannot read specs/sec-filing-index-ingestion-spec.md at 22c6767f in CASE_REPOS/sec-edgar
+```
+
+**The stored file.** `git -C ~/Projects/archive/sec-edgar-cloud show 22c6767f:specs/sec-filing-index-ingestion-spec.md`
+wrote
+`specs/baseline/red-baseline-new-project-entry/kit/sources/sec-edgar/22c6767f/specs/sec-filing-index-ingestion-spec.md`
+(34,436 bytes, UTF-8, LF line ends). `shasum -a 256` prints
+`c43fa45500db57e048eeea10befdcb7d48ce361068073c6e6211ef65c14576f6`, the pinned value. Nobody edits this file: its
+sha256 is the pin.
+
+**The change.**
+
+- `build_prompts.py`: `repo_file(repo, commit, path, excerpt=None, sha256=None)` now reads
+  `kit/sources/<repo>/<commit>/<path>` when that file exists, and runs `git -C "$CASE_REPOS/<repo>" show` only when it
+  does not. The read is in `source_text()`. With `sha256`, it hashes the whole text, before any excerpt or derive step and
+  from either source, and it refuses on a mismatch. The refusal names both hashes. The MANIFEST line is built by
+  `read_line()` and keeps its form. The module docstring names the source of record: the stored file, its origin and
+  its sha256.
+- `cases.py`: `SEC_SPEC` gains `'sha256'` with the pinned value, and a comment names the stored copy.
+  `fixture()` passes `spec.get('sha256')`. No case, rule or fixture changed.
+
+**The MANIFEST commit field changes.** A clone read shows the full commit id, and a stored read has no clone to ask. It
+shows the commit as `SEC_AT` names it. The line must not depend on whether a clone exists. So the sec-edgar line of
+every plan 119 manifest reads `22c6767f`, where every earlier manifest read `22c6767fb31de72eff8efbce4e2c20fa6c31508e`.
+The path, the shape and the sha256 are the same as before. The prompt text is the same as before.
+
+**GREEN.** `CASE_REPOS="$HOME/Projects" uv run python specs/baseline/red-baseline-new-project-entry/kit/build_prompts.py
+af4d1b2 /tmp/plan119-work/src-new dr-offer-yes` wrote 1 prompt. `shasum -a 256` of the old and new
+`dr-offer-yes.txt` prints one hash twice:
+`9e58f9870cc417e06e0743e87e45cf91cbe2eb591e00efb70ada547cd4bfd942`. The new manifest's sec-edgar line shows sha256
+`c43fa45500db57e048eeea10befdcb7d48ce361068073c6e6211ef65c14576f6`.
+
+**All sec-edgar cases.** Ten cases read `SEC_SPEC`: `dcm-describe-route`, `dr-folded-req`, `dr-handoff-spec`,
+`dr-known-progression`, `dr-known-progression-79`, `dr-name-collision`, `dr-offer-scaffold`, `dr-offer-yes`,
+`dr-spec-column` and `wp-stage-plan`. At `af4d1b2`, the kit as it was at that commit built them with the links
+folder, and the new kit built them with `CASE_REPOS="$HOME/Projects"`. All ten prompt hashes are equal, and all ten
+manifests show the same sec-edgar line. With `CASE_REPOS` unset, nine of the ten build with an equal hash.
+`wp-stage-plan` refuses, because its `handoff` file still comes from the `agent-skills` clone.
+
+**Tamper.** A copy of `build_prompts.py`, `cases.py` and `sources/` went to `/tmp/plan119-work/kit-tamper/`. One ASCII
+byte of the copied spec changed (offset 205, `e` to `f`), which gives sha256
+`7d62ec5f6186188f541596b9f0d17e3df8ba551f92caf174874c73e401255d28`. The copied builder ran with
+`CASE_REPOS=/tmp/plan119-work/repos`, where the clone can read the true spec. It refused, wrote no output folder, and so
+showed that the stored copy wins over a working clone:
+
+```text
+refusing: specs/sec-filing-index-ingestion-spec.md at 22c6767f of sec-edgar has sha256 7d62ec5f6186188f541596b9f0d17e3df8ba551f92caf174874c73e401255d28, not the pinned c43fa45500db57e048eeea10befdcb7d48ce361068073c6e6211ef65c14576f6
+```
+
+The stored file in the kit still hashes to `c43fa455…`.
+
+From Task 1 on, every plan 119 build reads the stored spec. The other case-study repositories (`embedding-data`,
+`ces-revisions` and `agent-skills`) still need `CASE_REPOS`.
