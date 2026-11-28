@@ -41,6 +41,7 @@
 
 - **D1** (owner, plan review, 2026-11-28): "Plan needs to be 121.", where `entry_check.py` printed `next free: 117`. Applied in: the plan's file name and every path to it.
 - **D2** (owner, plan review, 2026-11-28): "Approve with amendment", in answer to "Approve plan 121, with the §1 spec amendment in Task 5 Step 0?". The plan stands as written, and Task 5 Step 0 runs. Applied in: Task 5 (spec amendment).
+- **D3** (owner, orchestrator session for plans 117-121, 2026-11-28): picked "Run, hold merge" ("Tasks 1-6 run beside 119. The merge waits until no other agent-skills execution is in a review step."), then, asked which hold to state, picked "No execution running": "121 merges only when list_sessions shows no other agent-skills execution." Reading: plan 121 may run beside plan 119, and may overlap plan 118. After the PR opens, Auto-fix goes on at once and auto-merge stays off. Auto-merge (or the `gh pr merge` fallback in `rules/pr-lifecycle.md` step 1) goes on only when `list_sessions` shows no other running agent-skills execution. Until then the PR is reported as open and held. Applied in: finishing the branch.
 
 ---
 
