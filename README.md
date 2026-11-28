@@ -305,7 +305,7 @@ so remove old copies before you run it again.
 | Runtime | Skills | Agents | Commands | Rules |
 |---------|--------|--------|----------|-------|
 | Claude Code | `~/.claude/skills/` | `~/.claude/agents/*.md` | `~/.claude/commands/*.md` | `~/.claude/rules/*.md` (user-level rules only) |
-| Codex | `~/.agents/skills/` | `~/.codex/agents/*.toml` | — | — |
+| Codex | `~/.agents/skills/` | `~/.codex/agents/*.toml` | `~/.agents/skills/` (as skills) | — |
 | Antigravity CLI (`gemini`) | `~/.gemini/config/skills/` | `~/.gemini/config/agents/*.md` | `~/.gemini/config/skills/` (as skills) | — |
 
 Codex reads `~/.agents/skills/`, as [Codex's local skill discovery](https://developers.openai.com/codex/skills)
@@ -335,8 +335,8 @@ ln -s ~/agent-skills/skills/bayesian-workflow .agents/skills/bayesian-workflow
 ### Verify
 
 Use `/skills` in Claude Code or Codex. In Antigravity, `agy agents` lists the agents, and each
-skill, the command skills included, runs as `/<name>`. Codex reads its TOML agents when a new
-session starts.
+skill, the command skills included, runs as `/<name>`. In Codex, a command skill runs as `$<name>`. Codex reads its TOML agents when a
+new session starts.
 
 The repo also includes project instruction entrypoints. Codex reads [`AGENTS.md`](AGENTS.md).
 Antigravity reads both files. [`GEMINI.md`](GEMINI.md) includes the canonical maintainer guide
