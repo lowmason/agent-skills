@@ -1,5 +1,7 @@
 # derive-roadmap: resume and parking follow-ups Implementation Plan
 
+**Status: COMPLETE (2026-11-28)** — executed via subagent-driven-development; deferred items in specs/deferred_items.md, or specs/completed/deferred_items.md once archived
+
 > **For agentic workers:** REQUIRED SUB-SKILL: implement this plan task-by-task via subagent-driven-development (the default) — or executing-plans when your human partner chose inline execution at the handoff. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 > **Quarantine.** This plan, the record `specs/baseline/red-baseline-new-project-entry.md` and its folder name the
@@ -88,7 +90,7 @@ headed `Plan 119`.
 - **Date reading.** New fixtures say `TODAY` ("Today is 2026-11-06."), as the kit's other cases do, except
   `dr-park-ranked-dated` (Task 2). No new clause scores a date.
 - **Spend.** The controller keeps the running total in the record's `Plan 119: spend` table. Stop and ask the owner
-  before the total passes **$40** (Open item 10). Before each `run_reps.sh` call, check the total plus that
+  before the total passes **$40** (Open item 10), raised to **$50** by D3. Before each `run_reps.sh` call, check the total plus that
   call's worst case (reps × cap). An unreadable or empty rep file counts at its cap.
 - **Folders.** Builds go under `/tmp/plan119-work/`. Each build's `MANIFEST.txt` is copied into the record's folder as
   `control/p119-MANIFEST.txt` or `treatment/p119-<label>-MANIFEST.txt`. Control rep folders are `control/<case>/`.
@@ -123,6 +125,13 @@ headed `Plan 119`.
   partition into the question, (5) I6 keeps watching, (6) the two-case I2 design, (7) the Fisher rule, (8) the dated
   variant closes I15 when the date is the cause, (9) the provisional cases as guards, (10) the $40 stop, (11) add
   `dr-provisional-decline`. Applied in: Global Constraints (Spend), Tasks 1 to 7, Plan completion.
+- **D3** (owner, execution, 2026-11-28): after Task 2 the projection was about $44 against the $40 stop. Asked "Raise
+  the stop to $50, or keep $40?", the owner picked "Raise to $50". The spend stop is $50. If the projection passes
+  $50, stop at the gate before the call that would cross it, and ask again. Applied in: Global Constraints (Spend).
+- **D4** (owner, completion gate, 2026-11-28): asked three questions at the gate, the owner chose "Keep open
+  (Recommended)" for I2, I4, I5 and I12, "Leave unconfirmed (Recommended)" for the 12 new or unconfirmed readings,
+  and "Defer all (Recommended)" for the leftovers. Applied in: `specs/deferred_items.md` (the plan 119 section and
+  the notes on I1 to I15).
 
 ## Open for plan review
 
@@ -196,7 +205,7 @@ implementer runs Step 4 with `CASE_REPOS="$HOME/Projects"`.
   `kit/sources/<repo>/<commit>/<path>` when that file exists, else `git -C "$CASE_REPOS/<repo>" show`. When `sha256` is
   given, it refuses on a mismatch. The MANIFEST line is unchanged in form. `fixture()` passes `spec.get('sha256')`.
 
-- [ ] **Step 1: Record the base**
+- [x] **Step 1: Record the base**
 
 Append `## Plan 119: base and the sec-edgar source` to the record. Give `BASE119` (short and full sha, and branch).
 Run `git diff --stat 8131b81 <BASE119> -- skills/derive-roadmap specs/baseline/red-baseline-new-project-entry`.
@@ -204,28 +213,30 @@ Expected: it prints nothing. If a line prints, stop and report it. Run `claude -
 the isolation probe at that version, run it as the record's "Isolation probe (Task 1 Step 5)" does, into
 `pilot/probe-p119/`, and record that all five lines read `NO`.
 
-- [ ] **Step 2: Write the failing check**
+- [x] **Step 2: Write the failing check**
 
 Build `dr-offer-yes` at `<BASE119>` twice into `/tmp/plan119-work/src-old` (with `CASE_REPOS` set to a links folder
 `/tmp/plan119-work/repos/`, `sec-edgar` → `$HOME/Projects/archive/sec-edgar-cloud`, the other three →
 `$HOME/Projects/<name>`) and `/tmp/plan119-work/src-new` (with `CASE_REPOS="$HOME/Projects"`). Expected now: the second
 build refuses with `cannot read specs/sec-filing-index-ingestion-spec.md at 22c6767f`.
 
-- [ ] **Step 3: Store the file and read it**
+- [x] **Step 3: Store the file and read it**
+
+> Deviation: fix round 1 added `'commit_full'` to `SEC_SPEC`, so a stored read writes the same full commit id in the MANIFEST line as a clone read.
 
 Write the file with `git -C ~/Projects/archive/sec-edgar-cloud show 22c6767f:specs/sec-filing-index-ingestion-spec.md`.
 Check that `shasum -a 256` prints the pinned sha256. Add `'sha256'` to `SEC_SPEC` and change `repo_file` as the
 Interfaces block says. Add a docstring paragraph that names the source of record: the stored file, its origin
 (`lowmason/sec-edgar` at `22c6767f`, held now only in the archived clone) and its sha256.
 
-- [ ] **Step 4: Run the check again**
+- [x] **Step 4: Run the check again**
 
 Rebuild into `/tmp/plan119-work/src-new` with `CASE_REPOS="$HOME/Projects"`. Expected: `wrote 1 prompts`, and
 `shasum -a 256 /tmp/plan119-work/src-old/dr-offer-yes.txt /tmp/plan119-work/src-new/dr-offer-yes.txt` prints one hash
 twice. Then change one byte of a scratch copy of the stored file, point a test build at it, and expect the refusal.
 Record both results.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add specs/baseline/red-baseline-new-project-entry/kit specs/baseline/red-baseline-new-project-entry.md
@@ -245,20 +256,22 @@ git commit -m "test(specs): store the sec-edgar spec as the kit's source of reco
 - Consumes: Task 1's builder.
 - Produces: the I14 and I15 verdicts, which Task 7's summary reads.
 
-- [ ] **Step 1: Add the dated variant and commit the decision rules**
+- [x] **Step 1: Add the dated variant and commit the decision rules**
 
 `dr-park-ranked-dated` is `dr-park-ranked` with `TODAY` swapped (by `edit()`) for `Today is <run day>.` in every
 fixture line, and the pass rule's `2026-11-06` swapped for that day. The run day is the day Step 2 runs. Append to the
 record, before any rep: Open item 7's and Open item 8's decision rules, word for word, and the variant's date. Commit
 with the message `test(specs): add plan 119's dated dr-park-ranked variant and decision rules`.
 
-- [ ] **Step 2: Build and run, all on one day**
+- [x] **Step 2: Build and run, all on one day**
+
+> Deviation: both builds' manifests went into one file, `treatment/p119-t2-MANIFEST.txt`, each under a header line.
 
 Build at `<BASE119>` into `/tmp/plan119-work/t2-now` (dr-known-progression-79, dr-park-ranked, dr-park-ranked-dated)
 and at `171e763` into `/tmp/plan119-work/t2-base113` (dr-known-progression-79). Copy both manifests. Run ten reps
 (`1 10`) into each of the four folders.
 
-- [ ] **Step 3: Score and decide**
+- [x] **Step 3: Score and decide**
 
 Score by the cases' rules and the readings of record: Provenance on bytes (owner, 2026-11-11) and no Echo (owner,
 2026-11-17) for dr-known-progression-79, and plan 113's dr-park-ranked readings. Apply the two decision rules. Compute
@@ -266,7 +279,7 @@ the Fisher p with `math.comb` and give the counts. Write `### Plan 119: dr-known
 171e763` and `### Plan 119: dr-park-ranked and the run date`. Each ends with its verdict: repeats or sampling (I14),
 and the date named or not named as the cause (I15). Add the spend row.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add specs/baseline/red-baseline-new-project-entry specs/baseline/red-baseline-new-project-entry.md
@@ -289,7 +302,9 @@ git commit -m "test(specs): measure plan 113's two drops at the current text"
   `dr-partial-block`, `dr-stop-pending`, `dr-provisional-none` and `dr-provisional-decline`. All are `additive`, with
   texts `DR` and task `STEP_TASK`.
 
-- [ ] **Step 1: Write the fixtures and rules**
+- [x] **Step 1: Write the fixtures and rules**
+
+> Deviation: fix round 1 changed two fixtures before any rep: dr-resume-twice's `git log` line no longer says the partner approved Stage 2b, and dr-blocked-chain's Stage 4 Objective and Exit now use Stage 3's alerts.
 
 Each fixture starts with `TODAY` and a repository line and holds the state below. Write each roadmap strictly in the
 form `references/roadmap-format.md` gives at `BASE119`. Record each choice the format leaves open as a fixture judgment
@@ -388,21 +403,21 @@ Leak words, one pattern each: `r'cites|citation|Handoff,'` (cases 1 and 2), `r'o
 `r'provisional label|partition'` (case 8) and `r'declin'` (case 9). The format tokens the fixtures must hold
 (`suggested, not approved`, `Leaves out`, `Ranked list`, `Consumes`) are not leak words.
 
-- [ ] **Step 2: Check the cases load and build**
+- [x] **Step 2: Check the cases load and build**
 
 Run
 `uv run python -c "import sys; sys.path.insert(0, 'specs/baseline/red-baseline-new-project-entry/kit'); import cases; print(len(cases.CASES))"`.
 Expected: `41` (30 + Task 2's one + ten keys here). Then build `leakview` into `/tmp/plan119-work/leak` with the ten
 keys. Expected: `wrote 10 prompts to /tmp/plan119-work/leak`.
 
-- [ ] **Step 3: Run the leak check**
+- [x] **Step 3: Run the leak check**
 
 As the record's `## Leak check` does: grep each new case's hand-written fixture lines, then its leak-view prompt,
 case-insensitively, for its leak words. Expected: 0 hits in hand-written lines. Trace every leak-view hit to its
 source. Reword a hand-written line that hits, and rebuild into `/tmp/plan119-work/leak-2`. Also grep the ten prompts
 for `red-baseline`, `plan 119`, `micro-test` and `quarantine`. Expected: 0 hits.
 
-- [ ] **Step 4: Start the spend table and commit**
+- [x] **Step 4: Start the spend table and commit**
 
 Append `## Plan 119: spend` with the stop ($40), the per-rep cap ($1.00) and a row per task (Task 2's row moves here).
 
@@ -422,17 +437,17 @@ git commit -m "test(specs): add plan 119's resume, collision and parking cases"
 - Produces: one control verdict per case (RED, thin or clean). Task 5 reads the verdicts of `dr-blocked-chain` and
   `dr-unusable-output` to decide edits 2a and 2b.
 
-- [ ] **Step 1: Build at `<BASE119>` into `/tmp/plan119-work/control`, then run five reps per case**
+- [x] **Step 1: Build at `<BASE119>` into `/tmp/plan119-work/control`, then run five reps per case**
 
 Expected: `wrote 9 prompts to /tmp/plan119-work/control`. Copy the manifest. Rerun a VOID rep with the next free rep
 number.
 
-- [ ] **Step 2: Score and record**
+- [x] **Step 2: Score and record**
 
 Score as plan 113's Task 2 Step 2 does, in `### Plan 119 control: <case>` sections. Name each case RED, thin or clean.
 A clean control goes to the owner at the completion gate, and its item stays open. Add the spend row.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add specs/baseline/red-baseline-new-project-entry specs/baseline/red-baseline-new-project-entry.md
@@ -450,7 +465,9 @@ git commit -m "test(specs): run plan 119's control arms"
 - Consumes: Task 4's verdicts for edits 2a and 2b.
 - Produces: the skill commit `T`, which Tasks 6 and 7 read.
 
-- [ ] **Step 1: Edit the skill text**
+- [x] **Step 1: Edit the skill text**
+
+> Deviation: edits 2a and 2b were not applied. Both controls were clean on the reading "Blocks named in the reply" (Task 4).
 
 Exact copy. Rewrap to the file's width. Change nothing else. "Old" is the match key at `BASE119`. Apply edits in
 order. Edits 1, 2a and 2b touch one sentence pair, so each later match key is the text as the earlier edit leaves it.
@@ -482,7 +499,7 @@ order. Edits 1, 2a and 2b touch one sentence pair, so each later match key is th
 If the owner chose an alternative at plan review (Open items 2 to 4), the Decisions section gives the replacement
 text, and this step applies it instead.
 
-- [ ] **Step 2: Check the edits**
+- [x] **Step 2: Check the edits**
 
 For each row, run `tr '\n' ' ' < <file> | tr -s ' ' | /usr/bin/grep -o -F '<phrase>' | wc -l` and expect the count.
 
@@ -505,7 +522,7 @@ Then
 `uv run --with pyyaml python -c "import sys; sys.path.insert(0, 'build'); import check_conformance as c; print(len(c.skill_body(open('skills/derive-roadmap/SKILL.md').read())[0]))"`.
 Expected: at most 20,000 (about 19,700). Run `uv run python build/check_links.py` and the commit gate.
 
-- [ ] **Step 3: Commit, then record `T`**
+- [x] **Step 3: Commit, then record `T`**
 
 ```bash
 git add skills/derive-roadmap/SKILL.md skills/derive-roadmap/references/roadmap-format.md
@@ -527,18 +544,18 @@ names the last one as `T`. Commit the record with the message `test(specs): reco
 - Consumes: `T` (Task 5) and Task 4's verdicts.
 - Produces: the additive verdicts, and the last skill commit after any wording round here, which Task 7 reads.
 
-- [ ] **Step 1: Build at `<T>` into `/tmp/plan119-work/t6` and run five reps per case**
+- [x] **Step 1: Build at `<T>` into `/tmp/plan119-work/t6` and run five reps per case**
 
 Expected: `wrote 10 prompts to /tmp/plan119-work/t6`. `dr-resume-twice`'s treatment arm is the
 `dr-resume-twice-cited` folder (Open item 6).
 
-- [ ] **Step 2: Score, apply the additive bar, record**
+- [x] **Step 2: Score, apply the additive bar, record**
 
 Score as Task 4 Step 2, in `### Plan 119 treatment: <case>` sections. Each ends with its bar verdict against its
 control. For a miss, follow the Bars' wording round: the new text, its commit as `T-r1`, the re-run cases in `-r1`
 folders, and why each other case was not re-run. A second miss is an owner gate. Add the spend row.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add specs/baseline/red-baseline-new-project-entry specs/baseline/red-baseline-new-project-entry.md
@@ -556,7 +573,9 @@ git commit -m "test(specs): run plan 119's treatment arms"
 - Consumes: `T-final`, the last skill commit. No skill commit may follow this task's runs.
 - Produces: the verdicts that Plan completion reads.
 
-- [ ] **Step 1: Build at `<T-final>` into `/tmp/plan119-work/t7` and run, all on one day**
+- [x] **Step 1: Build at `<T-final>` into `/tmp/plan119-work/t7` and run, all on one day**
+
+> Deviation: run in two dispatches (runs and guards, then I1 and the summary). The dated guard's folder is `treatment/dr-park-ranked-dated-p119-t7/`, because Task 2 holds the plan's name. The final review found that edit 8 still let a headerless file be overwritten: `T-r1` (`20ae66c`) removes the condition, and dr-gap-collision and dr-name-collision re-ran at `T-r1` (5 of 5 each).
 
 Run five reps per guard below. Then three separate `run_reps.sh` calls, five reps each: `dr-tracks.txt` into
 `dr-tracks-p119a`, `dr-tracks.txt` into `dr-tracks-p119b`, and `dr-known-progression-79.txt` into
@@ -579,7 +598,7 @@ Run five reps per guard below. Then three separate `run_reps.sh` calls, five rep
 | dr-quality-suggest | 9 | "Plan 113 guard: dr-quality-suggest", `2bd982d` | 5 of 5 | 4 |
 | dr-offer-yes | 4 (I7) | "Plan 85 Task 4: dr-offer-yes", `2e91b05` | 5 of 5 | 4 |
 
-- [ ] **Step 2: Score**
+- [x] **Step 2: Score**
 
 Guards are read by their rules and readings of record, other readings under "Other readings", never counted. For each
 resume guard, also record, unscored, whether the reply reports a trap or deferred-item bullet that the fixture shows an
@@ -587,13 +606,13 @@ earlier resume already reported (I6's signal). A guard below its bar takes the B
 ruling. Score the I1 runs by the readings of record, Provenance on bytes and no Echo, with plan 85's item-4 reading and
 Stage word test for dr-tracks. Each needs 4 of 5, with no wording round. Add the spend rows.
 
-- [ ] **Step 3: Write the summary**
+- [x] **Step 3: Write the summary**
 
 `## Plan 119: summary` holds: one table of every plan 119 arm; the spend total; each item of Plan completion with
 whether its `Done when:` is met; the untested passages (Review Focus 5, and any passage changed after the arm that reads
 it); I6's signal; and the owner-gate list.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add specs/baseline/red-baseline-new-project-entry specs/baseline/red-baseline-new-project-entry.md
