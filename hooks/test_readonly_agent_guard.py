@@ -1375,7 +1375,8 @@ def test_every_declaration_command_is_read():
 
 def test_lasting_assignments_of_each_name_git_reads():
     for name in ('PAGER', 'EDITOR', 'VISUAL', 'HOME', 'XDG_CONFIG_HOME', 'GIT_CONFIG_PARAMETERS',
-                 'GIT_CONFIG_COUNT', 'GIT_CONFIG_KEY_0', 'GIT_CONFIG', 'GIT_CONFIG_GLOBAL'):
+                 'GIT_CONFIG_COUNT', 'GIT_CONFIG_KEY_0', 'GIT_CONFIG_VALUE_0', 'GIT_CONFIG',
+                 'GIT_CONFIG_GLOBAL', 'GIT_CONFIG_SYSTEM'):
         for line in ('export ' + name + '=QQV', name + '=QQV'):
             reason = guard.classify(line)
             assert reason is not None and name in reason and 'QQV' not in reason, line
