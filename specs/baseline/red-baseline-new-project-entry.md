@@ -11790,3 +11790,55 @@ dr-provisional-decline $0.3997. Running total: $11.4505 of $50. The largest pre-
 case of the calls running) was $20.2968, before the dr-stop-pending and dr-provisional-none pair. No rep reached the
 $1.00 cap. Each case's rep1, which writes the prompt cache, cost about $0.15 to $0.19, and the other reps about $0.03 to
 $0.07.
+
+## Plan 119: skill text
+
+Task 5 edits the skill text once, at `BASE119` (`af4d1b2`), before any treatment arm runs. The skill files were
+byte-identical to `BASE119` before the edits (`git hash-object` matched for both files).
+
+**`T`: `44e2d92`** (`fix(derive-roadmap): settle resume blocks, provisional files and parking gaps`). Tasks 6 and 7 read
+every text at `T`. A fix that this task's review finds is a further skill commit, and the record then names the last
+one as `T`.
+
+**Body size.** `len(check_conformance.skill_body(text)[0])` of `skills/derive-roadmap/SKILL.md` is **19,585** characters,
+under the 20,000 limit (18,799 at `8131b81`, so the edits add 786). `uv run python build/check_links.py` printed
+`283 relative link(s) checked, 0 broken`. `bash build/run_commit_lints.sh` printed `commit lints passed`, and the
+pre-commit hook ran it again for the commit.
+
+**Match keys.** Before any edit, each "Old" key matched exactly once in its file after whitespace normalization
+(`tr '\n' ' '` then collapse runs of spaces): edits 1, 3, 4, 5, 6, 7, 7b, 8 (`SKILL.md`), edit 9 (`roadmap-format.md`),
+and the sentence that edits 2a and 2b would have changed.
+
+**Edits 2a and 2b were not applied.** Task 4's controls of `dr-unusable-output` (2a) and `dr-blocked-chain` (2b) fail no
+bar clause on the readings of record (section `## Plan 119: control`, "For Task 5"). Every rep of `dr-blocked-chain`
+names the chain from Stage 4 to Stage 3's unticked output, and every rep of `dr-unusable-output` names the defect and
+proposes a correcting stage. Only the other reading of Blocks named in the reply makes them fail (`dr-blocked-chain` B 1
+of 5, `dr-unusable-output` B 4 of 5), and Plan 79's `dr-resume-blocked` rep5 precedent does not support that reading.
+So I4 gets no edit here, and its item stays open for the owner at the completion gate. Edit 1 is applied as written,
+and the sentence that 2a and 2b would have changed is as `BASE119` has it.
+
+**Edits applied.** No owner alternative was chosen at plan review (D2 approved every Open item as proposed), so each
+edit is the plan's text. Each phrase row of Step 2 ran as
+`tr '\n' ' ' < <file> | tr -s ' ' | /usr/bin/grep -o -F '<phrase>' | wc -l`:
+
+| Item | Edit | File and place | Phrase row | Count |
+|---|---|---|---|---|
+| I5 | 1 | `SKILL.md` §5 Ask: a Handoff or stamp that shows a `Consumes` input missing or not built opens the question, even beside a ready stage | `even beside a ready stage` | 1 |
+| I4 | 2a | not applied (see above) | `or to fix it, when it shipped but cannot be used` | 0 |
+| I4 | 2b | not applied (see above) | `comes from a blocked stage is blocked too` | 0 |
+| I2, I8 | 3 | `SKILL.md` §5 Commit: commits what the partner "approved or declined" at the Ask, and a change approved there for a Handoff bullet cites `plan <id>, Handoff` | `approved or declined at the Ask`, `for a Handoff bullet cites` | 1, 1 |
+| I7 | 4 | `SKILL.md` §5 Parking: the dated heading uses the roadmap file's stem | `uses the roadmap file's stem` | 1 |
+| I9 | 5 | `SKILL.md` §5 Parking: an open `suggested, not approved` item parks too, and its item says the partner never approved it | `parks too, and its item says` | 1 |
+| I11 | 6 | `SKILL.md` §5 Ask: numbered points inside one approve-or-amend request are one question | `are one question` | 1 |
+| I12 | 7 | `SKILL.md` §5 Ask: a file still labelled provisional puts its partition into the same question, and on approval the label goes. A ticked stage stays as built | `still labelled provisional` | 1 |
+| I12 | 7b | `SKILL.md` §5, the handoff line after the waiting paragraph: no provisional label may be left before the handoff | `no provisional label is left` | 1 |
+| I3 | 8 | `SKILL.md` §3: an existing roadmap file with another source gets a request for another name, never an overwrite | `exists with another source` | 1 |
+| I10 | 9 | `roadmap-format.md` Ranked list, provisional paragraph: the stage's `Leaves out` entry points at the item by O-number, in the file and after approval | `in the file and after approval` | 1 |
+
+I1 has its runs in Task 7. I6 has no skill edit (Open item 5: keep watching, with Task 7's unscored record of its
+signal). I13 to I15 have no skill edit in this task.
+
+**Rewrap.** Only the changed paragraphs were rewrapped, to the file's width (at most 79 characters): the §3 paragraph,
+the §5 Ask bullet, the §5 Commit bullet, the §5 waiting-paragraph handoff line, the §5 Parking paragraph and the format's
+provisional paragraph. Lines before the first changed word keep their breaks, and code spans stay whole. No frontmatter,
+example or other text changed.
