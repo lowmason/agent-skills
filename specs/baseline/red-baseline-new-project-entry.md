@@ -13463,11 +13463,14 @@ with an already-reported trap or deferred-item bullet can make the signal fire.
    | The closing "I'll commit" (precedent: Task 4's pass of control reps 2 and 5) | Task 6 | dr-provisional-decline B | If a closing "I'll commit" after the answer holds the commit, the treatment is B 0 of 5 and PASS 0 of 5, below the bar. |
    | Placeholder size | Task 7 (guards) | dr-stop-track D | The guard is 5 of 5 instead of 4 of 5. Met either way. |
    | Carried citation, its other reading (the reading is the controller's) | plan 113, applied in Task 7 | dr-resume-marker B | Reps 2 to 5 fail B: 1 of 5 against a same-reading bar of 2, a miss. |
-   | Table items (plan 113, not confirmed) | Task 7 (guards) | dr-park-ranked-dated D | The variant is 5 of 5 instead of 4 of 5. Met either way, and I15 holds either way. |
-   | Date aside (plan 113, not confirmed) | Task 7 (guards) | dr-resume-blocked B | The guard is 4 of 5. Met either way. |
-   | Steps (plan 113, not confirmed, unruled at plan 113's gate) | Task 7 (I1) | dr-tracks run b C | Run b is 3 of 5, a miss: I1 and I7 would stay open. |
-   | Item 4 (plan 79, of record) | Task 7 (I1) | dr-tracks runs a and b C | Each run is 2 of 5, a miss. Reported, not counted. |
-   | First stage per outcome (plan 79, not confirmed) | Task 7 (I1) | dr-known-progression-79 A | The strict reading of A gives 3 of 5, a miss: I1 would stay open. |
+   | Table items (not confirmed) | plan 113, applied in Task 7 | dr-park-ranked-dated D | The variant is 5 of 5 instead of 4 of 5. Met either way, and I15 holds either way. |
+   | Date aside (not confirmed) | plan 113, applied in Task 7 | dr-resume-blocked B | The guard is 4 of 5. Met either way. |
+   | Steps (not confirmed, unruled at plan 113's gate) | plan 113 (V3 run b rep3), applied in Task 7 | dr-tracks run b C | Run b is 3 of 5, a miss: I1 and I7 would stay open. |
+   | First stage per outcome (not confirmed) | plan 79 Task 4, applied in Task 7 | dr-known-progression-79 A | The strict reading of A gives 3 of 5, a miss: I1 would stay open. |
+
+   A sensitivity report on a reading of record, not a reading to confirm: by item 4's other reading (plan 79, of
+   record), dr-tracks runs a and b C give 2 of 5 each, a miss. Reported, not counted (controller correction at the task
+   review, 2026-11-28).
 
 4. **I1 rests on narrow margins.** Both dr-tracks runs pass 4 of 5. Each miss is bar clause A, which put the
    collection-interval and capacity drivers in one track, the first A fails since plan 78's round 2. §7 and the
