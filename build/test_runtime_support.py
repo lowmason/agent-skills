@@ -352,7 +352,7 @@ SKILL_ROOTS = {
 
 COMPANION_PATHS = {
   'claude': ('.claude/agents', '.claude/commands'),
-  'codex': ('.codex/agents',),
+  'codex': ('.codex/agents', '.agents/skills/deferred'),
   'gemini': ('.gemini/config/agents', '.gemini/config/skills/deferred'),
 }
 
