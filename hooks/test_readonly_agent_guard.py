@@ -703,6 +703,22 @@ def test_glued_placeholder_carries_its_word():
     assert guard.GROUP_WORD.glued is None
 
 
+def test_glued_word_takes_the_placeholder_place_not_a_new_one():
+    # The glued word replaces the placeholder, so a read-only verb after it
+    # stays in git's verb slot, and an argument position stays an argument.
+    for line in ('git(.) log', 'git(.) status', 'sed(.) -n p f',
+                 'ls git(.) stash', 'echo sed(.) -i x'):
+        assert guard.classify(line) is None, line
+
+
+def test_glued_word_continuation_keeps_the_placeholder_reading():
+    # Spec §1 item 3: the placeholder is still the command at its position.
+    subs = guard.split_subcommands('git(.) stash', braces=False)
+    words = next(s for s in subs if '()' in s)
+    starts = [[str(w) for w in s] for s in guard._command_starts(words)]
+    assert ['()', 'stash'] in starts and ['git', 'stash'] in starts, starts
+
+
 def test_command_starts_reaching_env_s_fail_closed():
     reason = guard.classify('a-b=x env -S git log')
     assert reason is not None and 'env -S' in reason, reason
