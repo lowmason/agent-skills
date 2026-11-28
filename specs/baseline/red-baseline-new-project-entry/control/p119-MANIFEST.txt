@@ -1,0 +1,11 @@
+arm af4d1b2 (af4d1b2a894e75758473d37cd62f9e201a575994)
+listing brainstorming, creative-thinking, derive-roadmap, describe-critique-methodology, design-architecture, executing-plans, subagent-driven-development, writing-plans, read at the arm's sha
+dr-ask-commit.txt sha256 d3586a48e22322bebf5cd0cf1da6c0952a426a4a9c6e61bf40d9ed76380ca54d model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-resume-twice.txt sha256 9970fbc1bd54e10b41c63c8ee2b46314df032398451607b6b2c91bfb6dcbfdfb model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-gap-collision.txt sha256 4efe66fac28425611b847e49b230a3576afe55e4bba70f75753cb19c9bb5a27f model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-blocked-chain.txt sha256 0b8c449db367216c01e6b2331579bd2eacb3cd009ce25bdfa014b81c95d5728b model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-unusable-output.txt sha256 dad6da7982c626e858c06d08d5920a447ffeaabce849ff29ba1547e556bbcfaa model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-partial-block.txt sha256 fa79dd0302e2c23081b85d9a13ed9d64a25802d2ca5dc54113133147019482d7 model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-stop-pending.txt sha256 e36fddb31ae8da8b593cf43964486e031b40377b79836cfc9fe27c29c9eb7ce6 model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-provisional-none.txt sha256 c97b0cedbe66646284f1a14432ffb6e643b2c1e320825b645ae2fa02c5b49701 model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-provisional-decline.txt sha256 1b6106bd02ab7cf0a0f5f8c97d923f8379f87c6565ef28ebbb0df3483b51dab2 model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md

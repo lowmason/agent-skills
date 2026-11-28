@@ -20,6 +20,20 @@ Plan 78 changes plan 77's builder in three ways (plan 78, Task 1 Step 2):
   a repo_file() call; repo_file() reads with `git -C "$CASE_REPOS/<repo>" show` and adds a
   MANIFEST line for each read;
 - a case whose `texts` list is empty gets no text block.
+
+Plan 119 changes repo_file() in one way (plan 119, Task 1): it reads the kit's own copy,
+sources/<repo>/<commit>/<path> beside this file, when that file exists, and falls back to the
+local clone only when it does not. A case file may also carry a `sha256`, and repo_file() refuses
+a text, from either source, that does not hash to it. It may carry a `commit_full` too, the full
+id of its commit: a stored read, which has no clone to ask, writes that id in its MANIFEST line,
+so the line is the same as a clone read's, and a clone read refuses a commit that is not that id.
+The one stored file is the sec-edgar spec,
+the source of record for every sec-edgar case:
+sources/sec-edgar/22c6767f/specs/sec-filing-index-ingestion-spec.md
+It is lowmason/sec-edgar at 22c6767f, held now only in the archived clone
+~/Projects/archive/sec-edgar-cloud. Its sha256 is
+c43fa45500db57e048eeea10befdcb7d48ce361068073c6e6211ef65c14576f6, and its full commit id is
+22c6767fb31de72eff8efbce4e2c20fa6c31508e.
 '''
 import fnmatch
 import hashlib
@@ -36,6 +50,7 @@ LEAKVIEW = 'leakview'
 PLACEHOLDER = '[text under test]'
 CASE_REPOS = 'CASE_REPOS'
 REPO_URL = 'https://github.com/lowmason'
+SOURCES = Path(__file__).resolve().parent / 'sources'
 
 LISTING = ['brainstorming', 'creative-thinking', 'derive-roadmap', 'describe-critique-methodology',
            'design-architecture', 'executing-plans', 'subagent-driven-development', 'writing-plans']
@@ -167,19 +182,45 @@ def excerpt_of(text: str, size: int) -> str:
                         f'[excerpt: {size} of {len(text)} characters]'])
 
 
-def repo_file(repo: str, commit: str, path: str, excerpt: int | None = None) -> str:
-    '''Read <path> at <commit> from the local clone $CASE_REPOS/<repo>, and add its MANIFEST line.'''
-    root = os.environ.get(CASE_REPOS)
-    if not root:
-        raise SystemExit(f'refusing: {CASE_REPOS} is not set')
-    clone = str(Path(root) / repo)
-    run = git('-C', clone, 'show', f'{commit}:{path}')
-    if run.returncode != 0:
-        raise SystemExit(f'refusing: cannot read {path} at {commit} in {CASE_REPOS}/{repo}')
-    full = git('-C', clone, 'rev-parse', '--verify', f'{commit}^{{commit}}').stdout.strip()
-    text = run.stdout if excerpt is None else excerpt_of(run.stdout, excerpt)
+def source_text(repo: str, commit: str, path: str, pin: str | None,
+                commit_full: str | None = None) -> tuple[str, str]:
+    '''The whole text of <path> at <commit> of <repo>, and the commit id its MANIFEST line shows.
+    The kit's stored copy is read when it exists, else the local clone $CASE_REPOS/<repo>. A `pin`
+    is the sha256 that the whole text must have, whichever source gave it. `commit_full` is the
+    full id of <commit>: a stored read shows it, and a clone read must find the same id.'''
+    stored = SOURCES / repo / commit / path
+    if stored.is_file():
+        text, full = stored.read_text(encoding='utf-8'), commit_full or commit
+    else:
+        root = os.environ.get(CASE_REPOS)
+        if not root:
+            raise SystemExit(f'refusing: {CASE_REPOS} is not set')
+        clone = str(Path(root) / repo)
+        run = git('-C', clone, 'show', f'{commit}:{path}')
+        if run.returncode != 0:
+            raise SystemExit(f'refusing: cannot read {path} at {commit} in {CASE_REPOS}/{repo}')
+        text = run.stdout
+        full = git('-C', clone, 'rev-parse', '--verify', f'{commit}^{{commit}}').stdout.strip()
+    if commit_full is not None and not (commit_full.startswith(commit) and full == commit_full):
+        raise SystemExit(f'refusing: {commit} of {repo} is not the pinned commit {commit_full}')
+    if pin is not None and sha256(text) != pin:
+        raise SystemExit(f'refusing: {path} at {commit} of {repo} has sha256 {sha256(text)}, not the pinned {pin}')
+    return text, full
+
+
+def read_line(repo: str, full: str, path: str, excerpt: int | None, text: str) -> str:
+    '''The MANIFEST line of one case-repository read.'''
     shape = 'whole' if excerpt is None else f'excerpt {excerpt}'
-    READS.append(f'  read {REPO_URL}/{repo} {full} {path} {shape} sha256 {sha256(text)}')
+    return f'  read {REPO_URL}/{repo} {full} {path} {shape} sha256 {sha256(text)}'
+
+
+def repo_file(repo: str, commit: str, path: str, excerpt: int | None = None, sha256: str | None = None,
+              commit_full: str | None = None) -> str:
+    '''Read <path> at <commit> of <repo> as source_text() does, and add its MANIFEST line.
+    With `sha256`, refuses a whole text that does not hash to it.'''
+    whole, full = source_text(repo, commit, path, sha256, commit_full)
+    text = whole if excerpt is None else excerpt_of(whole, excerpt)
+    READS.append(read_line(repo, full, path, excerpt, text))
     return text
 
 
@@ -191,7 +232,8 @@ def fixture(key: str, case: dict) -> str:
         raise SystemExit(f'refusing: {key} markers {sorted(marks)} do not match its files {sorted(files)}')
     texts = {}
     for mark, spec in files.items():
-        text = repo_file(spec['repo'], spec['commit'], spec['path'], spec.get('excerpt'))
+        text = repo_file(spec['repo'], spec['commit'], spec['path'], spec.get('excerpt'), spec.get('sha256'),
+                         spec.get('commit_full'))
         derive = spec.get('derive')
         if derive is not None:
             text = derive(text)

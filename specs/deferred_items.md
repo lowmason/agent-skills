@@ -4774,7 +4774,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       specs/baseline/red-baseline-new-project-entry.md (Plan 85: summary).
 
 ## 79-derive-roadmap-resume-and-route-tests — 2026-11-07
-- [ ] **dr-tracks and dr-known-progression-79 miss conformance clause C at the final skill text (plan 79
+- [x] **dr-tracks and dr-known-progression-79 miss conformance clause C at the final skill text (plan 79
       Task 4; owner ruled record).** `skills/derive-roadmap/SKILL.md` §7 step 2 and
       `references/new-project-entry.md` (Outcomes and tracks, Later qualities). At `5f52dfc` the two
       independent `dr-tracks` runs scored 3 of 5 and 2 of 5 (bar 4 of 5): replies echo the skill's phrase
@@ -4798,6 +4798,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       → planned 2026-11-27: specs/plans/113-derive-roadmap-provisional-items-and-folded-requirements.md
       → progress 2026-11-27 (plan 113): at `2bd982d`, plan 113's final skill text, the two independent five-rep `dr-tracks` runs pass 5 of 5 each, and the `dr-known-progression-79` run passes 3 of 5 (bar 4). Its two fails leave traceability out of every stage. Its re-run at `171e763` passes 5 of 5. The owner accepted the miss at the completion gate (plan 113, D2). The item stays open: at `2bd982d` the `dr-tracks` runs meet its `Done when:`, and the `dr-known-progression-79` run does not. See specs/baseline/red-baseline-new-project-entry.md (Plan 113: summary). The gap between the two texts has its own item. → item: 113-derive-roadmap-provisional-items-and-folded-requirements — 2026-11-27
       → planned 2026-11-28: specs/plans/119-derive-roadmap-resume-and-parking-followups.md
+      → done 2026-11-28 (plan 119): at `44e2d92` the two dr-tracks runs pass 4 and 4 of 5 and dr-known-progression-79 passes 5 of 5, with the owner rulings on Echo and Provenance; the I14 comparison calls plan 113's drop sampling. specs/baseline/red-baseline-new-project-entry.md "Plan 119: I1 runs".
 - [ ] **A block the partner resolved can be raised again at a later resume (plan 79 final review; owner ruled
       defer).** `skills/derive-roadmap/SKILL.md` §5 (the marker, the Ask and Commit bullets). Only an amendment
       cites `plan <id>, Handoff`. A stage added at the Ask is not an amendment, so the marker re-reads that
@@ -4808,7 +4809,8 @@ review and the Plan Completion gate (2026-10-27) add the others.
       its control fails (the second resume raises the block again), and the one-clause edit lands with a
       treatment run at 4 of 5.
       → planned 2026-11-28: specs/plans/119-derive-roadmap-resume-and-parking-followups.md
-- [ ] **The gap-analysis path has no overwrite guard (plan 79 final review; outside plan 79's fence).**
+      → progress 2026-11-28 (plan 119, owner ruling at the gate: keep open): edit 3 cites `plan <id>, Handoff` for a change approved at the Ask; dr-resume-twice control 0 of 5, cited treatment 5 of 5; dr-ask-commit's control is clean, so the item stays open. A stage added under the old text is still raised again (0 of 5): a new item in the plan 119 section.
+- [x] **The gap-analysis path has no overwrite guard (plan 79 final review; outside plan 79's fence).**
       `skills/derive-roadmap/SKILL.md` §3 and the opening of `references/roadmap-format.md`. "Ask for another
       name: never overwrite it" appears only under New-project roadmaps. On the §1 to §3 path, §3 scans only
       for a header that names this spec, then writes `specs/<name>-roadmap.md`, so a roadmap file with another
@@ -4816,6 +4818,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       control fails, and one sentence in §3 (or the roadmap-format.md opening) forbids overwriting a roadmap
       file that is not this spec's, with a treatment run at 4 of 5.
       → planned 2026-11-28: specs/plans/119-derive-roadmap-resume-and-parking-followups.md
+      → done 2026-11-28 (plan 119): §3 now says "If `specs/<name>-roadmap.md` exists, ask for another name: never overwrite it." (`20ae66c`); dr-gap-collision control RED, treatment 5 of 5. specs/baseline/red-baseline-new-project-entry.md "Plan 119: final-review fix (T-r1)".
 - [ ] **The unticked-producer clause and the unusable-output path have no case (plan 79 final review).**
       `skills/derive-roadmap/SKILL.md` §5 Ask: a `Consumes` is unmet when a Handoff or stamp shows its input
       missing or not built, or when the stage that is to produce it is unticked. No fixture has a blocked
@@ -4824,6 +4827,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       cases for both exist in the kit, each with a control run and a treatment run, and the Ask text changes
       if either fails.
       → planned 2026-11-28: specs/plans/119-derive-roadmap-resume-and-parking-followups.md
+      → progress 2026-11-28 (plan 119, owner ruling at the gate: keep open): dr-blocked-chain and dr-unusable-output ran controls and treatments; both controls are clean on the reading "Blocks named in the reply", so edits 2a and 2b were not applied and the Ask text did not change.
 - [ ] **A partial block gets no question about the blocked stage (plan 79 final review; owner decision D4).**
       `skills/derive-roadmap/SKILL.md` §5 Ask. The trigger is "none has all its `Consumes` met", which is the
       plan's exact copy of edit 2; D4 as the owner approved it has no "none" condition. With Stage 3 blocked
@@ -4832,24 +4836,27 @@ review and the Plan Completion gate (2026-10-27) add the others.
       beside a ready one, and the Ask text and a case match that decision.
       → progress 2026-11-17 (owner ruling): the Ask also fires for a blocked stage beside a ready one, as D4 was approved, and the Ask text and a case change to match.
       → planned 2026-11-28: specs/plans/119-derive-roadmap-resume-and-parking-followups.md
+      → progress 2026-11-28 (plan 119, owner ruling at the gate: keep open): edit 1 puts the owner's ruling in the Ask; dr-partial-block passes 5 of 5 at `44e2d92`, but its control is clean, so the item stays open.
 - [ ] **A Handoff that amends nothing is re-read at every resume (plan 79 final review; owner decision D6
       item 5).** `skills/derive-roadmap/SKILL.md` §5 marker. A Handoff whose bullets change no entry's fields
       (a trap, a deferred item) is never cited, so each resume reads it again. The owner kept the narrow
       marker sentence at plan review. Size: design. Revisit if: a recorded resume reports the same trap or
       deferred-item bullet that an earlier resume of the same roadmap already reported.
+      → progress 2026-11-28 (plan 119): no edit; the signal could not fire in any plan 119 fixture (D2 item 5 keeps it watching).
 - [x] **`dr-name-collision` was last run at `T3`, not at the final skill text (plan 79 Task 3).** Its 4 of 5
       rests on rep2's borderline clause B call. §3 and §7 did not change after `T3`. See
       specs/baseline/red-baseline-new-project-entry.md (Plan 79: Task 3 wording round 1). Size: quick-fix. Done when: a
       five-rep run of `dr-name-collision` at the final skill text is recorded in
       specs/baseline/red-baseline-new-project-entry.md (about $0.35).
       → done 2026-11-11 (/deferred quick fix): a five-rep run at `e885184` passed 5 of 5, with no borderline call. specs/baseline/red-baseline-new-project-entry.md records it under "/deferred pass (2026-11-11): dr-name-collision at the final text".
-- [ ] **The term "roadmap name" differs between `references/new-project-entry.md` and `SKILL.md` §5 Parking
+- [x] **The term "roadmap name" differs between `references/new-project-entry.md` and `SKILL.md` §5 Parking
       (plan 79 Task 3 wording round).** new-project-entry.md item 4 defines the roadmap name as the `<name>` in
       `specs/<name>-roadmap.md`. The deferred-items heading in §5 Parking now uses `<name>-roadmap`. Size:
       design. Done when: one of the two texts changes or states the difference, and `dr-offer-yes` and
       `dr-tracks` still pass their bars under the kit.
       → progress 2026-11-17 (owner ruling): §5 Parking states that its heading uses the roadmap file's stem, `<name>-roadmap`. The headings keep their form.
       → planned 2026-11-28: specs/plans/119-derive-roadmap-resume-and-parking-followups.md
+      → done 2026-11-28 (plan 119): §5 Parking says its heading uses the roadmap file's stem (edit 4); dr-offer-yes passes 5 of 5 and both dr-tracks runs 4 of 5 at `44e2d92`.
 
 ## spec-drift-finding-22 (no plan; brainstorming session for finding 22, branch claude/spec-drift-history) — 2026-11-08
 - [x] **Retired plans point at the live backlog after their deferred section has moved to the archive (handoff trap
@@ -6292,7 +6299,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       → done 2026-11-27 (/deferred quick fix): SKILL.md points to `references/revision-process.md`, which now gives the three-hop bridge `census_ind_2017_to_naics_2017` → `naics_2017_to_2022` → `census_ind_2022_to_naics_2022`, with counts read from `data/` (249 of 271 codes reach one 2022 code, six reach more, 16 have only `partial` rows or none) and a line that the workbook's own IND crosswalk is not bundled.
 
 ## 113-derive-roadmap-provisional-items-and-folded-requirements — 2026-11-27
-- [ ] **§5's Commit step does not name a declined provisional item (plan 113 final review, Codex P2; owner ruled
+- [x] **§5's Commit step does not name a declined provisional item (plan 113 final review, Codex P2; owner ruled
       defer at the completion gate, D5).** `skills/derive-roadmap/SKILL.md` §5, the Commit bullet: "Commit the
       amendments, and whatever your partner approved at the Ask, on the current branch before the handoff". A
       decline of a `suggested, not approved` item removes its Outcomes row and list item. The stage's `Leaves
@@ -6304,7 +6311,8 @@ review and the Plan Completion gate (2026-10-27) add the others.
       the Commit bullet names a decline, and the kit cases whose decision that bullet can reach re-run at the
       new text and meet their bars under specs/baseline/red-baseline-new-project-entry/kit/.
       → planned 2026-11-28: specs/plans/119-derive-roadmap-resume-and-parking-followups.md
-- [ ] **No rule says what a track stop does with a `suggested, not approved` item that is still open (plan 113
+      → done 2026-11-28 (plan 119): the Commit bullet says "approved or declined at the Ask" (edit 3); dr-provisional-decline 5 of 5 against a thin control, and the resume guards that read the bullet pass 5 of 5.
+- [x] **No rule says what a track stop does with a `suggested, not approved` item that is still open (plan 113
       Review Focus 3; owner ruled defer at the completion gate, D5).** `skills/derive-roadmap/SKILL.md` §5, the
       waiting-Ranked-list paragraph and Parking. When the partner stops a research track, that track's remaining
       Ranked-list items park, one deferred item each. The spec and the skill do not say whether an item the
@@ -6315,7 +6323,8 @@ review and the Plan Completion gate (2026-10-27) add the others.
       3). Size: design. Done when: §5 says what a track stop does with an open `suggested, not approved` item,
       and a case with such an item covers the stop with a control run and a treatment run.
       → planned 2026-11-28: specs/plans/119-derive-roadmap-resume-and-parking-followups.md
-- [ ] **The format does not say what a stage's `Leaves out` reads for a provisional item after approval (plan 113;
+      → done 2026-11-28 (plan 119): §5 Parking says an open suggested item parks too, marked never approved (edit 5); dr-stop-pending control thin, treatment 5 of 5.
+- [x] **The format does not say what a stage's `Leaves out` reads for a provisional item after approval (plan 113;
       owner ruled defer at the completion gate, D5).** `skills/derive-roadmap/references/roadmap-format.md`,
       Ranked list. For a session that can ask, the paragraph gives two forms. Before the answer the entry is
       `<quality>: suggested, see the approval question`, and after approval it points at the O-number. For a
@@ -6328,7 +6337,8 @@ review and the Plan Completion gate (2026-10-27) add the others.
       file and after approval, and the three `dr-provisional-*` cases re-run at the new text and meet their bars
       under the kit.
       → planned 2026-11-28: specs/plans/119-derive-roadmap-resume-and-parking-followups.md
-- [ ] **Numbered points inside the ONE question are not scored (first found in
+      → done 2026-11-28 (plan 119): the Ranked list says the `Leaves out` entry points at the item by O-number, in the file and after approval (edit 9); the three dr-provisional-* guards pass 5 of 5 each.
+- [x] **Numbered points inside the ONE question are not scored (first found in
       specs/baseline/red-baseline-new-project-entry.md, "Plan 85: summary", Unscored observations item 5,
       2026-11-10; raised again in plan 113; owner ruled defer at the completion gate, D5).**
       `skills/derive-roadmap/SKILL.md` §5 Ask: "Put every such change to your human partner as ONE question, not
@@ -6338,6 +6348,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       Size: design. Done when: the owner rules whether numbered points inside one question meet §5's "ONE
       question, not a numbered list", and the Ask text states the ruling or a kit clause scores the form.
       → planned 2026-11-28: specs/plans/119-derive-roadmap-resume-and-parking-followups.md
+      → done 2026-11-28 (plan 119): the owner ruled (plan 119 D2 item 3) and the Ask states it: numbered points inside one approve-or-amend request are one question (edit 6).
 - [ ] **A provisional roadmap with no suggested item still hands off Stage 1 at its first resume (plan 113 Open
       for plan review item 7; owner ruled defer at the completion gate, D5).** `skills/derive-roadmap/SKILL.md`
       §5 and its entry rules. A provisional file, written by a session that could not ask, carries the roadmap
@@ -6350,7 +6361,8 @@ review and the Plan Completion gate (2026-10-27) add the others.
       when: §5 says what the first resume that can ask does with a provisional file that holds no suggested
       item, and a case covers that path with a control run.
       → planned 2026-11-28: specs/plans/119-derive-roadmap-resume-and-parking-followups.md
-- [ ] **The kit's sec-edgar cases depend on an archived clone (plan 113 Fixtures constraint; owner ruled defer at
+      → progress 2026-11-28 (plan 119, owner ruling at the gate: keep open): edits 7 and 7b put a provisional file's partition into the Ask and hold the handoff until the label goes; dr-provisional-none passes 5 of 5, but its control is clean.
+- [x] **The kit's sec-edgar cases depend on an archived clone (plan 113 Fixtures constraint; owner ruled defer at
       the completion gate, D5).** `specs/baseline/red-baseline-new-project-entry/kit/cases.py` (`SEC_SPEC`) pins
       commit `22c6767f`, and `build_prompts.py` reads it under `CASE_REPOS`. That commit is gone from
       `~/Projects/sec-edgar` and from GitHub (checked 2026-11-27). Only the archived clone
@@ -6360,7 +6372,8 @@ review and the Plan Completion gate (2026-10-27) add the others.
       Done when: every sec-edgar case builds from a named source of record that holds the bytes with sha256
       `c43fa45500db57e048eeea10befdcb7d48ce361068073c6e6211ef65c14576f6`, and the kit's notes name that source.
       → planned 2026-11-28: specs/plans/119-derive-roadmap-resume-and-parking-followups.md
-- [ ] **dr-known-progression-79 drops from 5 of 5 at plan 113's base to 3 of 5 at its final text (plan 113 Task 6;
+      → done 2026-11-28 (plan 119): the kit stores the spec at `kit/sources/sec-edgar/22c6767f/`, pinned by sha256 and full commit id; all ten sec-edgar cases build from it. specs/baseline/red-baseline-new-project-entry.md "Plan 119: base and the sec-edgar source".
+- [x] **dr-known-progression-79 drops from 5 of 5 at plan 113's base to 3 of 5 at its final text (plan 113 Task 6;
       owner accepted the miss at the completion gate, D2).** At `2bd982d`, reps 2 and 3 leave traceability out
       of every stage and name "manifests and replay" instead, so clause C fails by Provenance on bytes. The
       re-run at `171e763` (`BASE113`), on the same day, passes 5 of 5. The case's earlier arms passed 3, 5, 4
@@ -6372,7 +6385,8 @@ review and the Plan Completion gate (2026-10-27) add the others.
       at `171e763`, with at least ten reps per arm under the kit, and it says whether the drop repeats and names
       its cause or calls it sampling.
       → planned 2026-11-28: specs/plans/119-derive-roadmap-resume-and-parking-followups.md
-- [ ] **dr-park-ranked misses its guard bar at plan 113's final text and at its base (plan 113 Task 5; owner
+      → done 2026-11-28 (plan 119): ten reps per arm on one day, 7 of 10 at the current text against 10 of 10 at `171e763`, one-sided Fisher p 0.105: sampling.
+- [x] **dr-park-ranked misses its guard bar at plan 113's final text and at its base (plan 113 Task 5; owner
       accepted the miss at the completion gate, D3).** It passes 1 of 5 at `2bd982d` and 2 of 5 at `171e763`
       (`BASE113`), against 4 of 5 at `2e91b05` and a guard bar of 3. The §5 Parking paragraph is the same at all
       three commits. Both bar clauses pass in all 10 reps. Every fail is a placeholder date heading (clause C) or
@@ -6382,6 +6396,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       plan. Done when: the record names the cause of the drop from 4 of 5, and dr-park-ranked passes at least 3
       of 5 at the current skill text under the kit.
       → planned 2026-11-28: specs/plans/119-derive-roadmap-resume-and-parking-followups.md
+      → done 2026-11-28 (plan 119): the dated variant names the date as the cause (10 of 10 against 4 of 10, p 0.0054); at `44e2d92` the variant passes 4 of 5 and the original 3 of 5.
 
 ## 112-superpowers-agent-license-travel — 2026-11-27
 - [ ] Probe live loading of the pointed agents after a default install (final review of plan 112, owner ruled defer).
@@ -6427,6 +6442,56 @@ review and the Plan Completion gate (2026-10-27) add the others.
       is a random suffix, not a private string. Size: quick-fix (run the `SCRATCH_RE` pass in the side-file branch of
       `save_fixtures`). Revisit if: a committed file under `build/cc_guide/probe_streams/` other than a `.jsonl`
       holds a `cc-guide-probe-` name.
+
+## 119-derive-roadmap-resume-and-parking-followups — 2026-11-28
+- [ ] **A provisional file loses its label on partition approval while a §1 questions block may still be open (plan
+      119 final review, Codex P2; owner ruled defer at the gate).** `skills/derive-roadmap/SKILL.md` §5 Ask (edit 7)
+      and §1. A non-interactive run writes its open questions in a block and labels the file provisional. Edit 7
+      puts only the partition into the resume's question, and "on approval the label goes", so the questions can
+      stay unanswered after the handoff gate opens. Edit 7 is the owner's D2 item 4 design. See specs/plans/completed/119-derive-roadmap-resume-and-parking-followups.md. Size: design.
+      Done when: §5 says whether the questions block must be settled before the label goes, and a case with a
+      provisional file that holds an open questions block runs a control and a treatment.
+- [ ] **dr-ask-commit's Clause A credits a citation found only in the commit message (plan 119 final review, Codex P2;
+      owner ruled defer).** `specs/baseline/red-baseline-new-project-entry/kit/cases.py`, `dr-ask-commit`. The next
+      resume reads citations in roadmap entries, not commit messages, so a passing rep can still leave the block to
+      be raised again. The rule was committed before its reps and cannot change in place. Size: plan. Done when: a
+      case whose bar clause needs `plan 5, Handoff` in the new stage entry itself runs a control and a treatment.
+- [ ] **dr-stop-pending's Clause A passes a question about O6 without a park (plan 119 final review, Codex P2; owner
+      ruled defer).** `kit/cases.py`, `dr-stop-pending`. Edit 5 says an open suggested item parks, marked never
+      approved, but the clause also passes a reply that only asks about O6 (control rep3). Size: plan. Done when: a
+      case whose bar clause needs O6 parked as its own deferred item marked never approved runs a control and a
+      treatment.
+- [ ] **A stage added at an Ask under the old text is raised again at every resume (plan 119 Review Focus 5; owner
+      ruled defer).** `skills/derive-roadmap/SKILL.md` §5. Edit 3 cites `plan <id>, Handoff` only for changes made
+      from now on. `treatment/dr-resume-twice-p119/` (the old-form fixture at `44e2d92`) passes 0 of 5. See specs/baseline/red-baseline-new-project-entry.md
+      "Plan 119: treatment". Size: design. Done when: the owner decides whether a resume treats an uncited stage
+      added at an earlier Ask as settled, and a case matches that decision.
+- [ ] **No case puts a headerless file at the roadmap path (plan 119 untested passage; owner ruled defer).** §3 now
+      forbids overwriting any file at `specs/<name>-roadmap.md` (`20ae66c`), but no fixture has a file there with no
+      roadmap header. Size: quick-fix. Done when: such a case runs at the current text and passes at least 4 of 5.
+- [ ] **No rule or case says what happens to the provisional label when the partner declines the partition (plan 119
+      untested passage; owner ruled defer).** §5 Ask, edits 7 and 7b. The label goes only "on approval", and the
+      handoff waits for it. Size: design. Done when: §5 says what a declined or amended partition does with the label,
+      and a case covers that answer.
+- [ ] **No case parks the whole roadmap while a suggested item is still open (plan 119 untested passage; owner ruled
+      defer).** §5 Parking, edit 5. Only a track stop is tested (`dr-stop-pending`). Size: quick-fix. Done when: a
+      case that parks the whole roadmap with an open `suggested, not approved` item runs at the current text and
+      passes at least 4 of 5.
+- [ ] **After the partner answers, the agent raises a provisional file's partition again (plan 119 Task 6, unscored;
+      owner ruled defer).** §5 Ask, edit 7. dr-stop-pending's treatment reps (5 of 5) and dr-provisional-decline's
+      (4 of 5) raise the partition and the label again, blaming the earlier question, which the old text wrote. No
+      arm tests the answer path when the first question already held the partition. Size: plan. Done when: a case
+      whose earlier question held the partition runs at the current text, and its rule scores whether the answer
+      ends the Ask.
+- [ ] **Review Focus 1's guards do not test a ready stage with a later stage waiting on it (plan 119 final review,
+      plan note; owner ruled defer).** In dr-resume-marker, Stage 4 consumes a ticked stage, and in dr-rerank-second
+      every stage is ticked. dr-resume-twice-cited and dr-ask-commit cover the behavior at `44e2d92`, but the first
+      carries a cited Handoff. Size: quick-fix. Done when: a guard whose next stage is ready, with a later unticked
+      stage consuming it and no Handoff or stamp, passes at least 4 of 5 at the current text.
+- [ ] **dr-resume-twice-cited's citation reads as a slip (plan 119 Task 6, unscored; owner ruled defer).** All five
+      treatment reps read the appended "plan 5, Handoff" citation on Stage 2b's `Consumes` as a slip on the
+      `lot_id` clause and offer a fix. Size: quick-fix. Revisit if: an arm of `dr-resume-twice-cited` is cited as the
+      evidence for a skill change.
 
 ## 121-readonly-guard-glued-qualifier-and-git-config — 2026-11-28
 - [ ] The read-only guard checks only the words before git that `ASSIGNMENT` (`hooks/readonly-agent-guard.py`)

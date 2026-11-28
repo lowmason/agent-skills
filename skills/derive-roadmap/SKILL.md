@@ -123,10 +123,11 @@ whatever its filename. A user calling a headerless document "the roadmap"
 is the same case: say the header is missing and confirm before treating
 this as fresh entry.
 
+If `specs/<name>-roadmap.md` exists, ask for another name: never overwrite it.
 Write `specs/<name>-roadmap.md` in the target repo per
 `references/roadmap-format.md`. Hard brevity budget: cite spec §-refs, never
-restate requirement text — writing-plans copies constraints verbatim later,
-and a roadmap that restates them is a second source of truth that will drift.
+restate requirement text — writing-plans copies constraints verbatim later, and
+a roadmap that restates them is a second source of truth that will drift.
 
 ## 4. Human checkpoint, then stop
 
@@ -190,22 +191,28 @@ shipped:
   the Ask.
 - **Ask.** A stage added, split, dropped or reordered is not an amendment. Put
   every such change to your human partner as ONE question, not a numbered
-  list: state the changes with your proposed default and ask for a single
-  approve-or-amend. When unticked stages remain and none has all its
-  `Consumes` met, the same question names each unmet `Consumes` and the stages
-  it blocks, with your proposed default: a stage added to produce it, or the
-  `Consumes` amended. Hand off nothing before the answer. Name no stage's
-  routing in it; route only after the answer. A `Consumes` is unmet when a
-  Handoff or stamp shows its input missing or not built, or when the stage
-  that is to produce it is unticked. Otherwise it counts as met, and the
-  receiving session checks it. Each item marked `suggested, not approved` (a
-  provisional file, `references/roadmap-format.md`, Ranked list) joins the same
-  question, to approve with a rank or to decline. When nothing else is open,
-  these items open the Ask by themselves.
-- **Commit** the amendments, and whatever your partner approved at the Ask,
-  on the current branch before the handoff, so the
-  fresh session reads them. Context for a later stage that cannot be
-  committed goes to prepare-handoff.
+  list of questions (numbered points inside one approve-or-amend request are
+  one question): state the changes with your proposed default and ask for a
+  single approve-or-amend. When a Handoff or stamp shows a stage's `Consumes`
+  input missing or not built, even beside a ready stage, or when unticked
+  stages remain and none has all its `Consumes` met, the same question names
+  each unmet `Consumes` and the stages it blocks, with your proposed default: a
+  stage added to produce it, or the `Consumes` amended. Hand off nothing before
+  the answer. Name no stage's routing in it; route only after the answer. A
+  `Consumes` is unmet when a Handoff or stamp shows its input missing or not
+  built, or when the stage that is to produce it is unticked. Otherwise it
+  counts as met, and the receiving session checks it. Each item marked
+  `suggested, not approved` (a provisional file,
+  `references/roadmap-format.md`, Ranked list) joins the same question, to
+  approve with a rank or to decline. When nothing else is open, these items
+  open the Ask by themselves. A file still labelled provisional also puts its
+  partition into the same question, with or without such items, and on approval
+  the label goes. A stage already ticked stays as built.
+- **Commit** the amendments, and whatever your partner approved or declined at
+  the Ask, on the current branch before the handoff, so the fresh session reads
+  them. A change approved at the Ask for a Handoff bullet cites
+  `plan <id>, Handoff`, as an amendment does. Context for a later stage that
+  cannot be committed goes to prepare-handoff.
 
 **A research track waiting on its Ranked list** (a new-project roadmap). When
 every committed stage of a research track is ticked and its Ranked list is
@@ -224,22 +231,25 @@ When your partner stops the track, only that track's remaining items park,
 one deferred item each, under the Parking rule below. The roadmap stays live:
 it moves only through §6, or when your partner parks the whole roadmap.
 
-Then, once no item marked `suggested, not approved` is open, hand off the next
-stage (§4). With every stage ticked and no Ranked list waiting, go to §6.
+Then, once no item marked `suggested, not approved` is open and no provisional
+label is left, hand off the next stage (§4). With every stage ticked and no
+Ranked list waiting, go to §6.
 
 **Parking is a first-class exit.** When your partner parks the roadmap, its
 remaining unticked stages and the items of every Ranked list append to
 `specs/deferred_items.md`, one item per stage or list item, under a dated
-`## <name>-roadmap — <YYYY-MM-DD>` section. When your partner stops a
-research track, only the items of that track's Ranked list append, one item
-per list item, under a dated `## <name>-roadmap — <YYYY-MM-DD>` section, and
-the roadmap stays live. Each item follows the Deferred-item schema in the
-writing-plans skill's deferred-backlog reference (self-contained, with
-`Size:` and a `Done when:` naming the stage's Produces or the item's
-outcome), so the item ages and reaches the aged-tail gate. A parked roadmap
-moves to `specs/completed/` marked `PARKED (date) — N of M stages complete`.
-The methodology and critique files retire alongside the synthesized spec —
-they are its inputs.
+`## <name>-roadmap — <YYYY-MM-DD>` section (its heading uses the roadmap file's
+stem). When your partner stops a research track, only the items of that track's
+Ranked list append, one item per list item, under a dated
+`## <name>-roadmap — <YYYY-MM-DD>` section, and the roadmap stays live. An item
+still marked `suggested, not approved` parks too, and its item says that your
+partner never approved it. Each item follows the Deferred-item schema in the
+writing-plans skill's deferred-backlog reference (self-contained, with `Size:`
+and a `Done when:` naming the stage's Produces or the item's outcome), so the
+item ages and reaches the aged-tail gate. A parked roadmap moves to
+`specs/completed/` marked `PARKED (date) — N of M stages complete`. The
+methodology and critique files retire alongside the synthesized spec — they are
+its inputs.
 
 ## 6. Roadmap-completion review
 

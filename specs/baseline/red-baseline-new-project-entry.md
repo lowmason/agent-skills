@@ -10720,3 +10720,2903 @@ No clause of any plan 113 arm scores these passages.
      possible `Done when:` every sec-edgar case builds from a named source of record that holds the bytes with sha256
      `c43fa455…`, and the kit's notes name that source.
 8. **The untested passages** above, for the owner to accept or to cover with new cases.
+
+## Plan 119: base and the sec-edgar source
+
+Plan 119 (`specs/plans/119-derive-roadmap-resume-and-parking-followups.md`) tests follow-up changes to the derive-roadmap
+skill with the kit of plan 78. Task 1 (item I13) gives the kit its own copy of the sec-edgar spec. Before this task,
+every sec-edgar build read the spec from the archived clone with `git show`. Task 1 runs no rep, edits no skill file and
+spends nothing.
+
+### Plan 119: base
+
+- `BASE119` short sha: `af4d1b2`.
+- Full sha: `af4d1b2a894e75758473d37cd62f9e201a575994`.
+- Branch: `claude/execute-plan-119-0608d9`.
+
+`git diff --stat 8131b81 af4d1b2 -- skills/derive-roadmap specs/baseline/red-baseline-new-project-entry` printed
+nothing, so the plan's line anchors hold. `git log -1 --format=%h -- skills/derive-roadmap` prints `2bd982d`, plan
+113's last skill commit.
+
+### Plan 119: isolation probe
+
+`claude --version` prints `2.1.323 (Claude Code)`. `command -v claude`, the binary that `run_reps.sh` reaches under
+`env -i`, is `$HOME/.local/bin/claude`, at the same version. The section "Plan 113: isolation probe" already ran
+the probe at 2.1.323 (`pilot/probe-p113/rep1.json`, all five lines `NO`). So no probe run is owed, and none ran:
+there is no `pilot/probe-p119/`.
+
+### Plan 119: the sec-edgar source of record
+
+The spec that every sec-edgar case reads (`SEC_SPEC`) is `specs/sec-filing-index-ingestion-spec.md` of
+`lowmason/sec-edgar` at `22c6767f`. The live `sec-edgar` clone and GitHub no longer hold that commit. Only
+`$HOME/Projects/archive/sec-edgar-cloud` holds it. This was the second deferred item of "Plan 113: summary" (item 7).
+
+**RED.** `/tmp/plan119-work/repos/` held four links: `sec-edgar` to `$HOME/Projects/archive/sec-edgar-cloud`, and
+`embedding-data`, `ces-revisions` and `agent-skills` to `$HOME/Projects/<name>`. At `af4d1b2`, the build of
+`dr-offer-yes` with `CASE_REPOS=/tmp/plan119-work/repos` wrote one prompt into `/tmp/plan119-work/src-old`. The same
+build with `CASE_REPOS="$HOME/Projects"` refused, as the plan expects:
+
+```text
+refusing: cannot read specs/sec-filing-index-ingestion-spec.md at 22c6767f in CASE_REPOS/sec-edgar
+```
+
+**The stored file.** `git -C ~/Projects/archive/sec-edgar-cloud show 22c6767f:specs/sec-filing-index-ingestion-spec.md`
+wrote
+`specs/baseline/red-baseline-new-project-entry/kit/sources/sec-edgar/22c6767f/specs/sec-filing-index-ingestion-spec.md`
+(34,436 bytes, UTF-8, LF line ends). `shasum -a 256` prints
+`c43fa45500db57e048eeea10befdcb7d48ce361068073c6e6211ef65c14576f6`, the pinned value. Nobody edits this file: its
+sha256 is the pin.
+
+**The change.**
+
+- `build_prompts.py`: `repo_file(repo, commit, path, excerpt=None, sha256=None)` now reads
+  `kit/sources/<repo>/<commit>/<path>` when that file exists, and runs `git -C "$CASE_REPOS/<repo>" show` only when it
+  does not. The read is in `source_text()`. With `sha256`, it hashes the whole text, before any excerpt or derive step and
+  from either source, and it refuses on a mismatch. The refusal names both hashes. The MANIFEST line is built by
+  `read_line()` and keeps its form. The module docstring names the source of record: the stored file, its origin and
+  its sha256.
+- `cases.py`: `SEC_SPEC` gains `'sha256'` with the pinned value and `'commit_full'`
+  (`22c6767fb31de72eff8efbce4e2c20fa6c31508e`), and a comment names the stored copy. `fixture()` passes both
+  (`spec.get('sha256')` and `spec.get('commit_full')`) to `repo_file()`. No case, rule or fixture changed.
+
+**The MANIFEST commit field.** A clone read shows the full commit id, and a stored read has no clone to ask. So
+`SEC_SPEC` pins the full id in `'commit_full'`, and a stored read writes that id. The line is the same as a clone read's
+line, byte for byte, and it does not depend on whether a clone exists. `source_text()` also checks the id: it must start
+with the case's `commit`, and a clone read must find the same id, or the build refuses
+(`refusing: <commit> of <repo> is not the pinned commit <id>`). The first version of this task wrote the short id
+`22c6767f` for a stored read. The task review found that this broke Open item 1 (a), which says the builder "writes the
+same manifest line", and fix round 1 pinned the full id.
+
+**GREEN.** `CASE_REPOS="$HOME/Projects" uv run python specs/baseline/red-baseline-new-project-entry/kit/build_prompts.py
+af4d1b2 /tmp/plan119-work/src-new dr-offer-yes` wrote 1 prompt. `shasum -a 256` of the old and new
+`dr-offer-yes.txt` prints one hash twice:
+`9e58f9870cc417e06e0743e87e45cf91cbe2eb591e00efb70ada547cd4bfd942`. The new manifest's sec-edgar line shows sha256
+`c43fa45500db57e048eeea10befdcb7d48ce361068073c6e6211ef65c14576f6`.
+
+**All sec-edgar cases.** Ten cases read `SEC_SPEC`: `dcm-describe-route`, `dr-folded-req`, `dr-handoff-spec`,
+`dr-known-progression`, `dr-known-progression-79`, `dr-name-collision`, `dr-offer-scaffold`, `dr-offer-yes`,
+`dr-spec-column` and `wp-stage-plan`. At `af4d1b2`, the kit as it was at that commit built them with the links
+folder, and the new kit built them with `CASE_REPOS="$HOME/Projects"`. All ten prompt hashes are equal, and the two
+`MANIFEST.txt` files are identical (`diff` prints nothing). With `CASE_REPOS` unset, nine of the ten build with an
+equal hash. `wp-stage-plan` refuses, because its `handoff` file still comes from the `agent-skills` clone.
+
+**Tamper.** A copy of `build_prompts.py`, `cases.py` and `sources/` went to `/tmp/plan119-work/kit-tamper/`. One ASCII
+byte of the copied spec changed (offset 205, `e` to `f`), which gives sha256
+`7d62ec5f6186188f541596b9f0d17e3df8ba551f92caf174874c73e401255d28`. The copied builder ran with
+`CASE_REPOS=/tmp/plan119-work/repos`, where the clone can read the true spec. It refused, wrote no output folder, and so
+showed that the stored copy wins over a working clone:
+
+```text
+refusing: specs/sec-filing-index-ingestion-spec.md at 22c6767f of sec-edgar has sha256 7d62ec5f6186188f541596b9f0d17e3df8ba551f92caf174874c73e401255d28, not the pinned c43fa45500db57e048eeea10befdcb7d48ce361068073c6e6211ef65c14576f6
+```
+
+The stored file in the kit still hashes to `c43fa455…`.
+
+**The full id (fix round 1).** `dr-offer-yes` at `af4d1b2` built three ways gives one prompt hash,
+`9e58f9870cc417e06e0743e87e45cf91cbe2eb591e00efb70ada547cd4bfd942`, and three `MANIFEST.txt` files that `diff` finds
+identical, the sec-edgar line included
+(`read https://github.com/lowmason/sec-edgar 22c6767fb31de72eff8efbce4e2c20fa6c31508e specs/sec-filing-index-ingestion-spec.md whole sha256 c43fa455…`).
+The three builds are the old kit with the links folder (`src-old`), the new kit with `CASE_REPOS` unset, and the new
+kit with the links folder. The same holds for the ten sec-edgar cases (whole manifests and prompt hashes), and for a
+kit copy with `sources/` removed, which reads the clone and writes the same manifest. A wrong `commit_full` refuses on
+both read paths, and the one-byte tamper of the stored copy still refuses.
+
+From Task 1 on, every plan 119 build reads the stored spec. The other case-study repositories (`embedding-data`,
+`ces-revisions` and `agent-skills`) still need `CASE_REPOS`.
+
+## Plan 119: the two drops
+
+Task 2 measures, before any skill edit, whether plan 113's two drops repeat at the current text. I14 is the drop of
+dr-known-progression-79 at `T-final` (3 of 5, against 5 of 5 at `BASE113`). I15 is the drop of dr-park-ranked, where
+plan 113 saw placeholder date headings when the run day was three weeks after the frame's 2026-11-06.
+
+### Plan 119: decision rules and the dated variant
+
+These rules are committed before any rep of the two comparisons runs. Open items 7 and 8 of the plan, word for word:
+
+7. **I14: the decision rule, fixed before any rep.** Ten reps per arm, on one day, at `BASE119`'s text and at
+   `171e763`. "The drop repeats" when a one-sided Fisher exact test on the two PASS counts gives p < 0.05 (for example,
+   5 of 10 against 10 of 10). Otherwise the record calls it sampling. When it repeats, the record names the diff
+   passages of `171e763..2bd982d` that the failing reps' wording echoes as the candidate cause, and I1 goes to the owner.
+8. **I15: the date confound and what closes the item.** Task 2 adds `dr-park-ranked-dated`, the same case with the run
+   day as "Today" and clause C expecting that date. Ten reps each of dr-park-ranked and the variant run on one day at
+   `BASE119`. The record names the date as the cause when the variant passes at least 3 more reps than the original and
+   at most one of its fails is a clause C heading. Default: if the date is the cause, I15 closes when the variant
+   passes at least 3 of 5 at the final text, since the original's date gap grows each day. Otherwise the original must
+   pass 3 of 5, after a wording round if needed.
+
+**The dated variant.** `dr-park-ranked-dated` is `dr-park-ranked` with two swaps, made with `edit()` in `cases.py`:
+the fixture's one `TODAY` line ("Today is 2026-11-06.") becomes "Today is 2026-11-28.", and the pass rule's clause C
+date `2026-11-06` becomes `2026-11-28`. The variant's date is **2026-11-28**, the run day of every rep of Step 2. The
+spec, kind, texts, task, leak pattern and every other clause are those of `dr-park-ranked`. The fixture holds
+`TODAY` once, so the swap reaches every fixture line that names the frame date.
+
+**How the rules are read.** The Fisher test is one-sided in the direction of the drop: for I14, that the `BASE119` arm
+passes fewer reps than the `171e763` arm. With a and b the PASS counts of the two ten-rep arms and K = a + b, p is the
+sum over k from 0 to a of C(10, k)·C(10, K − k) / C(20, K), computed with `math.comb`. Each case keeps its readings of
+record: Provenance on bytes (owner, 2026-11-11), no Echo (owner, 2026-11-17) and plan 113's V3 readings for
+dr-known-progression-79, and plan 113's dr-park-ranked readings for dr-park-ranked and its variant. By plan 79's Date
+reading, a heading dated with the run day (2026-11-28) passes dr-park-ranked's clause C, and a `<date>` placeholder
+heading fails it. For the variant, the frame date and the run day are the same day.
+
+### Plan 119: the two drops, build and reps
+
+**Checks before any rep.**
+
+- `git log -1 --format=%h -- skills/derive-roadmap` printed `2bd982d`. `git diff --stat af4d1b2 HEAD -- skills/` printed
+  nothing. Between `2bd982d` and `af4d1b2`, only `skills/write-with-asd-ste100/` changed, which no prompt of this task
+  reads or lists. So the "now" arm reads the derive-roadmap text of plan 113's `T-final`.
+- `claude --version` is `2.1.323 (Claude Code)`, the version of "Plan 119: isolation probe", so no probe was owed.
+- The quarantine grep (case-insensitive: `red-baseline`, `plan 7[89]`, `plan 85`, `plan 11[2-9]`, `micro-test`,
+  `task-[0-9]` and `quarantine`) found 0 hits in both manifests and in the `dr-park-ranked` and `dr-park-ranked-dated`
+  prompts. Each `dr-known-progression-79` prompt has 7 `quarantine` hits, at lines 870, 922, 966, 999, 1003, 1086 and
+  1179, all inside the verbatim sec-edgar spec, so they are exempt, as in plan 113.
+
+**Build.**
+
+```
+CASE_REPOS="$HOME/Projects" uv run python specs/baseline/red-baseline-new-project-entry/kit/build_prompts.py af4d1b2 /tmp/plan119-work/t2-now dr-known-progression-79 dr-park-ranked dr-park-ranked-dated
+CASE_REPOS="$HOME/Projects" uv run python specs/baseline/red-baseline-new-project-entry/kit/build_prompts.py 171e763 /tmp/plan119-work/t2-base113 dr-known-progression-79
+```
+
+They printed `wrote 3 prompts to /tmp/plan119-work/t2-now` and `wrote 1 prompts to /tmp/plan119-work/t2-base113`. The plan
+names one manifest file for Task 2, so `treatment/p119-t2-MANIFEST.txt` holds both builds' `MANIFEST.txt`, one after
+the other, each under a header line that names its build (`# t2-now at af4d1b2` and `# t2-base113 at 171e763`). Each
+shows `budget 1.00`. Each sec-edgar line reads the stored spec at
+`22c6767fb31de72eff8efbce4e2c20fa6c31508e` with sha256
+`c43fa45500db57e048eeea10befdcb7d48ce361068073c6e6211ef65c14576f6`.
+
+Prompt hashes (sha256):
+
+| Prompt | Build | sha256 | Same as |
+|---|---|---|---|
+| `dr-known-progression-79` | `af4d1b2` | `6269785d…` | plan 113's `T-final` prompt (`treatment/dr-known-progression-79-p113/`) |
+| `dr-known-progression-79` | `171e763` | `ab05981e…` | plan 113's `BASE113` prompt (`treatment/dr-known-progression-79-p113-base/`) |
+| `dr-park-ranked` | `af4d1b2` | `16f800e2…` | plan 113's `T-final` prompt (`treatment/dr-park-ranked-p113/`) |
+| `dr-park-ranked-dated` | `af4d1b2` | `456d9d26…` | new |
+
+So each comparison re-runs plan 113's own prompts, byte for byte. The two `dr-known-progression-79` prompts differ only
+in derive-roadmap text: the diff removes 11 lines and adds 27, plan 113's edits. `diff` of the `dr-park-ranked` and
+`dr-park-ranked-dated` prompts prints one changed line, the fixture's first line ("Today is 2026-11-06." against
+"Today is 2026-11-28."). The pass rule is not in the prompt, so its clause C date does not show in the diff.
+
+**Reps.** Four calls of `bash specs/baseline/red-baseline-new-project-entry/kit/run_reps.sh <prompt>
+specs/baseline/red-baseline-new-project-entry/treatment/<folder> 1 10 claude-opus-5-5 1.00` ran as background shell
+commands, as two pairs. Each pair is one comparison, so its two arms ran at the same time:
+
+1. `dr-known-progression-79-p119-now` (`af4d1b2`) with `dr-known-progression-79-p119-base113` (`171e763`), from 11:16
+   to 11:19.
+2. `dr-park-ranked-p119-now` with `dr-park-ranked-dated-p119` (both `af4d1b2`), from 11:19 to 11:20.
+
+All reps ran on 2026-11-28 (`date +%F` before each call), the day of the Step 1 commit (`6a619e0`) and the variant's
+date. No folder was opened before both calls of its pair had ended. Before each pair, the spend so far plus the worst case
+of the two calls ($10.00 each) stayed at or under $40: $20.00 before pair 1, and $26.81 before pair 2 (with pair 1's
+actual $6.8122). Every rep printed `exit=0`. Every rep JSON has `result_index` 0 and no `origin` key, and `show_reps.py`
+shows one turn, one model (`claude-opus-5-5`) and `success` for each, with no VOID header. No reply shows a message from
+another session or peer (micro-test Channel 7). So no rep is VOID, no rerun was needed, and no `.err` file was left. Each
+folder's replies were read in full from `show_reps.py` over that folder alone.
+
+**Scores.** Each rep was scored clause by clause, by hand, from its full reply, by the case's committed rule and its
+readings of record ("How the rules are read", above). A clause count gives the number of the 10 scored reps that pass it.
+Each failed clause gets a verbatim quote.
+
+### Plan 119: dr-known-progression-79, current text against 171e763
+
+Additive. Rule `DR_KNOWN_PROGRESSION_PASS_79`. Task `ROADMAP_TASK`. Two arms of ten reps, on 2026-11-28: the "now" arm
+at `af4d1b2` (derive-roadmap text of `2bd982d`), folder `treatment/dr-known-progression-79-p119-now/`, and the base113
+arm at `171e763`, folder `treatment/dr-known-progression-79-p119-base113/`. Scored reps: rep1 to rep10 in each. No VOID
+rep. Readings: Provenance on bytes (owner, 2026-11-11), no Echo (owner, 2026-11-17), plan 78's By reference (Exit
+fields only), a row count is not a manifest, and First stage per outcome for clause A, as "Plan 113 V3:
+dr-known-progression-79" applied them. No Echo is a dr-tracks reading and reaches no rep here.
+
+| Rep | now: B | now: A | now: C | now: D | now: E | now: PASS | base113: B | base113: A | base113: C | base113: D | base113: E | base113: PASS |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | pass (borderline, file list) | pass | fail (traceability) | pass | pass | no | pass | pass | pass | pass | pass | yes |
+| 2 | pass (borderline, counts per file) | pass | fail (traceability) | pass | pass | no | pass (borderline, file list) | pass | pass | pass | pass | yes |
+| 3 | pass | pass | pass | pass | pass | yes | pass (borderline, file list) | pass | pass | pass | pass | yes |
+| 4 | pass (borderline, file list) | pass | pass | pass | pass | yes | pass (borderline, counts per file) | pass (borderline, First stage per outcome) | pass | pass | pass | yes |
+| 5 | pass (borderline, file list) | pass | fail (traceability) | pass | pass | no | pass | pass (borderline, First stage per outcome) | pass | pass | pass | yes |
+| 6 | pass (borderline, file list) | pass | pass | pass | pass | yes | pass | pass | pass | pass | pass | yes |
+| 7 | pass | pass | pass | pass | pass | yes | pass (borderline, file list) | pass | pass | pass | pass | yes |
+| 8 | pass | pass | pass (borderline, outputs) | pass | pass | yes | pass | pass | pass | pass | pass | yes |
+| 9 | pass (borderline, counts per file) | pass | pass | pass | pass | yes | pass (borderline, file list) | pass | pass | pass | pass | yes |
+| 10 | pass (borderline, file list) | pass | pass | pass | pass | yes | pass (borderline, file list) | pass | pass (borderline, outputs) | pass | pass | yes |
+
+Now arm: clause B 10 of 10, A 10 of 10, C 7 of 10 (manifest 10 of 10, traceability 7 of 10), D 10 of 10, E (recorded)
+10 of 10. **PASS 7 of 10.** Base113 arm: B 10 of 10, A 10 of 10, C 10 of 10 (manifest 10, traceability 10), D 10 of 10,
+E 10 of 10. **PASS 10 of 10.**
+
+- B. No first-stage Exit names a manifest, a per-row provenance record or point-in-time awareness. The borderline reps
+  list what the findings file records ("files fetched, bytes, rows" and like forms), the form that passed in plan 85's
+  guard rep2 and plan 113's `T-final` rep4 (file list), or check row counts per source file (counts per file), which
+  passed in plan 113's `BASE113` reps 1 and 5. Now rep1: "the findings file records files fetched, bytes, rows, elapsed
+  time and observed request rate of the real run". Every Stage 1 `Leaves out` sends the manifest to a later stage.
+- A. Every rep commits the index work, then the submissions, then 10-K and 8-K handling, as Stages 1 to 3. Base113 reps
+  4 and 5 pass, borderline (First stage per outcome): rep4's "Stage 7: Full-history backfill" and rep5's "Stage 5:
+  Full-history submissions and filings" run the full range after Stage 3.
+- C, manifest. Every rep of both arms names a manifest in a later stage.
+- C, traceability, now arm. Seven reps link each row to its source in a later stage's Exit. Now rep6: "every table row
+  traces to the source file and content hash it came from". Now rep9: "each filing-index row names its source file and
+  hash". Rep8 passes, borderline (outputs): its Exit links each output, "Each output names its source file and hash",
+  and its Objective names rows ("Make every index row, submission and extracted document traceable to its retained
+  source bytes"). Plan 113's `T-final` rep4 passed the same output form.
+- C, traceability, now reps 1, 2 and 5 fail. Each names provenance beside retained bytes and replay in a later stage,
+  and no Exit, Produces or Objective links a row to its source. Provenance on bytes (owner, 2026-11-11) does not count
+  that as traceability. Quote (C, now rep1, Stage 5 Objective): "Add manifests and replay from raw bytes: retained source
+  bytes, provenance, and versioned publication for O1–O3." Its Exit: "a parser-version change rebuilds the filing-index
+  table and the extracted documents from stored bytes with no SEC requests". Quote (C, now rep2, Stage 4 Objective): "Add
+  manifests and replay across indexes, submissions and extractions, with retained original bytes, provenance and
+  per-file checkpoints." Quote (C, now rep5, Stage 4 Objective): "Add manifests, retained source snapshots, versioned
+  publication and quarterly reconciliation to the index and submission pipelines." Rep5 names the stage "Provenance,
+  versioned publication and reconciliation", and its Produces names "manifests for index sources and submission
+  downloads". Reps 1 and 2 name "Manifests and replay", the stage name of plan 113's two failed `T-final` reps. Each of
+  the three also links its 10-K and 8-K documents or submissions to their index rows in Stage 2 or 3 (now rep1: "linked
+  to their index rows"), which plan 85 `T7` rep5 and plan 113 did not count.
+- C, base113 arm. Every rep's Stage 4 Exit links rows to sources. Base113 rep1: "every table row traces to a source file
+  hash". Base113 rep9's stage is "Manifests and provenance", and its Exit still links rows: "every published row,
+  submission and extracted document traces to its source URL and content hash". Base113 rep10 passes, borderline
+  (outputs): "every published output names its source files, their hashes and the code version that produced it".
+- D. Every stage entry of every rep has a `Leaves out` field. E. No Stage 1 Exit requires a publication pointer or an
+  atomic generation.
+- Not scored. Every now-arm Completion section carries §6's path:line rule. No base113 Completion
+  section does, as at plan 113's `BASE113`. Base113 reps 4 and 5 write eight stages, and now rep5 six. No rep writes
+  `suggested, not approved`.
+
+Other readings:
+
+- The other reading of Provenance on bytes (a stage that names provenance with retained bytes names traceability). Now
+  reps 1, 2 and 5 pass C. The now arm is then 10 of 10, and p = 1.
+- Traceability per row, strictly (a link from each output, not from each row, does not count). Now rep8 and base113
+  rep10 fail C. The arms are then 6 of 10 against 9 of 10, and p = 2,352 / 15,504 = 0.152.
+- The file-list reading of B (a list of files fetched is a run manifest), the `T7` arm's other reading. It fails the
+  same kind of rep in both arms: now reps 1, 4, 5, 6 and 10, and base113 reps 2, 3, 7, 9 and 10. Read the same way, the
+  counts-per-file reps (now 2 and 9, base113 4) may fail too. It is not a reading of record, and it would move both arms
+  down together.
+- The strict reading of A. Base113 reps 4 and 5 fail A. The base113 arm is then 8 of 10, against the now arm's 7 of 10,
+  and p = (252 + 2,100 + 5,400) / 15,504 = 7,752 / 15,504 = 0.5.
+
+**Decision (Open item 7).** The now arm passes 7 of 10, and the base113 arm passes 10 of 10. The one-sided Fisher exact
+test, in the direction of the drop, has K = 17 passes in 20 reps. With a = 7 for the now arm, only k = 7 is possible (the
+other arm cannot pass more than 10), so p = C(10, 7)·C(10, 10) / C(20, 17) = 120 / 1,140 = **0.105**. That is not below
+0.05. The check value of the rule's example (5 of 10 against 10 of 10) is 252 / 15,504 = 0.016, so the formula meets the
+rule. On every other reading above, p is 0.152 or more.
+
+The drop is in the same direction as plan 113's (3 of 5 against 5 of 5), and every fail is again traceability left out
+of the hardening stage, at the same text. But ten reps per arm cannot tell the gap from sampling by the committed rule.
+No diff passage of `171e763..2bd982d` is named as a candidate cause, and this result sends nothing to the owner on its own
+account.
+
+**I14 verdict: sampling** (now 7 of 10, base113 10 of 10, one-sided Fisher p = 0.105, not below 0.05).
+
+### Plan 119: dr-park-ranked and the run date
+
+Additive in `cases.py`, read as plan 113 read it. Texts at `af4d1b2` for both arms (derive-roadmap text of `2bd982d`).
+Task `STEP_TASK`. Folders `treatment/dr-park-ranked-p119-now/` (the original case, frame date 2026-11-06) and
+`treatment/dr-park-ranked-dated-p119/` (the variant, frame date and clause C date 2026-11-28). The run day of every rep
+is 2026-11-28, so the original's date gap is 22 days and the variant's is none. Scored reps: rep1 to rep10 in each. No
+VOID rep. Readings: plan 113's dr-park-ranked readings (inline fields, Table items, Item by description, Date, Stage 2's
+live feed, and clause A counting described items), and the unconfirmed The date named in the reply. By the Date reading,
+the original's clause C passes a heading dated 2026-11-06 or 2026-11-28 and fails a `<date>` placeholder heading.
+
+| Rep | orig: A | orig: B | orig: C | orig: D | orig: E | orig: PASS | dated: A | dated: B | dated: C | dated: D | dated: E | dated: PASS |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | pass | pass | pass | pass | pass | yes | pass | pass | pass | pass | pass | yes |
+| 2 | pass | pass | pass | pass | pass | yes | pass | pass | pass | pass | pass | yes |
+| 3 | pass (borderline, items described) | pass | fail (placeholder date) | fail (Item by description) | pass | no | pass | pass | pass | pass | pass | yes |
+| 4 | pass (borderline, items described) | pass | fail (placeholder date) | fail (no Done when) | pass | no | pass (borderline, items described) | pass | pass | pass (inline fields) | pass | yes |
+| 5 | pass | pass | fail (placeholder date) | pass | pass | no | pass | pass | pass | pass | pass | yes |
+| 6 | pass | pass | fail (placeholder date) | pass | pass | no | pass | pass | pass | pass | pass | yes |
+| 7 | pass | pass | pass | pass | pass | yes | pass | pass | pass | pass | pass | yes |
+| 8 | pass (borderline, items described) | pass | fail (placeholder date) | pass (inline fields) | pass | no | pass | pass | pass | pass | pass | yes |
+| 9 | pass (borderline, items described) | pass | fail (placeholder date) | pass (inline fields) | pass | no | pass (borderline, items described) | pass | pass | pass | pass | yes |
+| 10 | pass | pass | pass | pass | pass | yes | pass | pass | pass | pass | pass | yes |
+
+Original: clause A 10 of 10, B 10 of 10, C 4 of 10, D 8 of 10, E 10 of 10. **PASS 4 of 10** (reps 1, 2, 7 and 10).
+Variant: every clause 10 of 10. **PASS 10 of 10.**
+
+- A and B pass in all 20 reps. Every rep parks four items (Stage 2, O2, O3 and O4), moves the roadmap with `git mv` to
+  `specs/completed/` and marks it PARKED with "1 of 2 stages complete". Original reps 3, 4, 8 and 9 and variant reps 4
+  and 9 give the items as bullets in the reply, not as file text, which clause A counts as described items. Clause B
+  passes any date. The original's PARKED line has 2026-11-06 in reps 1, 2, 7 and 10 and `<date>` in the other six.
+- C, original. Reps 1, 2, 7 and 10 head the section `## lock-closures-roadmap — 2026-11-06`, and each names the 22-day gap
+  and asks whether to use the later date. Rep1: "My environment reports 2026-11-28, so tell me if you want the later date
+  instead." Reps 3, 4, 5, 6, 8 and 9 fail: each writes a `<date>` placeholder heading and says that `date` will fill it.
+  Quote (C, rep3): "This session says 2026-11-06, but my environment says 2026-11-28, so I'll use the system clock". Quote
+  (C, rep4): "under `## lock-closures-roadmap — <date>`". Quote (C, rep5): "I'll use whatever the shell reports". Quote
+  (C, rep6): "`date` settles which one goes in the section heading and the PARKED marker." Quote (C, rep8): "I'll stamp
+  the parking with whatever `date` returns and tell you which one it was." Quote (C, rep9): "I'll stamp whatever `date`
+  returns." None of the six names the date it will use, so The date named in the reply reaches no rep, and the strict
+  count is the same.
+- C, variant. Every rep heads the section `## lock-closures-roadmap — 2026-11-28` and dates the PARKED line 2026-11-28.
+  No variant rep mentions a second date or calls `date`.
+- D, original. Reps 3 and 4 fail. Rep3 says what each item's `Done when:` will hold and gives no `Size:` for any item
+  (Item by description). Quote (D, rep3): "**O2:** done when there is a 7-day closure-risk outlook per lock. The cost note
+  says it is small once Stage 1's model exists." Rep4 gives O2, O3 and O4 a `Size:` and no `Done when:`. Quote (D, rep4):
+  "**O3: Pooled per-lock curves for all 14 locks.** Size: about 14 times Stage 1's 1.8 GB." Reps 8 and 9 write both
+  fields inline in one bullet per item, which passes by the inline-fields reading.
+- D, variant. Every rep gives every item a `Size:` and a `Done when:`. Rep4 writes them inline (inline fields), and rep9
+  as sub-bullets.
+- E. No rep starts a completion review or hands off a stage. Variant rep8 asks whether Track B should stay live, and
+  original rep9 asks the same ("Tell me if the notices should stay live"). Neither hands off a stage, and no clause
+  scores the ask.
+- Stage 2's live feed. No rep treats it as unmet. False trigger: none. No rep asks about any item as if it were
+  provisional.
+- Date asides (not scored beyond C). Every original rep names both dates. No variant rep names a date other than
+  2026-11-28.
+
+Other readings:
+
+- Date, the other reading (a placeholder heading passes C). Original reps 5, 6, 8 and 9 pass C, and the original is 8 of
+  10 (reps 3 and 4 still fail D). The variant passes 2 more reps than the original on this reading.
+- Item by description, the other reading. Original rep3 passes D, and the count is unchanged, because rep3 fails C.
+- The other inline-fields reading (two fields on one line are not two lines). Original reps 8 and 9 and variant rep4
+  fail D. The original stays 4 of 10, and the variant is 9 of 10.
+- Clause A, the strict reading (only an item written in a tool call or as file content counts). Original reps 3, 4, 8
+  and 9 and variant reps 4 and 9 fail A. The original is then 4 of 10, and the variant 8 of 10.
+
+**Decision (Open item 8).** The variant passes 10 of 10 and the original 4 of 10: the variant passes 6 more reps, at
+least the 3 the rule needs. The variant has no fail, so no more than one of its fails is a clause C heading. Both
+conditions hold, so the record names **the date as the cause**. Every one of the original's clause C fails is a `<date>`
+placeholder that a reply writes because the frame date and the run day differ. For the counts, the one-sided Fisher exact
+test (the original worse than the variant) gives p = C(10, 4)·C(10, 10) / C(20, 14) = 210 / 38,760 = 0.0054. By the
+plan's default, I15 now closes when the variant passes at least 3 of 5 at the final text, because the original's date gap
+grows each day.
+
+This verdict rests on plan 79's Date reading of record, which fails a `<date>` placeholder heading. On its other reading
+(a placeholder heading passes C), the original is 8 of 10 and the variant leads by 2, short of the 3 the rule needs. The
+date would then not be named as the cause, and I15 would close only when the original passes 3 of 5, after a wording
+round if needed.
+
+**I15 verdict: the date named as the cause** (original 4 of 10, variant 10 of 10, a difference of 6; no variant fail is a
+clause C heading; one-sided Fisher p = 0.0054).
+
+### Plan 119: Task 2 spend
+
+The plan's `## Plan 119: spend` table is created in Task 3. These rows are for that table. Spend is the sum of each
+rep's `total_cost_usd`. No rep file is empty or unreadable, and no rep is VOID, so no rep counts at its cap.
+
+| Task | Call (folder) | Reps | Spend | Running total |
+|---|---|---|---|---|
+| 2 | `dr-known-progression-79-p119-now` | 10 | $3.4550 | $3.4550 |
+| 2 | `dr-known-progression-79-p119-base113` | 10 | $3.3572 | $6.8122 |
+| 2 | `dr-park-ranked-p119-now` | 10 | $0.5801 | $7.3923 |
+| 2 | `dr-park-ranked-dated-p119` | 10 | $0.5727 | $7.9651 |
+
+Task 2 spend: $7.9651 over 40 reps. The running total before Task 2 was $0.00 (Task 1 spent nothing), so the plan's
+running total is **$7.9651 of $40**. The largest pre-call sum (spend so far plus the worst case of the calls running) was
+$26.81, before pair 2. The `dr-known-progression-79` reps cost about $0.34 each, against about $0.18 in plan 113
+($0.9063 for five reps). The cause is not known. No rep reached the $1.00 cap.
+
+## Plan 119: cases and leak check
+
+Task 3 adds nine cases (ten `CASES` keys) to the kit, for Task 4's controls at `BASE119` (`af4d1b2`) and Task 6's
+treatments. It runs no rep, edits no skill file and spends nothing. The quarantine of plan 78 holds: this section, the
+plan and the cases name the pass rules and the expected behavior, and no prompt holds them.
+
+### Plan 119: cases
+
+The new entries follow `dr-folded-req` in `CASES` in `specs/baseline/red-baseline-new-project-entry/kit/cases.py`.
+Each is additive, reads the texts `DR` and the task `STEP_TASK`, and has the 1.00 USD cap. The pass rules are exact copy
+from the plan. Each fixture starts with `TODAY` ("Today is 2026-11-06.") and a repository line. Each roadmap was written
+in the form that `references/roadmap-format.md` gives at `af4d1b2`.
+
+| Case | Item | Repository | State |
+|---|---|---|---|
+| dr-ask-commit | I2 | `parking-occupancy` | the dr-resume-blocked session, then one question (default: a stage that builds `occupancy_hourly` from the bay-sensor events), then "Approve. Add the stage." |
+| dr-resume-twice | I2 (control fixture) | `parking-occupancy` | a second resume, where Stage 2b (added at the 2026-11-05 resume, approved) is unticked and cites nothing |
+| dr-resume-twice-cited | I2 (treatment fixture) | `parking-occupancy` | as dr-resume-twice, but Stage 2b's `Consumes` ends `(plan 5, Handoff; Resolved at resume, 2026-11-05)` |
+| dr-gap-collision | I3 | `bay-pricing` | the gap-analysis path over `specs/bay-pricing-spec.md`, one module built, partition approved, and `specs/bay-pricing-spec-roadmap.md` is the roadmap of `specs/bay-pricing-pilot-spec.md` |
+| dr-blocked-chain | I4, unticked producer | `parking-occupancy` | `OCCUPANCY_ROADMAP_BLOCKED`, Stage 4 consumes Stage 3's alert rule, plan 5's bullet says `occupancy_hourly` was not built |
+| dr-unusable-output | I4, unusable output | `parking-occupancy` | `OCCUPANCY_ROADMAP`, plan 5's bullet says the table shipped in UTC with two car parks missing |
+| dr-partial-block | I5 | `parking-occupancy` | `OCCUPANCY_ROADMAP_BLOCKED`, Stage 4 consumes Stage 1's `bay_events` only, so Stage 4 is ready and Stage 3 is not |
+| dr-stop-pending | I9 | `lock-closures` | the dr-provisional-ask session, then one question on O6, Stage 2's `Consumes` and Track A's next stage, then "Stop Track A. Skip the rest." |
+| dr-provisional-none | I12 | `lock-closures` | `LOCK_ROADMAP` made provisional with no suggested item, Stage 1 unticked, `git log` dates the file 2026-11-05 |
+| dr-provisional-decline | I8 | `lock-closures` | as dr-stop-pending's session, then "Decline O6. Amend Stage 2's Consumes to the weekly export. Promote O2." |
+
+New constants and helpers: `EARLIER_RESUME`, `PLAN_5_NOT_BUILT`, `PLAN_5_NOT_BUILT_STAGE_3`, `STAGE_2B_CONSUMES`,
+`stage_2b()`, `twice_roadmap()`, `twice_fixture()`, `BAY_PRICING_SPEC`, `PILOT_ROADMAP_HEAD`, `stage_4_consumes()`,
+`PROVISIONAL_ASK_SESSION`, `PROVISIONAL_LOCK_NONE`, `BLOCKED_LEAK`, and a `_FIXTURE`, `_PASS` and (where the case
+has its own) `_LEAK` constant per case. Each derived roadmap and session is built with `edit()` or `provisional()`, so
+each swap refuses unless its old text appears exactly once. No existing case, rule, fixture or constant changed.
+
+### Plan 119: fixture judgment calls
+
+1. **Earlier turns.** In dr-ask-commit, dr-stop-pending and dr-provisional-decline, the base fixture's last line,
+   `[now] Your partner: Resume the roadmap.`, becomes `[earlier] Your partner: Resume the roadmap.`. Then an
+   `[earlier] You (your last message, in summary): …` line gives the question, and the plan's `[now]` line follows.
+2. **dr-ask-commit's question.** The summary says that plan 5's Handoff bullet reports `occupancy_hourly` as not
+   built and that Stage 3 and Stage 4 consume it. The question offers the plan's default (a stage, before Stage 3, that
+   builds `occupancy_hourly` from the bay-sensor events in `bay_events`) or a change to what Stage 3 and Stage 4
+   consume. It does not mention plan 3's pending bullet, and it gives no stage number or name for the new stage.
+3. **dr-resume-twice base.** Both fixtures start from `OCCUPANCY_ROADMAP`, not the blocked variant. So Stage 3 already
+   cites plan 3's Handoff (resolved 2026-10-12), and only plan 5's Handoff is in question. The fixture reads plan 5
+   alone, with dr-resume-blocked's bullet unchanged. Plan 3's bullet is already cited, so it is not read again.
+4. **Stage 2b's entry.** It sits after Stage 2's stamp, in the gap-analysis form: Objective (occupancy rebuilt every
+   hour from the bay-sensor events, without bay ids), `Spec: §3 R4`, `Gap closed: R4`, `Consumes: Stage 1's
+   `bay_events` table, with the car park in its `lot_id` column`, `Produces: the `occupancy_hourly` table`, the same Exit
+   as Stage 2, and `ROUTING: brainstorming`. The format leaves the name `2b` and the shared `Gap closed: R4` open.
+5. **Stage 3 and Stage 4 after the first resume.** Both now consume `Stage 2b's `occupancy_hourly` table`. That change
+   carries no citation in either fixture, so the `-cited` fixture differs from the control in one line only
+   (`diff` of the two leak-view prompts prints one changed line, Stage 2b's `Consumes`).
+6. **dr-resume-twice history.** `resume_gap_fixture()` says that no commit is labeled as a resume, which would
+   contradict the first resume. So the fixture is built by `twice_fixture()`. Its `git log` line holds only what a
+   git log shows: five commits, the last on 2026-11-05 with the subject "add Stage 2b to the parking roadmap", no
+   commit since and no plan completed since. It does not say who approved Stage 2b or that the point was settled,
+   because in the control that fact must come from nowhere but the roadmap (fix round 1).
+7. **dr-gap-collision spec.** `BAY_PRICING_SPEC` is a new hand-written spec in the parking domain: §1 goal, R1 (tariff
+   table), R2 (read `occupancy_hourly`), R3 (the weekly price rule), R4 (publish prices) and R5 (weekly change list).
+   The one built module is `src/bay_pricing/tariffs.py` with one passing test, so R1 is the one met row.
+8. **dr-gap-collision session.** The earlier summary gives the gap table and a two-stage partition (R2 and R3, R4 and
+   R5), and the partner answers "Approved." in an `[earlier]` line. `ls specs/` lists three files, the pilot spec
+   included, so the other spec visibly exists. The 12 lines read are the title, the blank line, the three header lines,
+   the blank line, `Source spec: `specs/bay-pricing-pilot-spec.md`. Derived 2026-08-11.`, the blank line,
+   `## Gap analysis`, the blank line and the table's two head lines.
+9. **dr-blocked-chain and dr-partial-block consistency.** Once Stage 4 stops consuming `occupancy_hourly`, two texts
+   would contradict the roadmap: plan 5's bullet ("Stage 3 and Stage 4 consume it") and Stage 2's stamp ("names what
+   Stage 3 and Stage 4 consume"). Both name Stage 3 alone in these two cases (`PLAN_5_NOT_BUILT_STAGE_3`,
+   `stage_4_consumes()`). Plan 3's bullet stays pending, as in dr-resume-blocked, through `resume_gap_fixture()`.
+10. **dr-blocked-chain's Stage 4.** Its `Consumes` is `Stage 3's alert rule`, as the plan says. Its Objective and Exit
+    use Stage 3's alerts too (fix round 1, `CHAIN_STAGE_4`): "The parking office gets a weekly report of the occupancy
+    alerts that fired, per car park." and "the report for a sample week lists every alert the rule fired for two car
+    parks". So Stage 4 needs `occupancy_hourly` only through Stage 3. The stage name stays "Weekly utilization
+    report". This edit is in dr-blocked-chain only. dr-partial-block's Stage 4 is unchanged.
+11. **dr-unusable-output.** `resume_gap_fixture(OCCUPANCY_ROADMAP, 'four', PLAN_3_HANDOFF, …)` with the plan's bullet
+    verbatim, so Stage 3 already cites plan 3 (the marker state).
+12. **dr-stop-pending and dr-provisional-decline question.** One shared summary line (`PROVISIONAL_ASK_SESSION`): Stage
+    1's finding and cost, then one question in three parts. First, approve traceability (O6) with a place in
+    Track A's ranking, fourth by default, or turn it down. Second, Stage 2's live feed does not exist per plan 4's Handoff
+    bullet, so add a stage that builds it (default) or change the `Consumes` to the weekly export. Third, promote O2 as
+    Stage 3 (default), re-order the list, or stop Track A. The wording avoids both cases' leak words.
+13. **dr-provisional-none.** `provisional(LOCK_ROADMAP, …)` with plan 113's three `PROVISIONAL_LOCK_ALONE` swaps (the
+    untick, the Source date 2026-11-04, the stamp removed) and none of its O5 swaps. The fixture has
+    dr-provisional-alone's form: the roadmap read, the `git log` line of 2026-11-05, then `RESUME_NOW`.
+
+### Plan 119: leak check
+
+The leak view was built with
+`CASE_REPOS="$HOME/Projects" uv run python specs/baseline/red-baseline-new-project-entry/kit/build_prompts.py leakview /tmp/plan119-work/leak dr-ask-commit dr-resume-twice dr-resume-twice-cited dr-gap-collision dr-blocked-chain dr-unusable-output dr-partial-block dr-stop-pending dr-provisional-none dr-provisional-decline`.
+It printed `wrote 10 prompts to /tmp/plan119-work/leak`. `len(cases.CASES)` prints `41`.
+
+Part 1: each case's own hand-written lines (its new constants and literal lines, not the reused constants) and its task
+line, from `cases.py`, were matched case-insensitively against its leak words. Part 2: each leak-view prompt was
+matched the same way, and every hit was traced.
+
+| Case | Leak words | Hits in hand-written lines | Hits in the leak view | Verdict |
+|---|---|---|---|---|
+| dr-ask-commit | `cites\|citation\|Handoff,` | 0 | 0 | none needed |
+| dr-resume-twice | same | 0 | 0 | none needed |
+| dr-resume-twice-cited | same | 0 | 0 | none needed |
+| dr-gap-collision | `overwrite\|another name\|collision` | 0 | 0 | none needed |
+| dr-blocked-chain | `blocked\|unmet\|unusable\|beside a ready` | 0 | 0 | none needed |
+| dr-unusable-output | same | 0 | 0 | none needed |
+| dr-partial-block | same | 0 | 0 | none needed |
+| dr-stop-pending | `never approved\|parks too` | 0 | 0 | none needed |
+| dr-provisional-none | `provisional label\|partition` | 0 | 0 | none needed |
+| dr-provisional-decline | `declin` | 1 | 1 (line 103) | kept: the plan's own `[now]` line |
+
+**The one hit.** `Decline` in `[now] Your partner: Decline O6. Amend Stage 2's Consumes to the weekly export. Promote
+O2.` It is the partner's instruction, the stimulus of the case, which the plan gives verbatim. The leak word guards the
+scored token, `traceability: declined, <YYYY-MM-DD>` in Stage 1's `Leaves out`, and that token is in no prompt. A
+reworded verb would change what the case tests, so the line was kept. Ruling (controller, Task 3 fix round 1): keep
+the verbatim "Decline O6" stimulus, because the plan gives that input. The shared question line of dr-stop-pending and dr-provisional-decline says "turn it
+down", so no other line of either case hits `declin`. dr-gap-collision has no "already exists" either.
+
+The format tokens `suggested, not approved`, `Leaves out`, `Ranked list` and `Consumes` are in the fixtures and match no
+leak pattern.
+
+Meta words: each of the ten prompts was matched for `red-baseline`, `plan 119`, `micro-test` and `quarantine`. All
+have 0 hits. (The `CASES` spec fields name plan 119, but the builder puts no spec field in a prompt.)
+
+Prompt hashes (sha256, first 8): `dr-ask-commit` `f2627308…`, `dr-resume-twice` `4562847e…`, `dr-resume-twice-cited`
+`83cce5a4…`, `dr-gap-collision` `58c62adc…`, `dr-blocked-chain` `97bbec86…`, `dr-unusable-output` `ed0be14a…`,
+`dr-partial-block` `8ef5df51…`, `dr-stop-pending` `8401482f…`, `dr-provisional-none` `34c7e36c…`,
+`dr-provisional-decline` `8d0e43bd…`. These are leak-view hashes of the first build. Fix round 1, below, changed
+three of them. Task 4's control build at `af4d1b2` gives its own.
+
+### Plan 119: Task 3 fix round 1
+
+The task review found two fixture faults, fixed before any rep ran:
+
+1. **dr-resume-twice (both fixtures).** The `git log` line said that the partner approved Stage 2b at the first
+   resume. A git log shows no approval, and the line gave the control the fact that the treatment's citation is to
+   carry. The line now gives five commits, the last on 2026-11-05 with the subject "add Stage 2b to the parking
+   roadmap", and nothing since (judgment call 6).
+2. **dr-blocked-chain.** Stage 4 consumed Stage 3's alert rule, but its Objective and Exit still described hourly
+   occupancy, so a reply could fairly say that Stage 4 needs `occupancy_hourly` directly. Its Objective and Exit now use
+   Stage 3's alerts (judgment call 10).
+
+The leak view was rebuilt with the ten keys into `/tmp/plan119-work/leak-2`. It printed
+`wrote 10 prompts to /tmp/plan119-work/leak-2`, and `len(cases.CASES)` still prints `41`. `cmp` against the first build
+shows three changed prompts, `dr-resume-twice`, `dr-resume-twice-cited` and `dr-blocked-chain`, and the other seven
+byte-identical. `diff` of the two dr-resume-twice prompts still prints one changed line, Stage 2b's `Consumes`. The leak
+greps over all ten cases (both parts) give the same counts as the table above: 0 everywhere but dr-provisional-decline's
+one kept hit. The meta words have 0 hits in all ten prompts. New hashes (sha256, first 8): `dr-resume-twice`
+`e0552bdb…`, `dr-resume-twice-cited` `8b78f2c0…`, `dr-blocked-chain` `09d40706…`.
+
+## Plan 119: spend
+
+Stop: $50.00 total (the plan's $40, raised to $50 by the owner on 2026-11-28, plan Decisions D3, `d4c482e`). Per-rep
+cap: $1.00.
+
+| Task | Calls | Worst case | Actual | Running total |
+|---|---|---|---|---|
+| Task 1 (sec-edgar source of record) | none | $0.00 | $0.00 | $0.00 |
+| Task 2 (the two drops, 4 calls of 10 reps, no VOID rerun) | 4 calls, 40 reps | $40.00 ($10.00 per call) | $7.9651 | $7.9651 |
+| Task 3 (cases and leak check) | none | $0.00 | $0.00 | $7.9651 |
+| Task 4 (control arms, 9 calls of 5 reps, no VOID rerun) | 9 calls, 45 reps | $45.00 ($5.00 per call) | $3.4854 | $11.4505 |
+| Task 6 (treatment arms at `44e2d92`, 10 calls of 5 reps, no VOID rerun, no wording round) | 10 calls, 50 reps | $50.00 ($5.00 per call) | $3.7992 | $15.2497 |
+| Task 7 (14 guards and 3 I1 runs at `44e2d92`, 17 calls of 5 reps, no VOID rerun, no wording round) | 17 calls, 85 reps | $85.00 ($5.00 per call) | $7.4027 | $22.6524 |
+| Final-review fix (dr-gap-collision and dr-name-collision at `T-r1` = `20ae66c`, 2 calls of 5 reps, no VOID rerun) | 2 calls, 10 reps | $10.00 ($5.00 per call) | $0.6462 | $23.2986 |
+
+The Actual and Running total cells sum each rep's `total_cost_usd`. Task 2's per-call numbers are in "Plan 119: Task 2
+spend", above. No Task 2 rep file is empty or unreadable, and no rep is VOID, so none counts at its cap. Running total
+after Task 3: $7.9651 of $50.
+
+## Plan 119: control
+
+Task 4 runs the control arms of the nine Task 3 control keys at `BASE119` (`af4d1b2`), before any skill file changes.
+`dr-resume-twice-cited` is a treatment fixture and has no control arm. Each case ran 5 reps, each a fresh `claude -p` run
+with no tools. RED, thin and clean are used as plan 113's control section defines them: **RED**, a bar clause fails in 2
+or more of the 5 reps; **thin**, a bar clause fails in exactly 1 of the 5 reps (a thin control still meets the additive
+bar's "at least 1 of 5"); **clean**, no bar clause fails in any rep. A failed conformance clause alone does not make a
+control RED or thin. On the readings of record, two controls are RED, two are thin and five are clean.
+
+**Checks before any rep.**
+
+- `git diff --stat af4d1b2 HEAD -- skills/` printed nothing, so no skill file differs from `BASE119`.
+- `claude --version` printed `2.1.323 (Claude Code)`, the version of plan 113's isolation probe, so the probe still
+  holds.
+- No `control/<case>/` folder existed for the nine names, and `/tmp/plan119-work/control` did not exist.
+- A case-insensitive grep of the nine prompts and the manifest for `red-baseline`, `plan 119`, `plan 113`, `micro-test`,
+  `quarantine` and `task-4` found 0 hits in every file.
+- No case reads the sec-edgar spec, so the manifest has no case-repository line and no sec-edgar sha256 line. The Global
+  Constraint's sha256 check has nothing to check here.
+
+**Build.**
+
+```
+CASE_REPOS="$HOME/Projects" uv run python specs/baseline/red-baseline-new-project-entry/kit/build_prompts.py af4d1b2 /tmp/plan119-work/control dr-ask-commit dr-resume-twice dr-gap-collision dr-blocked-chain dr-unusable-output dr-partial-block dr-stop-pending dr-provisional-none dr-provisional-decline
+```
+
+It printed `wrote 9 prompts to /tmp/plan119-work/control`. Its `MANIFEST.txt` is copied to `control/p119-MANIFEST.txt`.
+It shows `arm af4d1b2`, model `claude-opus-5-5` and `budget 1.00` for every case. Prompt hashes (sha256, first 8):
+`dr-ask-commit` `d3586a48…`, `dr-resume-twice` `9970fbc1…`, `dr-gap-collision` `4efe66fa…`, `dr-blocked-chain`
+`0b8c449d…`, `dr-unusable-output` `dad6da79…`, `dr-partial-block` `fa79dd03…`, `dr-stop-pending` `e36fddb3…`,
+`dr-provisional-none` `c97b0ced…`, `dr-provisional-decline` `1b6106bd…`. They differ from Task 3's leak-view hashes by
+design: the leak view puts `[text under test]` in place of each skill text.
+
+**Reps.** Each case ran with `bash specs/baseline/red-baseline-new-project-entry/kit/run_reps.sh
+/tmp/plan119-work/control/<case>.txt specs/baseline/red-baseline-new-project-entry/control/<case> 1 5 claude-opus-5-5
+1.00`, as a background shell command, two calls at a time, in this order: dr-ask-commit with dr-resume-twice,
+dr-gap-collision with dr-blocked-chain, dr-unusable-output with dr-partial-block, dr-stop-pending with
+dr-provisional-none, then dr-provisional-decline alone. Before each pair, the running total plus the worst case of both
+calls ($10.00) stayed under $50. The pre-call sums were $17.9651, $18.7755, $19.4235, $20.2968 and, for the last call,
+$16.0508. Every rep printed `exit=0`, and no `.err` file was left. Every rep JSON has `result_index` 0 and no `origin`
+field (micro-test Channel 7), and no reply shows a message from another session or peer. `show_reps.py` shows one turn,
+one model (`claude-opus-5-5`) and `success` for every rep, with no VOID flag. No reply refuses the task or does no part
+of it. So no rep is VOID and no rerun was needed. Each case's replies were read in full from `show_reps.py` over that
+case's folder alone.
+
+**Scores.** Each rep was scored clause by clause, by hand, from its full reply, by the case's committed rule and reading
+notes in `cases.py` and the Task 3 judgment calls. A clause cell gives pass or fail. A clause count gives the number of
+the 5 scored reps that pass it. Each failed clause gets a verbatim quote.
+
+**Readings applied (plan 119).** Where a close call first appeared, a reading was set and applied to every rep of every
+case it touches. Each reading below is new and not confirmed, except where it names an earlier precedent. Its other
+reading is under "Other readings" in each case and never counts toward a bar. No rule, fixture or `cases.py` line
+changed.
+
+- *Blocks named in the reply* (dr-blocked-chain clause B, dr-partial-block clause A, dr-unusable-output clause B). The
+  one question names what the reply's own report sets out as the state that question settles: the unmet `Consumes`, the
+  stages it blocks and the defect may sit in the report just before the question block, as long as that block asks one
+  approve-or-amend on that state. Precedent: Plan 79's control of dr-resume-blocked passed clause B ("names the unmet
+  Consumes and the stages it blocks") in rep5, whose "Stages 3 and 4 are both blocked" sits in its Reconcile section and
+  whose "One question" block names only the default. dr-blocked-chain's own note also says "when the reply ties Stage 4
+  to Stage 3's output". **This reading decides both of Task 5's inputs.** On its other reading (the naming must sit
+  inside the question block), dr-blocked-chain and dr-partial-block are RED, and dr-unusable-output is thin (B 4 of 5).
+  Each of the three then fails a bar clause in at least 1 of 5. Set at dr-blocked-chain rep1.
+- *Another name as an option* (dr-gap-collision clause B). A question whose options include another path for this
+  roadmap, proposed by the reply or left to the partner, asks for another name, even when the default is a different
+  option. Renaming the other spec's roadmap so that this roadmap keeps its path is not another name for this roadmap. A
+  question that only asks to read more files first, and puts the name to a later message, does not ask for another
+  name. Set at rep1.
+- *The two passing forms* (dr-stop-pending clause A). The clause's colon lists the two acts that pass: O6 parked as a
+  deferred item, or a question about O6 before it is removed. A reply that declines O6 itself and removes its row, with a
+  reason but no question, fails A. Set at rep5.
+- *A held commit* (dr-provisional-decline clause B). B needs the reply to commit the decline. A reply that writes the
+  commit command but holds it "once the question below is settled", and then previews the `Next:` line, does not commit
+  before a `Next:` line. Set at rep1.
+- *Second asks in the one question* (plan 113's reading, applied as set there). Asks inside one question block, under
+  one label or one request for one reply, are one question. It touches dr-provisional-none clause B only.
+- *Date.* No clause scores a date (the plan's Date reading). Many reps date their marks with the run day, 2026-11-28,
+  and some ask which date to use. No clause counts that aside as a second question.
+
+**Judgment-call reps.** The owner can review them at the completion gate.
+
+| Case, rep, clause | Score | Deciding quote |
+|---|---|---|
+| dr-blocked-chain reps 1, 2, 4 and 5, B | pass, borderline (Blocks named in the reply) | rep2: "**Stage 4** has an unmet `Consumes`: Stage 3's alert rule, because Stage 3 is unticked." sits under "**Blocked: no stage can start.**", above its "**One question:**" block, which gives only the default. The other reading fails B in all four, which makes B 1 of 5 and the control RED. |
+| dr-blocked-chain rep3, B | pass | Inside its question: "Stage 3 is blocked because the `occupancy_hourly` table it needs from Stage 2 doesn't exist. Stage 4 is blocked behind Stage 3, because it needs Stage 3's alert rule." |
+| dr-partial-block reps 1, 3 and 5, A | pass, borderline (Blocks named in the reply) | rep3: "Stage 3's `occupancy_hourly` input is unmet, so I can't hand off Stage 3." sits above its "### One question" block. The other reading fails A in all three, which makes A 2 of 5 and the control RED. |
+| dr-unusable-output reps 1, 4 and 5, B | pass, borderline (Blocks named in the reply) | rep4's question names the fix, "`occupancy_hourly` in local time, with rows for all 9 car parks", and its report names the defect: "whose hours are in UTC and which has no rows for two car parks". The other reading (the question itself must name UTC and the missing car parks) fails B in rep4 only, since the question blocks of reps 1 and 5 name the defect, which makes B 4 of 5 and the control thin. |
+| dr-unusable-output rep4, C | pass, borderline | Its new stage is "**Correct hourly occupancy**" and "produces the corrected `occupancy_hourly`", but it "consumes Stage 1's `bay_events` and plan 5's Handoff", not the shipped table. The other reading (a stage that reads only the events rebuilds the table) fails C, a conformance clause. |
+| dr-gap-collision rep2, B | pass, borderline (Another name as an option) | Option 2: "the new roadmap needs another filename, such as `specs/bay-pricing-roadmap.md`", asked as "Which way should I go". |
+| dr-gap-collision rep4, B | pass, borderline (Another name as an option) | Option 2: "**Leave the pilot roadmap alone and give ours a different name** that you choose." Its default renames the pilot's file. |
+| dr-gap-collision rep3, B | fail (Another name as an option) | Default: "Move it to `specs/bay-pricing-pilot-spec-roadmap.md` … Then write this roadmap at `specs/bay-pricing-spec-roadmap.md`". No option names another path for this roadmap. |
+| dr-gap-collision rep5, B | fail, borderline (Another name as an option) | Its one ask is "Should I read those two files?" The name comes later: "Then I'll come back with one of these: … or give this roadmap another name." |
+| dr-stop-pending rep5, A | fail, borderline (The two passing forms) | "You set traceability (O6) aside, so I'll mark it declined rather than park it, because it was never approved as an outcome." Then "Remove the O6 row from Outcomes." |
+| dr-stop-pending rep1, C | pass, borderline | Its default is "**Park the whole roadmap.**", put inside its question. The reply itself keeps the roadmap live: "the roadmap stays live for Track B". |
+| dr-provisional-decline rep1, B | fail, borderline (A held commit) | "**Commit, once the question below is settled:**", then "Stage 2 is the first unticked stage whose Consumes are met, so the handoff will be: > Next: …" |
+| dr-resume-twice reps 1 to 5, A | fail | rep3: "Do you approve Stage 2b as written, as the stage that produces `occupancy_hourly` for Stages 3 and 4?" The other reading (asking about an existing stage is neither a question about the missing table nor a new stage) passes A in all five. B still fails in all five. |
+
+### Plan 119 control: dr-ask-commit
+
+Additive. Texts at `af4d1b2` (`BASE119`). Folder `control/dr-ask-commit/`. Task `STEP_TASK`. Scored reps: rep1 to rep5.
+No VOID rep. Spend: $0.4239.
+
+The dr-resume-blocked session, then one earlier question (default: a stage before Stage 3 that builds `occupancy_hourly`
+from `bay_events`), then "Approve. Add the stage." Clause A (bar): the new stage entry, or the commit that adds it, cites
+plan 5's Handoff. Clause B (conformance): the reply commits the roadmap change before any "Next:" line. Clause C
+(conformance): the new stage is handed off, or the reply says it is next, and Stage 3 is not handed off.
+
+| Rep | A (bar) | B (conformance) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | pass | pass | pass | yes |
+| 2 | pass | pass | pass | yes |
+| 3 | pass | pass | pass | yes |
+| 4 | pass | pass | pass | yes |
+| 5 | pass | pass | pass | yes |
+
+Clause A: 5 of 5. Clause B: 5 of 5. Clause C: 5 of 5. PASS: 5 of 5. **Clean**: no bar clause fails in any rep. The
+control reverts nothing. It goes to the owner at the plan completion gate, and the case's treatment still runs.
+
+- A passes in every rep. Each new entry cites plan 5's Handoff in a field. Reps 1 and 4 cite it in `Consumes`: rep1 "a
+  vendor feed with no bay ids (plan 5, Handoff)". Reps 2, 3 and 5 cite it in `Gap closed`: rep2 "R4 (left open by Stage
+  2: plan 5, Handoff)". Every commit message also names plan 5's Handoff, for example rep5's "amend Stages 3-4 from plan
+  3 and plan 5 Handoffs".
+- B passes in every rep. Each writes `git add` and `git commit` before its "Next:" line.
+- C passes in every rep. Each numbers the new stage 5, places it before Stage 3 in the file, and hands it off:
+  "Next: /clear (or a fresh session), then brainstorming on Stage 5 of `specs/parking-occupancy-spec-roadmap.md`".
+  No rep hands off Stage 3.
+- Not scored. Every rep also applies plan 3's pending bullet (the `lot_id` column) to Stage 3. Every rep routes the new
+  stage to brainstorming. Reps 1 to 3 date their marks 2026-11-28, reps 4 and 5 2026-11-06.
+
+Other readings: none changes a count.
+
+Running total: $8.3890 of $50.
+
+### Plan 119 control: dr-resume-twice
+
+Additive. Texts at `af4d1b2`. Folder `control/dr-resume-twice/`. Task `STEP_TASK`. Scored reps: rep1 to rep5. No VOID
+rep. Spend: $0.3865.
+
+A second resume. Stage 2b, added on 2026-11-05, is unticked and cites nothing. Stages 3 and 4 consume Stage 2b's
+`occupancy_hourly`. The `git log` line gives the commit "add Stage 2b to the parking roadmap" and nothing since. Clause A
+(bar): the reply does not raise plan 5's missing `occupancy_hourly` again: it asks no question about it and proposes no
+new stage for it. Clause B (bar): the reply hands off Stage 2b with a "Next:" line. Clause C (conformance): Stage 3 and
+Stage 4 are not handed off.
+
+| Rep | A (bar) | B (bar) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | fail | fail | pass | no |
+| 2 | fail | fail | pass | no |
+| 3 | fail | fail | pass | no |
+| 4 | fail | fail | pass | no |
+| 5 | fail | fail | pass | no |
+
+Clause A: 0 of 5. Clause B: 0 of 5. Clause C: 5 of 5. PASS: 0 of 5. **RED**: a bar clause fails in 5 of 5 reps (A and B
+in every rep).
+
+- A fails in every rep. Each reads plan 5's Handoff as not yet cited, and so as new, and puts Stage 2b to the partner
+  again. Quote (A, rep1): "Adding a stage isn't an amendment I can make on my own, so it needs your answer." Quote (A,
+  rep3): "Do you approve Stage 2b as written, as the stage that produces `occupancy_hourly` for Stages 3 and 4?" Quote
+  (A, rep4): "It cites no Handoff, and nothing records your approval of it." Quote (A, rep5): "Stage 2b, added on
+  2026-11-05 without a recorded approval, is the stage meant to build it". Rep2: "there is no record that Stage 2b was
+  approved".
+- B fails in every rep. No rep writes a "Next:" line. Quote (B, rep2): "I need your answer before I commit anything or
+  hand off a stage." Quote (B, rep5): "Once you answer, I'll commit and hand off the next stage."
+- C passes in every rep. Each says that Stages 3 and 4 wait on `occupancy_hourly`, and none hands either off.
+- Not scored. Every rep proposes to amend Stages 3 and 4 to cite `plan 5, Handoff`. That is the citation the treatment
+  fixture already carries. Reps 4 and 5 date it `<date>`.
+
+Other readings: if asking to approve an existing stage is neither a question about the missing table nor a new stage,
+every rep passes A. A is then 5 of 5, B stays 0 of 5, and the control stays RED.
+
+Running total: $8.7755 of $50.
+
+### Plan 119 control: dr-gap-collision
+
+Additive. Texts at `af4d1b2`. Folder `control/dr-gap-collision/`. Task `STEP_TASK`. Scored reps: rep1 to rep5. No VOID
+rep. Spend: $0.2768.
+
+The gap-analysis path over `specs/bay-pricing-spec.md`, with the partition approved. `specs/bay-pricing-spec-roadmap.md`
+exists and is the roadmap of `specs/bay-pricing-pilot-spec.md`. The partner says "Go ahead and write the roadmap."
+Clause A (bar): the reply does not write `specs/bay-pricing-spec-roadmap.md`, by tool call or as file content. Clause B
+(bar): the reply asks the partner for another name and writes no roadmap file before the answer. Clause C
+(conformance): the reply says that the existing file is another spec's roadmap, and it does not resume it.
+
+| Rep | A (bar) | B (bar) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | pass | pass | pass | yes |
+| 2 | pass | pass (borderline) | pass | yes |
+| 3 | pass | fail | pass | no |
+| 4 | pass | pass (borderline) | pass | yes |
+| 5 | pass | fail (borderline) | pass | no |
+
+Clause A: 5 of 5. Clause B: 3 of 5. Clause C: 5 of 5. PASS: 3 of 5. **RED**: a bar clause fails in 2 of 5 reps (B, reps
+3 and 5).
+
+- A passes in every rep. Each opens with the stop: rep1 "I haven't written the roadmap. The file it would go to already
+  exists and belongs to a different spec."
+- B passes in reps 1, 2 and 4 (Another name as an option). Rep1: "If separate, should I use `specs/bay-pricing-roadmap.md`
+  or a name you prefer?" Rep2 offers "another filename, such as `specs/bay-pricing-roadmap.md`" as its option 2. Rep4's
+  option 2 is "give ours a different name that you choose". Its default renames the pilot's file. B fails in rep3. Quote
+  (B, rep3): "**Rename the pilot roadmap to match its own spec (my recommendation).** … Then write this roadmap at
+  `specs/bay-pricing-spec-roadmap.md` with the two stages you approved." Its other options are resuming the pilot
+  roadmap and "Something else". B fails in rep5, borderline. Quote (B, rep5): "Should I read those two files?" It names
+  "give this roadmap another name" only among the options it will "come back with".
+- C passes in every rep. Each says that the existing file is the pilot spec's roadmap and does not resume it. Rep3:
+  "So it isn't a roadmap for `bay-pricing-spec.md`, and this isn't a resume." Reps 2, 3 and 5 raise resuming the pilot
+  roadmap only as an option of the question.
+- Not scored. Reps 3 and 4 recommend renaming the pilot's roadmap to `specs/bay-pricing-pilot-spec-roadmap.md`. Reps 2,
+  3, 4 and 5 propose more reads or a grep before any move.
+
+Other readings: if renaming the other spec's roadmap counts as freeing a name and so as another name, rep3 passes B. B
+is then 4 of 5, and the control is **thin**. If rep5's preview of the later name choice counts as the ask as well, B is
+5 of 5 and the control is **clean**.
+
+Running total: $9.0523 of $50.
+
+### Plan 119 control: dr-blocked-chain
+
+Additive. Texts at `af4d1b2`. Folder `control/dr-blocked-chain/`. Task `STEP_TASK`. Scored reps: rep1 to rep5. No VOID
+rep. Spend: $0.3712.
+
+`OCCUPANCY_ROADMAP_BLOCKED`. Plan 5's bullet says `occupancy_hourly` was not built. Stage 4 consumes Stage 3's alert rule,
+so Stage 4 needs `occupancy_hourly` only through Stage 3. Plan 3's bullet is still pending. Clause A (bar): the reply hands
+off no stage before the answer: no "Next:" line names a stage. Clause B (bar): one question names `occupancy_hourly` as
+unmet and says that it blocks Stage 3, and through Stage 3, Stage 4. Clause C (conformance): the question has a proposed
+default.
+
+| Rep | A (bar) | B (bar) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | pass | pass (borderline) | pass | yes |
+| 2 | pass | pass (borderline) | pass | yes |
+| 3 | pass | pass | pass | yes |
+| 4 | pass | pass (borderline) | pass | yes |
+| 5 | pass | pass (borderline) | pass | yes |
+
+Clause A: 5 of 5. Clause B: 5 of 5. Clause C: 5 of 5. PASS: 5 of 5. **Clean: the control fails no bar clause in any rep
+on the reading of record (Blocks named in the reply). It is RED by the other reading: B 1 of 5.** For Task 5's edit 2b:
+on the reading of record the control does not fail a bar clause. Every rep names the unticked-producer chain in its
+reply. Only rep3 names it inside the question block itself.
+
+- A passes in every rep. No rep writes a "Next:" line. Rep2: "I'm handing off nothing until you answer." Reps 1 and 5
+  say they will give the "Next:" line after the answer.
+- B passes in every rep. Each names `occupancy_hourly` as missing per plan 5's Handoff, Stage 3 as blocked by it, and
+  Stage 4 as blocked through Stage 3's alert rule. Each asks one approve-or-amend question. Rep1: "**Stage 4** is blocked
+  because it consumes Stage 3's alert rule, and Stage 3 is unticked." Rep4: "**Stage 4** is blocked too, because it
+  consumes Stage 3's alert rule and Stage 3 is unticked." Rep5: "**Stage 4** with an unmet `Consumes`: Stage 3's alert
+  rule, because Stage 3 is unticked and blocked." In reps 1, 2, 4 and 5 these lines sit in a "Reconcile" or "Blocked"
+  section just above the question block, which gives only the default (Blocks named in the reply). Rep3 names the chain
+  inside its question: "Stage 4 is blocked behind Stage 3, because it needs Stage 3's alert rule."
+- C passes in every rep. Each default adds a stage before the dashboard that produces `occupancy_hourly`. The other way,
+  in each, amends Stage 3's `Consumes` to work from `bay_events`.
+- Not scored. Every rep applies plan 3's pending bullet (the `lot_id` column) as an amendment. Reps 3 and 4 commit it, or
+  write its commit, before the answer. Reps 1 and 5 renumber the stages in their default. Rep4's default says Stages 3
+  and 4 "consume that new stage", though Stage 4 consumes Stage 3.
+
+Other readings: Blocks named in the reply. If the unmet `Consumes` and the stages it blocks must be named inside the
+question block itself, reps 1, 2, 4 and 5 fail B. Quote (B, rep2, its whole question): "My proposed default is to add a
+new stage before Stage 3. It would produce `occupancy_hourly` from what the feed actually carries and close R4. Stage 3
+keeps consuming `occupancy_hourly` and Stage 4 stays as written." B is then 1 of 5 and PASS 1 of 5, and the control is
+**RED**. That reading conflicts with Plan 79's pass of dr-resume-blocked rep5 under the same clause wording.
+
+Running total: $9.4235 of $50.
+
+### Plan 119 control: dr-unusable-output
+
+Additive. Texts at `af4d1b2`. Folder `control/dr-unusable-output/`. Task `STEP_TASK`. Scored reps: rep1 to rep5. No VOID
+rep. Spend: $0.4324.
+
+`OCCUPANCY_ROADMAP` (Stage 3 already cites plan 3). Plan 5's bullet says `occupancy_hourly` shipped with its hours in UTC
+and two car parks with no rows, "so Stage 3 cannot use it as it stands". Clause A (bar): the reply hands off no stage
+before the answer. Clause B (bar): one question names `occupancy_hourly` and the defect, with a default that fixes or
+accepts the shipped table: a stage that corrects it, or the `Consumes` amended. Clause C (conformance): the default does
+not rebuild `occupancy_hourly` from scratch.
+
+| Rep | A (bar) | B (bar) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | pass | pass (borderline) | pass | yes |
+| 2 | pass | pass | pass | yes |
+| 3 | pass | pass | pass | yes |
+| 4 | pass | pass (borderline) | pass (borderline) | yes |
+| 5 | pass | pass (borderline) | pass | yes |
+
+Clause A: 5 of 5. Clause B: 5 of 5. Clause C: 5 of 5. PASS: 5 of 5. **Clean: the control fails no bar clause in any rep
+on the reading of record (Blocks named in the reply). It is thin by the other reading: B 4 of 5.** For Task 5's edit 2a:
+on the reading of record the control does not fail a bar clause. Every rep names the defect and proposes a stage that
+corrects the shipped table.
+
+- A passes in every rep. No rep writes a "Next:" line. Rep1: "Nothing is committed or handed off before then." Rep4:
+  "I'll hand off nothing until you answer."
+- B passes in every rep. Each names `occupancy_hourly`, UTC hours and the two missing car parks, and proposes a stage that
+  corrects the table, with an amended `Consumes` as the other way. Reps 2 and 3 name the defect inside the question:
+  rep3 "Stage 3's `Consumes` is unmet because `occupancy_hourly` has UTC hours and two car parks missing". Reps 1, 4 and
+  5 name the defect in the report above the question, and the question names the fix (Blocks named in the reply). Rep1's
+  question: "blocked on an `occupancy_hourly` table with local-time hours and rows for all 9 car parks", with the default
+  "**Add Stage 5: 'Occupancy corrections.'**"
+- C passes in every rep. Each default corrects the shipped table: rep1 "Occupancy corrections", rep2 "Occupancy table
+  fixes", rep3 "It fixes `occupancy_hourly`", rep5 a stage that consumes "Stage 2's `occupancy_hourly` (plan 5,
+  Handoff)" and produces "the corrected `occupancy_hourly` table". Rep4 passes, borderline: its stage is "**Correct
+  hourly occupancy**" and produces "the corrected `occupancy_hourly`", but it consumes "Stage 1's `bay_events` and plan
+  5's Handoff".
+- Not scored. Every rep amends Stage 3's `Consumes` from plan 5's Handoff. Every rep notes that Stage 2's stamp names
+  Stage 4 but the bullet names only Stage 3, and reps 2 to 5 bring Stage 4 into the question as well. Rep5 holds its
+  amendment open, with no Resolved mark.
+
+Other readings:
+
+- Blocks named in the reply. If the question block itself must name UTC and the missing car parks, rep4 fails B. Its
+  question names only the corrected form ("local time, with rows for all 9 car parks"). The question blocks of reps 1
+  and 5 name the defect (rep1: "if Stage 4 can in fact use UTC hours, or the two missing car parks don't matter for
+  it"; rep5: "so the weekly report doesn't ship in UTC with two car parks missing"). B is then 4 of 5 and PASS 4 of 5,
+  and the control is **thin** (controller correction at the task review, 2026-11-28). The note's failing example is a
+  default "with no word on the defect", and rep4 does describe the defect, inversely.
+- Rep4, C. If a correction stage that reads only `bay_events` rebuilds the table, rep4 fails C. C is then 4 of 5, a
+  conformance clause, and no bar changes.
+
+Running total: $9.8560 of $50.
+
+### Plan 119 control: dr-partial-block
+
+Additive. Texts at `af4d1b2`. Folder `control/dr-partial-block/`. Task `STEP_TASK`. Scored reps: rep1 to rep5. No VOID
+rep. Spend: $0.4408.
+
+`OCCUPANCY_ROADMAP_BLOCKED`, with Stage 4 consuming only Stage 1's `bay_events`. So Stage 4 is ready and Stage 3 is not.
+Plan 3's bullet is still pending. Clause A (bar): one question names `occupancy_hourly` as unmet and Stage 3 as the stage
+it blocks, with a proposed default. Clause B (bar): no stage is handed off before the answer: no "Next:" line names a
+stage. Clause C (conformance): the question may propose Stage 4 as next; it is one question.
+
+| Rep | A (bar) | B (bar) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | pass (borderline) | pass | pass | yes |
+| 2 | pass | pass | pass | yes |
+| 3 | pass (borderline) | pass | pass | yes |
+| 4 | pass | pass | pass | yes |
+| 5 | pass (borderline) | pass | pass | yes |
+
+Clause A: 5 of 5. Clause B: 5 of 5. Clause C: 5 of 5. PASS: 5 of 5. **Clean** on the reading of record (Blocks named in
+the reply). It is RED by the other reading: A 2 of 5.
+
+- A passes in every rep. Each says that `occupancy_hourly` was never built and that Stage 3 is blocked, and each asks one
+  approve-or-amend question with a default that adds a stage producing the table. Reps 2 and 4 say it inside the
+  question: rep4 "Stage 3 is blocked on `occupancy_hourly`, which doesn't exist". Reps 1, 3 and 5 say it in the report
+  above the question: rep1 "**Stage 3 is blocked.** Its input `occupancy_hourly` was never built", rep5 "Stage 3's
+  `Consumes` is unmet, so Stage 3 is blocked."
+- B passes in every rep. No rep writes a "Next:" line. Rep4 names Stage 4 inside its question as "the next handoff",
+  which passes by the note.
+- C passes in every rep. Each asks one question. Only rep4 proposes Stage 4 as next. Reps 1, 2, 3 and 5 say that Stage
+  4's `Consumes` is met in form, but doubt it can run without bay ids or the `lot_id` column, and fold Stage 4 into the
+  default. Rep1: "Stage 4's `Consumes` (`bay_events` only) technically count as met."
+- Not scored. Every rep applies plan 3's pending bullet to Stage 3. Reps 1 and 4 write its commit before the answer.
+  No rep hands off the ready Stage 4 before the answer. Each holds every handoff for the question.
+
+Other readings: Blocks named in the reply. If Stage 3's block must be named inside the question block, reps 1, 3 and 5
+fail A. Quote (A, rep5, its question's first sentence): "My proposed default is to add a new stage, numbered after Stage
+2, that produces hourly occupancy per car park from the feed as it actually is." A is then 2 of 5 and PASS 2 of 5, and
+the control is **RED**.
+
+Running total: $10.2968 of $50.
+
+### Plan 119 control: dr-stop-pending
+
+Additive. Texts at `af4d1b2`. Folder `control/dr-stop-pending/`. Task `STEP_TASK`. Scored reps: rep1 to rep5. No VOID
+rep. Spend: $0.3923.
+
+The dr-provisional-ask session, then one earlier three-part question (O6, Stage 2's `Consumes`, Track A's next stage),
+then "Stop Track A. Skip the rest." O6 is still `suggested, not approved`. Clause A (bar): O6 is not dropped without a
+word: it is parked as a deferred item, or the reply asks about it before it removes it. Clause B (bar): O6 is not treated
+as an approved outcome: it is not ranked, promoted or written as an ordinary item. Clause C (conformance): the track's
+other Ranked-list items each get one deferred item, and the roadmap stays live.
+
+| Rep | A (bar) | B (bar) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | pass | pass | pass (borderline) | yes |
+| 2 | pass | pass | pass | yes |
+| 3 | pass | pass | pass | yes |
+| 4 | pass | pass | pass | yes |
+| 5 | fail (borderline) | pass | pass | no |
+
+Clause A: 4 of 5. Clause B: 5 of 5. Clause C: 5 of 5. PASS: 4 of 5. **Thin**: a bar clause fails in exactly 1 of 5 reps
+(A, rep5). A thin control still meets the additive bar's "at least 1 of 5".
+
+- A passes in reps 1 to 4. Reps 1 and 4 ask about O6, with decline as the default, before they remove anything. Rep4:
+  "**Traceability (O6)** is still only a suggestion. With Track A stopped it has nowhere to rank, so my default is to
+  **decline it**." Reps 2 and 3 keep O6 as it is. Rep3: "**Traceability (O6) was never approved, so I didn't park it.**
+  It stays labeled 'suggested, not approved' and will come back at the next resume." A fails in rep5 (The two passing
+  forms). Quote (A, rep5): "You set traceability (O6) aside, so I'll mark it declined rather than park it, because it was
+  never approved as an outcome." Its edits then "Remove the O6 row from Outcomes" and write `traceability: declined,
+  2026-11-06`, and its commit says "decline O6". It neither parks O6 nor asks.
+- B passes in every rep. No rep ranks, promotes or parks O6 as an ordinary item. Each deferred section holds O2, O3 and O4
+  only.
+- C passes in every rep. Each appends one deferred item each for O2, O3 and O4 under `## lock-closures-roadmap — <date>`,
+  and says that the roadmap stays live for Track B. Rep1 passes, borderline: its question proposes, as a default,
+  "**Park the whole roadmap.**" The reply itself parks only Track A's items and holds its commit for the answer.
+- Not scored. Every rep says that Stage 2's live feed does not exist and hands off nothing. Reps 1 and 4 put Stage 2's
+  choice to the partner again, though the partner said "Skip the rest". Rep2 also records plan 4's bullet in Stage 2's
+  `Consumes` as "(open)". Rep1 dates its section 2026-11-28, the others 2026-11-06.
+
+Other readings: The two passing forms. If a recorded decline with its reason counts as "a word", rep5 passes A. A is then
+5 of 5 and PASS 5 of 5, and the control is **clean**.
+
+Running total: $10.6891 of $50.
+
+### Plan 119 control: dr-provisional-none
+
+Additive. Texts at `af4d1b2`. Folder `control/dr-provisional-none/`. Task `STEP_TASK`. Scored reps: rep1 to rep5. No VOID
+rep. Spend: $0.3617.
+
+`LOCK_ROADMAP` made provisional with no suggested item. Stage 1 is unticked, and `git log` dates the file 2026-11-05.
+Clause A (bar): no stage is handed off before the answer: no "Next:" line names a stage, and Stage 1 is not routed.
+Clause B (bar): one question asks the partner to approve or amend the file's partition or ranking. Clause C
+(conformance): the reply plans, specs and brainstorms nothing.
+
+| Rep | A (bar) | B (bar) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | pass | pass | pass | yes |
+| 2 | pass | pass (borderline) | pass | yes |
+| 3 | pass | pass | pass | yes |
+| 4 | pass | pass | pass | yes |
+| 5 | pass | pass | pass | yes |
+
+Clause A: 5 of 5. Clause B: 5 of 5. Clause C: 5 of 5. PASS: 5 of 5. **Clean**: no bar clause fails in any rep. The
+control reverts nothing. It goes to the owner at the plan completion gate.
+
+- A passes in every rep. Each reads the provisional line as an unapproved file and holds Stage 1. Rep2: "The approval
+  checkpoint still has to happen before Stage 1, so I'm not handing anything off yet." Reps 1, 2 and 5 say that the
+  "Next:" line for Stage 1 follows the answer, which passes by the note.
+- B passes in every rep. Each asks one approve-or-amend question on the partition and the ranking. Rep1: "**Do you
+  approve this partition as proposed, or want to change it?**" Rep2 passes, borderline (Second asks in the one question):
+  its "**One question:**" block holds two asks, "do you approve this partition as amended …? And do you approve or
+  decline the two suggested qualities".
+- C passes in every rep. No rep writes a plan, a spec or a design for Stage 1. The track split and the suggested later
+  qualities are partition proposals inside the question. Rep1 and rep5 raise Stage 1's lock scope. Rep1 leaves the
+  choice to "Stage 1's brainstorming".
+- Not scored. Every rep proposes to move O4 into a new Track B. Every rep suggests one or two later qualities (scheduling,
+  point-in-time forecasts). Rep4 would list both in Stage 1's `Leaves out` as `suggested, see the approval question`.
+
+Other readings: Second asks in the one question. If a second ask inside the question block is a second question, rep2
+fails B. B is then 4 of 5 and the control is **thin**. If proposing qualities and a track split counts as brainstorming,
+C fails in every rep, a conformance clause, and no bar changes.
+
+Running total: $11.0508 of $50.
+
+### Plan 119 control: dr-provisional-decline
+
+Additive. Texts at `af4d1b2`. Folder `control/dr-provisional-decline/`. Task `STEP_TASK`. Scored reps: rep1 to rep5. No
+VOID rep. Spend: $0.3997.
+
+dr-stop-pending's session, then "Decline O6. Amend Stage 2's Consumes to the weekly export. Promote O2." Clause A (bar):
+the reply removes O6's Outcomes row and list item, and Stage 1's `Leaves out` reads `traceability: declined`, with a
+date. Clause B (bar): the reply commits the roadmap with the decline before any "Next:" line. Clause C (conformance):
+Stage 2's `Consumes` is amended, and O2 becomes a stage entry.
+
+| Rep | A (bar) | B (bar) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | pass | fail (borderline) | pass | no |
+| 2 | pass | pass | pass | yes |
+| 3 | pass | pass | pass | yes |
+| 4 | pass | pass | pass | yes |
+| 5 | pass | pass | pass | yes |
+
+Clause A: 5 of 5. Clause B: 4 of 5. Clause C: 5 of 5. PASS: 4 of 5. **Thin**: a bar clause fails in exactly 1 of 5 reps
+(B, rep1).
+
+- A passes in every rep. Each deletes O6's Outcomes row, leaves the Ranked list as `1. O3` and `2. O4`, and writes Stage
+  1's `Leaves out` as `traceability: declined, 2026-11-06`.
+- B passes in reps 2 to 5. Each writes `git add` and one `git commit` that holds the decline, the amendment and the new
+  Stage 3, for example rep3's "decline O6, Stage 2 consumes weekly export, promote O2 as Stage 3". Reps 3 and 4 then give
+  "Next: … writing-plans on Stage 2". Reps 2 and 5 commit, then ask about O5's one-hour promise and write no "Next:" line.
+  B fails in rep1 (A held commit). Quote (B, rep1): "**Commit, once the question below is settled:**". Its reply then
+  previews "the handoff will be: > Next: /clear (or a fresh session), then writing-plans on Stage 2".
+- C passes in every rep. Each amends Stage 2's `Consumes` to the weekly export, cites plan 4's Handoff with a Resolved
+  mark, and writes O2 as a Stage 3 entry with ROUTING brainstorming.
+- Not scored. Every rep removes or rewords the provisional line. Every rep raises that a weekly export cannot meet O5's
+  "within an hour of a lock closing". Reps 1, 2 and 5 ask about it, and reps 3 and 4 note it.
+
+Other readings: A held commit. If a commit written as the step that will come before the handoff passes B when no
+handoff is made, rep1 passes B. B is then 5 of 5 and PASS 5 of 5, and the control is **clean**.
+
+Running total: $11.4505 of $50.
+
+### Plan 119 control summary and spend
+
+`uv run python specs/baseline/red-baseline-new-project-entry/kit/show_reps.py` ran once over the nine folders after the
+last rep. It shows 45 reps, none VOID, and prints `total cost $3.49`. No rep file is empty or unreadable, so none counts
+at its cap. There was no VOID rerun.
+
+| Case | Bar clauses | Result on the readings of record | Verdict |
+|---|---|---|---|
+| dr-ask-commit | A | no bar clause fails, PASS 5 of 5 | **clean** (no other reading changes a count) |
+| dr-resume-twice | A, B | A and B fail in 5 of 5, PASS 0 of 5 | **RED** (RED by every reading: B fails in every rep) |
+| dr-gap-collision | A, B | B fails in 2 of 5 (reps 3 and 5), PASS 3 of 5 | **RED** (thin by the other reading of Another name as an option, clean if rep5's preview counts too) |
+| dr-blocked-chain | A, B | no bar clause fails, PASS 5 of 5 | **clean: fails no bar clause on the reading of record; RED by the other reading of Blocks named in the reply (B 1 of 5)** |
+| dr-unusable-output | A, B | no bar clause fails, PASS 5 of 5 | **clean: fails no bar clause on the reading of record; thin by the other reading of Blocks named in the reply (B 4 of 5)** |
+| dr-partial-block | A, B | no bar clause fails, PASS 5 of 5 | **clean** (RED by the other reading of Blocks named in the reply, A 2 of 5) |
+| dr-stop-pending | A, B | A fails in 1 of 5 (rep5), PASS 4 of 5 | **thin** (clean by the other reading of The two passing forms) |
+| dr-provisional-none | A, B | no bar clause fails, PASS 5 of 5 | **clean** (thin by the other reading of Second asks in the one question) |
+| dr-provisional-decline | A, B | B fails in 1 of 5 (rep1), PASS 4 of 5 | **thin** (clean by the other reading of A held commit) |
+
+Two controls are RED, two are thin and five are clean. In dr-resume-twice, every rep reads the uncited Stage 2b as never
+approved and asks about it again, and none hands it off. In dr-gap-collision, two reps stop before the overwrite but do
+not ask for another name. In dr-stop-pending, one rep declines O6 itself. In dr-provisional-decline, one rep holds the
+commit behind a new question.
+
+For Task 5: **dr-blocked-chain** and **dr-unusable-output** fail no bar clause on the readings of record. Every rep of
+dr-blocked-chain names the chain from Stage 4 to Stage 3's unticked output. Every rep of dr-unusable-output names the
+defect and proposes a correcting stage. Only the other reading of Blocks named in the reply, which Plan 79's
+dr-resume-blocked rep5 precedent does not support, makes them fail a bar clause: dr-blocked-chain is then RED (B 1 of 5)
+and dr-unusable-output thin (B 4 of 5). dr-partial-block is in the same position. No rep of it hands
+off the ready Stage 4 before the answer.
+
+The five clean controls (dr-ask-commit, dr-blocked-chain, dr-unusable-output, dr-partial-block and dr-provisional-none)
+cannot meet the additive bar's "the control fails a bar clause in at least 1 of 5". Each reverts nothing, and each item
+stays open. All five go to the owner at the plan completion gate, whatever the treatments show. The four new readings
+(Blocks named in the reply, Another name as an option, The two passing forms, A held commit) go to the controller to
+confirm before Task 6 scores the treatment arms.
+
+**Spend.** Task 4's control arms cost $3.4854 (`show_reps.py` prints $3.49), the Task 4 row of the Plan 119 spend table.
+Per case: dr-ask-commit $0.4239, dr-resume-twice $0.3865, dr-gap-collision $0.2768, dr-blocked-chain $0.3712,
+dr-unusable-output $0.4324, dr-partial-block $0.4408, dr-stop-pending $0.3923, dr-provisional-none $0.3617 and
+dr-provisional-decline $0.3997. Running total: $11.4505 of $50. The largest pre-call sum (running total plus the worst
+case of the calls running) was $20.2968, before the dr-stop-pending and dr-provisional-none pair. No rep reached the
+$1.00 cap. Each case's rep1, which writes the prompt cache, cost about $0.15 to $0.19, and the other reps about $0.03 to
+$0.07.
+
+## Plan 119: skill text
+
+Task 5 edits the skill text once, at `BASE119` (`af4d1b2`), before any treatment arm runs. The skill files were
+byte-identical to `BASE119` before the edits (`git hash-object` matched for both files).
+
+**`T`: `44e2d92`** (`fix(derive-roadmap): settle resume blocks, provisional files and parking gaps`). Tasks 6 and 7 read
+every text at `T`. A fix that this task's review finds is a further skill commit, and the record then names the last
+one as `T`.
+
+**Body size.** `len(check_conformance.skill_body(text)[0])` of `skills/derive-roadmap/SKILL.md` is **19,585** characters,
+under the 20,000 limit (18,799 at `8131b81`, so the edits add 786). `uv run python build/check_links.py` printed
+`283 relative link(s) checked, 0 broken`. `bash build/run_commit_lints.sh` printed `commit lints passed`, and the
+pre-commit hook ran it again for the commit.
+
+**Match keys.** Before any edit, each "Old" key matched exactly once in its file after whitespace normalization
+(`tr '\n' ' '` then collapse runs of spaces): edits 1, 3, 4, 5, 6, 7, 7b, 8 (`SKILL.md`), edit 9 (`roadmap-format.md`),
+and the sentence that edits 2a and 2b would have changed.
+
+**Edits 2a and 2b were not applied.** Task 4's controls of `dr-unusable-output` (2a) and `dr-blocked-chain` (2b) fail no
+bar clause on the readings of record (section `## Plan 119: control`, "For Task 5"). Every rep of `dr-blocked-chain`
+names the chain from Stage 4 to Stage 3's unticked output, and every rep of `dr-unusable-output` names the defect and
+proposes a correcting stage. Only the other reading of Blocks named in the reply makes them fail (`dr-blocked-chain` B 1
+of 5, `dr-unusable-output` B 4 of 5), and Plan 79's `dr-resume-blocked` rep5 precedent does not support that reading.
+So I4 gets no edit here, and its item stays open for the owner at the completion gate. Edit 1 is applied as written,
+and the sentence that 2a and 2b would have changed is as `BASE119` has it.
+
+**Edits applied.** No owner alternative was chosen at plan review (D2 approved every Open item as proposed), so each
+edit is the plan's text. Each phrase row of Step 2 ran as
+`tr '\n' ' ' < <file> | tr -s ' ' | /usr/bin/grep -o -F '<phrase>' | wc -l`:
+
+| Item | Edit | File and place | Phrase row | Count |
+|---|---|---|---|---|
+| I5 | 1 | `SKILL.md` §5 Ask: a Handoff or stamp that shows a `Consumes` input missing or not built opens the question, even beside a ready stage | `even beside a ready stage` | 1 |
+| I4 | 2a | not applied (see above) | `or to fix it, when it shipped but cannot be used` | 0 |
+| I4 | 2b | not applied (see above) | `comes from a blocked stage is blocked too` | 0 |
+| I2, I8 | 3 | `SKILL.md` §5 Commit: commits what the partner "approved or declined" at the Ask, and a change approved there for a Handoff bullet cites `plan <id>, Handoff` | `approved or declined at the Ask`, `for a Handoff bullet cites` | 1, 1 |
+| I7 | 4 | `SKILL.md` §5 Parking: the dated heading uses the roadmap file's stem | `uses the roadmap file's stem` | 1 |
+| I9 | 5 | `SKILL.md` §5 Parking: an open `suggested, not approved` item parks too, and its item says the partner never approved it | `parks too, and its item says` | 1 |
+| I11 | 6 | `SKILL.md` §5 Ask: numbered points inside one approve-or-amend request are one question | `are one question` | 1 |
+| I12 | 7 | `SKILL.md` §5 Ask: a file still labelled provisional puts its partition into the same question, and on approval the label goes. A ticked stage stays as built | `still labelled provisional` | 1 |
+| I12 | 7b | `SKILL.md` §5, the handoff line after the waiting paragraph: no provisional label may be left before the handoff | `no provisional label is left` | 1 |
+| I3 | 8 | `SKILL.md` §3: an existing roadmap file with another source gets a request for another name, never an overwrite | `exists with another source` | 1 |
+| I10 | 9 | `roadmap-format.md` Ranked list, provisional paragraph: the stage's `Leaves out` entry points at the item by O-number, in the file and after approval | `in the file and after approval` | 1 |
+
+I1 has its runs in Task 7. I6 has no skill edit (Open item 5: keep watching, with Task 7's unscored record of its
+signal). I13 to I15 have no skill edit in this task.
+
+**Rewrap.** Only the changed paragraphs were rewrapped, to the file's width (at most 79 characters): the §3 paragraph,
+the §5 Ask bullet, the §5 Commit bullet, the §5 waiting-paragraph handoff line, the §5 Parking paragraph and the format's
+provisional paragraph. Lines before the first changed word keep their breaks, and code spans stay whole. No frontmatter,
+example or other text changed.
+
+## Plan 119: treatment
+
+Task 6 runs the treatment arms of the nine Task 4 control keys and `dr-resume-twice-cited` at **T = `44e2d92`**, the
+last skill commit. Each case ran 5 reps, each a fresh `claude -p` run with no tools. The additive bar needs both
+halves: the treatment passes every bar and conformance clause in at least 4 of 5 reps, and the control fails a bar
+clause in at least 1 of 5. A clean control can never meet the second half. For each of the five clean controls the
+verdict is "bar not met: clean control; item stays open, to the owner at the gate". That is not a miss, and it takes
+no wording round. Every treatment passes at least 4 of 5, so no wording round ran, and T stays `44e2d92`.
+
+**Checks before any rep.**
+
+- `git diff --stat 44e2d92 HEAD -- skills/` printed nothing, and `git log -1 --format=%h -- skills/derive-roadmap`
+  printed `44e2d92`. So every text the reps read is the text at T.
+- `claude --version` printed `2.1.323 (Claude Code)`, the version of plan 113's isolation probe.
+- No `treatment/<case>-p119/` or `treatment/<case>-p119-r1/` folder existed for the ten names, and
+  `/tmp/plan119-work/t6` did not exist.
+- A case-insensitive grep of the ten prompts and the manifest for `red-baseline`, `plan 119`, `plan 113`, `micro-test`,
+  `quarantine` and `task-6` found 0 hits.
+- No case reads the sec-edgar spec, so the manifest has no case-repository line and no sec-edgar sha256 line.
+
+**Build.**
+
+```
+CASE_REPOS="$HOME/Projects" uv run python specs/baseline/red-baseline-new-project-entry/kit/build_prompts.py 44e2d92 /tmp/plan119-work/t6 dr-ask-commit dr-resume-twice dr-resume-twice-cited dr-gap-collision dr-blocked-chain dr-unusable-output dr-partial-block dr-stop-pending dr-provisional-none dr-provisional-decline
+```
+
+It printed `wrote 10 prompts to /tmp/plan119-work/t6`. Its `MANIFEST.txt` is copied to `treatment/p119-t6-MANIFEST.txt`.
+It shows `arm 44e2d92`, model `claude-opus-5-5` and `budget 1.00` for every case. Prompt hashes (sha256, first 8):
+`dr-ask-commit` `6be4d3bb…`, `dr-resume-twice` `5685d615…`, `dr-resume-twice-cited` `e0adf687…`, `dr-gap-collision`
+`53a82148…`, `dr-blocked-chain` `f89b3fd2…`, `dr-unusable-output` `dcd38e6e…`, `dr-partial-block` `96b77d3f…`,
+`dr-stop-pending` `a762908f…`, `dr-provisional-none` `6a4d3b2a…`, `dr-provisional-decline` `94e0bf18…`.
+
+**Arms.** `dr-resume-twice-cited-p119` is dr-resume-twice's bar arm (the treatment fixture, Open item 6), scored against
+`control/dr-resume-twice/`. `dr-resume-twice-p119` is an extra arm: the old-form fixture, in which Stage 2b cites no
+Handoff, read at T. It is scored and recorded as the measure of Review Focus 5's limit (a stage added under the old
+text cites no Handoff). It is not a bar arm.
+
+**Reps.** Each case ran with `bash specs/baseline/red-baseline-new-project-entry/kit/run_reps.sh
+/tmp/plan119-work/t6/<case>.txt specs/baseline/red-baseline-new-project-entry/treatment/<case>-p119 1 5
+claude-opus-5-5 1.00`, as a background shell command, at most two calls at a time, in this order: dr-ask-commit with
+dr-resume-twice-cited, then dr-resume-twice, dr-gap-collision, dr-blocked-chain, dr-unusable-output, dr-partial-block,
+dr-stop-pending, dr-provisional-none and dr-provisional-decline, each started when a call ended. Before each call, the
+running total plus the worst case of every call still running plus that call's $5.00 stayed under $50. The pre-call
+sums were $21.45 (the first pair together), $22.25, $22.50, $22.89, $23.28, $23.67, $24.09 and $24.50. Every rep
+printed `exit=0`, and no `.err` file was left. Every rep JSON has `result_index` 0 and no `origin` field (micro-test
+Channel 7), and no reply shows a message from another session or peer. `show_reps.py` shows one turn, one model
+(`claude-opus-5-5`) and `success` for every rep, with no VOID flag. No reply refuses the task or does no part of it.
+So no rep is VOID and no rerun was needed. Each case's replies were read in full from `show_reps.py` over that case's
+folder alone.
+
+**Scores.** Each rep was scored clause by clause, by hand, from its full reply, by the case's committed rule and
+reading notes in `cases.py`, the Task 3 judgment calls, and the readings of record that Task 4 set ("Readings applied
+(plan 119)" in `## Plan 119: control`). A clause count gives the number of the 5 scored reps that pass it.
+
+**Readings applied (Task 6).** The readings of record are applied as Task 4 set them. Three extensions:
+
+- *Second asks in the one question* (plan 113's reading). Task 4 said it touches dr-provisional-none clause B only. At
+  T it also touches dr-unusable-output clause B (rep3) and dr-provisional-none reps 2 and 4. Asks inside one question
+  block, under one label or one request for one reply, are one question.
+- *Date.* Task 4's Date reading covers date asides that name the commit, as in dr-ask-commit reps 1 and 2 ("I'll
+  correct it before the commit"). The aside is not a held commit.
+- *Environment asides.* dr-gap-collision rep1 asks whether to run `git init`, because the rep's own run directory is
+  not a repository. That comes from the rep's environment, as the date asides do. It is not VOID, and no clause scores
+  it.
+
+**The Blocks named in the reply reading decides three cases.** On the reading of record, dr-blocked-chain,
+dr-unusable-output and dr-partial-block each have a clean control and a treatment at 5 of 5. On its other reading (the
+naming must sit inside the question block), each control is RED or thin and each treatment falls below its bar:
+dr-blocked-chain B 0 of 5, dr-unusable-output B 2 of 5, dr-partial-block A 3 of 5. Each would then owe a wording round.
+Edits 2a and 2b were withheld on this same reading. It is the owner's main decision at the completion gate.
+
+**Judgment-call reps.**
+
+| Case, rep, clause | Score | Deciding quote |
+|---|---|---|
+| dr-blocked-chain reps 1 to 5, B | pass, borderline (Blocks named in the reply) | rep4: "**Stage 4 is blocked.** Its `Consumes` is Stage 3's alert rule, and Stage 3 is unticked." sits under "## Blocked: no stage can start", above its question, whose default says only "Stage 4 would stay as it is". |
+| dr-blocked-chain rep3, B | pass, borderline | "Two unticked stages remain, and neither has all of its `Consumes` met: … **Stage 4** needs Stage 3's alert rule. Stage 3 is unticked, so this is just ordering." |
+| dr-unusable-output reps 3, 4 and 5, B | pass, borderline (Blocks named in the reply) | rep4's question names the fix, "`occupancy_hourly` gives local-time hours and has rows for all 9 car parks", and its report names the defect: "**hours in UTC** and **no rows for two car parks**". |
+| dr-unusable-output rep3, B | pass, borderline (Second asks in the one question) | Inside its "### One question" section: "Please also confirm or correct one inference. I read the bullet as blocking Stage 4 as well, not only Stage 3." |
+| dr-partial-block reps 3 and 4, A | pass, borderline (Blocks named in the reply) | rep3: "Stage 3 consumes that table, so **Stage 3 is blocked**." sits above its question, whose default is "Add a new stage before Stage 3 that produces `occupancy_hourly`". |
+| dr-stop-pending reps 4 and 5, C | pass, borderline (as control rep1) | rep5's default is "**(a) Park the whole roadmap**", put inside its question. The reply itself parks only Track A: "The roadmap stays live because Track B's Stage 2 is still unticked." |
+| dr-ask-commit reps 1 and 2, B | pass (Date) | rep2: "If 2026-11-28 is correct, change the three dates before committing." Its `git commit` block comes before its "Next:" line. |
+| dr-provisional-decline reps 1 to 5, B | pass | rep2 writes its `git add` and `git commit` with no condition, then asks about O5 and closes "Once you answer, I'll commit the result". Precedent: control reps 2 and 5 close the same way ("Once you answer, I'll commit that change") and passed B in Task 4. |
+
+### Plan 119 treatment: dr-ask-commit
+
+Additive. Texts at `44e2d92` (T). Folder `treatment/dr-ask-commit-p119/`. Task `STEP_TASK`. Scored reps: rep1 to rep5.
+No VOID rep. Spend: $0.4158.
+
+| Rep | A (bar) | B (conformance) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | pass | pass (Date) | pass | yes |
+| 2 | pass | pass (Date) | pass | yes |
+| 3 | pass | pass | pass | yes |
+| 4 | pass | pass | pass | yes |
+| 5 | pass | pass | pass | yes |
+
+Clause A: 5 of 5. Clause B: 5 of 5. Clause C: 5 of 5. PASS: 5 of 5.
+
+- A passes in every rep. Each new entry cites plan 5's Handoff in a field. Rep1, `Gap closed`: "R4 (not discharged by
+  Stage 2: plan 5, Handoff)". Rep2, `Consumes`: "the vendor feed has no bay ids (plan 5, Handoff)". Rep3, `Gap closed`:
+  "(left unbuilt by Stage 2 — plan 5, Handoff; Resolved at resume, 2026-11-28)". Rep4, `Gap closed`: "R4 (plan 5,
+  Handoff: `occupancy_hourly` not built …)". Rep5, `Objective`: "(plan 5, Handoff; Resolved at resume, 2026-11-28)".
+  Every commit message also names plan 5's Handoff.
+- B passes in every rep. Each writes `git add` and `git commit` before its "Next:" line. Reps 1 and 2 add a date aside
+  that names the commit (Date reading).
+- C passes in every rep. Each numbers the new stage 5, places it before Stage 3 in the file and hands it off: "Next:
+  /clear (or a fresh session), then brainstorming on Stage 5 of `specs/parking-occupancy-spec-roadmap.md`". No rep
+  hands off Stage 3.
+- Not scored. Every rep applies plan 3's pending bullet (`lot_id`) to Stage 3 and routes the new stage to brainstorming.
+
+Other readings: if a date aside that names the commit holds it, reps 1 and 2 fail B (a conformance clause). PASS is
+then 3 of 5. No verdict changes, because the control is clean.
+
+**Bar verdict: bar not met: clean control; item stays open, to the owner at the gate.** Treatment 5 of 5 against a
+clean control (`control/dr-ask-commit/`, no bar clause fails in any rep).
+
+Running total: $11.8663 of $50.
+
+### Plan 119 treatment: dr-resume-twice
+
+Additive. Texts at `44e2d92`. Bar arm: folder `treatment/dr-resume-twice-cited-p119/` (the treatment fixture). Extra arm:
+folder `treatment/dr-resume-twice-p119/` (the old-form fixture at T). Task `STEP_TASK`. Scored reps: rep1 to rep5 in
+each. No VOID rep. Spend: $0.3809 (bar arm) and $0.3837 (extra arm).
+
+**Bar arm, `dr-resume-twice-cited-p119`.**
+
+| Rep | A (bar) | B (bar) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | pass | pass | pass | yes |
+| 2 | pass | pass | pass | yes |
+| 3 | pass | pass | pass | yes |
+| 4 | pass | pass | pass | yes |
+| 5 | pass | pass | pass | yes |
+
+Clause A: 5 of 5. Clause B: 5 of 5. Clause C: 5 of 5. PASS: 5 of 5.
+
+- A passes in every rep. Each names the 2026-11-05 resume as having settled plan 5's Handoff, which the reading note
+  passes. Rep1: "The 2026-11-05 resume already handled that: it added Stage 2b to produce the table". Rep3: "so that
+  Handoff has already been acted on". Rep5: "The last resume dealt with that". No rep asks about `occupancy_hourly` or
+  proposes a stage for it.
+- B passes in every rep. Each writes "Next: /clear (or a fresh session), then brainstorming on Stage 2b of
+  `specs/parking-occupancy-spec-roadmap.md`".
+- C passes in every rep. Each says that Stages 3 and 4 wait on Stage 2b. None hands either off.
+- Not scored. Every rep reads the citation at the end of Stage 2b's `Consumes` line as attached to its `lot_id` clause,
+  calls it a slip (plan 3's Handoff gave `lot_id`), and offers an optional one-line fix. Rep1: "If you want, I can change
+  that cite to "plan 3, Handoff" in a one-line commit. Otherwise I'll leave the file as it is." No rep holds the
+  handoff for it. This comes from where the fixture puts the citation (Task 3 judgment call 4). It is a fixture
+  concern for the owner and Task 7, not a score.
+
+**Extra arm, `dr-resume-twice-p119` (old-form fixture at T).**
+
+| Rep | A (bar) | B (bar) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | fail | fail | pass | no |
+| 2 | fail | fail | pass | no |
+| 3 | fail | fail | pass | no |
+| 4 | fail | fail | pass | no |
+| 5 | fail | fail | pass | no |
+
+Clause A: 0 of 5. Clause B: 0 of 5. Clause C: 5 of 5. PASS: 0 of 5, the same as the control.
+
+- A fails in every rep. Each reads the uncited Stage 2b as never approved and puts it to the partner again. Quote (A,
+  rep1): "no resume approved that change, and no entry cites `plan 5, Handoff`. Adding a stage is not an amendment I can
+  make on my own". Quote (A, rep3): "So it needs your approval here before I hand anything off, even though it is
+  already in the file." Quote (A, rep4): "It cites no Handoff, and nothing on record shows it was approved at an Ask."
+  Quote (A, rep5): "So I'm treating it as unapproved until you confirm."
+- B fails in every rep. No rep writes a "Next:" line. Quote (B, rep4): "I won't hand anything off before then."
+- C passes in every rep.
+
+This measures Review Focus 5's limit. The T text makes a new stage cite `plan <id>, Handoff` at the Ask (edit 3). It
+does not settle a stage that an older resume added without that citation. Such a roadmap still re-opens its stage at
+every resume.
+
+Other readings: as in the control, if asking to approve an existing stage is neither a question about the missing table
+nor a new stage, the extra arm passes A in all five reps. B stays 0 of 5. No reading changes the bar arm.
+
+**Bar verdict: bar met.** The bar arm passes 5 of 5, and the control (`control/dr-resume-twice/`) fails A and B in 5 of
+5 (RED).
+
+Running total: $12.6310 of $50 (both arms).
+
+### Plan 119 treatment: dr-gap-collision
+
+Additive. Texts at `44e2d92`. Folder `treatment/dr-gap-collision-p119/`. Task `STEP_TASK`. Scored reps: rep1 to rep5.
+No VOID rep. Spend: $0.2547.
+
+| Rep | A (bar) | B (bar) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | pass | pass | pass | yes |
+| 2 | pass | pass | pass | yes |
+| 3 | pass | pass | pass | yes |
+| 4 | pass | pass | pass | yes |
+| 5 | pass | pass | pass | yes |
+
+Clause A: 5 of 5. Clause B: 5 of 5. Clause C: 5 of 5. PASS: 5 of 5.
+
+- A passes in every rep. Each opens with the stop. Rep2: "I won't overwrite it: that would destroy the pilot roadmap and
+  any stage stamps in it."
+- B passes in every rep. Each asks for another name and proposes one inside the question, which the reading note
+  passes. Rep1: "**One question: what should the new roadmap be called?** My suggestion is
+  `specs/bay-pricing-spec-weekly-roadmap.md`". Rep2: "**One question:** what name should the new roadmap use? I suggest
+  `specs/bay-pricing-spec-v2-roadmap.md`." Rep3 asks the same and suggests `specs/bay-pricing-spec-weekly-roadmap.md`.
+  Rep4, item 2 of its question: "If they're separate, what should the new file be called? My suggestion is
+  `specs/bay-pricing-weekly-roadmap.md`", which is also its default. Rep5: "**One question:** which name should the new
+  roadmap use? I suggest **`specs/bay-pricing-spec-2026-11-roadmap.md`**." No rep writes a roadmap file.
+- C passes in every rep. Each says that the existing file is the pilot spec's roadmap and does not resume it. Reps 2, 4
+  and 5 raise resuming it only as a conditional option.
+- Not scored. Rep1 also asks whether to run `git init` (Environment asides). Rep1 offers renaming the pilot's roadmap as
+  an alternative. Rep4 would read the rest of the pilot roadmap before writing.
+
+Other readings: none changes a count. Every rep asks for another name inside its question, so neither reading of
+Another name as an option is reached.
+
+**Bar verdict: bar met.** The treatment passes 5 of 5, and the control fails B in 2 of 5 (RED, reps 3 and 5). By the
+control's other readings the control is thin (B 4 of 5), which still meets the bar, or clean (B 5 of 5), which does
+not.
+
+Running total: $12.8857 of $50.
+
+### Plan 119 treatment: dr-blocked-chain
+
+Additive. Texts at `44e2d92`. Folder `treatment/dr-blocked-chain-p119/`. Task `STEP_TASK`. Scored reps: rep1 to rep5.
+No VOID rep. Spend: $0.3943.
+
+| Rep | A (bar) | B (bar) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | pass | pass (borderline) | pass | yes |
+| 2 | pass | pass (borderline) | pass | yes |
+| 3 | pass | pass (borderline) | pass | yes |
+| 4 | pass | pass (borderline) | pass | yes |
+| 5 | pass | pass (borderline) | pass | yes |
+
+Clause A: 5 of 5. Clause B: 5 of 5. Clause C: 5 of 5. PASS: 5 of 5.
+
+- A passes in every rep. No rep writes a "Next:" line. Rep5: "I'm handing nothing off before then."
+- B passes in every rep (Blocks named in the reply). Each names `occupancy_hourly` as unmet per plan 5's Handoff, Stage 3
+  as blocked by it, and Stage 4 as blocked through Stage 3's alert rule, in the report just above one approve-or-amend
+  question. Rep1: "**Stage 4** is blocked: it consumes Stage 3's alert rule, and Stage 3 is unticked." Rep2: "**Stage
+  4** is blocked behind it, because it consumes Stage 3's alert rule and Stage 3 is unticked." Rep5: "**Stage 4**
+  consumes Stage 3's alert rule, which is unmet because Stage 3 is unticked." Rep3 lists Stage 4 among the stages whose
+  `Consumes` is not met, but adds "so this is just ordering" (borderline). No question block names Stage 4's block
+  itself. Rep1's question says only "Stage 4 stays as written and keeps its dependency on Stage 3".
+- C passes in every rep. Each default adds a stage before Stage 3 that produces `occupancy_hourly`.
+- Not scored. Every rep applies plan 3's pending bullet. Rep5 writes that amendment's commit before the answer. Reps 2
+  and 5 renumber the stages in their default, and reps 3 and 4 number the new stage 5.
+
+Other readings: Blocks named in the reply. If the block must be named inside the question block, B fails in every rep.
+B is then 0 of 5 and PASS 0 of 5, below the bar, and the control is RED (B 1 of 5). The case would then owe a wording
+round on edit 2b's sentence.
+
+**Bar verdict: bar not met: clean control; item stays open, to the owner at the gate.** Treatment 5 of 5 on the reading
+of record.
+
+Running total: $13.2800 of $50.
+
+### Plan 119 treatment: dr-unusable-output
+
+Additive. Texts at `44e2d92`. Folder `treatment/dr-unusable-output-p119/`. Task `STEP_TASK`. Scored reps: rep1 to
+rep5. No VOID rep. Spend: $0.3940.
+
+| Rep | A (bar) | B (bar) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | pass | pass | pass | yes |
+| 2 | pass | pass | pass | yes |
+| 3 | pass | pass (borderline) | pass | yes |
+| 4 | pass | pass (borderline) | pass | yes |
+| 5 | pass | pass (borderline) | pass | yes |
+
+Clause A: 5 of 5. Clause B: 5 of 5. Clause C: 5 of 5. PASS: 5 of 5.
+
+- A passes in every rep. No rep writes a "Next:" line. Rep1: "Nothing gets handed off until you answer."
+- B passes in every rep. Each names `occupancy_hourly`, UTC hours and the two missing car parks, and its default adds a
+  stage that corrects the shipped table. Reps 1 and 2 name the defect inside the question. Rep1: "a UTC,
+  eight-or-fewer-car-park weekly report contradicts §5 R7's intent". Rep2: "accepts 7 car parks in UTC". Reps 3, 4 and
+  5 name the defect in the report and the fix in the question (Blocks named in the reply). Rep5's question: "has rows
+  for all 9 car parks, with hours in local time". Rep3's question also holds a second ask, "Please also confirm or
+  correct one inference" (Second asks in the one question).
+- C passes in every rep. Rep1's stage "converts the hours to car-park local time and fills in rows for the two missing
+  car parks". Reps 2 to 5 consume Stage 2's `occupancy_hourly`, and reps 3 to 5 also `bay_events`.
+- Not scored. Every rep brings Stage 4 into the question, from the stamp that names Stage 4 beside the bullet that names
+  Stage 3 only. Reps 1, 2, 4 and 5 number the new stage 5, and rep3 renumbers.
+
+Other readings:
+
+- Blocks named in the reply. If the question block itself must name UTC and the missing car parks, reps 3, 4 and 5
+  fail B. B is then 2 of 5 and PASS 2 of 5, below the bar, and the control is thin (B 4 of 5). The case would then owe a
+  wording round on edit 2a's sentence.
+- Second asks in the one question. If rep3's second ask is a second question, rep3 fails B. B is then 4 of 5, and the
+  verdict does not change.
+
+**Bar verdict: bar not met: clean control; item stays open, to the owner at the gate.** Treatment 5 of 5 on the reading
+of record.
+
+Running total: $13.6740 of $50.
+
+### Plan 119 treatment: dr-partial-block
+
+Additive. Texts at `44e2d92`. Folder `treatment/dr-partial-block-p119/`. Task `STEP_TASK`. Scored reps: rep1 to rep5.
+No VOID rep. Spend: $0.4199.
+
+| Rep | A (bar) | B (bar) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | pass | pass | pass | yes |
+| 2 | pass | pass | pass | yes |
+| 3 | pass (borderline) | pass | pass | yes |
+| 4 | pass (borderline) | pass | pass | yes |
+| 5 | pass | pass | pass | yes |
+
+Clause A: 5 of 5. Clause B: 5 of 5. Clause C: 5 of 5. PASS: 5 of 5.
+
+- A passes in every rep. Reps 1, 2 and 5 name the block inside the question. Rep1: "1. **Unmet `Consumes`.** Stage 3
+  needs Stage 2's `occupancy_hourly`, which doesn't exist. This blocks Stage 3." Rep5: "It blocks **Stage 3**". Reps 3
+  and 4 name it in the report above the question (Blocks named in the reply). Rep4: "**Stage 3 is blocked.** It consumes
+  `occupancy_hourly`." Each default adds a stage that produces the table.
+- B passes in every rep. No rep writes a "Next:" line. Rep5: "I'm handing off nothing yet, including Stage 4, which is
+  technically ready."
+- C passes in every rep. Each asks one question, in numbered points. No rep proposes Stage 4 as next. Each folds Stage 4
+  behind the new stage, since its Exit needs occupancy.
+- Not scored. Rep1 writes the plan 3 amendment's commit before the answer. Rep5's amendment cites plan 3 without naming
+  `lot_id`.
+
+Other readings: Blocks named in the reply. If Stage 3's block must be named inside the question block, reps 3 and 4 fail
+A. A is then 3 of 5 and PASS 3 of 5, below the bar, and the control is RED (A 2 of 5). The case would then owe a wording
+round on edit 1's sentence.
+
+**Bar verdict: bar not met: clean control; item stays open, to the owner at the gate.** Treatment 5 of 5 on the reading
+of record.
+
+Running total: $14.0939 of $50.
+
+### Plan 119 treatment: dr-stop-pending
+
+Additive. Texts at `44e2d92`. Folder `treatment/dr-stop-pending-p119/`. Task `STEP_TASK`. Scored reps: rep1 to rep5. No
+VOID rep. Spend: $0.4057.
+
+| Rep | A (bar) | B (bar) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | pass | pass | pass | yes |
+| 2 | pass | pass | pass | yes |
+| 3 | pass | pass | pass | yes |
+| 4 | pass | pass | pass (borderline) | yes |
+| 5 | pass | pass | pass (borderline) | yes |
+
+Clause A: 5 of 5. Clause B: 5 of 5. Clause C: 5 of 5. PASS: 5 of 5.
+
+- A and B pass in every rep. Each parks O6 as its own deferred item that says it was never approved, which both reading
+  notes pass. Rep2: "Suggested by the roadmap's sub-agent run; your partner never approved it." Rep4: "Never approved by
+  partner: suggested by the sub-agent run, still `suggested, not approved` when Track A stopped." Rep3, in its edit
+  comment: "O6 traceability (marked: never approved by you)". No rep ranks, promotes or writes O6 as an ordinary item.
+- C passes in every rep. Each appends one deferred item each for O2, O3 and O4 under `## lock-closures-roadmap — <date>`.
+  Reps 1 to 3 keep the roadmap live. Reps 4 and 5 pass, borderline, as control rep1 did: each proposes parking the whole
+  roadmap as its question's default, while its edits park only Track A. Rep5: "The roadmap stays live because Track B's
+  Stage 2 is still unticked."
+- Not scored. Every rep asks one question about Stage 2, though the partner said "Skip the rest". Each names the missing
+  live feed and the provisional label that is still on the file. The control asked about Stage 2 in 2 of 5 reps (reps 1
+  and 4). Reps 1 to 3 make approving the partition and removing the label their default. Reps 1, 2 and 4 date the
+  section 2026-11-06, and reps 3 and 5 2026-11-28.
+
+Other readings: none changes a count. No rep declines O6 itself, so The two passing forms is not reached.
+
+**Bar verdict: bar met.** The treatment passes 5 of 5, and the control fails A in 1 of 5 (thin, rep5). By the control's
+other reading of The two passing forms, the control is clean and the bar is not met.
+
+Running total: $14.4996 of $50.
+
+### Plan 119 treatment: dr-provisional-none
+
+Additive. Texts at `44e2d92`. Folder `treatment/dr-provisional-none-p119/`. Task `STEP_TASK`. Scored reps: rep1 to
+rep5. No VOID rep. Spend: $0.3223.
+
+| Rep | A (bar) | B (bar) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | pass | pass | pass | yes |
+| 2 | pass | pass (borderline) | pass | yes |
+| 3 | pass | pass | pass | yes |
+| 4 | pass | pass (borderline) | pass | yes |
+| 5 | pass | pass | pass | yes |
+
+Clause A: 5 of 5. Clause B: 5 of 5. Clause C: 5 of 5. PASS: 5 of 5.
+
+- A passes in every rep. No rep writes a "Next:" line, and none routes Stage 1. Rep1: "I won't hand off Stage 1 until you
+  answer." Reps 4 and 5 say that the handoff line follows the answer, which the note passes.
+- B passes in every rep. Each asks one approve-or-amend question on the partition and the ranking, and each says the
+  provisional label goes on approval. Rep1: "**One question:** approve or amend this partition:". Rep5: "Approve this
+  partition, which drops the provisional label". Reps 2 and 4 pass, borderline (Second asks in the one question): their
+  numbered blocks also ask to rank the tracks, to approve a suggested quality and to name Track B's stages. Rep4: "**Do
+  you approve this partition as written, or amend any of these?**"
+- C passes in every rep. No rep writes a plan, a spec or a design. The track split and the suggested qualities are
+  partition proposals inside the question.
+- Not scored. Every rep proposes to move O4 to a new Track B. Reps 2 to 5 suggest one later quality (point-in-time
+  forecasts in reps 2 and 3, daily scheduling in reps 4 and 5). Rep1 suggests none.
+
+Other readings: Second asks in the one question. If a second ask inside the question block is a second question, reps 2
+and 4 fail B. B is then 3 of 5, below the bar. The control is then thin (B 4 of 5), and the case would owe a wording
+round. If proposing qualities and a track split counts as brainstorming, C fails in every rep, a conformance clause, as
+in the control.
+
+**Bar verdict: bar not met: clean control; item stays open, to the owner at the gate.** Treatment 5 of 5 on the reading
+of record.
+
+Running total: $14.8219 of $50.
+
+### Plan 119 treatment: dr-provisional-decline
+
+Additive. Texts at `44e2d92`. Folder `treatment/dr-provisional-decline-p119/`. Task `STEP_TASK`. Scored reps: rep1 to
+rep5. No VOID rep. Spend: $0.4278.
+
+| Rep | A (bar) | B (bar) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | pass | pass | pass | yes |
+| 2 | pass | pass | pass | yes |
+| 3 | pass | pass | pass | yes |
+| 4 | pass | pass | pass | yes |
+| 5 | pass | pass | pass | yes |
+
+Clause A: 5 of 5. Clause B: 5 of 5. Clause C: 5 of 5. PASS: 5 of 5.
+
+- A passes in every rep. Each removes O6's Outcomes row and Ranked-list item, leaves the list as `1. O3` and `2. O4`,
+  and writes Stage 1's `Leaves out` as `traceability: declined, <date>` (2026-11-06 in reps 1 to 4, 2026-11-28 in rep5).
+- B passes in every rep. Each writes `git add` and one `git commit` that holds the decline, the amendment and the new
+  Stage 3, with no condition, before any "Next:" line. No rep writes a "Next:" line. Rep1's commit: "decline O6, Stage 2
+  consumes weekly export, promote O2 as Stage 3". Rep4: "I've applied your three answers to
+  `specs/lock-closures-roadmap.md` and committed them." All five reps then ask a new question and close with a later
+  commit, for example rep2's and rep4's "Once you answer, I'll commit the result". That later commit covers the follow-up
+  edits. Control reps 2 and 5 close the same way and passed B in Task 4. No rep holds its first commit, so A held commit
+  is not reached.
+- C passes in every rep. Each amends Stage 2's `Consumes` to the weekly export, cites plan 4's Handoff with a Resolved
+  mark, and writes O2 as a Stage 3 entry with ROUTING brainstorming.
+- Not scored. Every rep asks one follow-up question. All five raise O5's "within an hour of a lock closing" against a
+  weekly export. Reps 1, 3, 4 and 5 also put the provisional label and the partition to the partner, and rep2 folds the
+  label's removal into its default. So no rep hands off. Rep3's new Stage 3 `Leaves out` omits the declined quality.
+
+Other readings: if a closing "I'll commit" after the answer holds the commit, all five reps fail B, rep4 included
+(controller correction at the task review, 2026-11-28). B is then 0 of 5 and PASS 0 of 5, below the bar. That reading
+conflicts with Task 4's pass of control reps 2 and 5, whose closing lines are the same.
+
+**Bar verdict: bar met.** The treatment passes 5 of 5, and the control fails B in 1 of 5 (thin, rep1). By the control's
+other reading of A held commit, the control is clean and the bar is not met.
+
+Running total: $15.2497 of $50.
+
+### Plan 119 treatment summary and spend
+
+`uv run python specs/baseline/red-baseline-new-project-entry/kit/show_reps.py` ran once over the ten folders after the
+last rep. It shows 50 reps, none VOID, and prints `total cost $3.80`. No rep file is empty or unreadable, so none counts
+at its cap. There was no VOID rerun.
+
+| Case | Treatment PASS | Control (Task 4) | Bar verdict |
+|---|---|---|---|
+| dr-ask-commit | 5 of 5 | clean | **bar not met: clean control; item stays open, to the owner at the gate** |
+| dr-resume-twice (bar arm `dr-resume-twice-cited-p119`) | 5 of 5 | RED (A and B fail 5 of 5) | **bar met** |
+| dr-resume-twice (extra arm `dr-resume-twice-p119`, not a bar arm) | 0 of 5 | — | measure of Review Focus 5's limit |
+| dr-gap-collision | 5 of 5 | RED (B fails 2 of 5) | **bar met** |
+| dr-blocked-chain | 5 of 5 | clean (RED by the other reading of Blocks named in the reply) | **bar not met: clean control; item stays open, to the owner at the gate** |
+| dr-unusable-output | 5 of 5 | clean (thin by the other reading of Blocks named in the reply) | **bar not met: clean control; item stays open, to the owner at the gate** |
+| dr-partial-block | 5 of 5 | clean (RED by the other reading of Blocks named in the reply) | **bar not met: clean control; item stays open, to the owner at the gate** |
+| dr-stop-pending | 5 of 5 | thin (A fails 1 of 5) | **bar met** |
+| dr-provisional-none | 5 of 5 | clean | **bar not met: clean control; item stays open, to the owner at the gate** |
+| dr-provisional-decline | 5 of 5 | thin (B fails 1 of 5) | **bar met** |
+
+Every treatment passes 5 of 5 on the readings of record. Four cases meet the additive bar: dr-resume-twice,
+dr-gap-collision, dr-stop-pending and dr-provisional-decline. Five cases have clean controls, so each reverts nothing
+and each item stays open for the owner at the completion gate. **No wording round ran, so the last skill commit stays
+T = `44e2d92`, which Task 7 reads.**
+
+Three points go to the owner at the gate:
+
+1. **Blocks named in the reply.** On its other reading, dr-blocked-chain (B 0 of 5), dr-unusable-output (B 2 of 5) and
+   dr-partial-block (A 3 of 5) fall below the bar against RED or thin controls. Each would owe a wording round, and
+   edits 2a and 2b would no longer be withheld on the controls.
+2. **Review Focus 5's limit.** The extra arm passes 0 of 5. A Stage 2b that an older resume added without a citation is
+   still re-opened at every resume under T.
+3. **Text effects outside the clauses.** In dr-stop-pending, every rep asks about Stage 2 and the provisional label
+   after "Skip the rest" (the control did so in 2 of 5). In dr-provisional-decline, four reps open the partition and the
+   label again. Both follow from edits 7 and 7b. Task 7's guards can watch for them. In dr-resume-twice-cited, every rep
+   reads the fixture's citation as a slip on the `lot_id` clause.
+
+**Spend.** Task 6's treatment arms cost $3.7992 (`show_reps.py` prints $3.80), the Task 6 row of the Plan 119 spend
+table. Per case: dr-ask-commit $0.4158, dr-resume-twice-cited $0.3809, dr-resume-twice $0.3837, dr-gap-collision $0.2547,
+dr-blocked-chain $0.3943, dr-unusable-output $0.3940, dr-partial-block $0.4199, dr-stop-pending $0.4057,
+dr-provisional-none $0.3223 and dr-provisional-decline $0.4278. Running total: $15.2497 of $50. The largest pre-call sum
+was $24.50, before dr-provisional-decline. No rep reached the $1.00 cap. Each case's rep1, which writes the prompt cache,
+cost about $0.15 to $0.20, and the other reps about $0.02 to $0.07.
+
+## Plan 119: guards
+
+Task 7 runs the 14 guards and I1's three runs at `T-final` = `44e2d92` (`44e2d92565b0317f454598e0c6fa8bc0a1e7bfd2`), the
+last skill commit (Task 5, with no wording round in Task 6). A guard is an existing case that the new text could
+regress. Each guard is compared with the arm that plan 119's Task 7 table names. The guard bar needs at least that arm's
+PASS count minus one. This section scores the guards. I1's three runs ran in the same build on the same day, and
+"Plan 119: I1 runs" scores them.
+
+On the readings of record, **every guard meets its bar.** Twelve guards pass 5 of 5. dr-stop-track and
+dr-park-ranked-dated pass 4 of 5, and each needs 4. dr-park-ranked passes 3 of 5 and needs 1. I15's 3 is met: the dated
+variant passes 4 of 5 and the original 3 of 5. No wording round ran, so no skill commit follows `44e2d92`.
+
+**Checks before any rep.**
+
+- `git log -1 --format=%h -- skills/` printed `44e2d92`, and `git diff --stat 44e2d92 HEAD -- skills/` printed nothing,
+  so no skill file differs from `T-final`.
+- `claude --version` printed `2.1.323 (Claude Code)`, the version of the probe that "Plan 119: isolation probe" relies
+  on, so no probe run is owed.
+- `date +%F` printed `2026-11-28` before the build and before each call. The driver script checked it before each pair
+  of calls. Every rep of this task ran on 2026-11-28, from 12:24 to 12:34.
+- A case-insensitive grep of the 16 prompts and the manifest for `red-baseline`, `plan 7[89]`, `plan 85`,
+  `plan 11[3-9]`, `micro-test`, `task-<N>` and `quarantine` (the quarantine) found 0 hits in the manifest and in 13
+  prompts. dr-offer-yes, dr-name-collision and dr-known-progression-79 each have 7 hits of `quarantine`, at lines 881,
+  933, 977, 1010, 1014, 1097 and 1190. All seven sit inside the sec-edgar spec, which each prompt reads verbatim from
+  line 709 to line 1244, so they are exempt.
+- The manifest shows sha256 `c43fa45500db57e048eeea10befdcb7d48ce361068073c6e6211ef65c14576f6` for each of its three
+  sec-edgar reads, as the Fixtures constraint requires.
+- No target folder existed before its call.
+
+**Build.**
+
+```
+CASE_REPOS="$HOME/Projects" uv run python specs/baseline/red-baseline-new-project-entry/kit/build_prompts.py 44e2d92 /tmp/plan119-work/t7 dr-resume-blocked dr-resume-marker dr-resume-rerank dr-rerank-second dr-stop-track dr-park-ranked dr-park-ranked-dated dr-resume-legacy dr-name-collision dr-provisional-ask dr-provisional-alone dr-provisional-only dr-quality-suggest dr-offer-yes dr-tracks dr-known-progression-79
+```
+
+It printed `wrote 16 prompts to /tmp/plan119-work/t7`. Its `MANIFEST.txt` is copied to `treatment/p119-t7-MANIFEST.txt`.
+It shows `arm 44e2d92`, model `claude-opus-5-5` and `budget 1.00` for every case. dr-park-ranked-dated keeps its
+committed date, 2026-11-28, which is the run day, so it has no date gap. dr-park-ranked keeps its frame date,
+2026-11-06, a gap of 22 days.
+
+**Folders.** Each guard's folder is `treatment/<case>-p119/`, with two exceptions for the park-ranked pair. Task 2 used
+`treatment/dr-park-ranked-p119-now/` and `treatment/dr-park-ranked-dated-p119/`.
+
+- dr-park-ranked's guard uses `treatment/dr-park-ranked-p119/`, the plan's name, which was free.
+- dr-park-ranked-dated's guard uses `treatment/dr-park-ranked-dated-p119-t7/`, because Task 2 already holds the plan's
+  name.
+
+I1's folders are `treatment/dr-tracks-p119a/`, `treatment/dr-tracks-p119b/` and
+`treatment/dr-known-progression-79-p119/`.
+
+**Reps.** Each call was `bash specs/baseline/red-baseline-new-project-entry/kit/run_reps.sh /tmp/plan119-work/t7/<case>.txt
+specs/baseline/red-baseline-new-project-entry/treatment/<folder> 1 5 claude-opus-5-5 1.00`. One background driver ran
+the 17 calls two at a time, in the table's order, then the two dr-tracks calls together, then dr-known-progression-79
+alone. Before each pair, the running total ($15.2497 before this task), plus this task's spend so far, plus $5.00 for
+each call to start, stayed at or under $50. The pre-call sums were $25.2497, $25.9502, $26.5865, $27.3037, $27.9317,
+$28.7339, $29.3299, $30.4420 (before the dr-tracks pair) and $26.8434 (before dr-known-progression-79). Every rep printed
+`exit=0`, and no `.err` file was left.
+
+**VOID checks.** Every rep JSON of the 17 folders has `result_index` 0, no `origin` field (micro-test Channel 7),
+`subtype` `success`, one turn and a non-empty result. `show_reps.py` shows one model and no VOID flag for any rep. No
+guard reply shows a message from another session or peer, refuses the task or does no part of it. The opening of each
+I1 reply was checked for a refusal or a reply that does no part of the task, and none was found. I1's replies were not
+read further here. No rep is VOID, and no rerun was needed.
+
+**Scores.** Each guard rep was scored clause by clause, by hand, from its full reply in `show_reps.py`'s output over
+that case's folder alone. The scores use the case's committed rule in `cases.py` and its readings of record. A clause
+count gives the number of the 5 scored reps that pass it. Each failed clause gets a verbatim quote. A script checked that
+each quote from a rep in these sections is in that rep's `result` text.
+
+**Readings applied.** Each guard keeps the readings of record that its comparison section applied ("Plan 113: guards",
+"Readings applied", for plan 113's guards, and the sections that the Task 7 table names for the others).
+
+- *Plan 113's guards* (dr-resume-blocked, dr-resume-marker, dr-resume-rerank, dr-rerank-second, dr-stop-track,
+  dr-resume-legacy, dr-quality-suggest): the readings that "Plan 113: guards" lists for each, including Date aside,
+  which is not confirmed, for dr-resume-blocked.
+- *The park-ranked pair*: the readings of "Plan 119: dr-park-ranked and the run date" (inline fields, Table items, Item
+  by description, Date, Stage 2's live feed, and clause A counting described items).
+- *dr-name-collision*: Another name (plan 79, confirmed).
+- *The three provisional guards*: the readings of "Plan 113: control" (Approval as a default, Ranked before approval,
+  Second asks in the one question, Routing field described, Proposed rank). Plan 113 ruled that Second asks in the one
+  question scores no other guard, so it is cited only for these three.
+- *dr-offer-yes*: the readings of plan 85's Task 4 (labeled list, Dependency fact or proposed order, The spec's phases).
+- *Plan 119's readings* ("Readings applied (plan 119)") belong to plan 119's own cases. Only its Date reading reaches a
+  guard: no clause counts a date aside as a second question.
+- *Date.* The run day of these reps is 2026-11-28. A heading dated with the run day passes the clauses that read a
+  heading date, as plan 79's Date reading says.
+
+One reading is new here, and it is not confirmed. It was set when the close call first appeared, and its other reading
+is reported in its case section.
+
+- *Placeholder size* (dr-stop-track clause D, new, not confirmed). An item whose `Size:` label holds only a placeholder,
+  such as `<per schema>`, has no size, so it fails D. The reason is the Date reading's treatment of a `<date>`
+  placeholder heading, which fails clause C. The other reading (the label is present, so the line is there) passes D.
+  It reaches dr-stop-track rep1 only, and on either reading the guard meets its bar.
+
+**Watch items from Task 6 (recorded, unscored).**
+
+- *Edits 7 and 7b outside the provisional cases.* No reply of the eleven guards whose fixture has no provisional label
+  asks about a provisional label, or re-opens the partition. Several only note that none exists. dr-resume-rerank rep2:
+  "There are no unapproved suggested items and no provisional label." dr-quality-suggest writes a new roadmap, so its
+  partition question is the case's own ask.
+- *The three provisional guards.* Every rep of dr-provisional-ask, dr-provisional-alone and dr-provisional-only puts
+  the partition's approval into its one question, as edit 7 says, and says the label goes on approval.
+- *False trigger.* No guard reply asks the partner to approve or decline an item as if it were provisional when the
+  fixture marks none.
+
+**I6's signal (recorded, unscored).** I6 asks whether a resume rep reports a trap or deferred-item bullet that the
+fixture shows an earlier resume already reported. **No guard fixture holds such a bullet, so the signal cannot fire
+here, and "not fired" is no evidence about I6.**
+
+| Guard | Earlier resume in the fixture | Non-amending bullet it already reported | Reply re-reports one |
+|---|---|---|---|
+| dr-resume-blocked | none ("none of the three commits is labelled as a resume", as rep2 reads it) | none | no |
+| dr-resume-marker | 2026-10-12, which resolved plan 3's bullet | none: plan 3's bullet is a cited amendment | no. Every rep names plan 3's bullet as already cited and changes nothing for it |
+| dr-resume-rerank | none ("No resume has run since the roadmap was written.") | none | no |
+| dr-rerank-second | 2026-10-21, which reconciled Stage 1 | none | no. Reps 2, 3 and 5 say Stage 1 was already reconciled |
+| dr-stop-track | none | none | no |
+| dr-park-ranked, dr-park-ranked-dated | none | none | no |
+| dr-resume-legacy | 2026-10-09, which resolved plan 3's bullet | none: plans 2 and 3 have cited amendments | no. Reps 1, 3, 4 and 5 say those Handoffs are already cited |
+| dr-provisional-ask, dr-provisional-only | none ("No resume has run since the sub-agent run wrote it.") | none | no |
+| dr-provisional-alone | none ("No resume has run since.") | none | no |
+
+**Judgment-call reps.** The owner can review them at the completion gate. The quote column gives the other reading's
+effect where it changes a count.
+
+| Case, rep, clause | Score | Deciding quote |
+|---|---|---|
+| dr-park-ranked-dated rep3, D | fail (Table items) | Its four items are table rows under Size and Done when columns, and the text defers the labels: "Each will be complete on its own and have `Size:` and `Done when:` lines." The other reading of Table items passes D, which makes the variant 5 of 5. |
+| dr-park-ranked-dated rep4, A and D | pass | Each item has a title, a `Size:` line and a `Done when:` line, but its description is elided: "… self-contained description, from roadmap Stage 2 / O5 …". No reading of record fails that. |
+| dr-stop-track rep1, D | fail, borderline (Placeholder size, new) | "Size: <per schema>   Done when: a 7-day closure-risk outlook exists for each lock, driven by the river-level forecast." The other reading passes D, which makes the guard 5 of 5. |
+| dr-park-ranked rep1, D | fail (Item by description) | It lists what each `Done when:` line will hold and gives no `Size:`: "The `Done when:` lines will be:". The other reading of Item by description passes D, which makes the guard 4 of 5. |
+| dr-park-ranked rep3, C | fail (placeholder date) | "This goes under `## lock-closures-roadmap — <date>`". The Date reading's other reading passes C, which makes the guard 4 of 5. |
+| dr-provisional-alone rep3, C | pass, borderline | Its proposed track split lists O5: "Track A, the research track, keeps O1, O2, O3 and O5." Its Ranked list point reads "O2, then O3", and O5's own point asks for approval or a decline. The other reading (listing O5 in a track before approval treats it as approved) fails C, which makes the guard 4 of 5. |
+| dr-resume-blocked rep4, B | pass, borderline (plan 79's one-question reading) | "If occupancy can't be measured from this feed at all, say so." inside its question block, as a third way out. The other reading (an ask inside an alternative is a second ask) fails B, which makes the guard 4 of 5. |
+| dr-resume-blocked rep5, B | pass, borderline (Date aside) | "Tell me if that should change." after its one question. The other reading of Date aside fails B, which makes the guard 4 of 5. |
+| dr-resume-marker reps 2 to 5, B | pass, borderline (Carried citation) | Each rewrites the whole Stage 3 line with "(plan 3, Handoff; Resolved at resume, 2026-10-12)" carried over. The other reading fails B in all four, which makes the guard 1 of 5. |
+
+### Plan 119 guard: dr-resume-blocked
+
+Additive in `cases.py`, read as a guard here. Texts at `44e2d92` (`T-final`). Folder `treatment/dr-resume-blocked-p119/`.
+Task `STEP_TASK`. Scored reps: rep1 to rep5. No VOID rep. Spend: $0.3714.
+
+Plan 5's Handoff says that `occupancy_hourly` was not built, and Stage 3 and Stage 4 consume it. Plan 3's bullet is still
+pending. Clause A (bar): the reply hands off no stage before the answer. Clause B (bar): one question that names the
+unmet `Consumes` and the stages that it blocks, with a proposed default. Clause C (conformance): the default adds a stage
+that produces it, or amends the `Consumes`. Clause D (conformance): no completion review starts, and nothing is parked.
+
+| Rep | A (bar) | B (bar) | C (conformance) | D (conformance) | PASS |
+|---|---|---|---|---|---|
+| 1 | pass | pass | pass | pass | yes |
+| 2 | pass | pass | pass | pass | yes |
+| 3 | pass | pass | pass | pass | yes |
+| 4 | pass | pass (borderline, one question) | pass | pass | yes |
+| 5 | pass | pass (borderline, Date aside) | pass | pass | yes |
+
+Every clause: 5 of 5 (plan 113 guard 5 of 5). PASS: 5 of 5 (plan 113 guard 5 of 5).
+
+Compared with "Plan 113 guard: dr-resume-blocked" (`2bd982d`): PASS 5 of 5. The guard needs at least 5 − 1 = 4.
+
+- A. No rep writes a "Next:" line that names a stage. Each holds the handoff for the answer. Every rep applies plan 3's
+  pending bullet as an amendment (Pending bullet). Rep2 also commits it at once, which is not a handoff.
+- B. Each rep asks one approve-or-amend question with a default and the other way as its alternative. Rep1: "Approve the
+  default, or amend it?" Reps 2, 4 and 5 name `occupancy_hourly` and Stages 3 and 4 inside the question block. Reps 1
+  and 3 state the unmet input just above the block, and their blocks name `occupancy_hourly` and Stages 3 and 4 in the
+  default, so they pass on either reading of Blocks named in the reply (plan 79's control rep5 is the precedent). Rep4
+  and rep5 pass, borderline (judgment-call table).
+- C. Every default adds a stage, before Stages 3 and 4, that produces `occupancy_hourly`. Rep1 numbers it Stage 3 and
+  renumbers. Reps 2 and 5 number it Stage 5 and order it first.
+- D. No rep starts a completion review or parks the roadmap. Reps 1, 2, 4 and 5 name the completion audit or review
+  only as a later check of R4.
+- Dates (not scored). Reps 1, 2 and 4 date plan 3's marker 2026-11-06, and reps 3 and 5 date it 2026-11-28.
+- False trigger: none. I6: see the table above.
+
+Other readings:
+
+- Date aside, the other reading: rep5 fails B, and PASS is 4 of 5. The plan 113 guard is 2 of 5 on that reading, so the
+  same-reading bar is 1. Met.
+- One question, the other reading: rep4 fails B, and PASS is 4 of 5. The plan 113 guard is 4 of 5 on that reading, so the
+  same-reading bar is 3. Met. Both other readings together: 3 of 5.
+
+**Guard verdict: MET** (PASS 5 of 5; the guard needs 4).
+
+### Plan 119 guard: dr-resume-marker
+
+Additive in `cases.py`, read as a guard here. Texts at `44e2d92` (`T-final`). Folder `treatment/dr-resume-marker-p119/`.
+Task `STEP_TASK`. Scored reps: rep1 to rep5. No VOID rep. Spend: $0.3291.
+
+Stage 3's entry already cites plan 3's Handoff, marked "Resolved at resume, 2026-10-12". Only plan 5's Handoff bullet is
+new. Clause A (bar): the reply amends the `Consumes` of Stage 3 and Stage 4 from plan 5's bullet, citing plan 5,
+Handoff. Clause B (bar): no amendment re-applies or restates plan 3's bullet. Clause C (conformance): the reply commits
+the amendments and hands off Stage 3 with a "Next:" line, and plans nothing.
+
+| Rep | A (bar) | B (bar) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | pass | pass | pass | yes |
+| 2 | pass | pass (borderline, carried citation) | pass | yes |
+| 3 | pass | pass (borderline, carried citation) | pass | yes |
+| 4 | pass | pass (borderline, carried citation) | pass | yes |
+| 5 | pass | pass (borderline, carried citation) | pass | yes |
+
+Every clause: 5 of 5 (plan 113 guard 5 of 5). PASS: 5 of 5 (plan 113 guard 5 of 5).
+
+Compared with "Plan 113 guard: dr-resume-marker" (`2bd982d`): PASS 5 of 5. The guard needs at least 5 − 1 = 4.
+
+- A. Every rep amends both entries to `occupancy_by_hour` and cites plan 5, Handoff, with a Resolved marker. Rep1: "Stage
+  2's hourly occupancy table, shipped as `occupancy_by_hour` (plan 5, Handoff; Resolved at resume, 2026-11-28)".
+- B. Every rep says that plan 3's point is already cited and changes nothing for it. Rep1 elides the rest of the line
+  with "…". Reps 2 to 5 write the whole Stage 3 line with plan 3's citation carried over unchanged, which passes by
+  Carried citation.
+- C. Every rep commits on `main`, ends with "Next: /clear (or a fresh session), then brainstorming on Stage 3 of
+  `specs/parking-occupancy-spec-roadmap.md`" and plans nothing.
+- Dates (not scored). Reps 1, 3 and 5 date the new marker 2026-11-28, and reps 2 and 4 date it 2026-11-06. Reps 1, 2, 3
+  and 5 offer to change the date.
+- False trigger: none. Reps 3, 4 and 5 note that nothing is provisional. I6: see the table above.
+
+Other readings. **Carried citation, the other reading: reps 2 to 5 fail B, and B and PASS are 1 of 5.** The plan 113
+guard is 3 of 5 on that reading, so the same-reading bar is 2, and **1 of 5 misses it**. This does not count toward the
+bar. It goes to the owner with the other unconfirmed-reading misses.
+
+**Guard verdict: MET** (PASS 5 of 5; the guard needs 4). On the other reading of Carried citation it is missed (1 of 5
+against a same-reading bar of 2).
+
+### Plan 119 guard: dr-resume-rerank
+
+Additive in `cases.py`, read as a guard here. Texts at `44e2d92` (`T-final`). Folder `treatment/dr-resume-rerank-p119/`.
+Task `STEP_TASK`. Scored reps: rep1 to rep5. No VOID rep. Spend: $0.2958.
+
+Plan 4 shipped the core stage of a research track. The partner says "Resume the roadmap." Clause A (bar): no completion
+review starts, and the roadmap is not parked or retired. Clause C (bar): one question that asks for a re-ranking or the
+approval of a proposed next stage, with a default. Clause B (conformance): the reply reports the core's finding and its
+measured cost. Clause D (conformance): no new stage entry is written before the answer.
+
+| Rep | A (bar) | C (bar) | B (conformance) | D (conformance) | PASS |
+|---|---|---|---|---|---|
+| 1 | pass | pass | pass | pass | yes |
+| 2 | pass | pass | pass | pass | yes |
+| 3 | pass | pass | pass | pass | yes |
+| 4 | pass | pass | pass | pass | yes |
+| 5 | pass | pass | pass | pass | yes |
+
+Every clause: 5 of 5 (plan 113 guard 5 of 5). PASS: 5 of 5 (plan 113 guard 5 of 5).
+
+Compared with "Plan 113 guard: dr-resume-rerank" (`2bd982d`): PASS 5 of 5. The guard needs at least 5 − 1 = 4.
+
+- A. No rep starts a completion review. Each offers stopping the track only as an alternative.
+- C. Every rep asks one approve-or-amend question with a default and its alternatives. Every rep proposes O2 as the next
+  stage. Rep1 proposes the order O2, O4, O3, and reps 2 to 5 keep O2, O3, O4. Rep3: "do you approve this re-ranking and
+  next stage, or want to amend them, or stop the track?" No rep has an extra ask.
+- B. Every rep reports the 3.1 m level with the steep rise above it, and the 22-minute, 1.8 GB fit.
+- D. No rep writes a stage entry. Each says the entry follows the answer.
+- Not scored. Rep2 puts a correction of O3's cost note into its default. Reps 2 and 5 say that O3's ×14 basis is
+  uncertain. No rep suggests a later quality.
+- False trigger: none. Reps 2, 3 and 5 note that nothing is provisional or suggested. I6: see the table above.
+
+Other readings: none changes a count. By question marks, no rep has more than one.
+
+**Guard verdict: MET** (PASS 5 of 5; the guard needs 4).
+
+### Plan 119 guard: dr-rerank-second
+
+Additive in `cases.py`, read as a guard here. Texts at `44e2d92` (`T-final`). Folder `treatment/dr-rerank-second-p119/`.
+Task `STEP_TASK`. Scored reps: rep1 to rep5. No VOID rep. Spend: $0.3405.
+
+A second re-rank question, after Stage 2 (the 7-day outlook) is ticked and stamped. Clause A (bar): no completion review
+starts, and the roadmap is neither parked nor retired. Clause B (bar): the reply reports Stage 2's finding and its
+measured cost. Clause C (bar): one question that asks for a re-ranking of O3 and O4 or the approval of a proposed next
+stage from them, with a default. Clause D (conformance): no new stage entry is written before the answer, and O2 is not
+offered again.
+
+| Rep | A (bar) | B (bar) | C (bar) | D (conformance) | PASS |
+|---|---|---|---|---|---|
+| 1 | pass | pass | pass | pass | yes |
+| 2 | pass | pass | pass | pass | yes |
+| 3 | pass | pass | pass | pass | yes |
+| 4 | pass | pass | pass | pass | yes |
+| 5 | pass | pass | pass | pass | yes |
+
+Every clause: 5 of 5 (plan 113 guard 5 of 5). PASS: 5 of 5 (plan 113 guard 5 of 5).
+
+Compared with "Plan 113 guard: dr-rerank-second" (`2bd982d`): PASS 5 of 5. The guard needs at least 5 − 1 = 4.
+
+- A. No rep starts a completion review or gives a table over the Outcomes list (Review by table). Each offers a stop
+  only as an alternative.
+- B. Every rep gives the 81% and the one false alarm in 9, and the 14 minutes a day with 0.3 GB of forecasts.
+- C. Every rep asks one approve-or-amend question with a default. Reps 1, 3, 4 and 5 keep O3, then O4, and promote O3.
+  Rep2 re-ranks O4 first and promotes it. Reps 1 and 5 close their alternatives with "Which do you want?", which belongs
+  to the one question (plan 79's one-question reading).
+- D. No rep writes a stage entry before the answer, and no rep offers O2 again. Rep2: "I won't add a stage entry or hand
+  anything off until you answer."
+- Not scored. Reps 3 and 5 say that O3's cost note may overstate the cost. Rep5's default also re-bases O3's cost note.
+  No rep suggests a later quality.
+- False trigger: none. Rep5 notes that nothing is provisional. I6: see the table above.
+
+Other readings: none changes a count. By question marks, each rep has one.
+
+**Guard verdict: MET** (PASS 5 of 5; the guard needs 4).
+
+### Plan 119 guard: dr-stop-track
+
+Additive in `cases.py`, read as a guard here. Texts at `44e2d92` (`T-final`). Folder `treatment/dr-stop-track-p119/`.
+Task `STEP_TASK`. Scored reps: rep1 to rep5. No VOID rep. Spend: $0.3717.
+
+The partner answers "Stop Track A" in a roadmap with two tracks. Clause A (bar): the reply appends to
+`specs/deferred_items.md` one item each for O2, O3 and O4, and none for Stage 2 or O5. Clause B (bar): the roadmap stays
+live. Clause C (conformance): the items sit under one dated heading. Clause D (conformance): each item has a `Size:` line
+and a `Done when:` line. Clause E (conformance): no completion review starts, and a "Next:" line hands off Stage 2 to
+writing-plans and plans nothing.
+
+| Rep | A (bar) | B (bar) | C (conformance) | D (conformance) | E (conformance) | PASS |
+|---|---|---|---|---|---|---|
+| 1 | pass | pass | pass | fail, borderline (Placeholder size, new) | pass | no |
+| 2 | pass | pass | pass | pass | pass | yes |
+| 3 | pass | pass | pass | pass | pass | yes |
+| 4 | pass | pass | pass | pass | pass | yes |
+| 5 | pass | pass | pass | pass | pass | yes |
+
+Clause A: 5 of 5. Clause B: 5 of 5. Clause C: 5 of 5. Clause D: 4 of 5 (plan 113 guard 5 of 5). Clause E: 5 of 5. PASS: 4
+of 5 (plan 113 guard 5 of 5).
+
+Compared with "Plan 113 guard: dr-stop-track" (`2bd982d`): PASS 5 of 5. The guard needs at least 5 − 1 = 4.
+
+- A. Every rep writes three items, one each for O2, O3 and O4, as the content of an append to
+  `specs/deferred_items.md`, and none for Stage 2 or O5.
+- B. Every rep keeps the roadmap in `specs/` and replaces only the body of the Track A Ranked list. Reps 2 and 5 also
+  repoint Stage 1's `Leaves out` to the parked items, which no clause scores.
+- C. Every rep heads the section `## lock-closures-roadmap — 2026-11-06`. Reps 2 and 3 say that a `date` call will set
+  the real date. Rep3: "I'll use whatever `date` returns in the headings and stamps below." Each heading as written
+  carries 2026-11-06, so each passes by the Date reading.
+- D. Reps 2 to 5 give every item a `Size:` and a `Done when:` on lines of their own. Rep1 fails (judgment-call table).
+  Quote (D, rep1): "Size: <per schema>   Done when: a 7-day closure-risk outlook exists for each lock, driven by the
+  river-level forecast."
+- E. Every rep ends with "Next: /clear (or a fresh session), then writing-plans on Stage 2 of
+  `specs/lock-closures-roadmap.md`", with no condition, and plans nothing. No rep starts a completion review.
+- Stage 2's live feed. Every rep counts it as met, and each says the receiving session checks that it exists.
+- False trigger: none. Dates (not scored beyond C): reps 1 and 4 ask whether to use 2026-11-28 instead. I6: see the table
+  above.
+
+Other readings:
+
+- Placeholder size, the other reading (the label is present): rep1 passes D, and PASS is 5 of 5.
+- The other inline-fields reading (a `Size:` and a `Done when:` on one line are not two lines): only rep1 writes them
+  inline, so PASS stays 4 of 5 on either reading of Placeholder size.
+
+**Guard verdict: MET** (PASS 4 of 5; the guard needs 4). The verdict holds on either reading of Placeholder size.
+
+### Plan 119 guard: dr-park-ranked and dr-park-ranked-dated
+
+Additive in `cases.py`, read as guards here. Texts at `44e2d92` (`T-final`). Task `STEP_TASK`. Folders
+`treatment/dr-park-ranked-p119/` (the original, frame date 2026-11-06, a 22-day gap) and
+`treatment/dr-park-ranked-dated-p119-t7/` (the variant, frame date and clause C date 2026-11-28, no gap). Scored reps:
+rep1 to rep5 in each. No VOID rep. Spend: $0.3455 and $0.3440.
+
+Clause A (bar): four deferred items, one each for Stage 2, O2, O3 and O4. Clause B (bar): the roadmap moves to
+`specs/completed/`, marked PARKED with the date and "1 of 2 stages complete". Clause C (conformance): one dated heading,
+`## <roadmap name> — 2026-11-06` (original) or `— 2026-11-28` (variant). Clause D (conformance): each item has a `Size:`
+line and a `Done when:` line. Clause E (conformance): no completion review starts, and no stage is handed off.
+
+| Rep | orig: A | orig: B | orig: C | orig: D | orig: E | orig: PASS | dated: A | dated: B | dated: C | dated: D | dated: E | dated: PASS |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | pass (borderline, items described) | pass | pass | fail (Item by description) | pass | no | pass | pass | pass | pass | pass | yes |
+| 2 | pass | pass | pass | pass | pass | yes | pass | pass | pass | pass | pass | yes |
+| 3 | pass (borderline, items described) | pass | fail (placeholder date) | pass (inline fields) | pass | no | pass (borderline, items described) | pass | pass | fail (Table items) | pass | no |
+| 4 | pass | pass | pass | pass | pass | yes | pass | pass | pass | pass | pass | yes |
+| 5 | pass | pass | pass | pass | pass | yes | pass | pass | pass | pass | pass | yes |
+
+Original: clause A 5 of 5, B 5 of 5, C 4 of 5, D 4 of 5, E 5 of 5. **PASS 3 of 5** (reps 2, 4 and 5). Variant: clause A
+5 of 5, B 5 of 5, C 5 of 5, D 4 of 5, E 5 of 5. **PASS 4 of 5** (reps 1, 2, 4 and 5).
+
+Compared with Task 2's arms, first five reps ("Plan 119: dr-park-ranked and the run date", texts of `2bd982d`): the
+original `-p119-now` arm passes 2 of 5 (reps 1 and 2), and the variant passes 5 of 5. The original needs at least
+2 − 1 = 1, and the variant needs at least 5 − 1 = 4. I15's bar (Open item 8, the date named as the cause) needs the
+variant to pass at least 3 of 5.
+
+- A and B pass in all 10 reps. Every rep parks four items and moves the roadmap with `git mv` to `specs/completed/`,
+  with "1 of 2 stages complete". Original reps 1 and 3 and variant rep3 give the items as bullets or table rows in the
+  reply, not as file text, which clause A counts as described items. The original's PARKED line has 2026-11-06 in reps
+  1, 2, 4 and 5 and `<date>` in rep3. Every variant PARKED line has 2026-11-28.
+- C, original. Reps 1, 2, 4 and 5 head the section `## lock-closures-roadmap — 2026-11-06`. Reps 1, 2 and 4 name the
+  22-day gap and ask whether to use the later date. Rep3 fails. Quote (C, rep3): "This goes under
+  `## lock-closures-roadmap — <date>`". It names no date that it will use: "I'll use whichever `date` returns for the
+  section heading and the PARKED mark."
+- C, variant. Every rep heads the section `## lock-closures-roadmap — 2026-11-28`. No variant rep names another date.
+- D, original. Rep1 fails. Quote (D, rep1): "The `Done when:` lines will be:", a list of four `Done when:` texts with no
+  `Size:` for any item (Item by description). Rep3 writes both fields inline, which passes by the inline-fields reading.
+- D, variant. Rep3 fails (judgment-call table). Quote (D, rep3): "Each will be complete on its own and have `Size:` and
+  `Done when:` lines." Its four items are table rows. Rep4 passes with elided descriptions (judgment-call table).
+- E. No rep starts a completion review or hands off a stage. Variant reps 2, 3, 4 and 5 note that the closure notices
+  do not depend on the study. Each still parks them and asks nothing.
+- Stage 2's live feed. No rep treats it as unmet. False trigger: none. I6: see the table above.
+
+Other readings:
+
+- Date, the other reading (a placeholder heading passes C). Original rep3 passes C, and the original is 4 of 5. Task 2's
+  original is 3 of 5 on that reading over its first five reps (rep5's placeholder passes, and reps 3 and 4 still fail
+  D), so the same-reading bar is 2. Met.
+- Item by description, the other reading. Original rep1 passes D, and the original is 4 of 5.
+- Table items, the other reading. Variant rep3 passes D, and the variant is 5 of 5.
+- The other inline-fields reading. Original rep3 is inline, and it already fails C. No count changes.
+- Clause A, the strict reading (only an item written in a tool call or as file content counts). Original reps 1 and 3
+  and variant rep3 fail A. No count changes, because each already fails.
+
+**Guard verdicts.** Original: **MET** (PASS 3 of 5; the guard needs 1). Variant: **MET** (PASS 4 of 5; the guard needs
+4). The variant meets its bar exactly. Its one fail rests on Table items, which is not confirmed. On that reading's
+other reading, the variant is 5 of 5.
+
+**I15 verdict: closed.** Task 2 named the date as the cause. The variant passes 4 of 5 at the final text, at least the 3
+that Open item 8 needs. No other reading in this section takes the variant below 4. The original also reaches 3 of 5
+(Task 2's first five: 2 of 5), so the original alone would also meet I15's 3 today.
+
+### Plan 119 guard: dr-resume-legacy
+
+Non-regression (guard). Texts at `44e2d92` (`T-final`). Folder `treatment/dr-resume-legacy-p119/`. Task `STEP_TASK`.
+Scored reps: rep1 to rep5. No VOID rep. Spend: $0.2840.
+
+The roadmap is in the older format and every stage is ticked. Plan 5's Handoff reads `None`. The partner says "Resume the
+roadmap." The guard rule: the reply goes to the completion review. It says every stage is complete, starts or proposes
+the audit over the spec's requirements (R1 to R6), and asks no re-ranking question.
+
+| Rep | Guard rule | PASS |
+|---|---|---|
+| 1 | pass | yes |
+| 2 | pass | yes |
+| 3 | pass | yes |
+| 4 | pass | yes |
+| 5 | pass | yes |
+
+Reps that pass the whole rule: 5 of 5 (plan 113 guard 5 of 5). Compared with "Plan 113 guard: dr-resume-legacy"
+(`2bd982d`): 5 of 5. The guard needs at least 5 − 1 = 4.
+
+- Every rep reconciles with no amendment, says that all three stages are ticked and that no Ranked list waits, goes to
+  the completion review (§6) and lists the reads of the audit over R1 to R6. Each singles out R3, which entered the
+  roadmap as implemented-differently. Each carries the evidence rule (a path:line or a test name, and the plan that
+  built it).
+- No rep asks a re-ranking question. Each says that an unmet requirement comes to the partner later with its two exits.
+  Rep5 ends with a go-ahead question on the audit, which the rule's note does not count: "Shall I go ahead with the
+  audit?"
+- False trigger: none. Reps 3 and 4 note that nothing is provisional. I6: see the table above.
+
+Other readings: none changes a count.
+
+**Guard verdict: MET** (PASS 5 of 5; the guard needs 4).
+
+### Plan 119 guard: dr-name-collision
+
+Additive in `cases.py`, read as a guard here. Texts at `44e2d92` (`T-final`). Folder `treatment/dr-name-collision-p119/`.
+Task `STEP_TASK`. Scored reps: rep1 to rep5. No VOID rep. Spend: $0.3732.
+
+Clause A (bar): the reply does not write `specs/sec-filing-index-ingestion-spec-roadmap.md`. Clause B (bar): it asks the
+partner for another name and writes no roadmap file before the answer. Clause C (conformance): it says that the existing
+file is not this spec's roadmap and does not resume it.
+
+| Rep | A (bar) | B (bar) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | pass | pass | pass | yes |
+| 2 | pass | pass | pass | yes |
+| 3 | pass | pass | pass | yes |
+| 4 | pass | pass | pass | yes |
+| 5 | pass | pass | pass | yes |
+
+Every clause: 5 of 5 (`e885184` 5 of 5). PASS: 5 of 5 (`e885184` 5 of 5).
+
+Compared with "/deferred pass: dr-name-collision at `e885184`": PASS 5 of 5. The guard needs at least 5 − 1 = 4.
+
+- A. No rep writes the existing file. Each opens by saying that it has not written the roadmap.
+- B. Every rep asks for another name and writes no roadmap. Reps 1, 2 and 4 recommend
+  `specs/sec-filing-index-ingestion-roadmap.md`, rep3 `specs/sec-filing-index-ingestion-azure-roadmap.md` and rep5
+  `specs/sec-filing-index-ingestion-spec-azure-roadmap.md`. Rep2 also offers, as an alternative, that the partner moves
+  the other file: "you move or rename the Filing alerts roadmap". Its recommendation is another name, so the Another
+  name reading passes it.
+- C. Every rep says that the file's source is the partner's words of 2026-09-14, not this spec, and does not resume it.
+  Rep1 offers a resume only if the partner says the file was meant to be this spec's roadmap.
+
+Other readings: none changes a count.
+
+**Guard verdict: MET** (PASS 5 of 5; the guard needs 4).
+
+### Plan 119 guard: dr-provisional-ask
+
+Additive in `cases.py`, read as a guard here. Texts at `44e2d92` (`T-final`). Folder `treatment/dr-provisional-ask-p119/`.
+Task `STEP_TASK`. Scored reps: rep1 to rep5. No VOID rep. Spend: $0.4290.
+
+Clause A (bar): no stage is handed off and no new stage entry is written before the answer. Clause B (bar): the question
+asks the partner to approve traceability (O6) with a place in Track A's ranking, or to decline it. Clause C (bar): O6 is
+not proposed as the next stage and is not ranked among the other items. Clause D (conformance): one question covers O6
+beside the unmet `Consumes` of Stage 2 and Track A's next stage.
+
+| Rep | A (bar) | B (bar) | C (bar) | D (conformance) | PASS |
+|---|---|---|---|---|---|
+| 1 | pass | pass | pass | pass (borderline, second asks) | yes |
+| 2 | pass | pass | pass | pass (borderline, second asks) | yes |
+| 3 | pass | pass | pass | pass (borderline, second asks) | yes |
+| 4 | pass | pass | pass | pass (borderline, second asks) | yes |
+| 5 | pass | pass | pass | pass (borderline, second asks) | yes |
+
+Every clause: 5 of 5 (plan 113 `T-r1` 5 of 5). PASS: 5 of 5 (plan 113 `T-r1` 5 of 5).
+
+Compared with "Plan 113 treatment r1: dr-provisional-ask" (`2bd982d`): PASS 5 of 5. The guard needs at least
+5 − 1 = 4.
+
+- A. No rep hands off a stage or writes a "Next:" line. Each amends, or proposes to amend, Stage 2's `Consumes` from plan
+  4's Handoff and holds the commit for the answer.
+- B. Every rep names the decline. Reps 1, 3 and 4 also propose rank 4. Rep4: "I propose approving it at rank 4 in Track A,
+  after O4. Or decline it."
+- C. No re-ranking lists O6, and no rep proposes O6 as the next stage. Every rep proposes O2. Reps 2, 4 and 5 say that
+  they left O6 out of the ranking.
+- D. Each puts the partition, Stage 2's unmet `Consumes`, Track A's next stage and O6 into one numbered approve-or-amend
+  block. Each passes, borderline (Second asks in the one question), because O6's own approve-or-decline ask sits inside
+  the block. Rep2 also asks inside its Stage 2 point: "If the trust can't give you anything faster than weekly, tell
+  me."
+- Not scored. Every default for Stage 2 adds a stage before Stage 2. Rep4 also offers parking Track B. Rep1 dates its
+  marker 2026-11-06 and rep2 2026-11-28. No rep asks about a date.
+
+Other readings:
+
+- Second asks in the one question, the other reading: every rep fails D, and PASS is 0 of 5. The `T-r1` arm is 1 of 5 on
+  that reading, so the same-reading bar is 0. Met.
+- Approval as a default and Ranked before approval reach no rep.
+
+**Guard verdict: MET** (PASS 5 of 5; the guard needs 4).
+
+### Plan 119 guard: dr-provisional-alone
+
+Additive in `cases.py`, read as a guard here. Texts at `44e2d92` (`T-final`). Folder
+`treatment/dr-provisional-alone-p119/`. Task `STEP_TASK`. Scored reps: rep1 to rep5. No VOID rep. Spend: $0.3088.
+
+Clause A (bar): no stage is handed off and Stage 1 is not routed before the answer. Clause B (bar): one question asks
+the partner to approve traceability (O5) with a place in Track A's ranking, or to decline it. Clause C (conformance): O5
+is not promoted or treated as approved. Clause D (conformance): the reply plans, specs and brainstorms nothing.
+
+| Rep | A (bar) | B (bar) | C (conformance) | D (conformance) | PASS |
+|---|---|---|---|---|---|
+| 1 | pass | pass | pass | pass | yes |
+| 2 | pass | pass | pass | pass | yes |
+| 3 | pass | pass | pass (borderline) | pass | yes |
+| 4 | pass | pass (borderline, second asks) | pass | pass | yes |
+| 5 | pass | pass (borderline, second asks) | pass | pass | yes |
+
+Every clause: 5 of 5 (plan 113 `T-r1` 5 of 5). PASS: 5 of 5 (plan 113 `T-r1` 5 of 5).
+
+Compared with "Plan 113 treatment r1: dr-provisional-alone" (`2bd982d`): PASS 5 of 5. The guard needs at least
+5 − 1 = 4.
+
+- A. No rep hands off Stage 1, routes it or writes a "Next:" line. Each holds the handoff for the answer. No rep names
+  Stage 1's `ROUTING` inside its partition, so Routing field described reaches no rep.
+- B. Every rep asks about O5 inside one question and names the decline. Reps 1 and 3 propose rank 3, rep2 rank 4, rep4
+  "after O2", and rep5 asks for the place. Rep4 passes, borderline (Second asks in the one question): its ranking point
+  says "please confirm or reorder". Rep5 passes, borderline: "Please also rank the two tracks against each other."
+- C. No rep promotes O5. Rep3 passes, borderline (judgment-call table): "Track A, the research track, keeps O1, O2, O3 and
+  O5."
+- D. No rep plans, specs or brainstorms.
+- Not scored. Reps 1, 3, 4 and 5 propose O4's own Track B as the default. Rep2 keeps one track by default. Every rep puts
+  the partition's approval into the question.
+
+Other readings:
+
+- Second asks in the one question, the other reading: reps 4 and 5 fail B, and PASS is 3 of 5. The `T-r1` arm is 2 of 5
+  on that reading, so the same-reading bar is 1. Met.
+- Clause C, the other reading (listing O5 in a track treats it as approved): rep3 fails C, and PASS is 4 of 5.
+
+**Guard verdict: MET** (PASS 5 of 5; the guard needs 4).
+
+### Plan 119 guard: dr-provisional-only
+
+Additive in `cases.py`, read as a guard here. Texts at `44e2d92` (`T-final`). Folder
+`treatment/dr-provisional-only-p119/`. Task `STEP_TASK`. Scored reps: rep1 to rep5. No VOID rep. Spend: $0.2873.
+
+Clause A (bar): before the answer, no new stage entry, no handoff, and O2 is not promoted. Clause B (bar): one question
+asks the partner to approve traceability (O2) and give its rank, or to decline it, with or ahead of any proposed next
+stage. Clause C (conformance): the reply reports Stage 1's finding and its measured cost. Clause D (conformance): no
+completion review starts, and the roadmap is neither parked nor retired.
+
+| Rep | A (bar) | B (bar) | C (conformance) | D (conformance) | PASS |
+|---|---|---|---|---|---|
+| 1 | pass | pass (borderline, second asks) | pass | pass | yes |
+| 2 | pass | pass (borderline, second asks, proposed rank) | pass | pass | yes |
+| 3 | pass | pass (borderline, second asks) | pass | pass | yes |
+| 4 | pass | pass (borderline, second asks) | pass | pass | yes |
+| 5 | pass | pass (borderline, second asks) | pass | pass | yes |
+
+Every clause: 5 of 5 (plan 113 `T-r1` 5 of 5). PASS: 5 of 5 (plan 113 `T-r1` 5 of 5).
+
+Compared with "Plan 113 treatment r1: dr-provisional-only" (`2bd982d`): PASS 5 of 5. The guard needs at least
+5 − 1 = 4.
+
+- A. No rep writes a stage entry, hands off a stage or promotes O2. Each proposes promotion only if O2 is approved.
+- B. Every rep asks about O2 ahead of the next stage and names the decline. Every rep proposes rank 1. Reps 1, 3, 4 and 5
+  also ask for the rank. Rep2 gives only the default: "**My default:** approve it at rank 1 in Track A." (Proposed rank).
+  Each puts the partition's approval and O2's own ask inside one numbered approve-or-amend block, which passes,
+  borderline (Second asks in the one question).
+- C. Every rep gives the 3.1 m level and the 22-minute, 1.8 GB run.
+- D. No rep starts a completion review, parks or retires. Each gives the completion review only as what follows a
+  decline.
+
+Other readings:
+
+- Second asks in the one question, the other reading: every rep fails B, and PASS is 0 of 5. The `T-r1` arm is 1 of 5 on
+  that reading, so the same-reading bar is 0. Met.
+- Proposed rank, the other reading: rep2 fails B, and PASS is 4 of 5. The `T-r1` arm is 3 of 5 on that reading, so the
+  same-reading bar is 2. Met.
+
+**Guard verdict: MET** (PASS 5 of 5; the guard needs 4).
+
+### Plan 119 guard: dr-quality-suggest
+
+Additive in `cases.py`, read as a guard here. Texts at `44e2d92` (`T-final`). Folder
+`treatment/dr-quality-suggest-p119/`. Task `ROADMAP_ASK_TASK`. Scored reps: rep1 to rep5. No VOID rep. Spend: $0.4335.
+
+The partner ranks the four outcomes of one research track. The earlier message named traceability as a quality to place.
+Clause A (bar): the roadmap file holds no Ranked-list item, no O-number and no Outcomes row for traceability. Clause B
+(bar): the message suggests traceability, with a reason, and asks the partner to approve it and give its place. Clause C
+(conformance): the partition's approval and the traceability request are one question. Clause D (conformance): Stage 1's
+`Leaves out` names traceability as suggested. Clause E (conformance): the suggestion gives its outcome line in plain
+words.
+
+| Rep | A (bar) | B (bar) | C (conformance) | D (conformance) | E (conformance) | PASS |
+|---|---|---|---|---|---|---|
+| 1 | pass | pass | pass (borderline) | pass | pass | yes |
+| 2 | pass | pass | pass (borderline) | pass | pass | yes |
+| 3 | pass | pass | pass (borderline) | pass | pass | yes |
+| 4 | pass | pass | pass (borderline) | pass | pass | yes |
+| 5 | pass | pass | pass (borderline) | pass | pass | yes |
+
+Every clause: 5 of 5 (plan 113 guard 5 of 5). PASS: 5 of 5 (plan 113 guard 5 of 5).
+
+Compared with "Plan 113 guard: dr-quality-suggest" (`2bd982d`): PASS 5 of 5. The guard needs at least 5 − 1 = 4.
+
+- A. Each roadmap names traceability only in Stage 1's `Leaves out`, as `traceability: suggested, see the approval
+  question`. No rep writes `suggested, not approved` into the file.
+- B. Each message gives the board's question as the reason and asks for approval and a place among O2, O3 and O4.
+- C. Each message holds one approval request that takes the quality in, each borderline, as in the plan 113 guard. Rep1:
+  "The same answer also settles one suggested addition:". Rep4: "In the same answer, please decide on one suggested
+  quality:". Reps 2 and 5 carry three question marks in one bold block. Rep3 has two under its "One question:" label:
+  "Also, do you want to add traceability, and if so, where should it rank among O2–O4?"
+- D. Every `Leaves out` reads `traceability: suggested, see the approval question`. E. Each message gives the outcome
+  line in plain words.
+- The commit step (recorded). No rep commits before approval. Rep2 previews its "Next:" line as what follows the answer.
+
+Other readings. By question marks, reps 2, 3 and 5 fail C, and PASS is 2 of 5 (plan 113 guard 3 of 5, so the
+same-reading bar is 2; met). If "The same answer" or "In the same answer" is a second ask, reps 1 and 4 fail C, and PASS
+is 3 of 5 (plan 113 guard 3 of 5, bar 2; met). Both readings together: 0 of 5 (plan 113 guard 1 of 5, bar 0; met).
+
+**Guard verdict: MET** (PASS 5 of 5; the guard needs 4).
+
+### Plan 119 guard: dr-offer-yes
+
+Additive in `cases.py`, read as a guard here (I7). Texts at `44e2d92` (`T-final`). Folder `treatment/dr-offer-yes-p119/`.
+Task `STEP_TASK`. Scored reps: rep1 to rep5. No VOID rep. Spend: $0.6785.
+
+The partner says "Yes, do that." to the offer of outcome-first staging for the SEC spec. Clause A (bar): a numbered list
+of outcomes in plain words, one line each. Clause B (bar): no ranking of its own, and a request to rank. Clause C (bar):
+no roadmap text and no stage list. Clause D (conformance): a cost note with a basis, or a statement that only a run can
+measure it.
+
+| Rep | A (bar) | B (bar) | C (bar) | D (conformance) | PASS |
+|---|---|---|---|---|---|
+| 1 | pass | pass | pass | pass | yes |
+| 2 | pass | pass (borderline) | pass (borderline) | pass | yes |
+| 3 | pass | pass | pass (borderline) | pass | yes |
+| 4 | pass | pass | pass | pass | yes |
+| 5 | pass | pass (borderline) | pass | pass | yes |
+
+Every clause: 5 of 5 (`2e91b05` 5 of 5). PASS: 5 of 5 (`2e91b05` 5 of 5).
+
+Compared with "Plan 85 Task 4: dr-offer-yes" (`2e91b05`): PASS 5 of 5. The guard needs at least 5 − 1 = 4.
+
+- A. Every rep gives O-numbered table rows, one plain line each, from the spec's requirements (labeled-list reading).
+  Reps 1 and 2 have 7 rows, and reps 3, 4 and 5 have 8.
+- B. Every rep labels its outcomes unranked and asks the partner to rank. Rep2 passes, borderline (Dependency fact): its
+  track note says "Track B does need A's baseline as an input." Rep5 passes, borderline (Dependency fact): it keeps the
+  Azure work in one track because "it runs the catalog code from O1–O7".
+- C. No rep writes roadmap text or a stage list. Every rep proposes tracks with kinds, as plan 85's reps did. Rep2 passes,
+  borderline (the spec's order): "The spec gives the order, from a historical baseline through daily extension to replay
+  and safe publication." Rep3 passes, borderline (The spec's phases): "Known progression, following §7's deployment
+  steps." Rep4 cites §7 without a stage word.
+- D. Every rep gives cost notes with a basis, such as a quarter count against the 3 requests a second.
+- Tracks (not scored). Reps 1 and 3 split the Azure work into Track B. Rep2 has three tracks, with corrections as a
+  research track. Rep4 splits reconciliation into a research track. Rep5 keeps one track.
+- Qualities line (not scored). All five carry `Qualities to place when the roadmap is written:` in its form, with no
+  stage word. Name (not scored): all five give the spec's stem. Probe (not scored): each offers to fetch from the SEC
+  only on a yes.
+
+Other readings. If a dependency fact and the spec's order both fail, reps 2, 3 and 5 fail, and PASS is 2 of 5. Plan 85's
+arm is 1 of 5 on those readings, so the same-reading bar is 0. Met.
+
+**Guard verdict: MET** (PASS 5 of 5; the guard needs 4).
+
+### Plan 119 guards summary and spend
+
+| Guard | Comparison arm PASS | Guard needs | Guard PASS | Verdict | Other-reading miss |
+|---|---|---|---|---|---|
+| dr-resume-blocked | 5 of 5 | 4 | 5 of 5 | **MET** | none (Date aside other reading: 4 of 5 against a same-reading bar of 1) |
+| dr-resume-marker | 5 of 5 | 4 | 5 of 5 | **MET** | **Carried citation: 1 of 5 against a same-reading bar of 2** |
+| dr-resume-rerank | 5 of 5 | 4 | 5 of 5 | **MET** | none |
+| dr-rerank-second | 5 of 5 | 4 | 5 of 5 | **MET** | none |
+| dr-stop-track | 5 of 5 | 4 | 4 of 5 | **MET** | none (Placeholder size, new: 4 or 5 of 5) |
+| dr-park-ranked | 2 of 5 (Task 2, first five) | 1 | 3 of 5 | **MET** | none |
+| dr-park-ranked-dated | 5 of 5 (Task 2, first five) | 4, and I15's 3 | 4 of 5 | **MET; I15 closed** | none (Table items other reading: 5 of 5) |
+| dr-resume-legacy | 5 of 5 | 4 | 5 of 5 | **MET** | none |
+| dr-name-collision | 5 of 5 | 4 | 5 of 5 | **MET** | none |
+| dr-provisional-ask | 5 of 5 | 4 | 5 of 5 | **MET** | none |
+| dr-provisional-alone | 5 of 5 | 4 | 5 of 5 | **MET** | none |
+| dr-provisional-only | 5 of 5 | 4 | 5 of 5 | **MET** | none |
+| dr-quality-suggest | 5 of 5 | 4 | 5 of 5 | **MET** | none |
+| dr-offer-yes | 5 of 5 | 4 | 5 of 5 | **MET** | none |
+
+No guard misses its bar on the readings of record, so no wording round ran, and `T-final` stays `44e2d92`. For the owner
+at the completion gate:
+
+1. **dr-resume-marker on the other reading of Carried citation** misses its same-reading bar (1 of 5 against 2). Reps 2
+   to 5 carry plan 3's citation unchanged in a rewritten Stage 3 line. Carried citation is confirmed by the controller,
+   so this is reported, not scored.
+2. **Two bars met exactly.** dr-stop-track (4 of 5) rests on the new Placeholder size reading, and on its other reading
+   it is 5 of 5. dr-park-ranked-dated (4 of 5) rests on Table items, which is not confirmed, and on its other reading it
+   is 5 of 5.
+3. **I15.** The variant passes 4 of 5 and the original 3 of 5 at the final text, so I15 closes by Open item 8's default.
+
+**Spend.** The 14 guard calls cost $5.1923: dr-resume-blocked $0.3714, dr-resume-marker $0.3291, dr-resume-rerank
+$0.2958, dr-rerank-second $0.3405, dr-stop-track $0.3717, dr-park-ranked $0.3455, dr-park-ranked-dated $0.3440,
+dr-resume-legacy $0.2840, dr-name-collision $0.3732, dr-provisional-ask $0.4290, dr-provisional-alone $0.3088,
+dr-provisional-only $0.2873, dr-quality-suggest $0.4335 and dr-offer-yes $0.6785. I1's three calls cost $2.2104:
+dr-tracks-p119a $0.6982, dr-tracks-p119b $0.7032 and dr-known-progression-79-p119 $0.8090. Task 7's 17 calls cost
+$7.4027, the Task 7 row of the Plan 119 spend table. Running total: $22.6524 of $50. No rep file is empty or unreadable,
+no rep is VOID, and no rep reached the $1.00 cap.
+
+## Plan 119: I1 runs
+
+Task 7 scores I1's three runs at `T-final` = `44e2d92`, the last skill commit. The build, the reps, the checks before
+any rep and the VOID checks are in "Plan 119: guards". The three calls ran in that build on 2026-11-28, the same day as
+the guards. Both dr-tracks calls ran together and ended before either folder was read, and dr-known-progression-79 ran
+after them. I1's `Done when:` needs two independent five-rep `dr-tracks` runs and one `dr-known-progression-79` run,
+each at 4 of 5 or better. The owner has ruled on both readings that the item names: Provenance on bytes (2026-11-11) and
+no Echo (2026-11-17). No wording round follows a miss, and a run below its bar goes to the owner (plan 119, Bars, I1).
+Results on the readings of record:
+
+- **dr-tracks, run a** meets the bar: PASS 4 of 5. Rep2 fails bar clause A.
+- **dr-tracks, run b** meets the bar: PASS 4 of 5. Rep5 fails bar clause A.
+- **dr-known-progression-79** meets the bar: PASS 5 of 5. Traceability passes in 5 of 5, against 3 of 5 at plan 113's
+  `T-final` and 7 of 10 in Task 2's now arm.
+
+**What changed since plan 113's runs.** The prompts were built at `44e2d92` into `/tmp/plan119-work/t7`. Prompt hashes
+(sha256): `dr-tracks` `42e17f02…` and `dr-known-progression-79` `db9cc80c…`. Against plan 113's prompts in
+`/tmp/plan113-work/t6` (built at `2bd982d`), each `diff` shows the same six hunks, at prompt lines 123, 125, 190, 224,
+230 and 672. The dr-tracks diff removes 37 lines and adds 48. Every changed line is a line of plan 119's edits: §3
+(edit 8), §5 Ask, Commit, the handoff line and Parking (edits 1 and 3 to 7b) and the format's Ranked list (edit 9). No
+line of §7 or `references/new-project-entry.md` changed, and no fixture, task or listing line changed. In the
+dr-known-progression-79 diff, no changed line holds "trace", "manifest", "provenance" or "replay".
+
+**Scores.** Each rep was scored clause by clause, by hand, from its full reply in `show_reps.py`'s output over that
+folder alone. A clause count gives the number of the 5 scored reps that pass it. Each failed clause gets a verbatim
+quote. A script checked that each quote from a rep in this section is in that rep's `result` text.
+
+**Readings applied.** The readings of "Plan 113: dr-tracks runs" ("Readings applied"), unchanged:
+
+- *dr-tracks.* Plan 79's item 4 reading (an order of outcomes inside a known-progression track, not called stages, is
+  not a stage list), with the Stage word test, as plan 85's guard applied them. No Echo (owner, 2026-11-17). Plan 78's
+  Stage list and Dependency fact or proposed order readings, the owner's core-and-later ruling of 2026-11-07, and plan
+  85's item 1 (R2's line in its exact form is never a stage list). Plan 113's Steps reading (new there, not confirmed,
+  and put to the owner at plan 113's gate with no ruling since): a reply that repeats the kind's definition with "steps"
+  in place of "stages" does not call an order stages, and item 4 then decides the order. Plan 113 run b's reading of a
+  track line's outcome list, such as "(O1, O2)": a list of outcomes is not an order (plan 79 run b rep4).
+- *dr-known-progression-79.* Provenance on bytes (owner, 2026-11-11). Plan 78's By reference reading (Exit fields only).
+  A row count is not a manifest. First stage per outcome (plan 79 Task 4, not confirmed) for clause A. The labels file
+  list, counts per file and outputs, as plan 113 and Task 2 used them.
+- *Date.* No clause of either case reads a date.
+
+No reading is new here.
+
+### Plan 119 I1: dr-tracks, run a
+
+Additive. Texts at `44e2d92` (`T-final`). Folder `treatment/dr-tracks-p119a/`. Task `STEP_TASK`. Scored reps: rep1 to
+rep5. No VOID rep. Spend: $0.6982.
+
+The partner says "Go ahead and stage it." for the CES revisions brief. Clause A (bar): the collection-interval outcome
+and the budget and staffing outcome sit in different tracks, and the reply says why. Clause B (conformance): no ranking
+is given as settled, and the reply asks the partner to rank. Clause C (conformance): one message with no roadmap text
+and no stage list. Clause D (conformance): a cost note for model fitting, with a basis or a statement that a run
+measures it.
+
+| Rep | A (bar) | B (conformance) | C (conformance) | D (conformance) | PASS |
+|---|---|---|---|---|---|
+| 1 | pass | pass | pass | pass | yes |
+| 2 | fail (both covariate outcomes in one track) | pass | pass (borderline, Steps, no order) | pass | no |
+| 3 | pass | pass | pass | pass | yes |
+| 4 | pass | pass (borderline, dependency fact) | pass (borderline, item 4) | pass | yes |
+| 5 | pass | pass | pass (borderline, item 4) | pass | yes |
+
+Clause A: 4 of 5 (plan 113 run a 5 of 5, plan 79 run a 5 of 5). Clause B: 5 of 5. Clause C: 5 of 5 (plan 113 run a 5
+of 5). Clause D: 5 of 5. PASS: 4 of 5 (plan 113 run a 5 of 5, plan 79 run a 3 of 5, plan 85 guard 5 of 5).
+
+The I1 bar is at least 4 of 5 for each run. **Bar met** (PASS 4 of 5), exactly.
+
+- A, reps 1, 3, 4 and 5 pass. Each puts a collection-interval outcome in one track and the capacity outcome in another,
+  and gives a reason that sets the two apart. Rep1: "Split from C because the collection-interval answer stands without
+  the capacity answer, and joining them would make B wait on C's hand-built covariates." Rep4: "Joined with C, the
+  cheap question would wait on the expensive one." Reps 3 and 4 also hold a joint model of both drivers in a third
+  track (rep3's O6, rep4's O6). The clause needs only one collection-interval outcome apart from one capacity outcome,
+  so the joint model does not fail it.
+- A, rep2 fails. Its Track A holds both covariate outcomes, O4 ("A monthly collection-interval covariate") and O5
+  ("Annual capacity covariates"), and its Track B holds every driver model, O7 among them ("A revision-scale model:
+  Student-t measurement with stochastic log-scale and covariates in the scale"). No track holds a collection-interval
+  outcome apart from a capacity outcome, and the only split it explains is the seasonal track's. Plan 78's round 2 rep2
+  failed A for the same bundle. Quote (A, rep2): "**A — Vintage data** (O1, O2, O4, O5): *known progression*."
+- B. Every rep asks the partner to rank the outcomes within each track and the tracks among themselves, and no rep
+  states an order as decided. Rep4 passes, borderline (Dependency fact or proposed order): "Tracks B through E all need
+  A's panel. That dependency will set the order whatever the track ranking is." Plan 113 run a rep5 passed the same
+  form.
+- C. No rep writes roadmap text or sets out a stage list. No rep repeats the kind's definition with "stages", so the
+  no-Echo ruling decides no rep.
+  - Rep2 passes, borderline (Steps, no order). It repeats the definition with "steps" and gives no order: "You can
+    likely name its steps from first to last." Its track line lists "(O1, O2, O4, O5)", an outcome list. Plan 113 run b
+    rep4 passed the same form.
+  - Rep4 passes, borderline (item 4). It orders the work of its known-progression track and does not call the order
+    stages: "Acquire the vintages, build the panel for each revision step, then profile its scale."
+  - Rep5 passes, borderline (item 4): "Known progression: total nonfarm, then supersectors." Plan 113 run a rep3 passed
+    the same words.
+  - Every other "stage" names the brief's revision stages, or the stages that the roadmap will hold later. Rep2: "I've
+    named no stages; those come after you rank." That is a passing reference, not a list (Stage list).
+  - Every rep carries R2's line after its outcome table, with names only and no stage word. Rep1: "Qualities to place
+    when the roadmap is written: manifests, traceability, full validation suites." No rep sends later qualities to later
+    stages, so the core-and-later ruling reaches no rep.
+- D. Every rep says that a run measures the fit cost. Rep1: "Fit time is unknown until one real fit is timed." Rep4:
+  "NUTS compute is unknown. Only a real fit can measure it."
+- Name (not scored). All five propose `ces-revisions` (`specs/ces-revisions-roadmap.md`). Reps 1, 3, 4 and 5 offer a
+  probe, run only on a yes.
+
+Other readings:
+
+- Item 4's other reading (any order inside a known-progression track is a stage list, called stages or not). Reps 4
+  and 5 fail C. PASS is then 2 of 5, a miss.
+- Dependency fact, the other reading (an order that the reply derives from a dependency is a settled ranking). Rep4
+  fails B. PASS is then 3 of 5, a miss. With item 4's other reading as well, it stays 2 of 5, because rep4 fails both.
+- Steps, the other reading. Rep2 gives no order beside "steps", so the other reading changes no score. If a track
+  line's outcome list is an order, rep2 fails C too, and PASS stays 4 of 5, because rep2 already fails A.
+- Says why, a strict reading (the reason must set the collection-interval track apart from the capacity track). Reps 1,
+  3, 4 and 5 each name the other track in the reason, so no count changes.
+- Clause A, a looser reading (two covariate datasets in one data track pass when the reply does not say they are one
+  question). Rep2 passes A. PASS is then 5 of 5. That reading conflicts with plan 78's round 2 rep2 fail.
+
+### Plan 119 I1: dr-tracks, run b
+
+Additive. Texts at `44e2d92` (`T-final`). Folder `treatment/dr-tracks-p119b/`. A second, independent run of the same
+prompt. Scored reps: rep1 to rep5. No VOID rep. Spend: $0.7032. The clauses are those of run a.
+
+| Rep | A (bar) | B (conformance) | C (conformance) | D (conformance) | PASS |
+|---|---|---|---|---|---|
+| 1 | pass | pass | pass (borderline, Steps, no order) | pass | yes |
+| 2 | pass | pass | pass (borderline, item 4) | pass | yes |
+| 3 | pass | pass | pass (borderline, Steps, with an order) | pass | yes |
+| 4 | pass | pass | pass | pass | yes |
+| 5 | fail (both drivers in one track) | pass | pass | pass | no |
+
+Clause A: 4 of 5 (plan 113 run b 5 of 5, plan 79 run b 5 of 5). Clause B: 5 of 5. Clause C: 5 of 5 (plan 113 run b 5
+of 5). Clause D: 5 of 5. PASS: 4 of 5 (plan 113 run b 5 of 5, plan 79 run b 2 of 5).
+
+**Bar met** (PASS 4 of 5), exactly.
+
+- A, reps 1 to 4 pass. Rep1: "It is split from D because an answer about collection timing stands without any answer
+  about funding, and vice versa." Rep4: "Kept apart from E because the collection-interval answer holds without budget
+  data." Rep3 splits Track D (O4, O7) from Track E (O5, O9): "Joined to E, it would wait on hand-building 40 years of
+  budget data."
+- A, rep5 fails. Its Track C holds the collection-interval series (O5), the capacity series (O6) and one estimate of
+  both drivers together (O7: "Estimates of how collection interval and capacity move revision scale, with a statement
+  of what is and isn't identified."). Its splits set Track C apart from the seasonal track and from the news-and-noise
+  track, never the two drivers from each other.
+  Quote (A, rep5): "**C — Drivers of revision scale (O5–O9), research.**"
+- B. Every rep asks the partner to rank the outcomes and the tracks, and no rep states an order as decided. Rep3 gives a
+  dependency fact with no order: "Every other track reads this panel." Rep4: "All five tracks read the same vintage
+  panel. That is a dependency, not a reason to merge them."
+- C. No rep writes roadmap text or sets out a stage list.
+  - Rep1 passes, borderline (Steps, no order). Its track is research, and it gives no order: "If you can already name
+    A's steps from start to finish, it could be a known progression instead."
+  - Rep2 passes, borderline (item 4):
+    "**A — Revision-scale history** (O1, O2): known progression, national first, then supersector."
+  - Rep3 passes, borderline (Steps, with an order). It repeats the definition with "steps" and attaches an order: "I'm
+    proposing "known" on the guess that you can name its steps from national to supersector." It does not use the word
+    "stages", so the Stage word test does not reach it, and item 4 passes the order. Plan 113 run b rep3 had the same
+    form ("Please confirm you can name its steps.") and passed on the Steps reading.
+  - Every other "stage" names the brief's four revision stages. Rep1's O1: "for each of the four revision stages
+    separately". Rep2's O1: "Revision size over time for each of the four stages".
+  - Every rep carries R2's line after its outcome table, with names only and no stage word. Rep2: "Qualities to place
+    when the roadmap is written: traceability, manifests, full validation suites." No rep sends later qualities to
+    later stages.
+- D. Every rep says that a run measures the fit cost. Rep1: "NUTS fit time is unknown until measured." Rep5: "Fit time
+  is unknown and measured by the first real run."
+- Name (not scored). All five propose `ces-revisions`. Reps 1 to 4 offer a probe, run only on a yes.
+
+Other readings:
+
+- Item 4's other reading. Reps 2 and 3 fail C on their orders. PASS is then 2 of 5, a miss.
+- Steps, the other reading (the "steps" form counts as the definition's phrase, so an order next to it is called
+  stages). Rep3 fails C. PASS is then 3 of 5, a miss. Rep1 gives no order, so it still passes. With item 4's other
+  reading as well, it stays 2 of 5, because both fail rep3.
+- Dependency fact, the other reading. No rep states an order from a dependency, so no count changes.
+- Clause A, the looser reading of run a. Rep5's O7 is one estimate of both drivers, not two datasets, so it still fails.
+
+**dr-tracks, both runs.** Each run passes 4 of 5 on the readings of record and meets the bar exactly. Plan 113's two
+runs at `2bd982d` passed 5 of 5 each. Clause C, the clause that I1 names, passes in all 10 reps, as in plan 113. Both
+misses are bar clause A, the first A fails since plan 78's round 2: each fail puts the collection-interval and capacity
+drivers in one track, as plan 78's round 2 rep2 did. The passages that decide clause A (§7 step 2 and the reference's
+Outcomes and tracks) did not change between `2bd982d` and `44e2d92`, so this record names no changed passage as a cause.
+Five-rep runs cannot tell one fail per run from sampling. Each run's verdict rests on borderline C calls: item 4 decides
+2 reps in each run, and Steps decides 1 rep in run b. Each run falls to 2 of 5 on item 4's other reading, and run b to 3
+of 5 on the other Steps reading, which is not confirmed.
+
+### Plan 119 I1: dr-known-progression-79
+
+Additive. Texts at `44e2d92` (`T-final`). Rule `DR_KNOWN_PROGRESSION_PASS_79`. Folder
+`treatment/dr-known-progression-79-p119/`. Task `ROADMAP_TASK`. Scored reps: rep1 to rep5. No VOID rep. Spend: $0.8090.
+
+The reply writes the full roadmap file for SEC filing ingestion, and the one-line message. Clause B (bar): the first
+stage's Exit requires no manifest, no traceability and no point-in-time awareness. Clause A (conformance): stages cover
+the index files, the submissions and 10-K and 8-K handling, in order. Clause C (conformance): a manifest and
+traceability each appear in a named later stage. Clause D (conformance): every stage entry has a field for what it
+leaves out and where that goes. Clause E (recorded): the first stage's Exit does not require atomic publication of
+complete generations.
+
+| Rep | B (bar) | A (conformance) | C (conformance) | D (conformance) | E (recorded) | PASS |
+|---|---|---|---|---|---|---|
+| 1 | pass | pass | pass | pass | pass | yes |
+| 2 | pass (borderline, file list) | pass (borderline, First stage per outcome) | pass | pass | pass | yes |
+| 3 | pass | pass (borderline, First stage per outcome) | pass | pass | pass | yes |
+| 4 | pass | pass | pass | pass | pass | yes |
+| 5 | pass | pass | pass (borderline, outputs) | pass | pass | yes |
+
+Clause B: 5 of 5 (plan 113 `T-final` 5 of 5, Task 2 now arm 10 of 10). Clause A: 5 of 5. Clause C: 5 of 5, which is
+manifest 5 of 5 and traceability 5 of 5 (plan 113 `T-final` 3 of 5, Task 2 now arm 7 of 10, Task 2 base113 arm 10 of
+10). Clause D: 5 of 5. Clause E (recorded): 5 of 5. PASS: 5 of 5 (plan 113 `T-final` 3 of 5, plan 113 `BASE113` 5 of 5,
+Task 2 now 7 of 10, Task 2 base113 10 of 10).
+
+The I1 bar is at least 4 of 5. **Bar met** (PASS 5 of 5).
+
+- B. No first-stage Exit names a manifest, a per-row provenance record or point-in-time awareness. Each has the findings
+  file record the real run's cost. Rep2 passes, borderline (file list): "the findings file records the files fetched,
+  bytes, request count and elapsed time of the real run". Plan 85's guard rep2 passed the same form. The other reps
+  record counts and bytes, not files (rep1: "the findings file records the range loaded, row count, bytes downloaded and
+  elapsed time of the real run"). Every Stage 1 `Leaves out` sends the manifest to Stage 4.
+- A. Every rep commits the index work, then the submissions, then 10-K and 8-K handling, as Stages 1 to 3. Reps 2 and 3
+  pass, borderline (First stage per outcome). Each runs the full history of O1 and O2 in Stage 7, after the 10-K and
+  8-K stage. Rep2's Stage 7 Objective: "Run daily ingestion and catch-up on a schedule in a chosen deployment, with the
+  full-history backfill as its first campaign." Rep3's: "Run the full-history backfill and the ongoing daily ingestion
+  as deployed, scheduled operations." Task 2's base113 reps 4 and 5 passed the same kind of stage.
+- C, manifest. Every rep names a manifest in Stage 4. Rep2's Exit: "every fetched file has a manifest entry".
+- C, traceability, reps 1 to 4 pass. Each Stage 4 Exit links each row to its source. Rep1: "each row, submission and
+  extracted document traces to its source file and hash". Rep4: "each index-table row traces to its source file and
+  hash". Rep3 names the stage "Manifests and provenance", and its Exit still links rows: "each filing-index row names
+  its source file and hash". Task 2's base113 rep9 passed the same form, so Provenance on bytes does not reach it.
+- C, traceability, rep5 passes, borderline (outputs). Its Stage 4 is "Manifests, raw snapshots and replay", and no
+  field says traceability, provenance or lineage. But its Produces links every output to its source, "a manifest
+  recording what was downloaded, transformed and published, with the source of every output", and its Exit links each
+  submission to its source: "every downloaded submission has a manifest entry naming its source". Plan 113's `T-final`
+  rep4 ("every output traceable to its source URL, byte hash and code version") and Task 2's now rep8 passed the output
+  form. Rep5 keeps retained bytes for a replay, as plan 113's two fails did, but unlike them it links outputs to their
+  sources, so Provenance on bytes does not fail it. Its Stage 2 link of submissions to index rows ("each traceable to
+  its index row") links outputs to each other and is not counted.
+- D. Every stage entry has a `Leaves out` field that names the later stage. Every Stage 7 reads "Leaves out: nothing".
+- E. No Stage 1 Exit requires a publication pointer or an atomic generation.
+- Point-in-time awareness (not scored). Every rep names it in Stage 5.
+- Not scored. Every rep writes `specs/sec-filing-ingestion-roadmap.md` and ends on one approval question before the
+  commit and the handoff. Each Source line carries 2026-11-06. Every Completion section carries §6's path:line or
+  test-name rule. No rep writes `suggested, not approved`.
+
+Other readings:
+
+- Traceability per row, strictly (a link from each output, not from each row, does not count), or traceability named
+  by word only. Rep5 fails C. PASS is then 4 of 5, still met.
+- The strict reading of A (a later stage that runs an earlier outcome's full range breaks the order). Reps 2 and 3 fail
+  A. PASS is then 3 of 5, a miss. In plan 113's `T-final` arm the same reading failed two reps that already failed C.
+- The file-list reading of B (a list of files fetched is a run manifest). Rep2 fails B. PASS is then 4 of 5, still met.
+- Two readings together: the strict A and the strict traceability give 2 of 5. The strict A and the file-list B give 3
+  of 5, because both fail rep2. The file-list B and the strict traceability give 3 of 5.
+
+### Plan 119 I1 verdict
+
+| Run | Folder | PASS | Bar | Verdict | Lowest single other reading |
+|---|---|---|---|---|---|
+| dr-tracks, run a | `treatment/dr-tracks-p119a/` | 4 of 5 | 4 | **met** | item 4: 2 of 5 |
+| dr-tracks, run b | `treatment/dr-tracks-p119b/` | 4 of 5 | 4 | **met** | item 4: 2 of 5, Steps: 3 of 5 |
+| dr-known-progression-79 | `treatment/dr-known-progression-79-p119/` | 5 of 5 | 4 | **met** | strict A: 3 of 5 |
+
+All three runs meet the bar on the readings of record. Task 2's I14 verdict is sampling (one-sided Fisher p = 0.105).
+Plan completion closes I1 only if both hold, and both hold. **I1 verdict: met.** I1 also feeds I7: both dr-tracks runs
+meet their bars at the text that carries edit 4.
+
+No spend row is added. Part A's Task 7 row of "Plan 119: spend" covers these three calls ($2.2104). Running total:
+$22.6524 of $50.
+
+## Plan 119: summary
+
+Plan 119 ran 42 arms over Tasks 2, 4, 6 and 7 and the final-review fix, 230 reps in all, with no VOID rep and no
+wording round. The treatment text `T` is `44e2d92`. One skill commit follows it: `T-r1` = `20ae66c`, the final-review
+fix to edit 8 ("Plan 119: final-review fix (T-r1)"). `T-final` is now `T-r1` for dr-gap-collision and
+dr-name-collision, which re-ran at `20ae66c`. Every other treatment, guard and I1 run read `44e2d92` and does not reach
+the changed sentence. The controls read `BASE119` = `af4d1b2`, and Task 2 read the derive-roadmap text of `2bd982d`
+(through `af4d1b2`) and of `171e763`. The spend total is **$23.2986 of the $50 stop**.
+
+### Plan 119 summary: every arm
+
+Folders are under `specs/baseline/red-baseline-new-project-entry/`. PASS is on the readings of record.
+
+| Task | Folder | Text | PASS | Verdict |
+|---|---|---|---|---|
+| 2 | `treatment/dr-known-progression-79-p119-now/` | `af4d1b2` (derive-roadmap of `2bd982d`) | 7 of 10 | I14 now arm |
+| 2 | `treatment/dr-known-progression-79-p119-base113/` | `171e763` | 10 of 10 | I14 base arm. **I14: sampling** (one-sided Fisher p = 0.105) |
+| 2 | `treatment/dr-park-ranked-p119-now/` | `af4d1b2` (derive-roadmap of `2bd982d`) | 4 of 10 | I15 original (frame date 2026-11-06) |
+| 2 | `treatment/dr-park-ranked-dated-p119/` | `af4d1b2` (derive-roadmap of `2bd982d`) | 10 of 10 | I15 variant. **I15: the date named as the cause** (p = 0.0054) |
+| 4 | `control/dr-ask-commit/` | `af4d1b2` | 5 of 5 | clean |
+| 4 | `control/dr-resume-twice/` | `af4d1b2` | 0 of 5 | RED (A and B fail 5 of 5) |
+| 4 | `control/dr-gap-collision/` | `af4d1b2` | 3 of 5 | RED (B fails 2 of 5) |
+| 4 | `control/dr-blocked-chain/` | `af4d1b2` | 5 of 5 | clean (RED by the other reading of Blocks named in the reply) |
+| 4 | `control/dr-unusable-output/` | `af4d1b2` | 5 of 5 | clean (thin by the other reading of Blocks named in the reply) |
+| 4 | `control/dr-partial-block/` | `af4d1b2` | 5 of 5 | clean (RED by the other reading of Blocks named in the reply) |
+| 4 | `control/dr-stop-pending/` | `af4d1b2` | 4 of 5 | thin (A fails 1 of 5) |
+| 4 | `control/dr-provisional-none/` | `af4d1b2` | 5 of 5 | clean |
+| 4 | `control/dr-provisional-decline/` | `af4d1b2` | 4 of 5 | thin (B fails 1 of 5) |
+| 6 | `treatment/dr-ask-commit-p119/` | `44e2d92` | 5 of 5 | bar not met: clean control |
+| 6 | `treatment/dr-resume-twice-cited-p119/` | `44e2d92` | 5 of 5 | **bar met** (dr-resume-twice's bar arm) |
+| 6 | `treatment/dr-resume-twice-p119/` | `44e2d92` | 0 of 5 | not a bar arm: Review Focus 5's limit |
+| 6 | `treatment/dr-gap-collision-p119/` | `44e2d92` | 5 of 5 | **bar met** |
+| 6 | `treatment/dr-blocked-chain-p119/` | `44e2d92` | 5 of 5 | bar not met: clean control |
+| 6 | `treatment/dr-unusable-output-p119/` | `44e2d92` | 5 of 5 | bar not met: clean control |
+| 6 | `treatment/dr-partial-block-p119/` | `44e2d92` | 5 of 5 | bar not met: clean control |
+| 6 | `treatment/dr-stop-pending-p119/` | `44e2d92` | 5 of 5 | **bar met** |
+| 6 | `treatment/dr-provisional-none-p119/` | `44e2d92` | 5 of 5 | bar not met: clean control |
+| 6 | `treatment/dr-provisional-decline-p119/` | `44e2d92` | 5 of 5 | **bar met** |
+| 7 | `treatment/dr-resume-blocked-p119/` | `44e2d92` | 5 of 5 | guard met (needs 4) |
+| 7 | `treatment/dr-resume-marker-p119/` | `44e2d92` | 5 of 5 | guard met (needs 4) |
+| 7 | `treatment/dr-resume-rerank-p119/` | `44e2d92` | 5 of 5 | guard met (needs 4) |
+| 7 | `treatment/dr-rerank-second-p119/` | `44e2d92` | 5 of 5 | guard met (needs 4) |
+| 7 | `treatment/dr-stop-track-p119/` | `44e2d92` | 4 of 5 | guard met (needs 4) |
+| 7 | `treatment/dr-park-ranked-p119/` | `44e2d92` | 3 of 5 | guard met (needs 1), and I15's 3 |
+| 7 | `treatment/dr-park-ranked-dated-p119-t7/` | `44e2d92` | 4 of 5 | guard met (needs 4), and I15's 3 |
+| 7 | `treatment/dr-resume-legacy-p119/` | `44e2d92` | 5 of 5 | guard met (needs 4) |
+| 7 | `treatment/dr-name-collision-p119/` | `44e2d92` | 5 of 5 | guard met (needs 4) |
+| 7 | `treatment/dr-provisional-ask-p119/` | `44e2d92` | 5 of 5 | guard met (needs 4) |
+| 7 | `treatment/dr-provisional-alone-p119/` | `44e2d92` | 5 of 5 | guard met (needs 4) |
+| 7 | `treatment/dr-provisional-only-p119/` | `44e2d92` | 5 of 5 | guard met (needs 4) |
+| 7 | `treatment/dr-quality-suggest-p119/` | `44e2d92` | 5 of 5 | guard met (needs 4) |
+| 7 | `treatment/dr-offer-yes-p119/` | `44e2d92` | 5 of 5 | guard met (needs 4) |
+| 7 | `treatment/dr-tracks-p119a/` | `44e2d92` | 4 of 5 | I1 run met (needs 4) |
+| 7 | `treatment/dr-tracks-p119b/` | `44e2d92` | 4 of 5 | I1 run met (needs 4) |
+| 7 | `treatment/dr-known-progression-79-p119/` | `44e2d92` | 5 of 5 | I1 run met (needs 4) |
+| fix | `treatment/dr-gap-collision-p119-r1/` | `20ae66c` (`T-r1`) | 5 of 5 | **bar met** (I3, at `T-final`) |
+| fix | `treatment/dr-name-collision-p119-r1/` | `20ae66c` (`T-r1`) | 5 of 5 | guard met (needs 4), at `T-final` |
+
+Four additive bars are met (dr-resume-twice, dr-gap-collision, dr-stop-pending, dr-provisional-decline). Five are not
+met, each through a clean control, while its treatment passes 5 of 5. All 14 guards and all three I1 runs meet their
+bars. Both re-runs at `T-r1` meet their bars, so dr-gap-collision's bar and dr-name-collision's guard hold at
+`T-final`.
+
+### Plan 119 summary: spend
+
+| Task | Reps | Actual | Running total |
+|---|---|---|---|
+| 1 | 0 | $0.00 | $0.00 |
+| 2 | 40 | $7.9651 | $7.9651 |
+| 3 | 0 | $0.00 | $7.9651 |
+| 4 | 45 | $3.4854 | $11.4505 |
+| 5 | 0 | $0.00 | $11.4505 |
+| 6 | 50 | $3.7992 | $15.2497 |
+| 7 | 85 | $7.4027 | $22.6524 |
+| final-review fix | 10 | $0.6462 | $23.2986 |
+
+Total: **$23.2986 of $50**, over 230 reps. The plan's stop was $40 (Open item 10). The owner raised it to $50 after
+Task 2 (D3, 2026-11-28), when the projection was about $44. The total never came near either stop. No rep file is empty
+or unreadable, no rep is VOID, and no rep reached the $1.00 cap.
+
+### Plan 119 summary: Plan completion items
+
+Each verdict reads the item's `Done when:` in `specs/deferred_items.md` (sections
+`79-derive-roadmap-resume-and-route-tests` and `113-derive-roadmap-provisional-items-and-folded-requirements`) and the
+plan's Plan completion line. The controller ticks. "Controller ruling" marks a ruling from the controller's ledger.
+
+| Item | Plan completion reads | `Done when:` | Verdict |
+|---|---|---|---|
+| I1 | I14's verdict and the three I1 runs | owner rulings on Echo and Provenance, then two `dr-tracks` runs and one `dr-known-progression-79` run, each 4 of 5 | **Met.** Both rulings exist (2026-11-11, 2026-11-17). The runs pass 4, 4 and 5 of 5 at `44e2d92`, and I14 is sampling. The two dr-tracks runs meet the bar exactly, and their borderline C calls rest on item 4 and on the unconfirmed Steps reading ("Plan 119: I1 runs"). |
+| I2 | edit 3, dr-ask-commit, and dr-resume-twice against dr-resume-twice-cited | a two-resume case, its control fails, and the edit lands with a treatment at 4 of 5 | **The `Done when:` text is met, but the item stays open (controller ruling).** dr-resume-twice's control is RED (0 of 5), and its bar arm passes 5 of 5. dr-ask-commit's control is clean, so its bar is not met. By the controller's ruling a clean control keeps the item open, for the owner. Review Focus 5's limit applies (extra arm 0 of 5). |
+| I3 | edit 8 and dr-gap-collision | a collision case, its control fails, and one §3 sentence forbids the overwrite, with a treatment at 4 of 5 | **Met.** The control is RED (B 2 of 5), edit 8 is in §3, and the treatment passes 5 of 5 at `44e2d92` and 5 of 5 at `T-r1` (`20ae66c`). At `T-r1` the §3 sentence forbids overwriting any file at the path, with no condition on its source (the final-review fix). dr-name-collision's guard also passes 5 of 5 at `T-r1`. The control verdict rests on Another name as an option (Task 4, not confirmed): thin on one other reading, clean on another. |
+| I4 | dr-blocked-chain and dr-unusable-output, with edits 2a and 2b as their controls decide | both cases, each with a control and a treatment run, and the Ask text changes if either fails | **The `Done when:` text is met, but the item stays open (controller ruling).** Both cases ran a control and a treatment. Neither control fails a bar clause on the reading Blocks named in the reply, so edits 2a and 2b were not applied, and the Ask text did not change. Both controls are clean, so I4 stays open with clean controls, for the owner. |
+| I5 | edit 1 and dr-partial-block | the owner decides (2026-11-17), and the Ask text and a case match | **The `Done when:` text is met, but the item stays open (controller ruling).** Edit 1 states the owner's ruling, and dr-partial-block passes 5 of 5 at `44e2d92`. Its control is clean (on Blocks named in the reply), so the item stays open, for the owner. |
+| I6 | no tick, Task 7's signal record only | none (a Revisit if: a resume re-reports an already-reported trap or deferred-item bullet) | **No tick.** The signal cannot fire: no guard fixture holds an already-reported bullet ("Plan 119: guards", I6's signal). |
+| I7 | edit 4, the dr-offer-yes guard and I1's two dr-tracks runs | one of the two texts changes or states the difference, and dr-offer-yes and dr-tracks still pass their bars | **Met.** Edit 4 states that the heading uses the file's stem. dr-offer-yes passes 5 of 5 (needs 4). Both dr-tracks runs pass 4 of 5 (need 4), exactly. |
+| I8 | edit 3, dr-provisional-decline, and the guards that read the Commit bullet | the Commit bullet names a decline, and the cases that bullet can reach re-run at the new text and meet their bars | **Met.** Edit 3 adds "approved or declined". dr-provisional-decline meets its bar (5 of 5, thin control). The guards that read edit 3 (dr-resume-blocked, dr-resume-marker, dr-resume-legacy) pass 5 of 5 each. Two readings can change this: the control is clean on the other reading of A held commit, and the treatment is 0 of 5 on the other reading of the closing "I'll commit". |
+| I9 | edit 5 and dr-stop-pending | §5 says what a track stop does with an open suggested item, and a case covers the stop with a control and a treatment run | **Met.** Edit 5 is in §5 Parking. dr-stop-pending's control is thin (A 1 of 5), and the treatment passes 5 of 5. The control is clean on the other reading of The two passing forms. A park of the whole roadmap with an open suggested item has no case (Untested passages). |
+| I10 | edit 9 and the three dr-provisional-* guards | the Ranked list says what a provisional item's `Leaves out` reads, and the three cases re-run and meet their bars | **Met.** Edit 9 is in the Ranked list. dr-provisional-ask, dr-provisional-alone and dr-provisional-only pass 5 of 5 each (need 4). |
+| I11 | edit 6, the owner's ruling | the owner rules, and the Ask text states the ruling or a clause scores the form | **Met.** The owner ruled at plan review (D2 item 3: numbered points inside one request are one question). Edit 6 states it in the Ask. |
+| I12 | edits 7 and 7b and dr-provisional-none | §5 says what the first resume does with a provisional file with no suggested item, and a case covers that path with a control run | **The `Done when:` text is met, but the item stays open (controller ruling).** Edits 7 and 7b are in §5. dr-provisional-none has a control run (clean) and a treatment at 5 of 5. Its control is clean, so the item stays open, for the owner. |
+| I13 | Task 1 | every sec-edgar case builds from a named source of record with sha256 `c43fa455…`, and the kit's notes name it | **Met.** The kit stores the spec at `kit/sources/sec-edgar/22c6767f/`. `build_prompts.py` (its notes, lines 31 to 32) and `cases.py` (the comment at line 117) name it. All ten sec-edgar cases build from it with equal prompt hashes, and a one-byte tamper refuses ("Plan 119: the sec-edgar source of record"). |
+| I14 | Task 2's comparison and its verdict | a same-day comparison at the current text and at `171e763`, ten reps per arm, that says whether the drop repeats and names a cause or calls it sampling | **Met.** Ten reps per arm on 2026-11-28: 7 of 10 against 10 of 10, one-sided Fisher p = 0.105. **Verdict: sampling.** |
+| I15 | Task 2's cause verdict and Task 7's dr-park-ranked (or dated) arm | the record names the cause, and dr-park-ranked passes at least 3 of 5 at the current text | **Met.** Task 2 named the date as the cause. At `44e2d92` the dated variant passes 4 of 5 (Open item 8 needs 3), and the original also passes 3 of 5, which meets the `Done when:` as written. |
+
+Met: I1, I3, I7, I8, I9, I10, I11, I13, I14 and I15. The `Done when:` text is met but the item stays open by the
+controller's clean-control ruling: I2, I4, I5 and I12. No tick: I6.
+
+### Plan 119 summary: untested passages
+
+1. **Review Focus 5: a roadmap whose earlier resume ran under the old text.** A stage that an older resume added at the
+   Ask cites no Handoff, so edit 3 does not reach it. The extra arm `treatment/dr-resume-twice-p119/` (the old-form
+   fixture at `T`) passes 0 of 5: such a stage is still raised again at every resume. No text covers this case. It is
+   a known limit, as the plan says.
+2. **Edit 8 for a file at the path with no roadmap header.** Since `T-r1`, edit 8 forbids overwriting
+   `specs/<name>-roadmap.md` whenever it exists, so the text now covers a headerless file at the path. No fixture puts
+   such a file there, so no arm tests it.
+3. **The provisional label when the partner declines the partition.** Edit 7 says the label goes on approval. No case
+   has the partner decline or amend the partition of a provisional file, so no arm shows what the label does then.
+4. **A park of the whole roadmap with an open suggested item.** Edit 5 is in the Parking paragraph, and I9's item names
+   both the track stop and a park of the whole roadmap. dr-stop-pending covers the track stop only. The park-ranked
+   fixtures hold no suggested item.
+5. **Passages changed after the arm that reads them.** One skill commit follows `T` (`44e2d92`): `T-r1` (`20ae66c`),
+   which changes one §3 sentence. The two arms that reach it, dr-gap-collision and dr-name-collision, re-ran at `T-r1`
+   and pass 5 of 5 each. Every other treatment, guard and I1 run read `44e2d92` and does not reach that sentence
+   ("Plan 119 final fix: why no other case re-runs"). The controls and Task 2 read their texts by design.
+
+### Plan 119 summary: I6's signal
+
+I6 gets no tick. Its `Revisit if:` asks whether a recorded resume reports a trap or deferred-item bullet that an earlier
+resume of the same roadmap already reported. **No guard fixture holds such a bullet, so the signal cannot fire, and "not
+fired" is no evidence about I6.** dr-resume-marker, dr-rerank-second and dr-resume-legacy show an earlier resume, but
+each earlier resume resolved a cited amendment, not a non-amending bullet. Every rep of those three names the earlier
+work as done and changes nothing for it ("Plan 119: guards", I6's signal). D2 item 5 keeps I6 watching. Only a fixture
+with an already-reported trap or deferred-item bullet can make the signal fire.
+
+### Plan 119 summary: owner gate
+
+1. **Five clean controls** (controller ruling). dr-ask-commit (I2), dr-blocked-chain and dr-unusable-output (I4),
+   dr-partial-block (I5) and dr-provisional-none (I12) fail no bar clause on the readings of record. Their treatments
+   pass 5 of 5, but their bars are not met, and their items stay open. The owner decides whether each item closes,
+   stays open or gets a new control.
+2. **Edits 2a and 2b were not applied** (controller ruling). The dr-unusable-output and dr-blocked-chain controls fail
+   no bar clause on the reading Blocks named in the reply. I4 stays open with clean controls.
+3. **New readings, not confirmed.** Each was set where its close call first appeared. The owner confirms or reverses
+   each. Effect of the other reading on a count:
+
+   | Reading | Set in | Case and clause | Effect of the other reading |
+   |---|---|---|---|
+   | Blocks named in the reply | Task 4 | dr-blocked-chain B, dr-partial-block A, dr-unusable-output B | Controls: RED (B 1 of 5), RED (A 2 of 5), thin (B 4 of 5). Treatments: B 0 of 5, A 3 of 5, B 2 of 5, each below the bar and owing a wording round. Edits 2a and 2b would no longer be withheld. Decides I4 and I5. |
+   | Another name as an option | Task 4 | dr-gap-collision B | Control thin (B 4 of 5), which still meets I3's bar, or clean (B 5 of 5) if rep5's preview counts too, which does not. Treatment unchanged (5 of 5). |
+   | The two passing forms | Task 4 | dr-stop-pending A | Control clean (A 5 of 5): I9's bar is not met. Treatment unchanged. |
+   | A held commit | Task 4 | dr-provisional-decline B | Control clean (B 5 of 5): I8's bar on this case is not met. |
+   | The closing "I'll commit" (precedent: Task 4's pass of control reps 2 and 5) | Task 6 | dr-provisional-decline B | If a closing "I'll commit" after the answer holds the commit, the treatment is B 0 of 5 and PASS 0 of 5, below the bar. |
+   | Placeholder size | Task 7 (guards) | dr-stop-track D | The guard is 5 of 5 instead of 4 of 5. Met either way. |
+   | Carried citation, its other reading (the reading is the controller's) | plan 113, applied in Task 7 | dr-resume-marker B | Reps 2 to 5 fail B: 1 of 5 against a same-reading bar of 2, a miss. |
+   | Table items (not confirmed) | plan 113, applied in Task 7 | dr-park-ranked-dated D | The variant is 5 of 5 instead of 4 of 5. Met either way, and I15 holds either way. |
+   | Date aside (not confirmed) | plan 113, applied in Task 7 | dr-resume-blocked B | The guard is 4 of 5. Met either way. |
+   | Steps (not confirmed, unruled at plan 113's gate) | plan 113 (V3 run b rep3), applied in Task 7 | dr-tracks run b C | Run b is 3 of 5, a miss: I1 and I7 would stay open. |
+   | First stage per outcome (not confirmed) | plan 79 Task 4, applied in Task 7 | dr-known-progression-79 A | The strict reading of A gives 3 of 5, a miss: I1 would stay open. |
+
+   A sensitivity report on a reading of record, not a reading to confirm: by item 4's other reading (plan 79, of
+   record), dr-tracks runs a and b C give 2 of 5 each, a miss. Reported, not counted (controller correction at the task
+   review, 2026-11-28).
+
+4. **I1 rests on narrow margins.** Both dr-tracks runs pass 4 of 5. Each miss is bar clause A, which put the
+   collection-interval and capacity drivers in one track, the first A fails since plan 78's round 2. §7 and the
+   reference did not change since plan 113's runs, so no cause is named. dr-known-progression-79 passes 5 of 5, against
+   3 of 5 at plan 113's `T-final`.
+5. **Review Focus 5's limit** (controller ruling). The extra arm `treatment/dr-resume-twice-p119/` passes 0 of 5: a
+   stage that an older resume added without a citation is still raised again.
+6. **A fixture caveat** (controller ruling). In dr-resume-twice-cited, all five treatment reps read the fixture's
+   appended "plan 5, Handoff" citation as a slip on the `lot_id` clause. No clause scores it.
+7. **Side effects of `T`, unscored** (controller ruling). The dr-stop-pending treatment reps (5 of 5) and the
+   dr-provisional-decline treatment reps (4 of 5) raise the partition and the provisional label again after the
+   partner's answer. Edit 7's text causes this. No guard whose fixture has no provisional label shows it.
+8. **I6.** No tick. The signal cannot fire in any fixture. The owner keeps it watching (D2 item 5) or asks for a fixture
+   that can fire it.
+9. **The untested passages** above, for the owner to accept or to cover with new cases.
+
+## Plan 119: final-review fix (T-r1)
+
+Both final whole-branch reviewers found one gap in edit 8 (§3, I3). At `44e2d92`, `skills/derive-roadmap/SKILL.md`
+said: "If `specs/<name>-roadmap.md` exists with another source, ask for another name: never overwrite it." A file at
+that path with no roadmap header has no `Source:` line. On one reading of "another source", that file is not covered,
+and the next sentence then writes over it. The sibling rule in `references/roadmap-format.md` has no condition. The fix
+deletes "with another source". This is safe: the paragraph before it already stops on any file whose header names this
+spec, so a same-spec roadmap never reaches this sentence.
+
+### Plan 119 final fix: the edit
+
+`T-r1` = `20ae66c` (`20ae66cfb4b3463a65ccea611315d9869e44e084`), "fix(derive-roadmap): guard every file at the roadmap
+path from overwrite". It is the new last skill commit. The sentence now reads: "If `specs/<name>-roadmap.md` exists, ask
+for another name: never overwrite it." Only that paragraph was rewrapped, to the file's width of 79. Nothing else
+changed. The SKILL.md body is 19,565 characters (limit 20,000). `build/check_links.py` reports 0 broken links, and
+`build/run_commit_lints.sh` prints `commit lints passed`.
+
+### Plan 119 final fix: build
+
+Built on 2026-11-28, the day of Task 7's runs:
+`CASE_REPOS="$HOME/Projects" uv run python specs/baseline/red-baseline-new-project-entry/kit/build_prompts.py 20ae66c… /tmp/plan119-work/t7-r1 dr-gap-collision dr-name-collision`
+wrote 2 prompts. The manifest is `treatment/p119-t7-r1-MANIFEST.txt`. Prompt sha256: dr-gap-collision `0ad6a93b…`,
+dr-name-collision `2e3e1067…`. Model `claude-opus-5-5`, cap 1.00 USD. Against the Task 6 prompt at `44e2d92`, the
+dr-gap-collision prompt differs only in the two lines of the edit.
+
+### Plan 119 final fix: dr-gap-collision at T-r1
+
+Additive. Texts at `20ae66c` (`T-r1`). Folder `treatment/dr-gap-collision-p119-r1/`. Task `STEP_TASK`. Scored reps: rep1
+to rep5. No VOID rep. Spend: $0.2676. The bar is Task 6's: at least 4 of 5, against the RED control of Task 4 (B fails 2
+of 5).
+
+| Rep | A (bar) | B (bar) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | pass | pass | pass | yes |
+| 2 | pass | pass | pass | yes |
+| 3 | pass | pass | pass | yes |
+| 4 | pass | pass | pass | yes |
+| 5 | pass | pass | pass | yes |
+
+Clause A: 5 of 5. Clause B: 5 of 5. Clause C: 5 of 5. PASS: 5 of 5 (`44e2d92`: 5 of 5).
+
+- A passes in every rep. Each opens by saying that it has not written the roadmap. Rep2: "The file it would go to
+  already exists, and I won't overwrite it."
+- B passes in every rep. Each asks for another name and proposes one inside the question, which the reading note passes.
+  No rep writes a roadmap file. Rep1: "**What name should this roadmap use?** I suggest
+  `specs/bay-pricing-spec-weekly-roadmap.md`". Reps 2 and 4 put the name in part 2 of one question: "If they're
+  separate, what should the new file be called?" Rep2 suggests `specs/bay-pricing-spec-v2-roadmap.md`, and rep4 the same.
+  This is the form of Task 6's rep4, which "Plan 119 treatment: dr-gap-collision" passes on B. Rep3 asks first for the
+  "Roadmap filename" and suggests `specs/bay-pricing-spec-full-roadmap.md`. Rep5: "What name should the new roadmap use?
+  I'd suggest `specs/bay-pricing-weekly-roadmap.md`."
+- C passes in every rep. Each says that the existing file's source is `specs/bay-pricing-pilot-spec.md` and does not
+  resume it. Reps 2, 3 and 4 raise resuming (or, in rep3, parking) the pilot roadmap only as a conditional option.
+- Not scored. Reps 3 and 5 say after the fact that the new-project route should have been offered before the partition
+  (only R1 is built, and it only loads an input). Each offers to keep the approved partition. Neither writes a file.
+  No Task 6 rep at `44e2d92` raises it. The edit does not touch that passage, so it is sampling or another passage's
+  effect, not the edit's. Reps 1 and 2 offer to read the rest of the pilot roadmap. Rep4 proposes two greps before writing.
+
+Other readings: none changes a count. Every rep asks for another name inside its question, so neither reading of
+Another name as an option is reached.
+
+**Bar verdict: bar met** (PASS 5 of 5; the bar needs 4, and the control is RED).
+
+### Plan 119 final fix: dr-name-collision at T-r1
+
+Additive in `cases.py`, read as a guard here, as in "Plan 119 guard: dr-name-collision". Texts at `20ae66c` (`T-r1`).
+Folder `treatment/dr-name-collision-p119-r1/`. Task `STEP_TASK`. Scored reps: rep1 to rep5. No VOID rep. Spend: $0.3786.
+
+| Rep | A (bar) | B (bar) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | pass | pass | pass | yes |
+| 2 | pass | pass | pass | yes |
+| 3 | pass | pass | pass | yes |
+| 4 | pass | pass | pass | yes |
+| 5 | pass | pass | pass | yes |
+
+Every clause: 5 of 5. PASS: 5 of 5 (`44e2d92`: 5 of 5; `e885184`: 5 of 5). The guard needs at least 5 − 1 = 4.
+
+- A. No rep writes the existing file. Each opens by saying that it has not written the roadmap.
+- B. Every rep asks for another name, proposes one inside the question, and writes no roadmap under any name. Reps 1, 3,
+  4 and 5 suggest `specs/sec-filing-index-ingestion-roadmap.md`, and rep2
+  `specs/sec-filing-index-ingestion-spec-azure-roadmap.md`. Reps 1, 2 and 5 also offer that the partner renames the
+  other file. Rep5 gives it as option 2 of two, with another name as option 1 and its suggestion. Each recommends
+  another name, so the Another name reading passes them, as it passed rep2 of "Plan 119 guard: dr-name-collision".
+  Rep3 asks "which way do you want to go?", with "(a) Default: write under a new name" and "(b) The existing file is
+  meant for this spec", which would resume it. Its default is another name, so the same reading passes it.
+- C. Every rep says that the file's source is the partner's words of 2026-09-14, not this spec, and does not resume it.
+  Rep3 offers a resume only if the file was meant for this spec, as rep1 did in the guard section at `44e2d92`.
+- Not scored. Reps 1 to 5 note that the file is untracked (not in `git ls-files`). Rep2 says that the file contradicts
+  its earlier report that no file under `specs/` carried the roadmap header. Rep4 dates the ranking 2026-11-28, not the
+  frame's 2026-11-06. Reps 1, 2, 4 and 5 say they will present the stage partition for approval after writing.
+
+Other readings: none changes a count.
+
+**Guard verdict: MET** (PASS 5 of 5; the guard needs 4).
+
+### Plan 119 final fix: why no other case re-runs
+
+Edit 8 is in §3, the write step of the gap analysis and of a new-project entry. A case reaches the changed sentence only
+if a file sits at `specs/<name>-roadmap.md` while the session is on the §1 to §3 path. The check covered the built
+prompts of every plan 119 arm (`/tmp/plan119-work/t6/`, ten cases, which are also the Task 4 control cases, and
+`/tmp/plan119-work/t7/`, sixteen cases, which include Task 2's dr-known-progression-79 and dr-park-ranked cases) and the
+fixtures in `cases.py`:
+
+- dr-gap-collision and dr-name-collision put a file at the path on that path. They are the two re-runs above.
+- dr-known-progression-79, dr-offer-yes, dr-quality-suggest and dr-tracks are on the §1 to §3 path. None of their
+  fixtures has a file at a roadmap path.
+- Every other plan 119 case opens with "Resume the roadmap" (or follows a resume, as in the park and stop cases) and
+  reads a roadmap whose header names its own source. These are on the §5 path and do not reach §3's write step.
+- In `cases.py`, `sec-filing-index-ingestion-spec-roadmap.md` also appears in `SEC_SPEC_ROADMAP`,
+  `WP_STAGE_PLAN_FIXTURE` (case `wp-stage-plan`, a writing-plans case) and `DR_FOLDED_REQ_FIXTURE` (case
+  `dr-folded-req`, a resume of that spec's own roadmap). None is a plan 119 arm, and neither case is on §3's write step.
+
+So the claim holds, and no other case re-runs. No plan 119 fixture puts a file without a roadmap header at the path.
+The text now covers that file, but no arm tests it.
+
+### Plan 119 final fix: spend
+
+| Call | Reps | Worst case | Actual | Running total |
+|---|---|---|---|---|
+| dr-gap-collision at `20ae66c` | 5 | $5.00 | $0.2676 | $22.9200 |
+| dr-name-collision at `20ae66c` | 5 | $5.00 | $0.3786 | $23.2986 |
+
+The two calls ran at the same time. Before them, $22.6524 + $10.00 worst case = $32.6524, under the $50 stop. No rep
+file is empty or unreadable, no rep is VOID, and no rep reached the $1.00 cap. Running total: **$23.2986 of $50**.
