@@ -1217,6 +1217,49 @@ def test_exec_path_with_a_directory_is_denied():
     assert guard.classify('git --exec-path') is None
 
 
+def test_a_three_part_config_key_matches_only_in_full():
+    for line in ('git -c core.x.pager=cat log', 'git -c user.x.name=y status'):
+        assert guard.classify(line) is not None, line
+
+
+def test_empty_config_keys_and_values():
+    for line in ('git -c =x status', 'git -c core.pager= log', 'git -c=core.pager= log'):
+        assert guard.classify(line) is not None, line
+    assert guard.classify('git -c user.name= status') is None
+
+
+def test_config_values_are_compared_exactly():
+    for line in ('git -c core.pager=CAT log', 'git -c core.fsmonitor=False status'):
+        assert guard.classify(line) is not None, line
+    assert guard.classify('git -c core.fsmonitor=false status') is None
+
+
+def test_a_config_value_that_expands_fails_closed():
+    for line in ('git -c user.name=$(x) log', 'git -c=user.name=$(x) log',
+                 'git --config-env=user.name=$(x) log',
+                 'git --config-env user.name=$(x) log'):
+        reason = guard.classify(line)
+        assert reason is not None and 'substitution' in reason, line
+
+
+def test_a_config_denial_names_the_key_and_not_the_value():
+    for line, key in (('git -c core.pager=lessq log', 'core.pager'),
+                      ('git -c alias.zz=qqv status', 'alias.zz'),
+                      ('git --config-env=core.pager=QQV log', 'core.pager'),
+                      ('git --config-env alias.zz=QQV log', 'alias.zz')):
+        reason = guard.classify(line)
+        assert reason is not None, line
+        assert key in reason and 'listed config keys' in reason, line
+        assert 'hooks/README.md' in reason, line
+        assert 'qq' not in reason.lower(), line
+
+
+def test_exec_path_with_any_value_is_denied():
+    for line in ('git --exec-path= status', 'git --exec-path=. log'):
+        reason = guard.classify(line)
+        assert reason is not None and 'hooks/README.md' in reason, line
+
+
 def test_bare_git_and_info_flags_are_allowed():
     assert guard.classify('git') is None
     assert guard.classify('git --version') is None
