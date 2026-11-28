@@ -17,6 +17,7 @@ import os
 import re
 import shutil
 import subprocess
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -431,12 +432,13 @@ SCAN_FORBIDDEN_FLAGS = ('--use-llm', '--use-virustotal', '--use-aidefense', '--e
 SCAN_FIXED_ARGS = ['scan-all', 'skills', '--recursive', '--policy', 'balanced', '--fail-on-severity', 'high']
 
 
-def run_skill_scan(tmp_path, *args, python_version='3.99\n', stub_exit=0):
+def run_skill_scan(tmp_path, *args, python_version='3.99\n', stub_exit=0, uv_toml='# stub\n'):
     '''Run a copy of the wrapper from a subfolder of a throwaway repository.
 
     A stub uv, first on PATH, records the working directory and the arguments it gets and
     exits with stub_exit. Returns the result, the repository, and what the stub recorded
-    (None when it never ran). A python_version of None leaves .python-version out.
+    (None when it never ran). A python_version of None leaves .python-version out, and
+    uv_toml is the text of the repository's uv.toml.
     '''
     repo = tmp_path / 'repo'
     (repo / 'build').mkdir(parents=True)
@@ -444,6 +446,7 @@ def run_skill_scan(tmp_path, *args, python_version='3.99\n', stub_exit=0):
     shutil.copy2(REPO / SCAN_WRAPPER, repo / SCAN_WRAPPER)
     if python_version is not None:
         (repo / '.python-version').write_text(python_version)
+    (repo / 'uv.toml').write_text(uv_toml)
     git(tmp_path, 'init', '--quiet', str(repo))
     stubs, record = tmp_path / 'stubs', tmp_path / 'record'
     stubs.mkdir()
@@ -500,8 +503,23 @@ def test_skill_scan_wrapper_runs_from_the_repo_root_with_the_pinned_arguments(tm
     assert result.returncode == 0, result.stderr
     cwd, args = seen
     assert cwd == str(repo.resolve())
-    assert args == ['tool', 'run', PYTHON_FLAG, '3.99', '--from', SCAN_PIN, 'skill-scanner', *SCAN_FIXED_ARGS,
-                    '--format', 'summary']
+    assert args == ['tool', 'run', '--config-file', 'uv.toml', PYTHON_FLAG, '3.99', '--from', SCAN_PIN, 'skill-scanner',
+                    *SCAN_FIXED_ARGS, '--format', 'summary']
+
+
+def test_skill_scan_wrapper_takes_the_freeze_date_from_uv_toml(tmp_path):
+    '''uv tool run ignores a project's uv.toml, so a bare run would resolve the scanner's whole
+    dependency tree, litellm included, with no freeze date. The wrapper names the file, and
+    never spells the date: the repo's uv.toml is the one place that sets it.'''
+    cutoff = 'exclude-newer = "2000-01-02T00:00:00Z"\n'
+    _, _, seen = run_skill_scan(tmp_path, uv_toml=cutoff)
+    cwd, args = seen
+    assert '--config-file' in args, args
+    named = args[args.index('--config-file') + 1]
+    assert named == 'uv.toml', args
+    assert (Path(cwd) / named).read_text() == cutoff
+    assert not re.search(r'\d{4}-\d\d-\d\d', (REPO / SCAN_WRAPPER).read_text()), 'the wrapper must not spell a date'
+    assert 'exclude-newer' in tomllib.loads((REPO / 'uv.toml').read_text())
 
 
 def test_skill_scan_wrapper_passes_extra_arguments_after_the_fixed_ones(tmp_path):

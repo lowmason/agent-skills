@@ -32,8 +32,9 @@ Apache-2.0) on `../skills/`. `../.github/workflows/skill-scan.yml` runs it on a 
 touches `skills/`, weekly and on dispatch. It is an advisory job: it fails on a
 high-severity finding, it is not a required check, and it commits and uploads nothing.
 The wrapper has one pin, `SCANNER_VERSION`, and takes its interpreter from
-`../.python-version`. The repo's `uv.toml` freeze date also bounds the scanner's
-dependencies, litellm included. Owner approval covers that package at that version, run
+`../.python-version`. A `uv tool run` ignores a project's `uv.toml`, so the wrapper passes
+`--config-file uv.toml`: the repo's freeze date then bounds the scanner's dependencies,
+litellm included, and the wrapper spells no date. Owner approval covers that package at that version, run
 through `uv tool run` with the static analyzers only (plan 118, D4). The static-only rule
 means that the wrapper never turns on the LLM, VirusTotal, AI Defense, meta, OSV or
 adjudicate analyzer: each one calls an LLM or an outside service, and

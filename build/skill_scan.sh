@@ -5,8 +5,9 @@
 # The static-only rule and the pin's one place: build/CLAUDE.md. The choice of scanner: plan 118, Q3.
 set -euo pipefail
 SCANNER_VERSION=2.3.2
-# From the repo root, uv reads uv.toml, so its freeze date also bounds the scanner's dependencies.
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 # The interpreter comes from .python-version, the repo's one pin, which build/versions.py writes.
 python_pin="$(cat .python-version)"
-exec uv tool run --python "${python_pin}" --from "cisco-ai-skill-scanner==${SCANNER_VERSION}" skill-scanner scan-all skills --recursive --policy balanced --fail-on-severity high "$@"
+# uv tool run ignores a project's uv.toml, so this run names it with a config-file flag. Its freeze date
+# then bounds the scanner's dependencies too, litellm included. Without it a run resolves them with no date.
+exec uv tool run --config-file uv.toml --python "${python_pin}" --from "cisco-ai-skill-scanner==${SCANNER_VERSION}" skill-scanner scan-all skills --recursive --policy balanced --fail-on-severity high "$@"
