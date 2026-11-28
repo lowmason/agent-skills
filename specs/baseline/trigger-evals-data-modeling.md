@@ -192,15 +192,17 @@ Task 12's cap is $3. It spent $0.42 on 4 reps. No rep was void.
     context. This record does not repeat it. Plan 111's probe read the same.
   - `audit.py` shows no VOID reason on either rep, with 0 tool calls. The listing holds all eight names of
     `fixtures/trigger/listing.txt`.
-  - The listing also holds Claude Code's built-in skills and some account-level skills beside the repo's
-    `skills/`. These are, for example, `claude-api`, `loop`, `schedule`, `deep-research` and `dataviz`. None of
-    the eight is shadowed. No registered rule voids a rep for an extra listing name, so the reading stands.
+  - The listing also holds Claude Code 2.1.323's built-in skills, including those of its built-in plugins, beside
+    the repo's `skills/`. These are, for example, `claude-api`, `loop`, `schedule`, `deep-research` and `dataviz`.
+    The kit sets `syncClaudeAiSkills: false`, and each extra name is bundled with the binary, so none comes from
+    the account. None of the eight is shadowed. No registered rule voids a rep for an extra listing name.
+  - The tools were `Glob`, `Grep`, `Read` and `Skill` only, with no MCP server, on both probe reps.
 - **Pilots:** one rep per model on `explore-data-L01`, a train should-load query, with arm `pilot`. Sonnet cost
   $0.09 (4 tool calls) and Opus $0.17 (2 tool calls).
   - Both reps loaded `explore-data`. Each `Skill` call's result was not an error, so the `Skill` tool works with
     the skills in the rep's HOME under the `Read(~/**)` deny.
   - `audit.py` shows no VOID reason and no rule 4 finding on either rep.
-- **Projection for Task 13:** these four reps averaged about $0.10, at 9 to 15 s each. Task 13 runs one batch
+- **Projection for Task 13:** these four reps averaged about $0.10, at 3 to 15 s each. Task 13 runs one batch
   per skill: 20 queries on 2 models, so 40 reps. Before each batch it checks
   `running total + 40 × $0.25 ≤ $60`. At about $0.10 a rep, a batch costs about $4, so the eight batches total
   about $32 to $45 and each check passes. A batch that ran at the $0.25 per-rep ceiling would cost $10.
