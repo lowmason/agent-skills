@@ -25,8 +25,10 @@ Per <skill>/SKILL.md:
   exempt);
 - a skill whose markdown runs a bundled script with uv run names uv in
   compatibility.
-Every file the lint reads is decoded as UTF-8: a file that is not valid UTF-8 is one
-error line, never a traceback.
+Every file the lint reads is decoded as UTF-8: a SKILL.md, policy or agent file that
+is not valid UTF-8 is one error line, never a traceback. The bundled-invocation scan
+skips a markdown file that is not valid UTF-8 with no line of its own; the link and
+helper-path lints report that file.
 A body (the lines after the closing frontmatter ---) over 500 lines prints one
 WARN line to stderr; the exit code does not change.
 
