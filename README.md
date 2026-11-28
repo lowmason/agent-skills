@@ -256,7 +256,7 @@ conflicting path at once. Useful options:
 ```bash
 python3 install.py codex --skill bayesian-workflow                # just this skill; repeat --skill as needed
 python3 install.py claude --skill finishing-a-development-branch  # plus its dependencies (see below)
-python3 install.py codex --skill bayesian-workflow --companions   # the skill plus Codex's agents
+python3 install.py codex --skill bayesian-workflow --companions   # the skill plus Codex's agents and command skills
 python3 install.py claude --rule write-with-asd-ste100           # the user-level rule and the skill it names
 python3 install.py claude --no-rules                              # everything except the user-level rules
 python3 install.py claude --no-companions                         # every skill, no agents or commands
@@ -275,10 +275,10 @@ delete the stale ones yourself.
 
 `--skill` also installs what the named skills cannot work without, and what those need in turn.
 That means the sibling skills whose scripts or files they use, and the `/deferred` command where
-the runtime has commands (Claude Code, and Antigravity as a skill). For example,
+the runtime has commands (Claude Code, and Antigravity and Codex as skills). For example,
 `--skill finishing-a-development-branch` brings `writing-plans`, `requesting-code-review`, and
 `/deferred`. `--skill derive-roadmap` brings `writing-plans`, which `/deferred` needs, even where
-the command itself is not installed (Codex, or `--no-companions`). `--skill` skips the runtime's other agents
+the command itself is not installed (`--no-companions`). `--skill` skips the runtime's other agents
 and commands unless you add `--companions`. A full install includes every companion unless you add
 `--no-companions`. That option leaves out all agents and commands, required ones included. The
 table is `DEPENDENCIES` in `install.py`.
