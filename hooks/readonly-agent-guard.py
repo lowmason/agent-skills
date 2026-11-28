@@ -71,15 +71,19 @@ class _Token(str):
     it does not touch the token on its left. `expands`: zsh may make any number
     of words of it: the `$` of an unquoted `$(…)`, whose output zsh splits, or a
     glob group `(…)` or numeric glob `<1-5>`, which becomes every file it
-    matches. Other globs (`*`, `?`, `[…]`) are not marked.
+    matches. Other globs (`*`, `?`, `[…]`) are not marked. `glued`: for a
+    group placeholder, the plain word glued to the group that it took the
+    place of (`git(.)` leaves `()` carrying `git`), or None.
     """
 
-    def __new__(cls, text, syntax=False, quoted=False, spaced=False, expands=False):
+    def __new__(cls, text, syntax=False, quoted=False, spaced=False, expands=False,
+                glued=None):
         token = super().__new__(cls, text)
         token.syntax = syntax
         token.quoted = quoted
         token.spaced = spaced
         token.expands = expands
+        token.glued = glued
         return token
 
 
@@ -210,6 +214,47 @@ GIT_GLOBAL_WITH_VALUE = frozenset({
     '-C', '-c', '--git-dir', '--work-tree', '--namespace', '--exec-path',
     '--config-env', '--attr-source',
 })
+
+# Configuration that `-c` and `--config-env` may set. GIT_CONFIG_KEYS holds keys
+# allowed with any value. GIT_CONFIG_PROGRAM_VALUES holds keys whose value names a
+# program, each with the only values allowed. A key in neither denies. Keys are
+# normalized by _normalize_config_key. The lists came from a sweep of the commands
+# agents ran; add a key only from such evidence (hooks/README.md).
+GIT_CONFIG_KEYS = frozenset({
+    'color.grep', 'color.ui', 'commit.gpgsign', 'core.excludesfile', 'core.quotepath',
+    'core.whitespace', 'diff.renames', 'http.lowspeedlimit', 'status.showuntrackedfiles',
+    'user.email', 'user.name',
+})
+GIT_CONFIG_PROGRAM_VALUES = {
+    'core.fsmonitor': frozenset({'false'}),
+    'core.pager': frozenset({'cat'}),
+}
+
+# Assignments allowed before git, as a plain prefix or as env's operands.
+# GIT_ENV_NAMES holds names allowed with any value. GIT_ENV_PROGRAM_VALUES holds
+# names whose value names a program or points git at config, each with the only
+# values allowed. A name in neither denies. GIT_COMMON is no git variable: scripts
+# hold `git rev-parse --git-common-dir` in it. The lists came from a sweep of the
+# commands agents ran; add a name only from such evidence (hooks/README.md).
+GIT_ENV_NAMES = frozenset({
+    'GIT_COMMON', 'GIT_COMMON_DIR', 'GIT_CONFIG_NOSYSTEM', 'GIT_DIR', 'GIT_INDEX_FILE',
+    'GIT_OPTIONAL_LOCKS', 'GIT_TERMINAL_PROMPT', 'GIT_WORK_TREE', 'TZ',
+})
+GIT_ENV_PROGRAM_VALUES = {
+    'GIT_CONFIG_GLOBAL': frozenset({'/dev/null'}),
+    'GIT_CONFIG_SYSTEM': frozenset({'/dev/null'}),
+    'GIT_PAGER': frozenset({'cat'}),
+    'PAGER': frozenset({'cat'}),
+}
+
+# An assignment that lasts past one command: a standalone one, or one in the
+# arguments of a DECLARATION_COMMANDS word. It sets the variable for any later
+# git command in the call, so it is checked as an assignment before git
+# (_classify_assignment), but only for the names git reads: each GIT_* name and
+# GIT_READ_NAMES. The check runs wherever such an assignment appears, whether or
+# not git follows it (hooks/README.md).
+DECLARATION_COMMANDS = frozenset({'export', 'typeset', 'declare', 'local', 'readonly', 'integer'})
+GIT_READ_NAMES = frozenset({'PAGER', 'EDITOR', 'VISUAL', 'HOME', 'XDG_CONFIG_HOME'})
 
 # A read-only route to what the denied verb was probably reaching for. Naming it
 # lets the agent report accurately to its controller instead of retrying blind.
@@ -483,7 +528,7 @@ def _group_word(current, paren):
         if before.endswith('$'):
             return None
         current.pop()  # glued into one glob: `*(.)`, `=(…)`
-        return GROUP_WORD
+        return _Token('()', expands=True, glued=before)
     if before in ('<', '>'):
         current.pop()
         if not before.spaced and current and not current[-1].syntax:
@@ -822,7 +867,15 @@ def _stop_index(words, i, known=None):
 def _command_starts(words):
     """Yield the words from each place the command may start: [] where there is
     no command, None where env's -S hides it. The first is where _stop_index
-    stops.
+    stops. The walk is _command_starts_with_prefix's."""
+    for start in _command_starts_with_prefix(words):
+        yield None if start is None else start[0][start[1]:]
+
+
+def _command_starts_with_prefix(words):
+    """Yield (seq, k) for each place the command may start, the command being
+    seq[k:] and the words before it seq[:k]; None where env's -S hides it. The
+    first is where _stop_index stops.
 
     A word the walk stops at may still only lead the command, so it is read
     both ways: as the command, and as a word the walk goes on past. The walk
@@ -832,7 +885,8 @@ def _command_starts(words):
     of its operands; and, for a word that starts with `=`, from the same word
     with every leading `=` removed, unless nothing is left, since zsh expands
     `=name` to the path of the command `name`. Each matches the word's text,
-    quoted or not.
+    quoted or not. A group placeholder that carries a glued word is also read
+    with that word in its place, since zsh may make `git(.)` the word `git`.
 
     Each continuation starts at a later word or shortens the word it starts
     at, so the words after the stop word never differ, and the stop word and
@@ -870,7 +924,7 @@ def _command_starts(words):
         if key in visited:
             continue
         visited.add(key)
-        yield seq[k:]
+        yield seq, k
         if k == len(seq):
             continue
         stop = seq[k]
@@ -891,28 +945,72 @@ def _command_starts(words):
                 word = _Token(rest, quoted=stop.quoted, spaced=stop.spaced,
                               expands=stop.expands)
                 queue(k, seq[:k] + [word] + seq[k + 1:])
+        if stop.glued is not None:
+            queue(k, seq[:k] + [stop.glued] + seq[k + 1:])
+
+
+def _classify_assignment(word):
+    """The reason to deny an assignment `word` before git, or None. The reason
+    names the variable, never the value."""
+    match = ASSIGNMENT.match(word)
+    name = match.group().rstrip('+=')
+    if name in GIT_ENV_NAMES:
+        return None
+    if name in GIT_ENV_PROGRAM_VALUES:
+        appends = match.group().endswith('+=')
+        if not appends and word[match.end():] in GIT_ENV_PROGRAM_VALUES[name]:
+            return None
+        return ('`' + name + '` before git names a program or points git at '
+                'config, and this value is not one the guard allows. The guard '
+                'allows only listed variables and values before git; see '
+                'hooks/README.md.')
+    return ('`' + name + '` is not a listed variable, and the guard allows only '
+            'listed variables before git; see hooks/README.md.')
+
+
+def _classify_lasting_assignment(word):
+    """The reason to deny an assignment `word` that lasts past one command, or
+    None. Only the names git reads are checked (_classify_assignment)."""
+    name = ASSIGNMENT.match(word).group().rstrip('+=')
+    if not name.startswith('GIT_') and name not in GIT_READ_NAMES:
+        return None
+    return _classify_assignment(word)
 
 
 def _classify_subcommand(tokens):
     """Classify the command at each place it may start (_command_starts); the
-    first denial stands. Past 64 such places it fails closed, since a long run
-    of them would make the walk slow, and a hook that times out lets the call
-    go on."""
-    starts = _command_starts(_without_redirections(tokens))
-    for count, words in enumerate(starts, 1):
+    first denial stands. Before git, each assignment the walk skipped must be
+    a listed one (_classify_assignment). So must each lasting assignment of a
+    name git reads: those the walk skipped where there is no command, and
+    those in a declaration command's arguments (_classify_lasting_assignment).
+    Past 64 such places it fails closed, since a long run of them would make
+    the walk slow, and a hook that times out lets the call go on."""
+    starts = _command_starts_with_prefix(_without_redirections(tokens))
+    for count, start in enumerate(starts, 1):
         if count > 64:
             return ('A subcommand here has more than 64 places where its command '
                     'may start, more than this guard reads, so it fails closed. '
                     'Split the command into shorter ones.')
-        if words is None:
+        if start is None:
             return ENV_SPLIT_STRING
-        if not words:
-            continue
-        name = _command_name(words[0])
-        if name == 'git':
-            reason = _classify_git(words[1:])
+        seq, k = start
+        if k == len(seq):  # no command: each assignment lasts
+            reason = None
+            lasting = seq[:k]
         else:
-            reason = _classify_non_git(name, words[1:])
+            name = _command_name(seq[k])
+            args = seq[k + 1:]
+            if name == 'git':
+                reason = _classify_git(args)
+                for word in seq[:k]:
+                    if reason is None and ASSIGNMENT.match(word):
+                        reason = _classify_assignment(word)
+            else:
+                reason = _classify_non_git(name, args)
+            lasting = args if name in DECLARATION_COMMANDS else []
+        for word in lasting:
+            if reason is None and ASSIGNMENT.match(word):
+                reason = _classify_lasting_assignment(word)
         if reason is not None:
             return reason
     return None
@@ -1010,6 +1108,46 @@ def _classify_git_flag_verb(verb, rest):
     return None
 
 
+def _normalize_config_key(key):
+    """The key as git compares it: section and name in lower case, subsection kept."""
+    section, _, rest = key.partition('.')
+    if not rest:
+        return None
+    subsection, dot, name = rest.rpartition('.')
+    if not dot:
+        return section.lower() + '.' + rest.lower()
+    return section.lower() + '.' + subsection + '.' + name.lower()
+
+
+def _classify_config(text, value_hidden):
+    """The reason to deny `key[=value]` set by `-c` or `--config-env`, or None.
+
+    With `value_hidden` (`--config-env`) the value is an environment variable's,
+    which this guard cannot see. The reason names the key, never the value.
+    git ends a `-c` key at the first `=`, but a `--config-env` name at the last,
+    since the variable's name may not hold one.
+    """
+    if value_hidden and '=' in text:
+        key, equals, value = text.rpartition('=')
+    else:
+        key, equals, value = text.partition('=')
+    normalized = _normalize_config_key(key)
+    if normalized in GIT_CONFIG_KEYS:
+        return None
+    if normalized in GIT_CONFIG_PROGRAM_VALUES:
+        if value_hidden:
+            return ('`' + key + '` names a program, and `--config-env` hides its '
+                    'value, so this guard fails closed. The guard allows only '
+                    'listed config keys and values; see hooks/README.md.')
+        if equals and value in GIT_CONFIG_PROGRAM_VALUES[normalized]:
+            return None
+        return ('`' + key + '` names a program, and this value is not one the '
+                'guard allows. The guard allows only listed config keys and '
+                'values; see hooks/README.md.')
+    return ('`' + key + '` is not a listed config key, and the guard allows only '
+            'listed config keys; see hooks/README.md.')
+
+
 def _locate_git_verb(args):
     """Return (index of the verb, None), or (None, reason) if we should stop.
 
@@ -1036,15 +1174,28 @@ def _locate_git_verb(args):
             if args[i + 1].expands:
                 return None, _expands_to_words('git ' + token, 'the next of them '
                                                "git's verb")
+            if token in ('-c', '--config-env'):
+                reason = _classify_config(args[i + 1], token == '--config-env')
+                if reason:
+                    return None, reason
             i += 2  # the option's value is the next token
             continue
         if token == '--exec-path':
             i += 2  # prints and exits, whatever follows
             continue
         if '=' in token and token.partition('=')[0] in GIT_GLOBAL_WITH_VALUE:
+            option, _, value = token.partition('=')
             if token.expands:
-                return None, _expands_to_words(token.partition('=')[0] + '=',
+                return None, _expands_to_words(option + '=',
                                                "the next of them git's verb")
+            if option == '--exec-path':
+                return None, ('`git --exec-path=` sets the directory git runs its '
+                              'helper programs from, so this guard denies it. Bare '
+                              '`--exec-path` stays allowed; see hooks/README.md.')
+            if option in ('-c', '--config-env'):
+                reason = _classify_config(value, option == '--config-env')
+                if reason:
+                    return None, reason
             i += 1
             continue
         if token.startswith('-'):

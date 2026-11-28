@@ -1,7 +1,11 @@
 # Read-only guard: the glued glob qualifier and programs named through git configuration — Design Spec
 
-**Status:** APPROVED (2026-11-28). The owner approved this file, its designer's calls included, on 2026-11-28. The
+**Status:** COMPLETE (2026-11-28), implemented by plan 121 (`specs/plans/completed/121-readonly-guard-glued-qualifier-and-git-config.md`).
+It was APPROVED on 2026-11-28. The owner approved this file, its designer's calls included, on 2026-11-28. The
 question was "Do you approve the spec, with its designer's calls?", and the owner answered "Approve it".
+
+**Amended 2026-11-28** by the owner's ruling D2 in `specs/plans/completed/121-readonly-guard-glued-qualifier-and-git-config.md`:
+§1's false-positive example now names only `git` and `sed`, since the flat reading already denied the rest.
 
 This spec answers two backlog items in `specs/deferred_items.md`:
 
@@ -133,9 +137,11 @@ What this gives on the lines of Goal 1 (as traced from `split_subcommands` on `8
 **The word glued after a group.** `_split_tokens` drops a word that touches a group's `)` (`glued`, `:540-541`),
 so the placeholder carries only the word before the group. That is enough for Goal 1 *(designer's call)*.
 
-**False positives.** A heredoc line, read as shell, that starts with a denied command name glued to a
-parenthesis is denied, for example a Python line that calls a function named `rm`. The README records the class
-under "Known false positives", beside the heredoc-line class it resembles.
+**False positives.** A heredoc line, read as shell, that starts with `git` or `sed` glued to a parenthesis, and
+whose later words form a denied git command or an in-place `sed`, is denied *(owner, plan 121, 2026-11-28)*. The
+flat reading already denies such a line for every other denied command name, such as a Python line that calls a
+function named `rm`, so that is not new. The README records the class under "Known false positives", beside the
+heredoc-line class it resembles.
 
 ### 2. Item 2: the git config and environment allowlist
 

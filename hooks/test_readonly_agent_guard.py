@@ -676,6 +676,59 @@ def test_command_starts_continue_past_each_row():
     assert [']]', 'git', 'log'] in _starts("[[ a == ']]' ]] git log")
 
 
+# Spec §1: a glob group glued to a word where a command can start. zsh with
+# BARE_GLOB_QUAL makes `git(.)` the word git when a file named git exists.
+# Only a glued git or sed is new: the flat reading already denies `rm(.) x`
+# on 8131b81, since it makes `rm` a subcommand of its own.
+def test_glued_qualifier_on_the_command_word_is_denied():
+    for line in ('git(.) stash', '/usr/bin/git(.) stash', 'sed(.) -i s/a/b/ f'):
+        assert guard.classify(line) is not None, line
+
+
+def test_glued_word_after_a_prefix():
+    for line in ('env git(.) stash', 'true && git(.) stash', 'time git(.) stash'):
+        assert guard.classify(line) is not None, line
+
+
+def test_glued_qualifier_lines_the_readme_allows_stay_allowed():
+    for line in ('print(git(x))', 'ls *(.)', 'ls (#i)readme*',
+                 "cat <<'EOF'\nprint(git(x))\nEOF"):
+        assert guard.classify(line) is None, line
+
+
+def test_glued_placeholder_carries_its_word():
+    words = guard.split_subcommands('git(.) stash', braces=False)
+    placeholder = next(w for s in words for w in s if w == '()')
+    assert str(placeholder.glued) == 'git'
+    assert guard.GROUP_WORD.glued is None
+
+
+def test_glued_word_takes_the_placeholder_place_not_a_new_one():
+    # The glued word replaces the placeholder, so a read-only verb after it
+    # stays in git's verb slot, and an argument position stays an argument.
+    for line in ('git(.) log', 'git(.) status', 'sed(.) -n p f',
+                 'ls git(.) stash', 'echo sed(.) -i x'):
+        assert guard.classify(line) is None, line
+
+
+def test_glued_word_continuation_keeps_the_placeholder_reading():
+    # Spec §1 item 3: the placeholder is still the command at its position.
+    subs = guard.split_subcommands('git(.) stash', braces=False)
+    words = next(s for s in subs if '()' in s)
+    starts = [[str(w) for w in s] for s in guard._command_starts(words)]
+    assert ['()', 'stash'] in starts and ['git', 'stash'] in starts, starts
+
+
+def test_glued_placeholder_still_expands():
+    # Spec §1 item 1: the carrying placeholder keeps expands=True, so the
+    # checks that fail closed on a word zsh expands still read it so.
+    words = guard.split_subcommands('ls f(.)', braces=False)
+    placeholder = next(w for s in words for w in s if w == '()')
+    assert placeholder.expands and str(placeholder.glued) == 'f'
+    for line in ('sed -n p f(.)', 'git branch x(.)'):
+        assert guard.classify(line) is not None, line
+
+
 def test_command_starts_reaching_env_s_fail_closed():
     reason = guard.classify('a-b=x env -S git log')
     assert reason is not None and 'env -S' in reason, reason
@@ -1121,6 +1174,236 @@ def test_global_options_do_not_smuggle_a_write_past_the_guard():
     assert guard.classify('git -c user.name=x commit -m y') is not None
 
 
+def test_listed_config_keys_stay_allowed():
+    for line in ('git -c core.pager=cat log', 'git -c core.quotepath=off status',
+                 'git -c=core.pager=cat log', 'git --config-env=core.quotepath=Q status',
+                 'git --config-env core.quotepath=Q status'):
+        assert guard.classify(line) is None, line
+
+
+def test_program_naming_config_is_denied():
+    for line in ('git -c core.fsmonitor=rm status', 'git -c diff.external=rm diff',
+                 'git -c core.pager=rm log', 'git -c=core.pager=rm log',
+                 'git --config-env=core.pager=P log', 'git --config-env core.pager=P log',
+                 'git -c alias.x=y status', 'git -c nokey status'):
+        reason = guard.classify(line)
+        assert reason is not None and 'hooks/README.md' in reason, line
+
+
+def test_config_key_without_a_value():
+    assert guard.classify('git -c core.fsmonitor status') is not None
+    assert guard.classify('git -c core.quotepath status') is None
+
+
+def test_config_key_case():
+    assert guard.classify('git -c Core.Pager=cat log') is None
+    assert guard.classify('git -c CORE.PAGER=rm log') is not None
+    assert guard._normalize_config_key('Diff.Tool.Cmd') == 'diff.Tool.cmd'
+    assert guard._normalize_config_key('core') is None
+
+
+def test_three_part_driver_keys_are_denied():
+    for line in ('git -c diff.x.textconv=rm diff', 'git -c filter.x.clean=rm status'):
+        assert guard.classify(line) is not None, line
+
+
+def test_quoted_config_values():
+    assert guard.classify("git -c 'core.pager=cat' log") is None
+    assert guard.classify("git -c 'core.pager=cat -R' log") is not None
+
+
+def test_exec_path_with_a_directory_is_denied():
+    assert guard.classify('git --exec-path=/tmp/x status') is not None
+    assert guard.classify('git --exec-path') is None
+
+
+def test_a_three_part_config_key_matches_only_in_full():
+    for line in ('git -c core.x.pager=cat log', 'git -c user.x.name=y status'):
+        assert guard.classify(line) is not None, line
+
+
+def test_empty_config_keys_and_values():
+    for line in ('git -c =x status', 'git -c core.pager= log', 'git -c=core.pager= log'):
+        assert guard.classify(line) is not None, line
+    assert guard.classify('git -c user.name= status') is None
+
+
+def test_config_values_are_compared_exactly():
+    for line in ('git -c core.pager=CAT log', 'git -c core.fsmonitor=False status'):
+        assert guard.classify(line) is not None, line
+    assert guard.classify('git -c core.fsmonitor=false status') is None
+
+
+def test_a_config_value_that_expands_fails_closed():
+    for line in ('git -c user.name=$(x) log', 'git -c=user.name=$(x) log',
+                 'git --config-env=user.name=$(x) log',
+                 'git --config-env user.name=$(x) log'):
+        reason = guard.classify(line)
+        assert reason is not None and 'substitution' in reason, line
+
+
+def test_a_config_denial_names_the_key_and_not_the_value():
+    for line, key in (('git -c core.pager=lessq log', 'core.pager'),
+                      ('git -c alias.zz=qqv status', 'alias.zz'),
+                      ('git --config-env=core.pager=QQV log', 'core.pager'),
+                      ('git --config-env alias.zz=QQV log', 'alias.zz')):
+        reason = guard.classify(line)
+        assert reason is not None, line
+        assert key in reason and 'listed config keys' in reason, line
+        assert 'hooks/README.md' in reason, line
+        assert 'qq' not in reason.lower(), line
+
+
+def test_config_env_hides_even_a_listed_value():
+    # The text after `=` names an environment variable, never the value, so a
+    # program key denies whatever that name is, a listed value's word included.
+    for line in ('git --config-env=core.pager=cat log', 'git --config-env core.pager=cat log',
+                 'git --config-env=core.fsmonitor=false status'):
+        reason = guard.classify(line)
+        assert reason is not None and '--config-env' in reason, line
+
+
+def test_exec_path_with_any_value_is_denied():
+    for line in ('git --exec-path= status', 'git --exec-path=. log'):
+        reason = guard.classify(line)
+        assert reason is not None and 'hooks/README.md' in reason, line
+
+
+def test_listed_assignments_before_git_stay_allowed():
+    for line in ('GIT_PAGER=cat git log', 'GIT_OPTIONAL_LOCKS=0 git status',
+                 'TZ=UTC git log', 'env GIT_PAGER=cat /usr/bin/git log'):
+        assert guard.classify(line) is None, line
+
+
+def test_program_naming_assignments_before_git_are_denied():
+    for line in ('GIT_EXTERNAL_DIFF=rm git diff', 'GIT_PAGER=rm git log',
+                 'PAGER=rm git log', 'GIT_EXEC_PATH=/tmp/x git status',
+                 'GIT_CONFIG_GLOBAL=/tmp/x git log', 'HOME=/tmp/x git log',
+                 'GIT_CONFIG_PARAMETERS=x git log', 'UNLISTED=1 git log',
+                 'GIT_PAGER+=cat git log'):
+        reason = guard.classify(line)
+        assert reason is not None and 'hooks/README.md' in reason, line
+
+
+def test_quoted_assignment_values():
+    assert guard.classify("GIT_PAGER='cat' git log") is None
+    assert guard.classify("GIT_PAGER='cat -R' git log") is not None
+
+
+def test_assignments_through_prefix_utilities():
+    for line in ('time env GIT_EXTERNAL_DIFF=rm git diff',
+                 'env -i GIT_PAGER=rm git log', 'X=1 git log'):
+        assert guard.classify(line) is not None, line
+
+
+def test_glued_git_with_an_assignment_before_it():
+    assert guard.classify('GIT_EXTERNAL_DIFF=rm git(.) diff') is not None
+
+
+def test_assignments_before_other_commands_stay_unread():
+    assert guard.classify('GIT_EXTERNAL_DIFF=rm ls') is None
+
+
+def test_repository_and_config_removing_assignments_stay_allowed():
+    for line in ('GIT_DIR=.git git log', 'GIT_WORK_TREE=. git status',
+                 'GIT_INDEX_FILE=i git ls-files', 'GIT_COMMON_DIR=c git log',
+                 'GIT_COMMON=c git log', 'GIT_CONFIG_NOSYSTEM=1 git log',
+                 'GIT_TERMINAL_PROMPT=0 git ls-remote',
+                 'GIT_CONFIG_GLOBAL=/dev/null git log',
+                 'GIT_CONFIG_SYSTEM=/dev/null git log',
+                 'TZ=UTC GIT_PAGER=cat git log', 'TZ+=x git log'):
+        assert guard.classify(line) is None, line
+
+
+def test_config_pointing_and_unlisted_assignments_are_denied():
+    for line in ('XDG_CONFIG_HOME=/tmp/x git log', 'GIT_CONFIG_COUNT=1 git log',
+                 'GIT_CONFIG_KEY_0=core.pager git log', 'GIT_CONFIG_VALUE_0=x git log',
+                 'GIT_CONFIG=/tmp/x git log', 'EDITOR=x git log',
+                 'GIT_CONFIG_SYSTEM=/tmp/x git log', 'GIT_PAGER= git log',
+                 'GIT_PAGER=Cat git log', 'TZ=UTC UNLISTED=1 git log',
+                 'UNLISTED=1 /usr/bin/git log', 'env TZ=UTC PAGER=x git log'):
+        reason = guard.classify(line)
+        assert reason is not None and 'hooks/README.md' in reason, line
+
+
+def test_an_assignment_denial_names_the_variable_and_not_the_value():
+    for line, name in (('GIT_PAGER=QQV git log', 'GIT_PAGER'),
+                       ('ZZNAME=QQV git log', 'ZZNAME')):
+        reason = guard.classify(line)
+        assert name in reason and 'listed variables' in reason, line
+        assert 'QQV' not in reason, line
+
+
+def _starts_with_prefix(line):
+    words = guard.split_subcommands(line)[-1]
+    return [None if s is None else ([str(w) for w in s[0][:s[1]]], [str(w) for w in s[0][s[1]:]])
+            for s in guard._command_starts_with_prefix(words)]
+
+
+def test_command_starts_with_prefix_keep_the_words_before_the_command():
+    assert _starts_with_prefix('X=1 time env -i FOO=1 git log')[0] == (
+        ['X=1', 'time', 'env', '-i', 'FOO=1'], ['git', 'log'])
+    assert (['X=1'], ['git', 'log']) in _starts_with_prefix('X=1 git(.) log')
+    assert _starts_with_prefix('env -S git log') == [None]
+
+
+def test_a_git_denial_comes_before_an_assignment_denial():
+
+    assert 'git stash' in guard.classify('UNLISTED=1 git stash')
+
+
+def test_lasting_assignments_git_reads_are_checked():
+    for line in ('export GIT_EXTERNAL_DIFF=rm; git diff', 'GIT_EXTERNAL_DIFF=rm\ngit diff',
+                 'typeset -x GIT_PAGER=rm', 'export PAGER=rm', 'export HOME=/tmp/x',
+                 'declare GIT_UNLISTED=1'):
+        reason = guard.classify(line)
+        assert reason is not None and 'hooks/README.md' in reason, line
+
+
+def test_lasting_assignments_git_does_not_read_stay_unread():
+    for line in ('export FOO=rm', 'X=$(pwd)', 'export GIT_PAGER=cat', 'local n=1'):
+        assert guard.classify(line) is None, line
+
+
+def test_every_declaration_command_is_read():
+    for word in ('export', 'typeset', 'declare', 'local', 'readonly', 'integer',
+                 'command export', '/usr/bin/export'):
+        line = word + ' GIT_UNLISTED=1'
+        reason = guard.classify(line)
+        assert reason is not None and 'GIT_UNLISTED' in reason, line
+
+
+def test_lasting_assignments_of_each_name_git_reads():
+    for name in ('PAGER', 'EDITOR', 'VISUAL', 'HOME', 'XDG_CONFIG_HOME', 'GIT_CONFIG_PARAMETERS',
+                 'GIT_CONFIG_COUNT', 'GIT_CONFIG_KEY_0', 'GIT_CONFIG_VALUE_0', 'GIT_CONFIG',
+                 'GIT_CONFIG_GLOBAL', 'GIT_CONFIG_SYSTEM'):
+        for line in ('export ' + name + '=QQV', name + '=QQV'):
+            reason = guard.classify(line)
+            assert reason is not None and name in reason and 'QQV' not in reason, line
+
+
+def test_lasting_assignments_of_names_git_does_not_read_any_value():
+    for line in ('export MYGIT_X=rm', 'export GIT=rm', 'export git_x=rm', 'export PAGERX=rm',
+                 'export XPAGER=rm', 'TZ=rm', 'export GIT_X', 'echo GIT_X=rm'):
+        assert guard.classify(line) is None, line
+
+
+def test_lasting_assignments_listed_names_and_values():
+    for line in ('export GIT_DIR=x', 'GIT_WORK_TREE=x', 'export GIT_CONFIG_GLOBAL=/dev/null',
+                 'PAGER=cat', 'readonly GIT_PAGER=cat'):
+        assert guard.classify(line) is None, line
+    for line in ('export GIT_PAGER+=cat', 'GIT_PAGER+=cat', "export GIT_PAGER='rm'",
+                 'export "GIT_PAGER=rm"'):
+        assert guard.classify(line) is not None, line
+
+
+def test_lasting_assignments_are_checked_wherever_they_appear():
+    for line in ('ls; GIT_X=1', 'A=1 GIT_X=1', 'export FOO=1 GIT_X=1', 'export -x A=1 GIT_X=1',
+                 '( GIT_X=1 )', '{ GIT_X=1; }', 'if true; then GIT_X=1; fi',
+                 'export GIT_X=1 >/dev/null', 'git log; export GIT_X=1'):
+        assert guard.classify(line) is not None, line
+
+
 def test_bare_git_and_info_flags_are_allowed():
     assert guard.classify('git') is None
     assert guard.classify('git --version') is None
@@ -1379,3 +1662,28 @@ def test_missing_command_does_not_block(guard_env):
     proc = run_guard(p, guard_env)
     assert proc.returncode == 0
     assert proc.stdout.strip() == ''
+
+
+def test_config_env_name_ends_at_the_last_equals():
+    # git takes a `--config-env` name up to the last `=`, since the variable
+    # name may not hold one. A name that holds `=` is then no listed key.
+    for line, key in (('git --config-env=core.quotepath=x=QQV status', 'core.quotepath=x'),
+                      ('git --config-env core.quotepath=x=QQV status', 'core.quotepath=x'),
+                      ('git --config-env=user.name=y=QQV log', 'user.name=y'),
+                      ('git --config-env user.name=y=QQV log', 'user.name=y')):
+        reason = guard.classify(line)
+        assert reason is not None, line
+        assert '`' + key + '`' in reason and 'hooks/README.md' in reason, line
+        assert 'qqv' not in reason.lower(), line
+
+
+def test_dash_c_still_ends_its_key_at_the_first_equals():
+    for line in ('git -c user.name=a=b status', 'git -c=user.name=a=b status'):
+        assert guard.classify(line) is None, line
+    assert guard.classify('git -c core.pager=cat=x log') is not None
+
+
+def test_config_env_with_no_equals_keeps_its_result():
+    assert guard.classify('git --config-env core.quotepath status') is None
+    assert guard.classify('git --config-env=core.quotepath status') is None
+    assert guard.classify('git --config-env core.pager status') is not None

@@ -1050,3 +1050,16 @@ Closed earlier deferred items:
 - "The kit's sec-edgar cases depend on an archived clone (plan 113 Fixtures constraint; owner ruled defer at" (deferred by 113-derive-roadmap-provisional-items-and-folded-requirements).
 - "dr-known-progression-79 drops from 5 of 5 at plan 113's base to 3 of 5 at its final text (plan 113 Task 6;" (deferred by 113-derive-roadmap-provisional-items-and-folded-requirements).
 - "dr-park-ranked misses its guard bar at plan 113's final text and at its base (plan 113 Task 5; owner" (deferred by 113-derive-roadmap-provisional-items-and-folded-requirements).
+
+## 121-readonly-guard-glued-qualifier-and-git-config — 2026-11-28
+Plan: specs/plans/completed/121-readonly-guard-glued-qualifier-and-git-config.md · Spec: specs/completed/readonly-guard-glued-qualifier-and-git-config.md (retired)
+
+Differences from the design:
+- Deviation (Task 2): `--config-env` now splits at the last `=`, as git does (final-review fix `c039c98`). Source: plan, Task 2.
+- Deviation (Task 6): the sweep listed no new value. The one guarded flip set `HOME` to an expansion (D4). Source: plan, Task 6.
+- Decision D2 (spec amendment): §1's false-positive example names only `git` and `sed`. Source: plan, `## Decisions`.
+- Deferred: 2 items. Source: specs/deferred_items.md, § 121-readonly-guard-glued-qualifier-and-git-config.
+
+Closed earlier deferred items:
+- "Allowlisted git verbs can run a program through configuration or the environment" (deferred by readonly-guard-leading-token-bypasses).
+- "A glob qualifier glued to the command word still hides the command from the read-only guard" (deferred by 90-readonly-guard-command-starts).

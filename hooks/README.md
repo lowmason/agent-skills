@@ -265,7 +265,8 @@ not read. Some words may lead the command or be the command, and the guard reads
 such word both ways. A denial either way stands. These words are a leading `{`, a
 leading `[[ … ]]` test, a word that contains `=` (an assignment that the guard does not
 recognise, or an operand of `env`), and a word that begins with `=` (zsh's `=cmd` path
-expansion). Subshells, brace groups, `$(…)` and `<(…)` are classified as commands of
+expansion). The guard also reads a group glued to a word, such as `git(.)`, both as the
+group and as that word. Subshells, brace groups, `$(…)` and `<(…)` are classified as commands of
 their own. A quoted or escaped word is a word, never syntax: `git branch ')' -D feature`
 deletes a branch. A redirection leaves with its target and with the file descriptor zsh
 reads for it: one unquoted digit touching the operator (`2>&1`), or a `{name}` before it
@@ -281,7 +282,40 @@ herestring of `1-1`), and a glob ends at its first `>`, so `<1->>><1->` is two g
 around a `>>`. An unquoted `$(…)`, a glob group `(…)` or a numeric glob where git or
 `sed` takes a value or a verb, which zsh can split or expand into any number of words,
 fails closed; quoting keeps a substitution one word (`git -C "$(pwd)" log`). Other globs
-(`*`, `?`, `[…]`) are read as the literal word. Not caught:
+(`*`, `?`, `[…]`) are read as the literal word.
+
+The guard checks git configuration and the environment that git reads against
+allowlists. Each list is a constant in the guard. For the forms below, it denies a key or
+a name that no list holds. It also denies a listed one with a value that its list does
+not allow. The reason names the key or the variable and points to this file. Add an
+entry only from evidence that an agent ran a read-only command that needs it.
+
+- **`-c` and `--config-env` keys**, in the two-word form and in the `=` form.
+  `GIT_CONFIG_KEYS` holds the keys allowed with any value. `GIT_CONFIG_PROGRAM_VALUES`
+  holds the keys whose value names a program, such as `core.pager`, each with the only
+  values allowed (`core.pager=cat`). A program-taking key with no `=` means boolean
+  true, and it matches no listed value. Section and name match in any case, as git reads
+  them. A subsection keeps its case. `--config-env` takes its value from an environment
+  variable. The guard cannot see that value, so it always denies a program-taking key
+  there.
+- **`--exec-path=<dir>`** sets the directory that git starts its helper programs from,
+  so the guard denies it. Bare `--exec-path` only prints that directory, and stays
+  allowed.
+- **Assignments before git**, plain or as the operands of `env`. `GIT_ENV_NAMES` holds
+  the names allowed with any value. `GIT_ENV_PROGRAM_VALUES` holds the names that name a
+  program or point git at config, such as `GIT_PAGER`, each with the only values allowed
+  (`GIT_PAGER=cat`). A `+=` never matches a listed value. The guard denies any other
+  name, `GIT_EXEC_PATH` among them, even a harmless one that no list holds.
+- **Lasting assignments.** The guard checks these whether or not git follows. They are a
+  standalone assignment, an `env` operand with no command, and an assignment among the
+  arguments of `export`, `typeset`, `declare`, `local`, `readonly` or `integer`
+  (`DECLARATION_COMMANDS`). A standalone or declared assignment can set the variable for
+  every later git command in the call. The guard checks one only when its name starts
+  with `GIT_` or is in `GIT_READ_NAMES` (`PAGER`, `EDITOR`, `VISUAL`, `HOME` and
+  `XDG_CONFIG_HOME`). It uses the same two lists as for assignments before git. It does
+  not read other names.
+
+Not caught:
 
 - A command run by any other utility: `xargs rm`, `find . -exec rm {} \;`, and
   `find . -delete`, or read from what a command prints: `source <(echo rm x)`, and
@@ -299,12 +333,11 @@ fails closed; quoting keeps a substitution one word (`git -C "$(pwd)" log`). Oth
   another. Each of the eight readings below applies to the whole line, so no single
   reading catches both. A brace group or a `[[ … ]]` test that leads a subcommand does
   not hide the command after it, because the guard also reads past it (see above).
-- A glob qualifier glued to the command word, `git(.) stash`, which zsh expands to `git`
-  only with `BARE_GLOB_QUAL` on and a file named `git` present. The Bash tool turns the
-  option off, and there the word is an unmatched glob.
-- A program run by an allowlisted git verb through configuration or the environment:
-  `git -c core.fsmonitor=… status`, `git -c diff.external=… diff`,
-  `GIT_EXTERNAL_DIFF=… git diff`.
+- A program named by configuration that a repository or a file holds: `.git/config`, the
+  global and system config files, and `.gitattributes`. A read-only git verb reads them,
+  and the guard does not. The guard also allows the options and variables that point git
+  at another repository, whose config git then reads: `-C`, `--git-dir`, `--work-tree`,
+  `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE` and `GIT_COMMON_DIR`.
 - Anything reached through an alias, a function defined elsewhere, or a wrapper script.
 - marimo-pair's `bash …/execute-code.sh`. marimo-pair lets an agent drive a live marimo
   notebook, and this script can create, edit and run its cells. The guard accepts this
@@ -333,6 +366,13 @@ Known false positives, accepted rather than widened:
     the backstop against a misread the first two rules miss, and its cost is a
     line inside a quoted script that begins with a denied word (`rm = 5`).
 
+- **A heredoc line that starts with `git` or `sed` glued to a parenthesis can be
+  denied.** The guard reads such a line as shell. It denies the line when the words after
+  the group form a denied git command or an in-place `sed`, as in `git(.) stash`. The
+  guard reads the glued word as the command too (see the next bullet). The flat reading
+  already denies such a line for every other denied command, so a Python line that calls
+  `rm(path)` is not new.
+
 - **Every command is read eight ways, each reading applied to the whole line, and a
   denial in any of them stands.** Three things take a parser to tell apart, so each is
   read both ways. (Because a reading spans the whole line, a line that mixes a construct
@@ -345,8 +385,12 @@ Known false positives, accepted rather than widened:
     one: a case pattern `(rm)`, an array `(rm mv)`, or a comment's `# (rm x)`. A word
     glued to a group is part of one word, as zsh reads it, so a `<(…)` process
     substitution is a single path and a heredoc line such as `print(git(x))` is not
-    split into a `git` command. A group where git expects its verb fails closed, since
-    zsh globs `git (stash)` into `git stash` when a file named `stash` exists.
+    split into a `git` command. The guard also reads the word glued before a group as the
+    command, with the words after the group. zsh makes `git(.)` the word `git` when
+    `BARE_GLOB_QUAL` is on and a file named `git` is present. So `git(.) stash` is
+    denied. `print(git(x))` still passes, because `git` alone only prints usage. A group
+    where git expects its verb fails closed, since zsh globs `git (stash)` into
+    `git stash` when a file named `stash` exists.
   - `{` and `]]` end the command, as where a command could start (`{ rm x; }`,
     `if [[ -n a ]] rm x`), or are words, as among arguments (`git branch {`). So the
     word after one is classified as a command: `echo { rm x` is denied.
@@ -405,6 +449,16 @@ Known false positives, accepted rather than widened:
   moves while it is being reviewed. In both review paths the controller prepares the
   diff before dispatching, so the reviewer seat has no occasion to fetch. Do not "fix"
   this as an oversight; if a real case appears, flipping it is one line.
+- **An unlisted `-c` key or assignment before git is denied**, even when the command is
+  read-only: `git -c foo.bar=1 log` and `FOO=1 git log`. So is a program-taking key or
+  name with a value that its list does not allow. When agents run a read-only command
+  that needs the entry, add it to the list in the guard.
+- **A lasting assignment of a name git reads is checked whether or not git follows.**
+  The guard classifies each subcommand on its own, so it cannot tell whether a git
+  command comes later in the call. A heredoc line, read as shell, can hold
+  `export GIT_…=…`. The guard denies it when its name is in no list or its list does
+  not allow the value. So is `export HOME=…` in test setup, unless the lists hold that
+  value. `export PATH=…` is not read.
 
 Consciously **not** blocked, because the heuristic cannot separate a `/tmp` write from
 a repo write without real path analysis: `>` and `>>` redirection, `tee`, `mkdir`,
