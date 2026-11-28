@@ -71,15 +71,19 @@ class _Token(str):
     it does not touch the token on its left. `expands`: zsh may make any number
     of words of it: the `$` of an unquoted `$(…)`, whose output zsh splits, or a
     glob group `(…)` or numeric glob `<1-5>`, which becomes every file it
-    matches. Other globs (`*`, `?`, `[…]`) are not marked.
+    matches. Other globs (`*`, `?`, `[…]`) are not marked. `glued`: for a
+    group placeholder, the plain word glued to the group that it took the
+    place of (`git(.)` leaves `()` carrying `git`), or None.
     """
 
-    def __new__(cls, text, syntax=False, quoted=False, spaced=False, expands=False):
+    def __new__(cls, text, syntax=False, quoted=False, spaced=False, expands=False,
+                glued=None):
         token = super().__new__(cls, text)
         token.syntax = syntax
         token.quoted = quoted
         token.spaced = spaced
         token.expands = expands
+        token.glued = glued
         return token
 
 
@@ -483,7 +487,7 @@ def _group_word(current, paren):
         if before.endswith('$'):
             return None
         current.pop()  # glued into one glob: `*(.)`, `=(…)`
-        return GROUP_WORD
+        return _Token('()', expands=True, glued=before)
     if before in ('<', '>'):
         current.pop()
         if not before.spaced and current and not current[-1].syntax:
@@ -832,7 +836,8 @@ def _command_starts(words):
     of its operands; and, for a word that starts with `=`, from the same word
     with every leading `=` removed, unless nothing is left, since zsh expands
     `=name` to the path of the command `name`. Each matches the word's text,
-    quoted or not.
+    quoted or not. A group placeholder that carries a glued word is also read
+    with that word in its place, since zsh may make `git(.)` the word `git`.
 
     Each continuation starts at a later word or shortens the word it starts
     at, so the words after the stop word never differ, and the stop word and
@@ -891,6 +896,8 @@ def _command_starts(words):
                 word = _Token(rest, quoted=stop.quoted, spaced=stop.spaced,
                               expands=stop.expands)
                 queue(k, seq[:k] + [word] + seq[k + 1:])
+        if stop.glued is not None:
+            queue(k, seq[:k] + [stop.glued] + seq[k + 1:])
 
 
 def _classify_subcommand(tokens):

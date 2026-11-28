@@ -676,6 +676,33 @@ def test_command_starts_continue_past_each_row():
     assert [']]', 'git', 'log'] in _starts("[[ a == ']]' ]] git log")
 
 
+# Spec §1: a glob group glued to a word where a command can start. zsh with
+# BARE_GLOB_QUAL makes `git(.)` the word git when a file named git exists.
+# Only a glued git or sed is new: the flat reading already denies `rm(.) x`
+# on 8131b81, since it makes `rm` a subcommand of its own.
+def test_glued_qualifier_on_the_command_word_is_denied():
+    for line in ('git(.) stash', '/usr/bin/git(.) stash', 'sed(.) -i s/a/b/ f'):
+        assert guard.classify(line) is not None, line
+
+
+def test_glued_word_after_a_prefix():
+    for line in ('env git(.) stash', 'true && git(.) stash', 'time git(.) stash'):
+        assert guard.classify(line) is not None, line
+
+
+def test_glued_qualifier_lines_the_readme_allows_stay_allowed():
+    for line in ('print(git(x))', 'ls *(.)', 'ls (#i)readme*',
+                 "cat <<'EOF'\nprint(git(x))\nEOF"):
+        assert guard.classify(line) is None, line
+
+
+def test_glued_placeholder_carries_its_word():
+    words = guard.split_subcommands('git(.) stash', braces=False)
+    placeholder = next(w for s in words for w in s if w == '()')
+    assert str(placeholder.glued) == 'git'
+    assert guard.GROUP_WORD.glued is None
+
+
 def test_command_starts_reaching_env_s_fail_closed():
     reason = guard.classify('a-b=x env -S git log')
     assert reason is not None and 'env -S' in reason, reason
