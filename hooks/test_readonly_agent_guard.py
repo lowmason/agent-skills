@@ -1334,7 +1334,21 @@ def test_an_assignment_denial_names_the_variable_and_not_the_value():
         assert 'QQV' not in reason, line
 
 
+def _starts_with_prefix(line):
+    words = guard.split_subcommands(line)[-1]
+    return [None if s is None else ([str(w) for w in s[0][:s[1]]], [str(w) for w in s[0][s[1]:]])
+            for s in guard._command_starts_with_prefix(words)]
+
+
+def test_command_starts_with_prefix_keep_the_words_before_the_command():
+    assert _starts_with_prefix('X=1 time env -i FOO=1 git log')[0] == (
+        ['X=1', 'time', 'env', '-i', 'FOO=1'], ['git', 'log'])
+    assert (['X=1'], ['git', 'log']) in _starts_with_prefix('X=1 git(.) log')
+    assert _starts_with_prefix('env -S git log') == [None]
+
+
 def test_a_git_denial_comes_before_an_assignment_denial():
+
     assert 'git stash' in guard.classify('UNLISTED=1 git stash')
 
 
