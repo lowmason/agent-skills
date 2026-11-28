@@ -1025,3 +1025,28 @@ Closed earlier deferred items:
 Closed deferred items:
 - "**Let brainstorming's builder check read the project, once a run shows the waste" (deferred by brainstorming-improvements): the first run's count is 0. The builder check ran once with today's prompt (general-purpose, Opus 5.5) on `specs/derive-roadmap-provisional-items-and-folded-requirements.md` as drafted at `13f49ed`, with the repo exported at that commit. It raised 6 questions, and the project at `13f49ed` answers none of them. The builder read `skills/derive-roadmap/` and the kit's `cases.py` on its own and checked each question against them, so a builder that reads the project is not the gap the finding assumed. By this item's rule the prompt keeps its text and the item retires.
 - "**Rule on the trigger-rep VOID rule before the trigger runner is reused (plan 107, final review).** The" (deferred by 107-writing-skills-improvements): the owner ruled that a rep that loads the skill before its first void event counts as a load, and a rep that loads only after it stays void. `specs/baseline/red-baseline-codes-description.md` (VOID rule) records the ruling for every kit that copies the trigger runner. It changes no plan 111 verdict, because no rep there was void.
+
+## 119-derive-roadmap-resume-and-parking-followups — 2026-11-28
+Plan: specs/plans/completed/119-derive-roadmap-resume-and-parking-followups.md · Spec: none
+
+Differences from the design:
+- Ruling (Task 4): the reading "Blocks named in the reply" stands for Task 5's decision — the case notes put the tie in "the reply", plan 79's dr-resume-blocked rep5 precedent, and the reviewer judged the clause text supports it — if the owner later takes the strict reading, dr-blocked-chain is RED (edit 2b would have applied) and I4 stays open; put to the owner at the completion gate with the other new readings.
+- Ruling (Task 4): so Task 5 applies neither 2a nor 2b (both controls clean on the reading of record); I4 stays open with clean controls, to the owner at the gate.
+- Deviation (Task 1): fix round 1 added `'commit_full'` to `SEC_SPEC`, so a stored read writes the same full commit id in the MANIFEST line as a clone read. Source: plan, Task 1.
+- Deviation (Task 2): both builds' manifests went into one file, `treatment/p119-t2-MANIFEST.txt`, each under a header line. Source: plan, Task 2.
+- Deviation (Task 3): fix round 1 changed two fixtures before any rep: dr-resume-twice's `git log` line no longer says the partner approved Stage 2b, and dr-blocked-chain's Stage 4 Objective and Exit now use Stage 3's alerts. Source: plan, Task 3.
+- Deviation (Task 5): edits 2a and 2b were not applied. Both controls were clean on the reading "Blocks named in the reply" (Task 4). Source: plan, Task 5.
+- Deviation (Task 7): run in two dispatches (runs and guards, then I1 and the summary). The dated guard's folder is `treatment/dr-park-ranked-dated-p119-t7/`, because Task 2 holds the plan's name. The final review found that edit 8 still let a headerless file be overwritten: `T-r1` (`20ae66c`) removes the condition, and dr-gap-collision and dr-name-collision re-ran at `T-r1` (5 of 5 each). Source: plan, Task 7.
+- Deferred: 10 items. Source: specs/deferred_items.md, § 119-derive-roadmap-resume-and-parking-followups.
+
+Closed earlier deferred items:
+- "dr-tracks and dr-known-progression-79 miss conformance clause C at the final skill text (plan 79" (deferred by 79-derive-roadmap-resume-and-route-tests).
+- "The gap-analysis path has no overwrite guard (plan 79 final review; outside plan 79's fence)." (deferred by 79-derive-roadmap-resume-and-route-tests).
+- "The term "roadmap name" differs between `references/new-project-entry.md` and `SKILL.md` §5 Parking" (deferred by 79-derive-roadmap-resume-and-route-tests).
+- "§5's Commit step does not name a declined provisional item (plan 113 final review, Codex P2; owner ruled" (deferred by 113-derive-roadmap-provisional-items-and-folded-requirements).
+- "No rule says what a track stop does with a `suggested, not approved` item that is still open (plan 113" (deferred by 113-derive-roadmap-provisional-items-and-folded-requirements).
+- "The format does not say what a stage's `Leaves out` reads for a provisional item after approval (plan 113;" (deferred by 113-derive-roadmap-provisional-items-and-folded-requirements).
+- "Numbered points inside the ONE question are not scored (first found in" (deferred by 113-derive-roadmap-provisional-items-and-folded-requirements).
+- "The kit's sec-edgar cases depend on an archived clone (plan 113 Fixtures constraint; owner ruled defer at" (deferred by 113-derive-roadmap-provisional-items-and-folded-requirements).
+- "dr-known-progression-79 drops from 5 of 5 at plan 113's base to 3 of 5 at its final text (plan 113 Task 6;" (deferred by 113-derive-roadmap-provisional-items-and-folded-requirements).
+- "dr-park-ranked misses its guard bar at plan 113's final text and at its base (plan 113 Task 5; owner" (deferred by 113-derive-roadmap-provisional-items-and-folded-requirements).
