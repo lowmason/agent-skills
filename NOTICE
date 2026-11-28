@@ -2,7 +2,7 @@ NOTICE
 ======
 
 This repository bundles agent skills from more than one source; skills live
-under skills/, one directory per skill. Attribution and licensing, by skill:
+under skills/, one directory per skill.
 
 Each skill directory carries copies of the license texts that apply to it:
 LICENSE in every skill, and each root LICENSE-* file whose source the skill
@@ -39,6 +39,8 @@ and "How to do agentic data science"
 The kit pairs with marimo-pair (https://github.com/marimo-team/marimo-pair,
 Apache-2.0), which drives live notebooks. It links to marimo-pair and copies
 none of its text.
+
+Attribution and licensing, by skill:
 
 bayesian-workflow/
     Adapted by Lowell Mason from Alexandre Andorra's original PyMC
@@ -690,10 +692,10 @@ Changes from upstream:
     --python 3.13 python <path>`. They now run `uv run <path>`, which
     reads the PEP 723 header each script gained, and each SKILL.md gained
     one sentence on running the same path with `python3` where uv is
-    absent (specs/completed/agent-skills-portability-spec.md, R3.5). The same
-    change in references/deferred-backlog.md, and the two headers, are to
-    the original works named above. Both SKILL.md files also gained a
-    `compatibility` field naming uv (R3.6).
+    absent (specs/completed/agent-skills-portability-spec.md, R3.5). Both
+    SKILL.md files also gained a `compatibility` field naming uv (R3.6).
+    The same change in references/deferred-backlog.md, and the two
+    headers, are to the original works named above.
   - writing-skills' Token Efficiency section gained a note that Codex
     shortens long descriptions once its skills listing passes its budget,
     with the cut measured on 2026-10-19 and how to re-measure it
