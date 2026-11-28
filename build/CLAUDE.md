@@ -24,8 +24,26 @@ skill edit can fail it.
 lists and fails closed. `githooks/pre-commit` runs it as a git hook, failing
 open only when uv cannot run, and `../.github/workflows/lints.yml` runs it in
 CI. `test_commit_lints.py` drives the runner and hook through throwaway
-clones and checks the triggers and pins of that workflow and of the two
-weekly drift workflows.
+clones and checks the triggers and pins of that workflow, of the two
+weekly drift workflows and of the skill-scan workflow.
+
+`skill_scan.sh` runs the Cisco AI Defense `skill-scanner` (PyPI `cisco-ai-skill-scanner`,
+Apache-2.0) on `../skills/`. `../.github/workflows/skill-scan.yml` runs it on a PR that
+touches `skills/`, weekly and on dispatch. It is an advisory job: it fails on a
+high-severity finding, it is not a required check, and it commits and uploads nothing.
+The wrapper has one pin, `SCANNER_VERSION`, and takes its interpreter from
+`../.python-version`. The repo's `uv.toml` freeze date also bounds the scanner's
+dependencies, litellm included. Owner approval covers that package at that version, run
+through `uv tool run` with the static analyzers only (plan 118, D4). The static-only rule
+means that the wrapper never turns on the LLM, VirusTotal, AI Defense, meta, OSV or
+adjudicate analyzer: each one calls an LLM or an outside service, and
+`test_commit_lints.py` fails on any of their six flags. The scanner is not a commit
+lint, so no commit and no test clone downloads it. It is not in `versions.toml`
+either: `versions.py bump` re-pins every `[packages]` entry by one joint resolve, and the
+scanner's tree would join the JAX and NumPyro resolve. So the weekly version drift does
+not watch it, and the owner bumps `SCANNER_VERSION` by hand. Its static rules alone catch
+only a small part of malicious skills (the project's own figure is about 8% of a
+held-out set), so a clean run is not a safety proof.
 
 `check_links.py` is a commit lint: it fails on a relative Markdown link under
 `../skills/` whose target is missing, resolving each link from its own file's
