@@ -1152,7 +1152,17 @@ def test_a_project_skill_dir_without_skill_md_is_skipped(tmp_path):
     scratch.mkdir()
     (scratch / 'notes.md').write_text('# notes\n')
     (tmp_path / '.claude' / 'skills' / 'README.md').write_text('# skills\n')
+    (tmp_path / '.claude' / 'skills' / 'odd' / 'SKILL.md').mkdir(parents=True)  # a folder named SKILL.md
     assert project_skill_dirs(tmp_path) == [alpha, zeta]
+
+
+def test_project_skill_dirs_are_sorted_whatever_order_the_filesystem_lists_them(tmp_path, monkeypatch):
+    names = ['mid', 'alpha', 'zeta']
+    for name in names:
+        _claude_skill(tmp_path, name)
+    iterdir = Path.iterdir
+    monkeypatch.setattr(Path, 'iterdir', lambda self: iter(sorted(iterdir(self), reverse=True)))
+    assert [d.name for d in project_skill_dirs(tmp_path)] == ['alpha', 'mid', 'zeta']
 
 
 def test_a_repo_without_project_skills_has_no_project_skill_dirs(tmp_path):
@@ -1187,6 +1197,20 @@ def test_main_scans_project_skills_and_agents(tmp_path, monkeypatch, capsys):
     assert sorted(out.splitlines()) == sorted([
         f"{skill}: name 'not-x' does not match directory 'x'",
         f"{agents / 'y.md'}: unknown tools ['Bogus']"])
+
+
+def test_main_holds_shipped_skills_to_the_shipped_profile(tmp_path, monkeypatch, capsys):
+    # The project profile is for .claude/skills only: a skills/ skill with no license
+    # and a manual-only flag but no Codex policy file still fails.
+    _lint_tree(tmp_path, monkeypatch)
+    _stub_rosters(monkeypatch)
+    shipped = tmp_path / 'skills' / 'bare'
+    shipped.mkdir()
+    (shipped / 'SKILL.md').write_text(
+        '---\nname: bare\ndescription: Use when testing.\ndisable-model-invocation: true\n---\n\n# Body\n')
+    assert check_frontmatter.main([]) == 1
+    out, _ = capsys.readouterr()
+    assert out.splitlines() == [f"{shipped / 'SKILL.md'}: {LICENSE_ERROR}", f"{shipped / 'SKILL.md'}: {PARITY_ERROR}"]
 
 
 def test_main_passes_a_clean_project_skill_and_agent(tmp_path, monkeypatch, capsys):
