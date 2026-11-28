@@ -1254,6 +1254,15 @@ def test_a_config_denial_names_the_key_and_not_the_value():
         assert 'qq' not in reason.lower(), line
 
 
+def test_config_env_hides_even_a_listed_value():
+    # The text after `=` names an environment variable, never the value, so a
+    # program key denies whatever that name is, a listed value's word included.
+    for line in ('git --config-env=core.pager=cat log', 'git --config-env core.pager=cat log',
+                 'git --config-env=core.fsmonitor=false status'):
+        reason = guard.classify(line)
+        assert reason is not None and '--config-env' in reason, line
+
+
 def test_exec_path_with_any_value_is_denied():
     for line in ('git --exec-path= status', 'git --exec-path=. log'):
         reason = guard.classify(line)
