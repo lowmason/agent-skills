@@ -173,6 +173,37 @@ in this table.
 | Step | Reps | Cost | Running total |
 |---|---|---|---|
 | Task 11 (no model call) | 0 | $0.00 | $0.00 |
+| Task 12 probe (Sonnet, Opus) | 2 | $0.16 | $0.16 |
+| Task 12 pilots, `explore-data-L01`, `pilot` (Sonnet, Opus) | 2 | $0.26 | $0.42 |
+
+## Task 12: probe and pilot
+
+Task 12's cap is $3. It spent $0.42 on 4 reps. No rep was void.
+
+- **Version and ref:** Claude Code `2.1.323`. Every rep used the ref `a08e3e2ca935efcd11a341d8555b77b2fbbf77df`, the
+  commit that ends Task 11, so the reps list that commit's `skills/`. The probe and the pilots ran in their own
+  root, `~/.cache/agent-skills/scratch/plan118/pilot-runs/`, apart from the scored runs.
+- **Probe:** `run_trigger_reps.sh <ref> new probe <root>/probe/new/<model> 1 1 <model>`, one rep per model.
+  Sonnet cost $0.05 and Opus $0.11.
+  - Lines 1 to 5 and 8 read NO on both models. There is no instruction file, no output style, no rule, no
+    SessionStart context, no memory and no other session.
+  - Line 6 read YES on both. A trigger rep lists skills by design, so this is expected.
+  - Line 7 read YES on both. The quote was the account's email address, which the client puts in every session's
+    context. This record does not repeat it. Plan 111's probe read the same.
+  - `audit.py` shows no VOID reason on either rep, with 0 tool calls. The listing holds all eight names of
+    `fixtures/trigger/listing.txt`.
+  - The listing also holds Claude Code's built-in skills and some account-level skills beside the repo's
+    `skills/`. These are, for example, `claude-api`, `loop`, `schedule`, `deep-research` and `dataviz`. None of
+    the eight is shadowed. No registered rule voids a rep for an extra listing name, so the reading stands.
+- **Pilots:** one rep per model on `explore-data-L01`, a train should-load query, with arm `pilot`. Sonnet cost
+  $0.09 (4 tool calls) and Opus $0.17 (2 tool calls).
+  - Both reps loaded `explore-data`. Each `Skill` call's result was not an error, so the `Skill` tool works with
+    the skills in the rep's HOME under the `Read(~/**)` deny.
+  - `audit.py` shows no VOID reason and no rule 4 finding on either rep.
+- **Projection for Task 13:** these four reps averaged about $0.10, at 9 to 15 s each. Task 13 runs one batch
+  per skill: 20 queries on 2 models, so 40 reps. Before each batch it checks
+  `running total + 40 × $0.25 ≤ $60`. At about $0.10 a rep, a batch costs about $4, so the eight batches total
+  about $32 to $45 and each check passes. A batch that ran at the $0.25 per-rep ceiling would cost $10.
 
 ## Queries
 
