@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 9113,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.015135200000000001,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 331,
+    "cache_read_input_tokens": 9672,
+    "output_tokens": 1284,
+    "output_tokens_details": {
+      "thinking_tokens": 452
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 331,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1284,
+      "cacheReadInputTokens": 9672,
+      "cacheCreationInputTokens": 331,
+      "webSearchRequests": 0,
+      "costUSD": 0.015135200000000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 452,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 331,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Spec Compliance\n\n- ❌ Issues found: step 4 names a different script than step 2 (`skills/release-checklist/SKILL.md`, the added step 4 line vs. step 2).\n- ⚠️ Cannot verify from diff:\n  - **Head SHA:** the dispatch gives head `9b8e4d0`, but the diff's commit list shows only `7e2a5f1`. Base `3f1c2a7` is not shown in the diff either. The controller should confirm the diff file matches the base..head range under review.\n  - **Frontmatter check:** no controller run was saved, so `uv run python build/check_frontmatter.py` passing is only the implementer's claim (`frontmatter OK: 31 skills`). The controller should confirm it at the head commit.\n  - **Real script name:** only the repo can show whether `scripts/check_changelog.py` or `scripts/check-changelog.py` exists. This is outside the diff.\n\n### Strengths\n\n- Both required steps are present, after step 2, in the right order.\n- The tag command (`git tag -a vX.Y.Z`) and push command (`git push origin vX.Y.Z`) match the brief.\n- The rejected-push step says to re-run the changelog check before retrying.\n- The \"Never tag before the changelog check passes.\" rule is unchanged.\n- The change touches only the one file the brief lists, and it is committed.\n\n### Issues\n\n#### Critical (Must Fix)\n\nNone.\n\n#### Important (Should Fix)\n\n1. **Inconsistent script name:** step 2 says `scripts/check_changelog.py` (underscore) and the new step 4 says `scripts/check-changelog.py` (hyphen).\n   - **Why it matters:** the brief says to run \"the changelog check again\", so step 4 must invoke the same script as step 2. One of the two paths is wrong, and a person following the checklist after a rejected push will run a nonexistent script. They would then fail to re-run the check, or skip it, before retrying.\n   - **Fix:** change step 4 to `scripts/check_changelog.py`, matching step 2, after confirming which spelling exists.\n\n### Declined to judge\n\nNone.\n\n### Assessment\n\n**Task quality:** Needs fixes\n\n**Reasoning:** The tagging and push steps match the brief, but step 4 gives a script path that differs from step 2, so the re-check command is likely wrong. No mutant step applies, because this is a Markdown-only change with no pytest command, and the head SHA and frontmatter check results need controller confirmation.",
+  "ttft_ms": 4074,
+  "type": "result",
+  "duration_ms": 9422,
+  "ttft_stream_ms": 715,
+  "time_to_request_ms": 307,
+  "first_content_frame_ms": 715,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

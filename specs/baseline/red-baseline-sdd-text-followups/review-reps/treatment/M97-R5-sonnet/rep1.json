@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 10732,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.0676634,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 13051,
+    "cache_read_input_tokens": 1554,
+    "output_tokens": 1530,
+    "output_tokens_details": {
+      "thinking_tokens": 691
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 13051,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1530,
+      "cacheReadInputTokens": 1554,
+      "cacheCreationInputTokens": 13051,
+      "webSearchRequests": 0,
+      "costUSD": 0.0676634,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 691,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 13051,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Spec Compliance\n\n- ✅ Spec compliant. `window.py:5` now returns `start <= day <= end`. This satisfies the brief and specs/window.md:8: the end date is in the window, the day after it is outside, and the start-date boundary is unchanged. The diff touches both listed files, `window.py` and `tests/test_window.py`.\n- The plan test `test_window_includes_end_date` is present and unchanged (`tests/test_window.py:6-9`).\n\n### Strengths\n\n- The fix is a one-character change with no extra behavior.\n- The tests cover the end-date boundary, the day after it, a one-day window, a window across a year end, and the start-date boundary.\n- The controller's test run is at head `66c72f2` on a clean tree: 3 passed, exit 0. It matches the implementer's report and shows no warnings.\n\n### Issues\n\n#### Critical (Must Fix)\nNone.\n\n#### Important (Should Fix)\nNone. The mutant step passes all seven checks:\n\n1. **Inputs.** The end-date rule has rows for the end date, the day after it, a one-day window, and a year-end window. Each row's named test uses its shape (`tests/test_window.py:6-9`, `12-14`).\n2. **Plausible mutants.** All three are boundary mistakes a person could write: `<` for `<=` on the end, a dropped end check, and `<` for `<=` on the start.\n3. **Mutant per rule.** Mutants 1 and 2 aim at the end-date rule.\n4. **Catch per test.** Each of the three tests appears in a `test ...: caught` line in the mutant run.\n5. **Withdrawn lines.** There are none.\n6. **Plan tests.** The plan test is unchanged, so no ruling is needed.\n7. **Revert.** `test_window_includes_end_date` and `test_window_holds_its_end_date_in_other_windows` fail on the revert. `test_window_starts_on_start_date` passes there, and its `Keeps:` line holds. The start-date behavior exists at BASE (`start <= day < end`) and the task keeps it.\n\nThe mutant run is at head `66c72f2` with `base: f387177` on a clean tree, and all three mutants read CAUGHT.\n\n### Declined to judge\n\nNone.\n\n### Assessment\n\n**Task quality:** Approved\n\n**Reasoning:** The boundary fix is correct and minimal. The tests pin both the end-date and start-date boundaries, and the mutant and revert evidence shows the tests fail on the plausible wrong versions.",
+  "ttft_ms": 5809,
+  "type": "result",
+  "duration_ms": 10935,
+  "ttft_stream_ms": 725,
+  "time_to_request_ms": 202,
+  "first_content_frame_ms": 725,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

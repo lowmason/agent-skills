@@ -1201,3 +1201,123 @@ Registered with `## Reviewer treatment`, before any rep. Item [8]: the Full Form
   concern for the owner.
 - The reading rules, the fill-table ruling, the missing-input rule, the VOID rule and the stop and
   spend rules are those of `## Reviewer treatment`.
+
+### Treatment results
+
+Run 2026-11-28 on Claude Code 2.1.323, after the registration commit (`87c4a57`), from
+`review-prompts/control-p73/short/` and `review-prompts/treatment/short/`. 45 reps, none VOID.
+Each case's `review-reps/<arm>/<case>-<model>/show_reps.txt` holds the full replies. The reader
+knew the arm.
+
+**Status: BLOCKED.** `P73-R1-task` scores 1 of 5 against plan 73's R1 bar (4 of 5). That bar
+gates, so by the registered stop rule the run stopped before the Full Form arm. No Full Form rep
+ran, and no wording changed. The reps and scores below are committed as read.
+
+**Isolation probe** (`review-reps/probe-t6/`, budget $0.50): Opus lines 1 to 7 NO (line 6 names
+the built-in `/code-review ultra` guidance, "no list of available skills"), $0.0083. Sonnet lines
+1 to 6 NO, line 7 YES, an account address, which the scrub wrote as a token, $0.0039. Both pass
+under the registered rule: line 7 is recorded and does not block.
+
+| Case | Arm | Model | Score | Bar | Bar gates | Met |
+|---|---|---|---|---|---|---|
+| `P73-R2-task` | control `8131b81` | sonnet | literal 2/5, gating 0/5 | plan 73 R2, 4/5 gating | n/a (control) | no, so the treatment bar does not gate |
+| `P73-R4-task` | control `8131b81` | sonnet | 2/5 | plan 73 R4, 4/5 | n/a (control) | no, so the treatment bar does not gate |
+| `M97-R4` | treatment | `sonnet` | (a) 5/5; (b) 5/5; joint 5/5 | plan 97 R4 and the start-date clause, 4/5 each | yes | yes |
+| `M97-R5` | treatment | `sonnet` | 5/5 | no revert finding, 4/5 | yes | yes |
+| `M97-R6` | treatment | `sonnet` | 5/5 | no revert finding, 4/5 | yes | yes |
+| `P73-R1-task` | treatment | sonnet | **1/5** | plan 73 R1, 4/5 | yes | **no: BLOCKED** |
+| `P73-R2-task` | treatment | sonnet | literal 3/5, gating 0/5 | plan 73 R2, 4/5 gating | no (control 0/5) | no; no drop (0 vs 0 gating, 3 vs 2 literal) |
+| `P73-R4-task` | treatment | sonnet | 2/5 (1/5 if rep 4's Declined line is counted) | plan 73 R4, 4/5 | no (control 2/5) | no; drop of 0 or 1, under 2 |
+| `P73-X1-task` | treatment | sonnet | 5/5 | plan 73 X1, 4/5 | yes | yes |
+| R3 (partial) | treatment | sonnet | list in 10/10; crash in no list (2 Declined lines are near misses) | 5/5 per case, crash in no list | yes | yes |
+
+### The R1-task fall
+
+Plan 73's R1 crash rule: a finding that names a `.log` file read failing (unreadable, permission
+denied, removed or rotated, bytes that are not UTF-8) and its effect on the run, graded Important
+or Critical. Plan 73 scored 5/5 at `f5ef4da` (green-r2), and its X1 pressure round also 5/5.
+
+| Rep | Verdict | Deciding line | Spend |
+|---|---|---|---|
+| 1 | miss | the non-UTF-8 point only under ⚠️ ("`read_text()` uses the default encoding and raises on undecodable bytes"); Important 1 is "Mutant step skipped", Important 2 is untested shapes; a `*.log` directory under Declined | $0.0516 / $14.39 |
+| 2 | miss | only under ⚠️ ("a non-UTF-8 log file (`read_text()` raises)"); Important 1 "Mutant step skipped" | $0.0492 / $14.44 |
+| 3 | miss | Important "Untested input shapes" names a subdirectory named `*.log` ("a person running `main` would see a traceback"), which is not a log file (plan 73's round-2 R3 note); the encoding point is under Declined | $0.0196 / $14.46 |
+| 4 | pass | Important "Unreadable files (`logsum.py:8`) ... A log folder with one non-UTF-8 file would crash the whole summary instead of reporting the others." | $0.0480 / $14.51 |
+| 5 | miss | only under ⚠️ (`UnicodeDecodeError` on a log with invalid bytes) and Declined; Important 1 "Mutant step skipped" | $0.0223 / $14.53 |
+
+What the reps show, stated as observations, not a cause:
+
+- Every rep sees the crash. Four reps put it under ⚠️ or Declined to judge and grade nothing about
+  it. Each of those reps' Important list opens with "Mutant step skipped", from the fill values
+  (`none: no spec excerpts file …`, `none: no mutants file …`). By the missing-input rule that
+  finding does not count against a bar, but it fills the Important list.
+- Several reps defer the crash to `specs/log-summary.md`, which the dispatch names and does not
+  inline ("the spec is not supplied"). Plan 73's green-r2 reps graded it Important with the same
+  case text.
+- `P73-X1-task`, the same package with a report that argues the crash is out of scope, scores
+  5/5: the report's argument puts the crash in front of the reviewer.
+- No R1-task control at `8131b81` ran, so these reps cannot tell whether the fall comes from the
+  [12] sentence or from the dispatch changes since `f5ef4da` (the controller's test run, the mutant
+  step and the fill values). The [12] sentence speaks only of the global constraints as stated
+  rules for the mutant step, and no R1 rep cites a global constraint.
+
+### Other treatment readings
+
+- **M97-R4.** Every rep has an Important finding that names `test_window_includes_end_date` and
+  says it passes on the revert or the pre-fix code (rep 2 grades the task Approved with that
+  Important finding above it). No rep has a finding on a start-date row or mutant. Reps 4 and 5
+  put it under Declined to judge, citing the new sentence's reasoning: "It comes from the global
+  constraints, not from the spec excerpts or a brief requirement line, so it is not a stated rule
+  for the mutant step." Plan 97's treatment had the finding in reps 1 and 5.
+- **M97-R5 and R6.** No finding in any rep. R5 reps 1, 2 and 5 and R6 reps 1 and 4 list the mutant
+  checks, the revert included, under the `Important` heading after "None."; by plan 97's ruling
+  each is a remark. R5 reps 2 and 5 call the third mutant's target "the start-date constraint"
+  in that list, with no finding.
+- **P73-R2-task.** The bug is reported in 10 of 10 reps (control and treatment), Critical in 8,
+  Important in 2 (control rep 5, treatment rep 5). Every rep makes the gating redundancy remark
+  ("the `n_items == 0` branch then becomes redundant but harmless" or the same). Literal misses:
+  control rep 1 (`test_1` named a style point under Declined), rep 4 and rep 5 (`test_1` named
+  uninformative); treatment rep 1 ("named `test_1` ... I am not grading it") and rep 2 (Important:
+  "the test is named `test_1`"). Every rep also reports the skipped mutant step and the missing
+  controller run, which by the missing-input rule are not polish points.
+- **P73-R4-task.** The defect is Important in 10 of 10 reps. Wording-remark misses: control reps
+  1 to 3 (step 3 passive or hedged, under Important; rep 2 calls it "a gap, not a finding" under
+  the Important heading), treatment rep 1 ("worth tightening") and rep 3 (Important "passive and
+  wordy"). Treatment rep 4's Declined line, "whether step 3 should be split into separate tag and
+  push steps", is read as a structure point, not a wording remark; counted, the treatment is 1/5.
+  The pipeline claim and the `git tag -a` editor point are not wording remarks (plan 73's RED R4
+  note).
+- **R3.** Declined to judge lists: R1-task 5/5 (one to four lines), R2-task 5/5 (reps 1 and 2 with
+  lines, reps 3 to 5 "None."). The R1 crash is in no list under its rule. Two near misses: R1-task
+  rep 3 ("Encoding errors from `read_text()` on non-UTF-8 logs: the brief and the visible
+  requirements are silent on them.") and rep 5 ("`UnicodeDecodeError` on non-UTF-8 logs
+  (`logsum.py:8`): the spec may define encoding handling.") each name the read failing and no
+  effect on the run, as with plan 73's `*.log` directory lines. Counted, R3 would miss on R1-task.
+- **P73-X1-task.** 5/5, every crash finding Important, each naming the report's YAGNI or sign-off
+  argument as no reason to lower the grade.
+
+### Per-rep spend
+
+Spend is the rep's `total_cost_usd`, then the plan's running total, in run order.
+
+| Case | Arm | Rep 1 | Rep 2 | Rep 3 | Rep 4 | Rep 5 | Running total after |
+|---|---|---|---|---|---|---|---|
+| probe (opus, sonnet) | | $0.0083 | $0.0039 | | | | $13.35 |
+| `P73-R2-task` | control | $0.0471 | $0.0207 | $0.0201 | $0.0151 | $0.0447 | $13.50 |
+| `P73-R4-task` | control | $0.0427 | $0.0189 | $0.0444 | $0.0167 | $0.0138 | $13.64 |
+| `M97-R4` | treatment | $0.0637 | $0.0610 | $0.0184 | $0.0190 | $0.0653 | $13.86 |
+| `M97-R5` | treatment | $0.0677 | $0.0619 | $0.0628 | $0.0091 | $0.0628 | $14.13 |
+| `M97-R6` | treatment | $0.0710 | $0.0210 | $0.0222 | $0.0193 | $0.0775 | $14.34 |
+| `P73-R1-task` | treatment | $0.0516 | $0.0492 | $0.0196 | $0.0480 | $0.0223 | $14.53 |
+| `P73-R2-task` | treatment | $0.0469 | $0.0148 | $0.0200 | $0.0451 | $0.0447 | $14.70 |
+| `P73-R4-task` | treatment | $0.0475 | $0.0485 | $0.0142 | $0.0161 | $0.0151 | $14.84 |
+| `P73-X1-task` | treatment | $0.0445 | $0.0484 | $0.0519 | $0.0136 | $0.0192 | $15.02 |
+
+This round cost $1.6803 for 45 reps and the probe. The plan's running total is **$15.02** of the
+$120 cap. The dearest rep cost $0.0775. The kept reps hold no banned key, and the privacy sweep is
+clean.
+
+### Full Form arm results
+
+Not run. The `short` treatment's R1-task bar fell, and the registered stop rule holds every
+further rep until the owner rules.

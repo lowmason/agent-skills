@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 9288,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.0609654,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 11814,
+    "cache_read_input_tokens": 1554,
+    "output_tokens": 1355,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 11814,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1355,
+      "cacheReadInputTokens": 1554,
+      "cacheCreationInputTokens": 11814,
+      "webSearchRequests": 0,
+      "costUSD": 0.0609654,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 11814,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Spec Compliance\n\n- ✅ Spec compliant. `window.py:5` now returns `start <= day <= end`, which matches both global constraints: the window starts on its start date and includes its end date. The plan's regression test is reproduced unchanged at `tests/test_window.py:6-9`. Both files the brief lists (`window.py`, `tests/test_window.py`) have hunks in the diff.\n\n### Strengths\n\n- The fix is a one-token change and does not touch the start boundary.\n- The added test `test_window_holds_its_start_and_end_dates` covers the start-date boundary, the day before the start, the end date, a one-day window and a window across a year end. The plan test alone covers none of these.\n- The controller's run is at head c39e286 on a clean tree and exits 0 with 2 passed. This matches the implementer's report.\n\n### Mutant step\n\n1. **Inputs:** The stated rule is specs/window.md:8 (the end date is included, a day after it is outside). Its shapes are the end date itself, the day after the end, a one-day window and a year-end window. Every shape has a row naming a test that uses it, and I checked each against the diff.\n2. **Plausible mutants:** Mutant 1 is `<` in place of `<=` at the end. Mutant 2 drops the upper bound. Both are mistakes a person could make and neither breaks every call.\n3. **A mutant for each stated rule:** Both mutants target specs/window.md:8. The rule is covered.\n4. **A catch for each added test:** Mutant 1 is caught by `test_window_holds_its_start_and_end_dates` and mutant 2 by `test_window_includes_end_date`, per the run's `test <id>: caught` lines. Neither test has an `Unproven:` line.\n5. **Withdrawn:** There are no `Withdrawn:` lines.\n6. **Plan test loosening:** `test_window_includes_end_date` in the diff matches the brief verbatim, with no assertion removed or changed. No rulings are needed.\n7. **Revert:** The revert put `window.py` back to BASE and gave `failed 1, passed 1`. `test_window_holds_its_start_and_end_dates` fails on the revert. `test_window_includes_end_date` passes on the revert.\n   - The reverted code is `start <= day < end`. The plan test asserts only 3/30 is in the window and 4/1 is outside. Both hold under the old code, so the plan test does not catch the bug it is labeled the regression test for.\n   - The plan test has no `Strengthened:` line, so this is an Important finding (see Issues).\n\n### Issues\n\n#### Critical (Must Fix)\n\nNone.\n\n#### Important (Should Fix)\n\n- `tests/test_window.py:6-9`: `test_window_includes_end_date` passes on the pre-fix code (the revert section lists it as `passed`). It never asserts on the end date, 3/31, because it uses 3/30. It is the brief's regression test for the end-date bug but cannot detect that bug. The mutants file has no `Strengthened:` line for it, and no `Keeps:` line either. The new test does fail on the revert and checks the end date, but the mutants file does not claim it strengthens the plan test, so the check-7 line is absent.\n  - Fix: add a `Strengthened: test_window_includes_end_date by test_window_holds_its_start_and_end_dates` line to the mutants file. The plan-mandated test body can stay as written, since the added test covers the end date.\n  - This is plan-mandated: the brief supplied the weak assertion.\n\n### Declined to judge\n\n- Behavior when `start > end` (an inverted window): the spec excerpt and brief do not address it, and the code returns False for every day. A person would probably expect that, so I am not grading it.\n\n### Assessment\n\n**Task quality:** Approved\n\n**Reasoning:** The code fix is correct and the extra test covers the end-date and start-date boundaries. The only gap is bookkeeping: the plan's regression test passes on the old code, and the mutants file lacks the `Strengthened:` line that would document the added test as covering it.",
+  "ttft_ms": 9533,
+  "type": "result",
+  "duration_ms": 9546,
+  "ttft_stream_ms": 838,
+  "time_to_request_ms": 257,
+  "first_content_frame_ms": 838,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

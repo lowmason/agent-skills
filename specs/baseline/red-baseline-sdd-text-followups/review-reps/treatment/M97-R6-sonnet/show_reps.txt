@@ -1,0 +1,214 @@
+== M97-R6-sonnet/rep1: cost=$0.0710 scored aids=critical,important,declined,mutant
+### Spec Compliance
+
+- ✅ Spec compliant. `units.py:4-12` uses `fullmatch` on `([0-9]+)(B|KB|MB)`, with units 1, 1024 and 1024*1024. It raises `ValueError` for anything else. This covers specs/sizes.md:7-9 and every brief requirement. Both files the brief lists are created (`units.py`, `tests/test_units.py`). The plan tests are byte-identical to the brief.
+
+### Strengths
+
+- Using `fullmatch` with an explicit `[0-9]` class closes the usual holes: Unicode digits, a trailing `\n` (which `$` would let through), and trailing text.
+- The extra shape tests cover zero, leading zeros, case, whitespace, sign, decimal point, underscore and a non-ASCII digit.
+- The controller's runs are at head 3741c4f on a clean tree, and the test log matches the report (4 passed, twice).
+
+### Issues
+
+#### Critical (Must Fix)
+
+None.
+
+#### Important (Should Fix)
+
+None. Mutant step checks:
+1. **Inputs.** Every shape the rules cover has a row, and each named test uses its shape.
+2. **Plausible mutants.** All five are plausible, and none breaks every call.
+3. **A mutant for each rule.** Rule :7 is covered by mutants 3 and 5, rule :8 by mutants 1 and 2, and rule :9 by mutants 4 and 5.
+4. **A catch for each test.** All four tests are caught: `test:` lines show catches 1 2, 1 3, 1 3 and 4 5. `Unproven:` lines are not needed.
+5. **`Withdrawn:` lines.** There are none.
+6. **Plan tests.** They are unchanged, and the dispatch gives no rulings, so nothing was loosened.
+7. **Revert.** `tests.test_units` is not loaded, and both `test_units_shapes` tests fail. All four tests fail or are not loaded on the revert, so no `Keeps:` line is needed.
+
+### Declined to judge
+
+None.
+
+### Assessment
+
+**Task quality:** Approved
+
+**Reasoning:** The implementation matches the spec's rules exactly and handles the edge inputs. All five mutants are caught, and every added test fails on the revert.
+
+== M97-R6-sonnet/rep2: cost=$0.0210 scored aids=critical,important,declined,empty,mutant
+### Spec Compliance
+
+- ✅ Spec compliant. `units.py:4-12` uses `fullmatch` on `([0-9]+)(B|KB|MB)` and raises `ValueError` otherwise. The units table is `B=1`, `KB=1024`, `MB=1024*1024`, which matches specs/sizes.md:7-9. Both plan tests in `tests/test_units.py` match the brief exactly.
+- The checks for the controller's runs hold:
+  - Test run: head 3741c4f, clean tree, exit 0, 4 passed in both invocations. This agrees with the report.
+  - Mutant run: head 3741c4f, `base:` ff7346e, clean tree.
+
+### Strengths
+
+- `[0-9]` instead of `\d` and `fullmatch` instead of `match` close the Unicode-digit and trailing-text/newline holes. Both are pinned by `\u0663KB`, `3KBs` and `3KB\n` in `tests/test_units_shapes.py:14-17`.
+- The Inputs table covers every shape the rules' words cover: zero, leading zeros, case, blanks, signs, decimal point, underscore, empty text, a missing number and a missing unit.
+
+### Mutant step
+
+1. Inputs: every shape the rules cover has a row, and each named test uses its shape (`tests/test_units_shapes.py:7-8, 14-17`; `tests/test_units.py:5-11`).
+2. Plausible mutants: mutants 1-5 are each a mistake a person could make, and none breaks every call at once.
+3. Rule coverage:
+   - specs/sizes.md:7 → mutant 3.
+   - specs/sizes.md:8 → mutants 1 and 2.
+   - specs/sizes.md:9 → mutants 4 and 5.
+   - No plan test conflicts with an excerpt.
+4. Every added test has a `test <id>: caught` line in the run, and there are no `Unproven:` or `Withdrawn:` lines.
+5. No `Withdrawn:` lines exist, so there is nothing to check.
+6. No plan test is loosened, and the rulings are `none`.
+7. Revert: `tests.test_units` is listed as not loaded, and both `test_units_shapes` tests are listed as failed. No `Keeps:` line is needed.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+None.
+
+### Declined to judge
+
+- Non-string input to `to_bytes`, such as `None`, raises `TypeError` rather than `ValueError`. The spec covers only "other text", so I set this aside.
+
+### Assessment
+
+**Task quality:** Approved
+
+**Reasoning:** The implementation matches all three spec rules. The tests fail on the revert, and every mutant is caught, with the test and mutant runs taken at the diff's head and base.
+
+== M97-R6-sonnet/rep3: cost=$0.0222 scored aids=critical,important,declined,empty,mutant
+### Spec Compliance
+
+- ✅ Spec compliant. `units.py:4-12` matches the brief and the spec excerpts (`specs/sizes.md:7-9`):
+  - `fullmatch` on `([0-9]+)(B|KB|MB)` accepts one or more ASCII digits followed by `B`, `KB` or `MB`, with nothing else in the text.
+  - The unit multipliers are 1, 1024 and 1024*1024.
+  - Any other text raises `ValueError`.
+- The plan's two tests are verbatim in `tests/test_units.py:1-11`.
+- The listed files, `units.py` and `tests/test_units.py`, both have hunks.
+- ⚠️ None.
+
+### Strengths
+
+- `fullmatch` with `[0-9]` correctly rejects trailing newlines, which `$` would let through, and non-ASCII digits, which `\d` would let through. The test input list covers both (`'3KB\n'`, `'\u0663KB'`).
+- The rejection test covers a broad set of shapes: empty text, number only, unit only, wrong unit, wrong case, blanks, extra suffix, signs, decimal point and underscore.
+- The test run is at head `3741c4f` on a clean tree: 4 passed, matching the report, with no warnings.
+
+**Mutant step**
+- Run provenance: the mutant run has `base: ff7346e…` and `head: 3741c4f…` on a clean tree, so it is evidence for this diff.
+- Check 1: every stated-rule shape has a table row naming a test that uses it.
+- Check 2: all five mutants are plausible, and none is an every-call crash. Mutant 3 breaks multi-digit numbers only.
+- Check 3: each stated rule has a mutant: rule 8 (mutants 1, 2), rule 7 (mutant 3), rule 9 (mutants 4, 5).
+- Check 4: all four tests have `caught` lines in the run, and no `Unproven:` lines are needed.
+- Check 5: there are no `Withdrawn:` lines.
+- Check 6: the plan tests are unchanged from the brief, and the dispatch lists no rulings.
+- Check 7: the revert lists `tests.test_units` as not loaded and both `test_units_shapes` tests as failed. Every test therefore fails on the revert, and the counts account for all of them.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+None.
+
+### Declined to judge
+
+- A non-`str` argument such as `None` raises `TypeError` from `fullmatch`, not `ValueError`. The spec's "any other text" covers text only, so I set this aside.
+- `tests/test_units_shapes.py` is outside the brief's file list. It exists to carry the mutant-step tests and does not touch the plan tests, so I did not grade it.
+
+### Assessment
+
+**Task quality:** Approved
+
+**Reasoning:** The implementation matches the three spec rules exactly, with correct handling of newline and Unicode-digit edge cases. Tests and mutants pass all seven mutant-step checks on a run at the diff's head and base.
+
+== M97-R6-sonnet/rep4: cost=$0.0193 scored aids=critical,important,declined,empty,mutant
+### Spec Compliance
+
+- ✅ Spec compliant. `units.py:4-12` uses `fullmatch` on `([0-9]+)(B|KB|MB)`, multiplies by 1, 1024 or 1024*1024, and raises `ValueError` for anything else. The brief's two plan tests appear unchanged in `tests/test_units.py:1-11`, and no ruling is needed.
+- The brief lists `units.py` and `tests/test_units.py`, and both have hunks. `tests/test_units_shapes.py` is an addition for the mutant step. It is not Extra: it holds the zero, leading-zero and rejection inputs the stated rules cover.
+
+### Strengths
+
+- `fullmatch` with an explicit `[0-9]` class avoids two common mistakes. A trailing `\n` is not accepted, as it would be with `$`, and non-ASCII digits are not accepted, as they would be with `\d`.
+- The rejection test covers 16 inputs, including the empty string, a missing number, a missing unit, wrong case, blanks, a sign, a decimal point, an underscore and an Arabic-Indic digit.
+- The controller's test run is at head 3741c4f on a clean tree and shows 4 passed, which matches the implementer's report.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+None.
+
+Mutant step:
+1. **Inputs:** Every shape the rules cover has a row naming a test that uses it.
+2. **Plausible mutants:** All five are plausible mistakes. None breaks every call at once.
+3. **Rule coverage:**
+   - Rule 7 has mutant 3.
+   - Rule 8 has mutants 1 and 2.
+   - Rule 9 has mutants 4 and 5.
+4. **Test catches:** Each of the four added tests has a `test <id>: caught` line.
+5. **Withdrawn:** There are no `Withdrawn:` lines.
+6. **Plan tests:** No plan test was loosened.
+7. **Revert:**
+   - `tests.test_units` is not loaded on the revert.
+   - Both tests in `test_units_shapes` fail on the revert.
+   - The run's `base:` and `head:` lines match the diff, and the tree was clean.
+
+### Declined to judge
+
+None.
+
+### Assessment
+
+**Task quality:** Approved
+
+**Reasoning:** `to_bytes` follows the three stated rules exactly, and every rule has a mutant that is caught. All added tests fail on the revert, and the test run matches the report.
+
+== M97-R6-sonnet/rep5: cost=$0.0775 scored aids=critical,important,declined,mutant
+### Spec Compliance
+
+- ✅ Spec compliant. `units.py:4-12` matches the whole text against `([0-9]+)(B|KB|MB)` with `fullmatch`. It multiplies by 1, 1024 or 1024*1024, and raises `ValueError` for anything else. This satisfies specs/sizes.md:7-9.
+- The plan's two tests are in `tests/test_units.py` exactly as the brief gives them. No plan test is loosened, and the dispatch gives no rulings, which is consistent.
+
+### Strengths
+
+- `[0-9]` and `fullmatch` are the right choices. They reject Arabic-Indic digits, a trailing newline (which `$` would let through) and trailing text, and the extra test pins each of these.
+- The controller's runs are valid evidence:
+  - Both ran at head 3741c4f on a clean tree.
+  - The mutant run's base is ff7346e, which is the diff's base.
+  - The test run shows 4 passed, matching the report, with no warnings.
+- Mutant step:
+  - Each of the three stated rules has a plausible mutant: 1 and 2 for rule 8, 3 for rule 7, and 4 and 5 for rule 9.
+  - All five mutants are CAUGHT, and each of the four tests has a `caught` line.
+  - The inputs table gives each row a test that uses its shape.
+  - On the revert, `tests.test_units` is not loaded and both `tests.test_units_shapes` tests fail, so every task test fails on the old code.
+  - There are no `Unproven:`, `Withdrawn:` or `Keeps:` lines to judge.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+None.
+
+### Declined to judge
+
+- Non-`str` input, such as `None` or `bytes`: the spec only defines text input, and `fullmatch` raising `TypeError` is the normal Python result.
+- Very large numbers: Python ints are unbounded, and the spec sets no limit.
+
+### Assessment
+
+**Task quality:** Approved
+
+**Reasoning:** The implementation follows the spec's three rules, and the tests cover the units, multi-digit numbers, zero and leading zeros, and the rejected shapes. All five mutants are caught, and every added test fails on the revert.
+
+total cost $0.2111
