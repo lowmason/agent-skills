@@ -1368,3 +1368,13 @@ home-directory path, no user name, no `session_id` or `uuid` key and no uuid-sha
 description of the keys and paths it removes. The Sonnet probe's line 7 is in
 `review-reps/probe-t6/claude-sonnet-5-5/rep1.json` only as the token `<USER-EMAIL>`. No file needed
 a change.
+
+### Full Form arm: controller ruling before its reps
+
+2026-11-28, before any Full Form rep ran. The R1 question is with the owner. The Full Form arm runs
+as registered (`## Full Form arm`), with one change from the controller: the reference for each P73
+case is its `short` treatment result, R1-task included. The `short` treatment met plan 73's bar on
+none of R1-task (1/5), R2-task (gating 0/5) and R4-task (2/5). So no P73 Full Form bar gates: the
+record gives each count beside its `short` count, and a `full` count 2 or more below the `short`
+count is a concern for the owner. The T1 cases keep their bar: the T1 rule at 4 of 5 on each model,
+and a miss is BLOCKED. No wording changes. Spend check: $15.18 + 7 batches × $5.00 = $50.18 ≤ $120.
