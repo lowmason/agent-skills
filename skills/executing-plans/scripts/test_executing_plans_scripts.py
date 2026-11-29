@@ -530,6 +530,12 @@ def test_task_done_leaves_a_whitespace_only_ledger_alone_when_the_command_fails(
     assert ledger.read_text() == '\n  \n'
 
 
+def test_task_done_refusal_names_the_ledgers_plan_before_its_own(repo):
+    ledger = write_ledger(repo, 'Plan: specs/other.md\n')
+    result = run(TASK_DONE, 'plan.md', 1, head(repo), '--', 'true', cwd=repo)
+    assert result.returncode == 3
+    assert f'task-done: {ledger} belongs to specs/other.md, not plan.md; Task 1 NOT recorded\n' in result.stderr
+
 def test_task_done_handles_a_plan_path_with_a_space(repo):
     (repo / 'my plan.md').write_text(PLAN)
     result = run(TASK_DONE, 'my plan.md', 1, head(repo), *NO_MUTANTS, '--', 'true', cwd=repo)
