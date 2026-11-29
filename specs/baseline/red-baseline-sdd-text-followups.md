@@ -113,7 +113,7 @@ Rounds that the table leaves out, all kept in the sections below:
   not decisive. D1v4 decides [7].
 - The first T1 round (`T1-task` and `T1-final`), control 5/5 on both models. It is kept and not
   decisive, because the plan's Step 1 named what the test must check. T1v2 decides [5].
-- No X3 treatment ran, because its control passed on both models. No `final` reviewer case ran,
+- No X3 treatment ran, because its control passed on both models. No `final` treatment case ran,
   because no change touched `agents/code-reviewer.md` or `skills/requesting-code-review/code-reviewer.md`.
 
 ### Spend, version and limits
@@ -144,9 +144,9 @@ Rounds that the table leaves out, all kept in the sections below:
   - The P73 task cases report missing-input lines, from the `none:` fill values for the controller
     run, spec excerpts, mutants file and mutant run. In R1-task a missing-input finding leads the
     Important list in 15 of 15 reps (control, treatment and Full Form). Every R1 rep that misses
-    puts the crash under ⚠️ or Declined to judge. The controller reads this as the likely cause of
-    the low R1, R2 and R4 scores. No run isolates it, and the record shows the lead position for R1
-    only. R1-task fell from 5/5 at `f5ef4da` (plan 73) to 2/5 at `8131b81`, so the fall predates
+    puts the crash under ⚠️ or Declined to judge. This is an observation for R1-task only, and no
+    run isolates it as a cause. The R2-task and R4-task misses come from naming and wording remarks,
+    and plan 73 recorded them at `f5ef4da`, before the fill values existed. R1-task fell from 5/5 at `f5ef4da` (plan 73) to 2/5 at `8131b81`, so the fall predates
     [12]. A deferred item follows at the completion protocol.
   - R3 is scored on the two task cases only. Two R1-task Declined lines name the read failing with no
     effect on the run. Counted under a stricter reading, R3 would miss on R1-task.
