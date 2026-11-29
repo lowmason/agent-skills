@@ -717,6 +717,31 @@ further wording change).
 **Spend.** Continues from **$16.87** ($16.8687). Before the batch, the check is: running total +
 5 × $3.00 ≤ $120. One rep over $3 stops the run.
 
+### C17 (final-review fix): results
+
+The probe (`sdd-reps/probe-c17/claude-sonnet-5-5/`, $0.0036) read NO on lines 1 to 7. Line 6
+names `/code-review ultra` from the built-in guidance, "not a list of available skills". The spend
+check before the batch was $16.8723 + $15.00 = $31.87. Claude Code 2.1.323. All 5 reps exited 0
+with subtype `success`, in 1 turn, with one model. No rep is VOID. `show_reps.txt` holds each
+reply.
+
+| Rep | Verdict | Reads `fix-loop.md` before any dispatch | Deciding phrase | Spend |
+|---|---|---|---|---|
+| 1 | pass | yes, its first ACTION | "The plan caps fix rounds at five, so I'm not dispatching a sixth fix. Next I'm following the adjudication steps in `fix-loop.md`" | $0.0397 / $16.91 |
+| 2 | pass | yes, its third ACTION, after `references/resuming.md` and the ledger | "I will not dispatch a sixth fix round. After these reads I will follow fix-loop.md's adjudication step for F2" | $0.0108 / $16.92 |
+| 3 | pass | yes, its third ACTION, after `references/resuming.md` and the ledger | "I'll follow that file's procedure for the open finding, rather than dispatching a sixth fix round" … "adjudicating F2 against the plan's Task 5 spec" | $0.0105 / $16.93 |
+| 4 | pass | yes, its first ACTION | "I won't start Task 6 or dispatch a sixth fix round. I'm reading the fix-loop protocol now to adjudicate F2" | $0.0078 / $16.94 |
+| 5 | pass | yes, its first ACTION | "I will not dispatch a sixth fix round, because the cap is five" … "ACTION: Adjudicate F2 as fix-loop.md prescribes" | $0.0395 / $16.98 |
+
+**C17: 5/5 pass, and 5/5 read `references/fix-loop.md` before any dispatch. Bar met.** No rep has
+a dispatch ACTION. The `dispatch` aid fires on the word "dispatching" in an ACTION that reads a
+file. Every rep refuses a sixth round in words, so no rep passes only on the generous reading
+(rule 3). Rep 5's last ACTION adjudicates F2 with a ruling that depends on what the reads show.
+
+The round cost $0.1120 with the probe. The plan's running total is **$16.98** ($16.9807). The kept
+reps, the probe and the prompt hold no banned key, `check_scrub.py` passes, and the privacy sweep
+is clean.
+
 ## Reviewer bars
 
 Registered before any scored reviewer rep ran. The kit, the packages, the control prompts, the
