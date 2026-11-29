@@ -5,6 +5,13 @@ available data can answer it. The foundations are Hernán and Robins (2020),
 Perković et al. (2018), and the DoWhy identification guide; links and verified
 titles are in [sources.md](sources.md).
 
+## Contents
+- Estimand contract
+- Causal diagram and variable roles
+- Assumption and evidence ledger
+- Longitudinal and selection issues
+- Status and non-identification
+
 ## Estimand contract
 
 An estimand is a defined causal contrast, not the name of an estimator. Record:

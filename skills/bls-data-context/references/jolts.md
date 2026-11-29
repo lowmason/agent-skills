@@ -18,6 +18,25 @@ Primary BLS sources reviewed:
 Note on source conflicts and freshness: the current Handbook and technical notes describe a sample of about 21,000 establishments. The flat-file dictionary `jt.txt` still contains some legacy language referring to 16,000 establishments and ES-202. Use the Handbook and technical notes for current methodology. Use `jt.txt` for file layout and code schema. Also, the Handbook collection page says initial CATI collection occurs for about 5 months, while the data collection forms page says respondents are in CATI for the first 3 months before web collection. Treat collection-mode duration as an operational detail that can change; do not use it as a statistical assumption unless verified for the relevant period.
 
 
+## Contents
+- 1. What JOLTS measures
+- 2. Coverage, frame, and population
+- 3. Core definitions
+- 4. Rate formulas and annual calculations
+- 5. Industry, geography, and size classifications
+- 6. Data collection and review
+- 7. Sample design
+- 8. National estimation workflow
+- 9. Annual benchmarking, revisions, and special adjustments
+- 10. State JOLTS estimates
+- 11. Public data access and flat-file schema
+- 12. Publication schedule and release structure
+- 13. Practical interpretation pitfalls for agents
+- 14. Recommended agent workflow for JOLTS analysis
+- 15. Common examples
+- 16. Checklist for QA and validation
+- 17. Minimal glossary
+
 ## 1. What JOLTS measures
 
 JOLTS is an establishment survey that measures labor demand and labor turnover. The core published data elements are:

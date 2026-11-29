@@ -1,5 +1,5 @@
-'''Tests for the commit-lint runner, its pre-commit hook, its CI workflow and
-the two weekly drift workflows.
+'''Tests for the commit-lint runner, its pre-commit hook, its CI workflow, the
+two weekly drift workflows and the advisory skill-scan workflow and wrapper.
 
 Each hook test clones this repository's HEAD into a temporary directory,
 copies in the working-tree runner and hook (so the tests exercise the files
@@ -7,14 +7,17 @@ under edit), points core.hooksPath at the hook, and commits. Only the clean
 commit and the refusal tests run the full lint set in their clone; the two
 no-uv tests and the broken-uv test stop before any lint runs. The mode and
 workflow tests read the repository's files without cloning, and the workflow
-tests parse lints.yml, versions-drift.yml and cc-guide-drift.yml under
-.github/workflows/ statically. With a warm uv cache the
-file takes about 15 seconds.
+tests parse lints.yml, versions-drift.yml, cc-guide-drift.yml and skill-scan.yml
+under .github/workflows/ statically. The skill-scan wrapper tests run a copy of
+build/skill_scan.sh in a throwaway repository, with a stub uv that records its
+working directory and arguments, so no test downloads the scanner. With a warm
+uv cache the file takes about 15 seconds.
 '''
 import os
 import re
 import shutil
 import subprocess
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -31,7 +34,7 @@ UV_REASON = 'Caused by: no cached Python 3.13 and uv is offline'
 CHECKS = {'check_frontmatter', 'check_provenance', 'check_snippets',
           'check_conformance', 'declared_dependencies', 'sync_runtime_assets', 'cc_guide_lint',
           'check_links', 'suite_registry', 'versions_check', 'reviewer_block', 'deferral_lint',
-          'helper_paths', 'compaction_waiver_guard'}
+          'helper_paths', 'reference_tocs', 'compaction_waiver_guard'}
 # The text of skills/writing-plans/scripts/test_deferral_scan.py's PLAN_4 fixture: a
 # deferral sentence with no marker, which the deferral lint flags on line 1.
 PLAN_4 = '''**Out of scope (deferred to a future plan):** audit §9 P2 — cross-skill wiring (§6), token-economy trims, personalization passes (§7), and the critic items (§8). The audit doc stays in `specs/` until those land.'''
@@ -268,6 +271,24 @@ def test_bare_helper_reference_is_refused(clone):
     assert 'skills/subagent-driven-development/references/batching.md:' in result.stdout + result.stderr
 
 
+def test_missing_reference_toc_is_refused(clone):
+    '''The fifteenth lint fails a commit that adds a references/ file over 100 lines,
+    with 2 or more ## headings, and no ## Contents list of them.'''
+    ref = clone / 'skills' / 'clean-code' / 'references' / 'long.md'
+    body = ['# Long reference', '']
+    for heading in ('First', 'Second', 'Third'):
+        body += [f'## {heading}', ''] + [f'{heading} line {n}.' for n in range(37)] + ['']
+    ref.write_text('\n'.join(body[:120]) + '\n')
+    assert len(ref.read_text().splitlines()) == 120
+    git(clone, 'add', 'skills/clean-code/references/long.md')
+    before = head(clone)
+    result = commit(clone, '-m', 'reference with no contents')
+    assert result.returncode != 0, result.stderr
+    assert head(clone) == before
+    assert failed_names(result) == {'reference_tocs'}, result.stderr
+    assert 'skills/clean-code/references/long.md: 120 lines and 3 ## headings' in result.stdout + result.stderr
+
+
 def test_hook_fails_open_without_uv(clone, tmp_path):
     env = clean_env(PATH=restricted_path(tmp_path))
     before = head(clone)
@@ -395,3 +416,210 @@ def test_guide_drift_workflow_checks_the_checkout_and_changes_nothing():
     assert any('GITHUB_STEP_SUMMARY' in run and "grep -v '^  '" in run for run in runs), runs
     assert '--hook' not in text, 'check --hook prints nothing, which would leave the log and the summary empty'
     assert not re.search(r'git (commit|push)|gh (issue|pr)|issues:|pull-requests:', text)
+
+
+SCAN_WORKFLOW = REPO / '.github' / 'workflows' / 'skill-scan.yml'
+SCAN_WRAPPER = Path('build/skill_scan.sh')
+SCAN_RUN = 'bash build/skill_scan.sh --format summary'
+SCAN_PIN = 'cisco-ai-skill-scanner==2.3.2'
+# The one scanner flag set per run, written as parts: `versions.py check` refuses an interpreter
+# flag spelled with a version in this directory, and the wrapper must read the version from
+# .python-version instead.
+PYTHON_FLAG = '--' + 'python'
+# Each of these switches on an analyzer that sends skill text to a service or to an LLM.
+SCAN_FORBIDDEN_FLAGS = ('--use-llm', '--use-virustotal', '--use-aidefense', '--enable-meta', '--use-osv',
+                        '--adjudicate')
+SCAN_FIXED_ARGS = ['scan-all', 'skills', '--recursive', '--policy', 'balanced', '--fail-on-severity', 'high']
+# The scanner's 2.3.2 help lists many more flags than the six above. Each of these would turn on a
+# non-static analyzer, send text to an endpoint, or change what the fixed arguments set, and the wrapper
+# must refuse it. The first six are the forbidden ones.
+SCAN_REFUSED_FLAGS = (*SCAN_FORBIDDEN_FLAGS, '--system-one-endpoint', '--llm-provider', '--llm-decompose',
+                      '--use-behavioral', '--use-trigger', '--policy', '--fail-on-severity', '--custom-rules')
+# The output and reporting options that the wrapper passes through, and the help flag.
+SCAN_ALLOWED_FLAGS = ('--format', '--output', '--output-json', '--output-sarif', '--output-markdown',
+                      '--output-html', '--output-table', '--detailed', '--render-markdown',
+                      '--no-render-markdown', '--compact', '--verbose', '--help', '-h')
+
+
+def run_skill_scan(tmp_path, *args, python_version='3.99\n', stub_exit=0, uv_toml='# stub\n'):
+    '''Run a copy of the wrapper from a subfolder of a throwaway repository.
+
+    A stub uv, first on PATH, records the working directory and the arguments it gets and
+    exits with stub_exit. Returns the result, the repository, and what the stub recorded
+    (None when it never ran). A python_version of None leaves .python-version out, and
+    uv_toml is the text of the repository's uv.toml.
+    '''
+    repo = tmp_path / 'repo'
+    (repo / 'build').mkdir(parents=True)
+    (repo / 'sub' / 'dir').mkdir(parents=True)
+    shutil.copy2(REPO / SCAN_WRAPPER, repo / SCAN_WRAPPER)
+    if python_version is not None:
+        (repo / '.python-version').write_text(python_version)
+    (repo / 'uv.toml').write_text(uv_toml)
+    git(tmp_path, 'init', '--quiet', str(repo))
+    stubs, record = tmp_path / 'stubs', tmp_path / 'record'
+    stubs.mkdir()
+    record.mkdir()
+    uv = stubs / 'uv'
+    uv.write_text('#!/bin/sh\npwd -P > "$STUB_RECORD/cwd"\nprintf \'%s\\n\' "$@" > "$STUB_RECORD/args"\n'
+                  'exit "$STUB_EXIT"\n')
+    uv.chmod(0o755)
+    env = clean_env(PATH=f"{stubs}{os.pathsep}{os.environ['PATH']}", STUB_RECORD=str(record),
+                    STUB_EXIT=str(stub_exit))
+    result = subprocess.run(['bash', str(repo / SCAN_WRAPPER), *args], cwd=repo / 'sub' / 'dir',
+                            capture_output=True, text=True, env=env)
+    ran = (record / 'args').exists()
+    seen = ((record / 'cwd').read_text().strip(), (record / 'args').read_text().splitlines()) if ran else None
+    return result, repo, seen
+
+
+def test_skill_scan_workflow_triggers_and_permissions():
+    wf = drift_workflow(SCAN_WORKFLOW)
+    on = wf.get('on', wf.get(True))
+    # D6: a pull_request trigger would fail every PR that touches skills/, so the scan runs weekly and on dispatch.
+    assert set(on) == {'schedule', 'workflow_dispatch'}
+    assert 'pull_request' not in on and 'pull_request_target' not in on
+    assert len(on['schedule']) == 1 and on['schedule'][0]['cron']
+    assert wf['permissions'] == {'contents': 'read'}
+
+
+def test_skill_scan_workflow_runs_weekly():
+    '''The plan-test above only needs one non-empty cron. This one needs each cron to be a weekly one: one
+    minute, one hour, any day of the month, any month, and one day of the week.'''
+    wf = drift_workflow(SCAN_WORKFLOW)
+    on = wf.get('on', wf.get(True))
+    crons = [entry['cron'] for entry in on['schedule']]
+    assert crons and all(re.fullmatch(r'[0-5]?\d ([01]?\d|2[0-3]) \* \* [0-6]', cron) for cron in crons), crons
+
+
+def test_skill_scan_workflow_pins_actions_and_bounds_the_job():
+    text = SCAN_WORKFLOW.read_text()
+    jobs = drift_workflow(SCAN_WORKFLOW)['jobs'].values()
+    steps = [step for job in jobs for step in job['steps']]
+    uses = [step['uses'] for step in steps if 'uses' in step]
+    assert uses and all(PINNED.match(u) for u in uses), uses
+    assert set(uses) == {step['uses'] for job in workflow()['jobs'].values() for step in job['steps']
+                         if 'uses' in step}
+    lines = re.findall(r'^\s*-?\s*uses:.*$', text, re.MULTILINE)
+    assert len(lines) == len(uses) and all(re.search(r'@[0-9a-f]{40} # v\d', line) for line in lines), lines
+    assert all(job.get('timeout-minutes') for job in jobs)
+    checkouts = [step for step in steps if step.get('uses', '').startswith('actions/checkout@')]
+    assert checkouts and all(step.get('with', {}).get('persist-credentials') is False for step in checkouts)
+    assert [step['run'] for step in steps if 'run' in step] == [SCAN_RUN]
+
+
+def test_skill_scan_pins_one_version_and_static_analyzers_only():
+    text = (REPO / SCAN_WRAPPER).read_text()
+    assert re.findall(r'^SCANNER_VERSION=(\S+)$', text, re.MULTILINE) == ['2.3.2']
+    assert text.count('2.3.2') == 1, 'the version is spelled once, in the assignment'
+    assert '--from "cisco-ai-skill-scanner==${SCANNER_VERSION}"' in text
+    assert '--fail-on-severity high' in text
+    assert [flag for flag in SCAN_FORBIDDEN_FLAGS if flag in text] == []
+
+
+def test_skill_scan_wrapper_runs_from_the_repo_root_with_the_pinned_arguments(tmp_path):
+    result, repo, seen = run_skill_scan(tmp_path, '--format', 'summary')
+    assert result.returncode == 0, result.stderr
+    cwd, args = seen
+    assert cwd == str(repo.resolve())
+    assert args == ['tool', 'run', '--config-file', 'uv.toml', PYTHON_FLAG, '3.99', '--from', SCAN_PIN, 'skill-scanner',
+                    *SCAN_FIXED_ARGS, '--format', 'summary']
+
+
+def test_skill_scan_wrapper_takes_the_freeze_date_from_uv_toml(tmp_path):
+    '''uv tool run ignores a project's uv.toml, so a bare run would resolve the scanner's whole
+    dependency tree, litellm included, with no freeze date. The wrapper names the file, and
+    never spells the date: the repo's uv.toml is the one place that sets it.'''
+    cutoff = 'exclude-newer = "2000-01-02T00:00:00Z"\n'
+    _, _, seen = run_skill_scan(tmp_path, uv_toml=cutoff)
+    cwd, args = seen
+    assert '--config-file' in args, args
+    named = args[args.index('--config-file') + 1]
+    assert named == 'uv.toml', args
+    assert (Path(cwd) / named).read_text() == cutoff
+    assert not re.search(r'\d{4}-\d\d-\d\d', (REPO / SCAN_WRAPPER).read_text()), 'the wrapper must not spell a date'
+    assert 'exclude-newer' in tomllib.loads((REPO / 'uv.toml').read_text())
+
+
+def test_skill_scan_wrapper_passes_extra_arguments_after_the_fixed_ones(tmp_path):
+    _, _, seen = run_skill_scan(tmp_path)
+    assert seen[1][-len(SCAN_FIXED_ARGS):] == SCAN_FIXED_ARGS
+    _, _, seen = run_skill_scan(tmp_path / 'b', '--format', 'a b', '')
+    assert seen[1][-3:] == ['--format', 'a b', '']
+
+
+def assert_scan_refused(result, seen, flag):
+    assert result.returncode == 2, (result.returncode, result.stderr)
+    assert seen is None, 'the scanner must not run when the wrapper refuses an argument'
+    assert result.stdout == ''
+    assert len(result.stderr.strip().splitlines()) == 1, result.stderr
+    assert flag in result.stderr, result.stderr
+
+
+@pytest.mark.parametrize('flag', SCAN_REFUSED_FLAGS)
+def test_skill_scan_wrapper_refuses_a_flag_that_is_not_an_output_option(tmp_path, flag):
+    result, _, seen = run_skill_scan(tmp_path, flag)
+    assert_scan_refused(result, seen, flag)
+
+
+@pytest.mark.parametrize('arg', ['--use-llm=1', '--llm-provider=openai', '--adjudicate=true'])
+def test_skill_scan_wrapper_refuses_the_flag_equals_value_form(tmp_path, arg):
+    result, _, seen = run_skill_scan(tmp_path, arg)
+    assert_scan_refused(result, seen, arg)
+
+
+def test_skill_scan_wrapper_refuses_an_abbreviated_flag(tmp_path):
+    # Argparse takes a unique prefix of a long flag by default, so --use-l could mean --use-llm.
+    result, _, seen = run_skill_scan(tmp_path, '--use-l')
+    assert_scan_refused(result, seen, '--use-l')
+
+
+@pytest.mark.parametrize('args', [('--format', 'json', '--use-llm'), ('--output', '--use-llm'),
+                                  ('--format=json', '--output', 'out.json', '--use-osv')],
+                         ids=['after-an-output-option', 'as-an-option-value', 'after-several-arguments'])
+def test_skill_scan_wrapper_refuses_a_flag_among_allowed_arguments(tmp_path, args):
+    result, _, seen = run_skill_scan(tmp_path, *args)
+    assert_scan_refused(result, seen, args[-1])
+
+
+@pytest.mark.parametrize('arg', ['--', '-ofile', '-r'])
+def test_skill_scan_wrapper_refuses_a_double_dash_and_a_short_flag(tmp_path, arg):
+    result, _, seen = run_skill_scan(tmp_path, arg)
+    assert_scan_refused(result, seen, arg)
+
+
+@pytest.mark.parametrize('flag', SCAN_ALLOWED_FLAGS)
+def test_skill_scan_wrapper_passes_each_output_option_through(tmp_path, flag):
+    result, _, seen = run_skill_scan(tmp_path, flag)
+    assert result.returncode == 0, result.stderr
+    assert seen[1][-len(SCAN_FIXED_ARGS) - 1:] == [*SCAN_FIXED_ARGS, flag]
+
+
+def test_skill_scan_wrapper_passes_the_flag_equals_value_form_of_an_output_option(tmp_path):
+    _, _, seen = run_skill_scan(tmp_path, '--format=json', '--output', 'out=1.json')
+    assert seen[1][-3:] == ['--format=json', '--output', 'out=1.json']
+
+
+def test_skill_scan_wrapper_passes_the_scanners_exit_status_through(tmp_path):
+    result, _, seen = run_skill_scan(tmp_path, stub_exit=7)
+    assert seen is not None and result.returncode == 7
+
+
+def test_skill_scan_wrapper_stops_without_a_python_version_file(tmp_path):
+    result, _, seen = run_skill_scan(tmp_path, python_version=None)
+    assert result.returncode != 0
+    assert seen is None, 'uv must not run without the pinned interpreter'
+
+
+def test_skill_scan_wrapper_is_committed_executable():
+    # The index mode is the one that gets committed, and a chmod changes only the working tree.
+    assert os.access(REPO / SCAN_WRAPPER, os.X_OK)
+    listing = git(REPO, 'ls-files', '-s', '--', str(SCAN_WRAPPER)).stdout
+    assert listing, f'{SCAN_WRAPPER} is not tracked'
+    assert listing.split()[0] == '100755', listing
+
+
+def test_skill_scan_stays_out_of_the_commit_lints():
+    # A commit lint runs on every commit, in every clone, so it must not download the scanner.
+    for path in (REPO / RUNNER, REPO / HOOK, WORKFLOW):
+        assert 'skill_scan' not in path.read_text(), path

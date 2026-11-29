@@ -5,6 +5,14 @@ or checkpoint-dependent generation changes. Start with a small JAX-native math
 fixture and a trusted full-prefix reference, then profile and scale a verified
 model path. The fixture has no pretrained weights or language-quality claim.
 
+## Contents
+- State and prediction alignment
+- Independent cache/math fixture
+- GPU generation loop
+- Profile the established research path
+- Supported Tunix native generation
+- Optional MaxText scale route
+
 ## State and prediction alignment
 
 Causal attention uses queries against preceding/current keys and weighted values;

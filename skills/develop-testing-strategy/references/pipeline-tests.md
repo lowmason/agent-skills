@@ -4,6 +4,13 @@ The contract of a pipeline is its output. These helpers assert the contract agai
 in-memory fixtures, so they run in milliseconds and read cleanly in review. Reuse the
 assertion helpers across pipelines; keep the fixtures hand-written and small.
 
+## Contents
+- 1. Reusable contract assertions
+- 2. Hand-written tiny fixtures, real transform
+- 3. Catch the fan-out join explicitly
+- 4. tmp_path round trip — only when testing I/O itself
+- 5. Property tests for complex transforms
+
 ## 1. Reusable contract assertions
 
 ```python

@@ -1,5 +1,31 @@
 # Business Employment Dynamics (BED/BDM)
 
+## Contents
+- Source hierarchy
+- Naming conventions
+- One-sentence mental model
+- What BED measures
+- Unit of observation
+- Source data and coverage
+- BED versus nearby BLS programs
+- Core BED data classes
+- Definitions and interpretation details
+- Establishment-linking methodology
+- Industry classification
+- Seasonal adjustment
+- Rates
+- Dynamic sizing for firm-size data
+- Revisions and reliability
+- Release timing and availability
+- Public flat-file system
+- Agent workflow for data retrieval
+- Polars-oriented ingestion notes
+- Common analytical pitfalls
+- Good language for reports
+- Quick examples of series-selection logic
+- Recommended metadata to store with derived datasets
+- Minimal BED checklist before publishing an answer
+
 ## Source hierarchy
 
 Use official BLS sources first. Treat current release dates, latest quarters, and file update dates as time-sensitive and re-check them when doing live analysis.

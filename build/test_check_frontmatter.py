@@ -1,25 +1,36 @@
+import ast
+import dataclasses
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
+import pytest
 import yaml
 
 import check_frontmatter
 from check_frontmatter import (
     bundled_invocations,
     check_agent_file,
-    check_invocations,
-    check_script_headers,
     check_command_file,
+    check_invocations,
     check_pinned_roster,
     check_readonly_roster,
+    check_script_headers,
     check_skill,
     load_readonly_roster,
+    project_skill_dirs,
+    required_imports,
+    resolve_bundled_script,
     skill_body_warning,
     strict_violations,
+    CODEX_ADAPTER,
+    PROJECT_LOCAL,
     READONLY_HEADING,
     REPO,
+    SHIPPED,
+    SkillProfile,
 )
 
 
@@ -190,6 +201,13 @@ def test_metadata_must_map_strings_to_strings(tmp_path):
     assert len(check_skill(listed)) == 1
 
 
+def test_a_null_metadata_is_reported(tmp_path):
+    # Review Minor (a): a bare `metadata:` parses to None, which names no mapping.
+    d = make_skill(tmp_path, 'null-meta', 'name: null-meta\ndescription: Use when testing.\nmetadata:')
+    assert check_skill(d) == [
+        f"{d / 'SKILL.md'}: metadata is null; remove the key or map strings to strings"]
+
+
 def test_compatibility_must_be_a_string_of_1_to_500_characters(tmp_path):
     # Portability R1.3, both edges: 500 passes, 501 and a blank value fail.
     ok = make_skill(tmp_path, 'compat-ok',
@@ -273,6 +291,52 @@ def test_an_unparseable_codex_policy_is_reported_beside_a_non_boolean_flag(tmp_p
         f"{paired / 'SKILL.md'}: disable-model-invocation must be a YAML boolean, got 'true'"]
 
 
+# Not valid UTF-8: 0xff never starts a UTF-8 sequence.
+NOT_UTF8 = b'\xff\xfe'
+
+
+@pytest.mark.parametrize('target', ['SKILL.md', 'agents/openai.yaml'])
+def test_a_non_utf8_file_is_reported_not_raised(tmp_path, target):
+    # Review Minor (b): a read that cannot decode is one error line, not a traceback.
+    d = make_skill(tmp_path, 'latin', 'name: latin\ndescription: Use when testing.')
+    path = d / target
+    path.parent.mkdir(exist_ok=True)
+    path.write_bytes(NOT_UTF8)
+    assert check_skill(d) == [f'{path}: is not valid UTF-8 (UnicodeDecodeError)']
+
+
+def test_a_non_utf8_codex_policy_is_reported_beside_a_non_boolean_flag(tmp_path):
+    # As for an unparseable policy: a non-boolean flag does not hide the unreadable file.
+    d = _skill_with_dmi(tmp_path, 'quoted-latin', "'true'")
+    policy = d / 'agents' / 'openai.yaml'
+    policy.parent.mkdir()
+    policy.write_bytes(NOT_UTF8)
+    assert check_skill(d) == [
+        f"{d / 'SKILL.md'}: disable-model-invocation must be a YAML boolean, got 'true'",
+        f'{policy}: is not valid UTF-8 (UnicodeDecodeError)']
+
+
+def test_a_non_utf8_skill_md_leaves_the_body_warning_and_strict_quiet(tmp_path):
+    # check_skill reports the file; the two other SKILL.md readers say nothing and do not raise.
+    d = make_skill(tmp_path, 'latin-body', 'name: latin-body\ndescription: Use when testing.')
+    (d / 'SKILL.md').write_bytes(NOT_UTF8)
+    assert skill_body_warning(d) is None
+    assert strict_violations(d) == []
+
+
+@pytest.mark.parametrize('check', [check_agent_file, check_command_file])
+def test_a_non_utf8_agent_or_command_file_is_reported_not_raised(tmp_path, check):
+    md = tmp_path / 'latin.md'
+    md.write_bytes(NOT_UTF8)
+    assert check(md) == [f'{md}: is not valid UTF-8 (UnicodeDecodeError)']
+
+
+def test_the_readonly_roster_skips_a_non_utf8_agent_file(tmp_path):
+    # check_agent_file reports the file, so the roster scan has nothing to add and must not raise.
+    (tmp_path / 'latin.md').write_bytes(NOT_UTF8)
+    assert check_readonly_roster(tmp_path, frozenset()) == []
+
+
 def _skill_with_body_lines(tmp_path: Path, name: str, extra: int) -> Path:
     '''make_skill's body is two lines (a blank line and "# Body"); add extra lines.'''
     d = make_skill(tmp_path, name, f'name: {name}\ndescription: Use when testing.')
@@ -330,9 +394,13 @@ def test_strict_is_off_by_default_and_on_with_the_flag():
     default = subprocess.run([sys.executable, script], capture_output=True, text=True)
     strict = subprocess.run([sys.executable, script, '--strict'], capture_output=True, text=True)
     assert default.returncode == 0, default.stdout
-    assert strict.returncode == 1, strict.stdout
+    # The expected lines come from the real skills, so the test needs no skill with a host key.
+    real_skills = [d for d in sorted((REPO / 'skills').iterdir()) if d.is_dir() and (d / 'SKILL.md').exists()]
+    expected = [e for d in real_skills for e in strict_violations(d)]
+    assert strict.returncode == (1 if expected else 0), strict.stdout
     lines = strict.stdout.splitlines()
-    assert lines and all(line.endswith('(--strict)') and '/SKILL.md: ' in line for line in lines), lines
+    assert all(line.endswith('(--strict)') and '/SKILL.md: ' in line for line in lines), lines
+    assert all(line in lines for line in expected), expected
 
 
 def _skill_with_script(tmp_path: Path, name: str, script: str, filename: str = 'tool.py') -> Path:
@@ -412,6 +480,43 @@ def test_an_import_guarded_by_import_error_is_optional(tmp_path):
     assert check_skill(_skill_with_script(tmp_path, 'optional', HEADER + body)) == []
 
 
+def _required(source: str) -> set[str]:
+    return required_imports(ast.parse(source), set())
+
+
+@pytest.mark.parametrize('handler', ['except:', 'except Exception:', 'except* ImportError:'])
+def test_a_broad_except_makes_an_import_optional(handler):
+    # Review Minor (c): a bare handler and Exception catch ImportError, and so does a TryStar.
+    assert _required(f'try:\n    import yaml\n{handler}\n    pass\n') == set()
+
+
+@pytest.mark.parametrize('handler', ['except BaseException:', 'except (OSError, Exception):'])
+def test_a_base_exception_or_a_tuple_with_exception_makes_an_import_optional(handler):
+    assert _required(f'try:\n    import yaml\n{handler}\n    pass\n') == set()
+
+
+@pytest.mark.parametrize('handler', ['except ValueError:', 'except* ValueError:'])
+def test_an_unrelated_except_leaves_an_import_required(handler):
+    assert _required(f'try:\n    import yaml\n{handler}\n    pass\n') == {'yaml'}
+
+
+def test_a_module_not_found_guard_makes_an_import_optional():
+    # Review Minor (f): the ModuleNotFoundError name was never tested.
+    assert _required('try:\n    import yaml\nexcept ModuleNotFoundError:\n    pass\n') == set()
+
+
+def test_a_relative_import_is_not_third_party():
+    # Review Minor (f): a relative import names a sibling, never a distribution.
+    assert _required('from .pkg import y\n') == set()
+
+
+def test_a_non_utf8_script_is_reported_not_raised(tmp_path):
+    d = _skill_with_script(tmp_path, 'latin-script', '')
+    script = d / 'scripts' / 'tool.py'
+    script.write_bytes(NOT_UTF8)
+    assert check_skill(d) == [f'{script}: is not valid UTF-8 (UnicodeDecodeError)']
+
+
 def test_a_vendored_script_is_exempt_from_the_header_rules(tmp_path):
     d = _skill_with_script(tmp_path, 'vendored', 'import json\n' + MAIN_GUARD, filename='upstream.py')
     assert check_script_headers(d, vendored=frozenset({'skills/vendored/scripts/upstream.py'})) == []
@@ -433,7 +538,7 @@ def _skill_running(tmp_path: Path, name: str, body: str, md: str = 'SKILL.md') -
 def test_python_before_a_bundled_script_is_flagged(tmp_path):
     # Portability R3.5, R3.7: uv run <path> reads the header; python does not.
     d = _skill_running(tmp_path, 'bare', '```bash\npython <this-skill-dir>/scripts/tool.py --x 1\n```\n')
-    assert check_invocations(d) == [
+    assert check_invocations(d, bundled_invocations(d)) == [
         f"{d / 'SKILL.md'}: runs <this-skill-dir>/scripts/tool.py with python; "
         "use uv run <this-skill-dir>/scripts/tool.py, which reads the script's PEP 723 header"]
 
@@ -442,19 +547,20 @@ def test_python3_and_uv_run_python_are_flagged_too(tmp_path):
     # uv run ... python <path> runs the project environment, not the header's.
     body = ('Run `python3 scripts/tool.py`, or\n'
             '`uv run --with polars python <this-skill-dir>/scripts/tool.py`.\n')
-    runners = [runner for _, runner, _ in bundled_invocations(_skill_running(tmp_path, 'forms', body))]
+    runners = [runner for _, runner, _, _ in bundled_invocations(_skill_running(tmp_path, 'forms', body))]
     assert runners == ['python3', 'python']
 
 
 def test_a_line_continued_invocation_is_joined_first(tmp_path):
     d = _skill_running(tmp_path, 'continued', '```bash\npython \\\n    <this-skill-dir>/scripts/tool.py \\\n    --x 1\n```\n')
-    assert [runner for _, runner, _ in bundled_invocations(d)] == ['python']
+    assert [runner for _, runner, _, _ in bundled_invocations(d)] == ['python']
 
 
 def test_uv_run_of_a_bundled_script_passes(tmp_path):
     d = _skill_running(tmp_path, 'uv-form', '```bash\nuv run <this-skill-dir>/scripts/tool.py --x 1\n```\n')
-    assert check_invocations(d) == []
-    assert bundled_invocations(d) == [(d / 'SKILL.md', 'uv run', '<this-skill-dir>/scripts/tool.py')]
+    assert check_invocations(d, bundled_invocations(d)) == []
+    assert bundled_invocations(d) == [
+        (d / 'SKILL.md', 'uv run', '<this-skill-dir>/scripts/tool.py', d / 'scripts' / 'tool.py')]
 
 
 def test_a_path_that_is_no_runnable_bundled_script_is_not_flagged(tmp_path):
@@ -475,20 +581,67 @@ def test_paths_resolve_across_skills_aliases_and_references(tmp_path):
     d = _skill_running(tmp_path, 'caller', body)
     (d / 'references').mkdir()
     (d / 'references' / 'usage.md').write_text('`python skills/other/scripts/tool.py`\n')
-    assert [(md.name, path) for md, _, path in bundled_invocations(d)] == [
+    assert [(md.name, path) for md, _, path, _ in bundled_invocations(d)] == [
         ('SKILL.md', '<this-skill-dir>/../other/scripts/tool.py'),
         ('SKILL.md', '$LLM_WIKI_ROOT/scripts/lint_wiki.py'),
         ('SKILL.md', '~/Projects/agent-skills/skills/other/scripts/tool.py'),
         ('usage.md', 'skills/other/scripts/tool.py')]
-    assert other.is_dir() and wiki.is_dir()
+    assert resolve_bundled_script('<this-skill-dir>/../other/scripts/tool.py', d) == other / 'scripts' / 'tool.py'
+    assert resolve_bundled_script('$LLM_WIKI_ROOT/scripts/lint_wiki.py', d) == wiki / 'scripts' / 'lint_wiki.py'
 
 
 def test_a_vendored_script_run_with_python3_passes(tmp_path):
     # Owner decision D11: a vendored copy cannot carry a header, so its
     # documented python3 call stays and the invocation rule skips it.
     d = _skill_running(tmp_path, 'vendored-run', '```bash\npython3 <this-skill-dir>/scripts/tool.py\n```\n')
-    assert check_invocations(d, vendored=frozenset({'skills/vendored-run/scripts/tool.py'})) == []
-    assert len(check_invocations(d)) == 1
+    invocations = bundled_invocations(d)
+    assert check_invocations(d, invocations, vendored=frozenset({'skills/vendored-run/scripts/tool.py'})) == []
+    assert len(check_invocations(d, invocations)) == 1
+
+
+@pytest.mark.parametrize('form', ['./scripts/tool.py', '${LLM_WIKI_ROOT}/scripts/lint.py'])
+def test_closed_blind_spots_are_seen(tmp_path, form):
+    # Review Minor (d): ./scripts/ is this skill's, and ${LLM_WIKI_ROOT} is the llm-wiki install root.
+    wiki = _skill_with_script(tmp_path, 'llm-wiki', RUNNABLE, filename='lint.py')
+    d = _skill_running(tmp_path, 'caller', f'```bash\nuv run {form}\n```\n')
+    script = d / 'scripts' / 'tool.py' if form.startswith('./') else wiki / 'scripts' / 'lint.py'
+    assert bundled_invocations(d) == [(d / 'SKILL.md', 'uv run', form, script)]
+
+
+def test_a_hidden_directory_is_not_scanned(tmp_path):
+    # Review Minor (e): a tool cache such as .pytest_cache is no part of the skill.
+    d = _skill_running(tmp_path, 'cached', 'Run `python scripts/tool.py`.\n',
+                       md='scripts/.pytest_cache/README.md')
+    assert bundled_invocations(d) == []
+
+
+@pytest.mark.parametrize('md', ['.cache/notes.md', 'references/.cache/notes.md', 'references/.draft.md'])
+def test_a_hidden_part_at_any_depth_is_not_scanned(tmp_path, md):
+    d = _skill_running(tmp_path, 'hidden-part', 'Run `python scripts/tool.py`.\n', md=md)
+    assert bundled_invocations(d) == []
+
+
+def test_a_skill_under_a_dot_folder_is_still_scanned(tmp_path):
+    # Review Minor (e) guard: the hidden-part test reads the path inside the skill, never
+    # the absolute path, so a skill that sits under .claude/skills/ is still read.
+    root = tmp_path / '.claude' / 'skills'
+    root.mkdir(parents=True)
+    d = _skill_running(root, 'x', 'Run `python scripts/tool.py`.\n')
+    assert bundled_invocations(d) == [(d / 'SKILL.md', 'python', 'scripts/tool.py', d / 'scripts' / 'tool.py')]
+
+
+def test_a_non_utf8_script_named_by_an_invocation_is_not_a_traceback(tmp_path):
+    d = _skill_running(tmp_path, 'latin-run', 'Run `python scripts/tool.py`.\n')
+    script = d / 'scripts' / 'tool.py'
+    script.write_bytes(NOT_UTF8)
+    assert bundled_invocations(d) == [(d / 'SKILL.md', 'python', 'scripts/tool.py', script)]
+
+
+def test_a_non_utf8_markdown_file_is_skipped_not_raised(tmp_path):
+    d = _skill_running(tmp_path, 'latin-md', 'Run `python scripts/tool.py`.\n')
+    (d / 'references').mkdir()
+    (d / 'references' / 'notes.md').write_bytes(NOT_UTF8)
+    assert bundled_invocations(d) == [(d / 'SKILL.md', 'python', 'scripts/tool.py', d / 'scripts' / 'tool.py')]
 
 
 UV_COMPATIBILITY = 'Requires uv to run bundled scripts (dependencies are declared inline); Python 3.11+.'
@@ -502,6 +655,19 @@ def _uv_skill(tmp_path: Path, name: str, extra: str = '') -> Path:
     with (d / 'SKILL.md').open('a') as f:
         f.write('```bash\nuv run <this-skill-dir>/scripts/tool.py\n```\n')
     return d
+
+
+def test_check_skill_scans_and_resolves_each_invocation_once(tmp_path, monkeypatch):
+    # Review Minor (e): the markdown is scanned once per skill, and each path resolves once.
+    scans, resolved = [], []
+    scan, resolve = check_frontmatter.bundled_invocations, check_frontmatter.resolve_bundled_script
+    monkeypatch.setattr(check_frontmatter, 'bundled_invocations', lambda d: scans.append(d) or scan(d))
+    monkeypatch.setattr(check_frontmatter, 'resolve_bundled_script',
+                        lambda path, d: resolved.append(path) or resolve(path, d))
+    d = _uv_skill(tmp_path, 'once', f'\ncompatibility: {UV_COMPATIBILITY}')
+    assert check_skill(d) == []
+    assert scans == [d]
+    assert resolved == ['<this-skill-dir>/scripts/tool.py']
 
 
 def test_a_uv_run_invocation_needs_compatibility_naming_uv(tmp_path):
@@ -877,3 +1043,248 @@ def test_every_frontmatter_citation_leaves_the_parsed_frontmatter_unchanged():
             assert yaml.safe_load(''.join(f'{line}\n' for line in kept)) == yaml.safe_load(
                 ''.join(f'{line}\n' for line in front)), name
     assert cited, 'no tracked frontmatter carries a citation, so this test checked nothing'
+
+
+# Skill profiles (plan 118, Task 4): which checks a SKILL.md gets depends on
+# where it lives. skills/ ships and gets SHIPPED; .claude/skills/ never installs
+# and gets PROJECT_LOCAL.
+
+PROJECT_SKILL_FRONTMATTER = ('name: proj-skill\ndescription: Use when testing.\n'
+                             "argument-hint: '[issue]'\ndisable-model-invocation: true")
+LICENSE_ERROR = 'license is required, a non-empty string (repo policy, beyond the Agent Skills spec)'
+PARITY_ERROR = ('disable-model-invocation: true needs agents/openai.yaml with '
+                'policy.allow_implicit_invocation: false, so Codex keeps the skill manual-only too')
+
+
+def test_the_two_profiles_are_pinned_by_field_name():
+    # Task 5 builds a third profile by field name, so the names and values hold.
+    assert SHIPPED == SkillProfile(license=True, codex_parity=True, bundled_paths=True, angle_brackets=True)
+    assert PROJECT_LOCAL == SkillProfile(license=False, codex_parity=False, bundled_paths=True,
+                                         angle_brackets=True)
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        SHIPPED.license = False
+
+
+def test_project_profile_skips_license_and_parity(tmp_path):
+    # Q6: a .claude/skills skill is Claude-only, so it needs neither a license nor Codex's policy file.
+    d = make_skill(tmp_path, 'proj-skill', PROJECT_SKILL_FRONTMATTER, licensed=False)
+    assert check_skill(d, PROJECT_LOCAL) == []
+    sk = d / 'SKILL.md'
+    assert check_skill(d) == [f'{sk}: {LICENSE_ERROR}', f'{sk}: {PARITY_ERROR}']
+
+
+def test_project_profile_still_checks_name_and_paths(tmp_path):
+    d = make_skill(tmp_path, 'proj-dir', 'name: other-name\ndescription: Use when testing.', licensed=False)
+    with (d / 'SKILL.md').open('a') as f:
+        f.write('\nSee [x](references/x.md).\n')
+    sk = d / 'SKILL.md'
+    assert check_skill(d, PROJECT_LOCAL) == [
+        f"{sk}: name 'other-name' does not match directory 'proj-dir'",
+        f'{sk}: referenced path does not exist: references/x.md']
+
+
+def test_project_profile_still_checks_the_manual_only_flag_is_a_boolean(tmp_path):
+    # The flag's type is a Claude Code rule, not Codex parity: a quoted 'true' disables nothing.
+    d = make_skill(tmp_path, 'proj-quoted',
+                   "name: proj-quoted\ndescription: Use when testing.\ndisable-model-invocation: 'true'",
+                   licensed=False)
+    assert check_skill(d, PROJECT_LOCAL) == [
+        f"{d / 'SKILL.md'}: disable-model-invocation must be a YAML boolean, got 'true'"]
+
+
+def test_project_profile_still_checks_bundled_scripts(tmp_path):
+    d = _skill_running(tmp_path, 'proj-run', '```bash\npython <this-skill-dir>/scripts/tool.py\n```\n')
+    assert check_skill(d, PROJECT_LOCAL) == [
+        f"{d / 'SKILL.md'}: runs <this-skill-dir>/scripts/tool.py with python; "
+        "use uv run <this-skill-dir>/scripts/tool.py, which reads the script's PEP 723 header"]
+
+
+def test_the_license_flag_and_the_parity_flag_gate_independently(tmp_path):
+    d = make_skill(tmp_path, 'both-gates', 'name: both-gates\ndescription: Use when testing.\n'
+                   'disable-model-invocation: true', licensed=False)
+    sk = d / 'SKILL.md'
+    assert check_skill(d, dataclasses.replace(SHIPPED, license=False)) == [f'{sk}: {PARITY_ERROR}']
+    assert check_skill(d, dataclasses.replace(SHIPPED, codex_parity=False)) == [f'{sk}: {LICENSE_ERROR}']
+
+
+def test_the_bundled_paths_flag_gates_every_bundled_path_check(tmp_path):
+    # One skill breaks all four rules the flag gates: the link scan, the script
+    # header, the python-for-uv-run rule and the compatibility rule.
+    d = make_skill(tmp_path, 'bundled', 'name: bundled\ndescription: Use when testing.')
+    (d / 'scripts').mkdir()
+    (d / 'scripts' / 'bare.py').write_text('import json\n' + MAIN_GUARD)
+    (d / 'scripts' / 'run.py').write_text(RUNNABLE)
+    with (d / 'SKILL.md').open('a') as f:
+        f.write('See [gone](references/gone.md).\n\n```bash\n'
+                'python <this-skill-dir>/scripts/run.py\nuv run <this-skill-dir>/scripts/bare.py\n```\n')
+    errs = '\n'.join(check_skill(d))
+    for part in ('referenced path does not exist: references/gone.md',
+                 'a runnable script needs a PEP 723 script block',
+                 'with python; use uv run <this-skill-dir>/scripts/run.py',
+                 'so compatibility must name uv'):
+        assert part in errs, part
+    assert check_skill(d, dataclasses.replace(SHIPPED, bundled_paths=False)) == []
+
+
+def test_the_angle_brackets_flag_gates_only_the_angle_bracket_check(tmp_path):
+    d = make_skill(tmp_path, 'angled', "name: angled\ndescription: \"Use when asked to 'verify <page>'.\"\n"
+                   'metadata:\n  version: 1.0')
+    sk = d / 'SKILL.md'
+    metadata_error = f'{sk}: metadata must map strings to strings (quote a value such as version: "1.0")'
+    assert check_skill(d) == [f'{sk}: description contains < or >', metadata_error]
+    assert check_skill(d, dataclasses.replace(SHIPPED, angle_brackets=False)) == [metadata_error]
+
+
+def test_codex_adapter_profile_passes_the_generated_skills(tmp_path):
+    # Q5: the adapter profile skips the angle-bracket rule (fix-issue's `<number|url>`)
+    # and the bundled-path scan, and keeps license and Codex parity.
+    generated = sorted(d for d in (REPO / 'runtimes' / 'codex' / 'skills').iterdir() if d.is_dir())
+    assert [d.name for d in generated] == ['deferred', 'fix-issue', 'license-audit']
+    for d in generated:
+        assert check_skill(d, CODEX_ADAPTER) == [], d
+        copy = shutil.copytree(d, tmp_path / d.name)
+        (copy / 'agents' / 'openai.yaml').unlink()
+        assert check_skill(copy, CODEX_ADAPTER) == [f"{copy / 'SKILL.md'}: {PARITY_ERROR}"], d
+
+
+def test_the_codex_adapter_profile_is_pinned_by_field_name():
+    assert CODEX_ADAPTER == SkillProfile(license=True, codex_parity=True, bundled_paths=False,
+                                         angle_brackets=False)
+
+
+def _claude_skill(root: Path, dirname: str, frontmatter: str = '', body: str = '',
+                  name: str | None = None) -> Path:
+    '''A skill directory under root/.claude/skills, with no license. name is the
+    frontmatter name, which defaults to the directory name.'''
+    d = root / '.claude' / 'skills' / dirname
+    d.mkdir(parents=True)
+    (d / 'SKILL.md').write_text(
+        f'---\nname: {name or dirname}\ndescription: Use when testing.\n{frontmatter}---\n\n# Body\n{body}')
+    return d
+
+
+def test_a_project_skill_dir_without_skill_md_is_skipped(tmp_path):
+    # Review Focus 5: a scratch folder or a dir mid-edit is not a skill, and a stray file is not a dir.
+    zeta = _claude_skill(tmp_path, 'zeta')
+    alpha = _claude_skill(tmp_path, 'alpha')
+    scratch = tmp_path / '.claude' / 'skills' / 'scratch'
+    scratch.mkdir()
+    (scratch / 'notes.md').write_text('# notes\n')
+    (tmp_path / '.claude' / 'skills' / 'README.md').write_text('# skills\n')
+    (tmp_path / '.claude' / 'skills' / 'odd' / 'SKILL.md').mkdir(parents=True)  # a folder named SKILL.md
+    assert project_skill_dirs(tmp_path) == [alpha, zeta]
+
+
+def test_project_skill_dirs_are_sorted_whatever_order_the_filesystem_lists_them(tmp_path, monkeypatch):
+    names = ['mid', 'alpha', 'zeta']
+    for name in names:
+        _claude_skill(tmp_path, name)
+    iterdir = Path.iterdir
+    monkeypatch.setattr(Path, 'iterdir', lambda self: iter(sorted(iterdir(self), reverse=True)))
+    assert [d.name for d in project_skill_dirs(tmp_path)] == ['alpha', 'mid', 'zeta']
+
+
+def test_a_repo_without_project_skills_has_no_project_skill_dirs(tmp_path):
+    assert project_skill_dirs(tmp_path) == []
+    (tmp_path / '.claude').mkdir()
+    assert project_skill_dirs(tmp_path) == []
+
+
+def _lint_tree(root: Path, monkeypatch) -> None:
+    '''Point main at a throwaway repo root with an empty skills/. The two hook
+    scripts' paths are fixed when the module loads, so each test sets what the
+    roster checks do.'''
+    (root / 'skills').mkdir()
+    monkeypatch.setattr(check_frontmatter, 'REPO', root)
+
+
+def _stub_rosters(monkeypatch) -> None:
+    monkeypatch.setattr(check_frontmatter, 'check_readonly_roster', lambda: [])
+    monkeypatch.setattr(check_frontmatter, 'check_pinned_roster', lambda: [])
+
+
+def test_main_scans_project_skills_and_agents(tmp_path, monkeypatch, capsys):
+    # The skill has no license, so a SHIPPED scan would add a license line to the output.
+    _lint_tree(tmp_path, monkeypatch)
+    _stub_rosters(monkeypatch)
+    skill = _claude_skill(tmp_path, 'x', name='not-x') / 'SKILL.md'
+    agents = tmp_path / '.claude' / 'agents'
+    agents.mkdir()
+    (agents / 'y.md').write_text('---\nname: y\ndescription: Reviews things.\ntools: Read, Bogus\n---\nbody\n')
+    assert check_frontmatter.main([]) == 1
+    out, _ = capsys.readouterr()
+    assert sorted(out.splitlines()) == sorted([
+        f"{skill}: name 'not-x' does not match directory 'x'",
+        f"{agents / 'y.md'}: unknown tools ['Bogus']"])
+
+
+def test_main_holds_shipped_skills_to_the_shipped_profile(tmp_path, monkeypatch, capsys):
+    # The project profile is for .claude/skills only: a skills/ skill with no license
+    # and a manual-only flag but no Codex policy file still fails.
+    _lint_tree(tmp_path, monkeypatch)
+    _stub_rosters(monkeypatch)
+    shipped = tmp_path / 'skills' / 'bare'
+    shipped.mkdir()
+    (shipped / 'SKILL.md').write_text(
+        '---\nname: bare\ndescription: Use when testing.\ndisable-model-invocation: true\n---\n\n# Body\n')
+    assert check_frontmatter.main([]) == 1
+    out, _ = capsys.readouterr()
+    assert out.splitlines() == [f"{shipped / 'SKILL.md'}: {LICENSE_ERROR}", f"{shipped / 'SKILL.md'}: {PARITY_ERROR}"]
+
+
+def test_main_passes_a_clean_project_skill_and_agent(tmp_path, monkeypatch, capsys):
+    _lint_tree(tmp_path, monkeypatch)
+    _stub_rosters(monkeypatch)
+    _claude_skill(tmp_path, 'clean', "argument-hint: '[issue]'\ndisable-model-invocation: true\n")
+    agents = tmp_path / '.claude' / 'agents'
+    agents.mkdir()
+    (agents / 'clean-agent.md').write_text('---\nname: clean-agent\ndescription: Reviews things.\n---\nbody\n')
+    assert check_frontmatter.main([]) == 0
+    assert capsys.readouterr() == ('', '')
+
+
+def test_strict_and_the_body_warning_stay_on_skills(tmp_path, monkeypatch, capsys):
+    # claude-helper carries a host key and a reserved name word, and every body runs 600 lines.
+    # Under .claude/skills neither --strict nor the warning applies; under skills/ both do.
+    _lint_tree(tmp_path, monkeypatch)
+    _stub_rosters(monkeypatch)
+    long_body = 'line\n' * 600
+    local = _claude_skill(tmp_path, 'claude-helper', "argument-hint: '[issue]'\n", long_body)
+    shipped = tmp_path / 'skills' / 'claude-shipped'
+    shipped.mkdir()
+    (shipped / 'SKILL.md').write_text(
+        f'---\nname: claude-shipped\ndescription: Use when testing.\nlicense: MIT\n---\n\n# Body\n{long_body}')
+    assert check_frontmatter.main(['--strict']) == 1
+    out, err = capsys.readouterr()
+    assert out.splitlines() == [
+        f"{shipped / 'SKILL.md'}: name contains the reserved word 'claude' (--strict)"]
+    assert [line.split(':')[0] for line in err.splitlines()] == [f"WARN {shipped / 'SKILL.md'}"]
+    assert str(local) not in out + err
+
+
+def test_the_roster_checks_stay_on_agents(tmp_path, monkeypatch, capsys):
+    # Q6: a project-local agent that pins a model, or carries the read-only heading, is in
+    # neither hook's roster, and adding it would be wrong. The rosters read agents/ only.
+    _lint_tree(tmp_path, monkeypatch)
+    monkeypatch.setattr(check_frontmatter, 'load_readonly_roster', lambda guard_path=None: frozenset())
+    monkeypatch.setattr(check_frontmatter, 'load_pinned_roster', lambda guard_path=None: frozenset())
+    agents = tmp_path / '.claude' / 'agents'
+    agents.mkdir(parents=True)
+    (agents / 'local-agent.md').write_text(
+        f'---\nname: local-agent\ndescription: Reviews things.\nmodel: sonnet\n---\n{READONLY_HEADING}\n')
+    assert check_frontmatter.main([]) == 0
+    assert capsys.readouterr() == ('', '')
+
+
+def test_main_holds_codex_command_skills_to_the_adapter_profile(tmp_path, monkeypatch, capsys):
+    # A < in the description passes (Q5), and a manual-only flag with no policy file fails.
+    _lint_tree(tmp_path, monkeypatch)
+    _stub_rosters(monkeypatch)
+    skill = tmp_path / 'runtimes' / 'codex' / 'skills' / 'cmd'
+    skill.mkdir(parents=True)
+    (skill / 'SKILL.md').write_text(
+        '---\nname: cmd\ndescription: Runs it. Usage — $cmd <ref>\nlicense: MIT\n'
+        'disable-model-invocation: true\n---\n\nSee [gone](references/gone.md).\n')
+    assert check_frontmatter.main([]) == 1
+    out, _ = capsys.readouterr()
+    assert out.splitlines() == [f"{skill / 'SKILL.md'}: {PARITY_ERROR}"]

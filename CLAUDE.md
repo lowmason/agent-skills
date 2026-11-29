@@ -18,7 +18,7 @@ uv run --with pyyaml python build/sync_runtime_assets.py
 uv run --with pyyaml python build/sync_runtime_assets.py --check
 ```
 
-The generator translates manifest syntax and `agy` tool names only. Codex and Gemini agents inherit the active runtime model; Claude-specific model pins do not cross runtimes. In `agy` a skill is the slash command, so each command becomes a generated skill under `runtimes/gemini/skills/`. The Gemini agents install to `~/.gemini/config/agents/`, where `agy`'s main agent can dispatch them and `agy --agent <name>` can start a session with one. Codex has no command adapter here; reusable Codex workflows are skills.
+The generator translates manifest syntax and `agy` tool names only. Codex and Gemini agents inherit the active runtime model; Claude-specific model pins do not cross runtimes. In `agy` a skill is the slash command, so each command becomes a generated skill under `runtimes/gemini/skills/`. The Gemini agents install to `~/.gemini/config/agents/`, where `agy`'s main agent can dispatch them and `agy --agent <name>` can start a session with one. For Codex, each command becomes a generated manual-only skill under `runtimes/codex/skills/`, which Codex runs as `$<name>` or from `/skills`.
 
 ## Provenance is load-bearing — preserve it
 
@@ -77,8 +77,8 @@ uv run python build/run_suites.py --check
 # Commit lints: these three, the suite-registry check (run_suites.py --check, above), the dependency-drift test, snippet
 # Tier 1, sync_runtime_assets.py --check, the drift lint (cli.py lint, below), the link check (check_links.py, below),
 # the versions check (versions.py check, below), the reviewer-block check (check_reviewer_block.py, below), the
-# deferral lint (deferral_scan.py lint, below), the helper-path check (check_helper_paths.py, below) and the
-# compaction-waiver guard (a test, below).
+# deferral lint (deferral_scan.py lint, below), the helper-path check (check_helper_paths.py, below), the
+# reference-TOC check (check_reference_tocs.py, below) and the compaction-waiver guard (a test, below).
 # build/run_commit_lints.sh runs all of them; build/githooks/pre-commit runs it on each commit once enabled
 # (an owner step: git config core.hooksPath build/githooks writes repo config every worktree reads); the hook lints
 # the working tree, untracked drafts included except by the drift lint, which reads tracked files only.
@@ -90,6 +90,10 @@ uv run --with pyyaml python build/check_conformance.py
 
 # Commit-lint runner, hook and workflow tests: the clean and refusal tests run the full lint set in clones (about 15 s warm)
 cd build && uv run --with pytest --with pyyaml python -m pytest -q test_commit_lints.py
+
+# Skill scan (advisory, weekly CI; downloads cisco-ai-skill-scanner): bash build/skill_scan.sh
+# .github/workflows/skill-scan.yml runs it weekly and on dispatch, not on a PR. It is not a commit lint, so no commit or clone downloads it
+bash build/skill_scan.sh
 
 # Claude Code guide drift detector (build/cc_guide/): suite cc_guide; lint, run before committing a change to the guide, to
 # build/cc_guide/ or to a file carrying a citation (its STALE lines never fail it); check, which fetches the docs and
@@ -125,6 +129,9 @@ uv run skills/writing-plans/scripts/deferral_scan.py lint --baseline build/defer
 # Helper paths: every mention under skills/ of the six SDD and executing-plans helpers (sdd-workspace,
 # task-brief, review-package, task-start, task-done, mutant-run) carries the <this-skill-dir>/ anchor
 uv run python build/check_helper_paths.py
+
+# Reference TOCs: a references/ file over 100 lines with 2+ ## headings starts with a ## Contents list of them; --write writes it
+uv run python build/check_reference_tocs.py [--write]
 
 # Compaction-waiver guard: a compaction-window waiver hides that file's late-heading scan, so this test reruns it on each waived file
 cd build && uv run --with pytest --with pyyaml python -m pytest -q test_check_conformance.py::test_waived_compaction_window_files_hide_no_late_heading

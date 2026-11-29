@@ -13,6 +13,14 @@ Ground every choice in [encoding-principles.md](encoding-principles.md): **posit
 angle/area > color**. When two charts both fit, prefer the one that puts the value being judged on
 the higher-ranked channel.
 
+## Contents
+- Phase 0 — the handoff signals (what to read, and what to compute)
+- Thresholds (mirror `recommend.py` constants)
+- The matrix
+- Anti-patterns (the recommender refuses these — say why)
+- Canonical names (the contract with `recommend.py`)
+- Output of this phase
+
 ## Phase 0 — the handoff signals (what to read, and what to compute)
 
 Key the recommendation off what `explore-data`'s `profile.py --json` actually emits — don't invent

@@ -1,5 +1,25 @@
 # Current Population Survey (CPS)
 
+## Contents
+- 0. Source precedence and update rules
+- 1. What CPS is
+- 2. Universe, scope, and eligibility
+- 3. Survey timing
+- 4. Sample design and rotation
+- 5. Data collection
+- 6. Labor-force classification: canonical decision logic
+- 7. Key labor-force concepts and definitions
+- 8. Rates and formulas
+- 9. Hours, part time, multiple jobs, class, occupation, industry, and earnings
+- 10. Processing, weights, controls, and estimation
+- 11. Seasonal adjustment
+- 12. Reliability, standard errors, and nonsampling error
+- 13. Data products, access, and presentation
+- 14. Historical comparability and breakpoints
+- 15. Answering patterns and pitfalls
+- 16. Source map
+- 17. Quick reference table
+
 ## 0. Source precedence and update rules
 
 1. Prefer current BLS CPS technical documentation and current Census CPS technical documentation for current operations.

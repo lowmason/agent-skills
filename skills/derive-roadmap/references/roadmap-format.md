@@ -10,6 +10,12 @@ with this header, verbatim:
 > reconcile step; route each unticked stage per its ROUTING line; never plan
 > this document wholesale.
 
+## Contents
+- Document skeleton
+- Stage entries
+- Stage stamps
+- New-project roadmaps
+
 ## Document skeleton
 
 After the header, in order — name a section, don't invent one:

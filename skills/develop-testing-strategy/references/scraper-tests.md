@@ -8,6 +8,13 @@ The module path `release_stats.release_dates.scraper` and the helper names below
 `_last_business_day` and the rest) are illustrative. Point each import at your own scraper's
 module and helpers. No package is guaranteed to export these names.
 
+## Contents
+- 0. Architecture prerequisite — split fetch from parse
+- 1. Recorded HTML fixtures
+- 2. Parse edge cases — parametrized, tiny, inline
+- 3. Mock the fetch layer (when you must test the orchestrator hermetically)
+- 4. The live canary — `@pytest.mark.network`, scheduled, NOT in PR CI
+
 ## 0. Architecture prerequisite — split fetch from parse
 
 If `scrape_schedule()` both fetches and parses, you cannot test the parse hermetically. Refactor

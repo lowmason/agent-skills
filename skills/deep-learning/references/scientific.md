@@ -5,6 +5,11 @@ neural operators, or solver-dependent gradients. The native path here is
 Equinox + Diffrax + Optax; it is an exception serving solver-coupled models,
 not a framework switch for unrelated training.
 
+## Contents
+- Choose the scientific contract
+- Observation and differentiation contract
+- Canonical solver/observation check
+
 ## Choose the scientific contract
 
 | Family | Useful hypothesis | Inputs and failure modes |

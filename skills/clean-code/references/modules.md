@@ -12,6 +12,12 @@ a config object, schema, validation, retry policy, error type, and two readers
 inside one 150–200 line module. Rules telling them to do what they already do
 were dropped. What they missed, 10/10, is everything below.
 
+## Contents
+- M1 — Repeated seam names are an unnamed subpackage
+- M2 — A promoted subpackage still needs coarse modules
+- M3 — "It matches the existing convention" does not justify extending a seam
+- M4 — Consolidate before completion
+
 ## M1 — Repeated seam names are an unnamed subpackage
 
 When several sibling modules share a suffix or prefix — `parquet_reader.py`,

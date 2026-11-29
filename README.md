@@ -156,8 +156,9 @@ files, because a skill is its slash command. So the generator writes each comman
 other skills. `agy` documents no setting that keeps the model from choosing a skill. So a
 command that is user-only in Claude Code (`disable-model-invocation: true`) gets an instruction
 instead: when the skill loads without `/<name>`, it tells you how to run it and stops. That is an
-instruction to the model, not a hard block. This repo has no command adapter for Codex. In Codex, you invoke the
-reusable workflows as skills.
+instruction to the model, not a hard block. For Codex, the generator writes the same three as skills under
+`runtimes/codex/skills/`, each with `agents/openai.yaml` setting `allow_implicit_invocation: false`.
+Run them as `$deferred`, `$fix-issue` and `$license-audit`.
 
 | Command | Description |
 |---------|-------------|
@@ -255,7 +256,7 @@ conflicting path at once. Useful options:
 ```bash
 python3 install.py codex --skill bayesian-workflow                # just this skill; repeat --skill as needed
 python3 install.py claude --skill finishing-a-development-branch  # plus its dependencies (see below)
-python3 install.py codex --skill bayesian-workflow --companions   # the skill plus Codex's agents
+python3 install.py codex --skill bayesian-workflow --companions   # the skill plus Codex's agents and command skills
 python3 install.py claude --rule write-with-asd-ste100           # the user-level rule and the skill it names
 python3 install.py claude --no-rules                              # everything except the user-level rules
 python3 install.py claude --no-companions                         # every skill, no agents or commands
@@ -274,10 +275,10 @@ delete the stale ones yourself.
 
 `--skill` also installs what the named skills cannot work without, and what those need in turn.
 That means the sibling skills whose scripts or files they use, and the `/deferred` command where
-the runtime has commands (Claude Code, and Antigravity as a skill). For example,
+the runtime has commands (Claude Code, and Antigravity and Codex as skills). For example,
 `--skill finishing-a-development-branch` brings `writing-plans`, `requesting-code-review`, and
 `/deferred`. `--skill derive-roadmap` brings `writing-plans`, which `/deferred` needs, even where
-the command itself is not installed (Codex, or `--no-companions`). `--skill` skips the runtime's other agents
+the command itself is not installed (`--no-companions`). `--skill` skips the runtime's other agents
 and commands unless you add `--companions`. A full install includes every companion unless you add
 `--no-companions`. That option leaves out all agents and commands, required ones included. The
 table is `DEPENDENCIES` in `install.py`.
@@ -304,7 +305,7 @@ so remove old copies before you run it again.
 | Runtime | Skills | Agents | Commands | Rules |
 |---------|--------|--------|----------|-------|
 | Claude Code | `~/.claude/skills/` | `~/.claude/agents/*.md` | `~/.claude/commands/*.md` | `~/.claude/rules/*.md` (user-level rules only) |
-| Codex | `~/.agents/skills/` | `~/.codex/agents/*.toml` | — | — |
+| Codex | `~/.agents/skills/` | `~/.codex/agents/*.toml` | `~/.agents/skills/` (as skills) | — |
 | Antigravity CLI (`gemini`) | `~/.gemini/config/skills/` | `~/.gemini/config/agents/*.md` | `~/.gemini/config/skills/` (as skills) | — |
 
 Codex reads `~/.agents/skills/`, as [Codex's local skill discovery](https://developers.openai.com/codex/skills)
@@ -334,8 +335,8 @@ ln -s ~/agent-skills/skills/bayesian-workflow .agents/skills/bayesian-workflow
 ### Verify
 
 Use `/skills` in Claude Code or Codex. In Antigravity, `agy agents` lists the agents, and each
-skill, the command skills included, runs as `/<name>`. Codex reads its TOML agents when a new
-session starts.
+skill, the command skills included, runs as `/<name>`. In Codex, a command skill runs as `$<name>`. Codex reads its TOML agents when a
+new session starts.
 
 The repo also includes project instruction entrypoints. Codex reads [`AGENTS.md`](AGENTS.md).
 Antigravity reads both files. [`GEMINI.md`](GEMINI.md) includes the canonical maintainer guide

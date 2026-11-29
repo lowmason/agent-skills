@@ -5,6 +5,13 @@ movement, Python dispatch, or precision/memory changes. The procedure applies to
 non-learning numerical programs as well as neural models. Sources describe the
 APIs; the fixture below establishes compatibility only on its recorded CPU pins.
 
+## Contents
+- Measurements and evidence boundaries
+- Specialization and traced values
+- Profile a warmed request
+- Precision and memory
+- Runnable timing fixture
+
 ## Measurements and evidence boundaries
 
 A resident latency measurement starts with ready input/parameter arrays and ends

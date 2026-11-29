@@ -198,6 +198,12 @@ notes = [
 ]
 
 [[suite]]
+name = 'trigger-evals-kit'
+dir = 'specs/baseline/trigger-evals-data-modeling/kit'
+with = ['pytest']
+notes = ['Plan 118 trigger-eval kit, a copy of plan 111 trigger kit: the trigger runner (stub claude, no model), rep_tools.py, audit.py, triggers.py, queries.py, split.py, cases.py, the record and the fixture. bash, git and uv required.']
+
+[[suite]]
 name = 'tune-hyperparameters'
 dir = 'skills/tune-hyperparameters/scripts'
 with = ['pytest', 'numpy', 'polars']

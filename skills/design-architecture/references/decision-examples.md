@@ -5,6 +5,12 @@ real alternatives. Each group is dated to the project state it describes. Use th
 a Decision or Alternatives section, and tune the pattern to the repo you are in. Do not copy a
 decision you have not weighed.
 
+## Contents
+- NFP nowcasting (the `payroll-nowcast` family, late 2025)
+- LLM evidence extraction (`call-themes`, 2026-10)
+- Revision research (`jobs-revisions`, 2026-09)
+- Repo tooling (`agent-skills`, 2026-10)
+
 ## NFP nowcasting (the `payroll-nowcast` family, late 2025)
 
 These five come from the `payroll-nowcast` project as it stood in late 2025, before a 2026-09 split

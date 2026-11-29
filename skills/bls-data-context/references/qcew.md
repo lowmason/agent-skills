@@ -1,5 +1,34 @@
 # QCEW (Quarterly Census of Employment and Wages)
 
+## Contents
+- Source pages reviewed
+- Executive summary
+- Agent rules of thumb
+- What QCEW measures
+- Scope and exclusions
+- Geography
+- Industry classification
+- Ownership
+- Establishment size class
+- Data sources and survey infrastructure
+- Collection modes and reporting rates
+- Data quality and validation
+- Calculation and aggregation
+- Imputation
+- Revisions and publication status
+- News releases versus full data files
+- Over-the-year calculations in downloadable/open files
+- Confidentiality and suppression
+- QCEW is not designed as a clean time series
+- Data access options
+- Related data programs and comparability
+- Typical agent workflow for QCEW analysis
+- Forecasting guidance for QCEW
+- Common pitfalls
+- Glossary
+- Suggested agent answer template
+- Recommended project metadata fields
+
 ## Source pages reviewed
 
 Primary pages:

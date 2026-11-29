@@ -6,6 +6,16 @@ structured, and how to detect benchmark releases. Program-specific schema and se
 anatomy live in the per-program references; this file covers the transport layer they all
 share.
 
+## Contents
+- Provenance and verification status
+- Agent rules of thumb
+- Channel selection: API v2 vs LABSTAT flat files
+- API v2 error semantics
+- LABSTAT flat-file service behavior at release time
+- Release feeds (`bls.gov/feed/*.rss`)
+- Detecting benchmark releases
+- Common pitfalls
+
 ## Provenance and verification status
 
 Unlike the program references, which digest official BLS methodology pages, the facts here

@@ -3,6 +3,15 @@
 The cross-cutting judgment rules, with the two stack caveats that keep this
 catalog from "fixing" idiomatic Polars and JAX.
 
+## Contents
+- G5 — Duplication (DRY), with the rule of three
+- G19 — Explanatory variables
+- G23 — Dispatch over if/elif chains (JAX caveat)
+- G25 — Named constants (mostly ruff's job; the judgment slice)
+- G28 — Encapsulate conditionals
+- G29 — Avoid negative conditionals
+- G36 — Law of Demeter (Polars caveat — read before "fixing" a chain)
+
 ## G5 — Duplication (DRY), with the rule of three
 
 Two copies is not yet duplication — it is two data points about a shape you

@@ -24,8 +24,30 @@ skill edit can fail it.
 lists and fails closed. `githooks/pre-commit` runs it as a git hook, failing
 open only when uv cannot run, and `../.github/workflows/lints.yml` runs it in
 CI. `test_commit_lints.py` drives the runner and hook through throwaway
-clones and checks the triggers and pins of that workflow and of the two
-weekly drift workflows.
+clones and checks the triggers and pins of that workflow, of the two
+weekly drift workflows and of the skill-scan workflow.
+
+`skill_scan.sh` runs the Cisco AI Defense `skill-scanner` (PyPI `cisco-ai-skill-scanner`,
+Apache-2.0) on `../skills/`. `../.github/workflows/skill-scan.yml` runs it weekly and on dispatch.
+It has no `pull_request` trigger. The two accepted high-severity findings would fail the check on
+every PR that touches `skills/` (plan 118, D5 and D6). It is an advisory job: it fails on a
+high-severity finding, it is not a required check, and it commits and uploads nothing. The wrapper
+has one pin, `SCANNER_VERSION`, and takes its interpreter from `../.python-version`. A `uv tool run`
+ignores a project's `uv.toml`, so the wrapper passes `--config-file uv.toml`: the repo's freeze date
+then bounds the scanner's dependencies, litellm included, and the wrapper spells no date. Owner
+approval covers that package at that version, run through `uv tool run` with the static analyzers
+only (plan 118, D4). The static-only rule means that the wrapper never turns on the LLM, VirusTotal,
+AI Defense, meta, OSV or adjudicate analyzer: each one calls an LLM or an outside service. The
+wrapper spells none of their six flags, and `test_commit_lints.py` fails if it does. It also refuses
+every other argument that starts with a dash, except the output and reporting options and `--help`:
+one line on stderr, exit status 2, and no scanner run. It is an allowed list because argparse, the
+format of the scanner's help, takes a unique prefix of a long option. `SCAN_ALLOWED_FLAGS` in the
+test repeats the list. The scanner is not a commit lint, so no commit and no test clone downloads
+it. It is not in `versions.toml` either: `versions.py bump` re-pins every `[packages]` entry by one
+joint resolve, and the scanner's tree would join the JAX and NumPyro resolve. So the weekly version
+drift does not watch it, and the owner bumps `SCANNER_VERSION` by hand. Its static rules alone catch
+only a small part of malicious skills (the project's own figure is about 8% of a held-out set), so a
+clean run is not a safety proof.
 
 `check_links.py` is a commit lint: it fails on a relative Markdown link under
 `../skills/` whose target is missing, resolving each link from its own file's
@@ -59,6 +81,13 @@ late-heading scan from `check_conformance.py`. The test reads the register, chec
 every waived file with the check itself and fails on any late-heading finding. It
 fails by design once the last waiver goes. Then the lint line and the test retire
 together.
+
+`check_reference_tocs.py` is the fifteenth commit lint: a Markdown file
+under `../skills/*/references/` that is over 100 lines and has 2 or more
+`## ` headings must start its headings with a `## Contents` list. The list's
+bullets must equal the other `## ` headings, in order and word for word.
+`--write` writes or refreshes each failing list, and a second run changes
+nothing.
 
 `versions.toml` is the one file where a person sets the dev Python, the freeze date, each pinned
 package version and each cited-only version (design: `specs/completed/package-versions.md`). `versions.py` reads

@@ -49,6 +49,10 @@ using it is conditional on a documented recipe, not a prerequisite for every
 neural model. See [llm.md](llm.md) for concrete loading prerequisites and local
 verification limits.
 
+## Contents
+- GPU target and local verification
+- Version and verification boundary
+
 ## GPU target and local verification
 
 GPU is the usual target for new neural training and inference code. Preserve a

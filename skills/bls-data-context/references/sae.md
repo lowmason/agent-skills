@@ -6,6 +6,34 @@ The most compact mental model is:
 
 > CES-SA is a monthly establishment survey estimate of nonfarm payroll jobs, hours, and earnings for states and metropolitan areas. Monthly estimates are produced from edited payroll reports using matched-sample link relatives, birth/death modeling, small-area modeling where sample is thin, and annual benchmarking to QCEW universe counts plus noncovered employment. Selected employment series are seasonally adjusted with X-13ARIMA-SEATS and revised with the annual benchmark.
 
+## Contents
+- 1. Canonical source set
+- 2. What CES State and Area estimates measure
+- 3. Core units and data concepts
+- 4. Collection, reporting, and microdata editing
+- 5. Sampling frame and sample design
+- 6. Estimation cells and matched samples
+- 7. Monthly all-employee (`AE`) estimation
+- 8. Small Area Model (`SAM Gen3`)
+- 9. Weight smoothing
+- 10. Non-AE estimates: PE, AWH, AHE, AWE
+- 11. Net birth/death modeling
+- 12. Aggregation and top-down controls
+- 13. Annual benchmarking
+- 14. Noncovered employment (`NCE`) and special benchmark adjustments
+- 15. Seasonal adjustment
+- 16. Derivative measures
+- 17. Reliability, error, and interpretation
+- 18. Release schedule and publication products
+- 19. Current benchmark-specific notes: 2025 benchmark / January 2026 release
+- 20. Relationship to adjacent programs
+- 21. Agent operating rules
+- 22. Common question patterns and recommended responses
+- 23. Suggested ETL/data model for eco-stats projects
+- 24. Glossary
+- 25. Minimal answer checklist for agents
+- 26. Source-to-topic map for quick citation
+
 ## 1. Canonical source set
 
 | Source key | URL | Use when the agent needs... |

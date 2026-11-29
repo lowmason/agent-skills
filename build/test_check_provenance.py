@@ -83,6 +83,42 @@ def test_bundled_licenses_report_an_unmapped_root_file_and_a_bad_table(tmp_path)
     ]
 
 
+def test_bundled_licenses_report_a_copy_of_a_name_that_is_no_root_file(tmp_path):
+    repo = _license_tree(tmp_path, {'own': ['LICENSE']})
+    (repo / 'LICENSE-x').unlink()
+    (repo / 'skills' / 'own' / 'LICENSE-gone').write_text('stale copy\n')
+    assert bundled_license_violations(repo, ['own'], {'LICENSE-gone': ('own',)}) == [
+        'BUNDLED_LICENSES: LICENSE-gone is not a root license file',
+        'skills/own/LICENSE-gone: copies LICENSE-gone, which is not a root license file',
+    ]
+
+
+def test_bundled_licenses_report_a_copy_of_a_name_with_no_root_file_that_the_skill_does_not_own(tmp_path):
+    # Only the skill that the table maps to the name gets the "no root file" wording.
+    repo = _license_tree(tmp_path, {'adapted': ['LICENSE'], 'own': ['LICENSE']})
+    (repo / 'LICENSE-x').unlink()
+    (repo / 'skills' / 'own' / 'LICENSE-gone').write_text('stale copy\n')
+    (repo / 'skills' / 'own' / 'LICENSE-stray').write_text('stray copy\n')
+    assert bundled_license_violations(repo, ['adapted', 'own'], {'LICENSE-gone': ('adapted',)}) == [
+        'BUNDLED_LICENSES: LICENSE-gone is not a root license file',
+        'skills/own/LICENSE-gone: not mapped to own in BUNDLED_LICENSES',
+        'skills/own/LICENSE-stray: not mapped to own in BUNDLED_LICENSES',
+    ]
+
+
+def test_bundled_licenses_report_a_copy_of_a_name_with_no_root_file_for_every_owner(tmp_path):
+    # BUNDLED_LICENSES maps one name to several skills, so each owner gets the wording, not the first or the last.
+    repo = _license_tree(tmp_path, {'adapted': ['LICENSE'], 'own': ['LICENSE']})
+    (repo / 'LICENSE-x').unlink()
+    for skill in ('adapted', 'own'):
+        (repo / 'skills' / skill / 'LICENSE-gone').write_text('stale copy\n')
+    assert bundled_license_violations(repo, ['adapted', 'own'], {'LICENSE-gone': ('adapted', 'own')}) == [
+        'BUNDLED_LICENSES: LICENSE-gone is not a root license file',
+        'skills/adapted/LICENSE-gone: copies LICENSE-gone, which is not a root license file',
+        'skills/own/LICENSE-gone: copies LICENSE-gone, which is not a root license file',
+    ]
+
+
 def test_bundled_licenses_table_names_no_plain_license():
     # LICENSE goes to every skill implicitly; listing it would hide a gap.
     assert 'LICENSE' not in BUNDLED_LICENSES
@@ -275,6 +311,22 @@ def test_agent_licenses_read_a_hyphenated_name_in_a_pointer(tmp_path):
     assert agent_license_violations(repo, AGENT_TABLE) == [
         'agents/adapted.md: license pointer names LICENSE-y-sources, '
         'which AGENT_LICENSES does not map to adapted']
+
+
+def test_main_lists_the_skill_directories_once_for_every_check(monkeypatch, capsys):
+    real, calls = check_provenance.skill_dirs, []
+
+    def listing():
+        calls.append(1)
+        return [*real(), 'ghost']
+
+    monkeypatch.setattr(check_provenance, 'skill_dirs', listing)
+    assert main() == 1
+    assert capsys.readouterr().out.splitlines() == [
+        'NOTICE: missing attribution entry for skill ghost/',
+        'skills/ghost/LICENSE: missing; copy the root LICENSE here as a regular file',
+    ]
+    assert len(calls) == 1
 
 
 def test_main_runs_the_agent_license_check(monkeypatch):

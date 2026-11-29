@@ -15,6 +15,13 @@ TINY = dict(num_samples=40, num_warmup=40, num_chains=2)
 SEED = sum(map(ord, "model-tests"))     # descriptive, reproducible — never a bare 42
 ```
 
+## Contents
+- 1. Determinism under a fixed seed (NumPyro)
+- 2. Parameter recovery — SBC-lite (`@pytest.mark.slow`)
+- 3. Shapes / dims / coords and finiteness
+- 4. Golden-master parity within tolerance (`@pytest.mark.slow`)
+- Marker placement recap
+
 ## 1. Determinism under a fixed seed (NumPyro)
 
 The cheapest, highest-value model test. Same `PRNGKey` + same data → identical draws.

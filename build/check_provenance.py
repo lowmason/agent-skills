@@ -81,8 +81,14 @@ def bundled_license_violations(repo: Path, skills: list[str],
                 errs.append(f'{rel}: missing; copy the root {name} here as a regular file')
             elif copy.read_bytes() != (repo / name).read_bytes():
                 errs.append(f'{rel}: differs from the root {name}; copy it again')
-        errs += [f'skills/{skill}/{p.name}: not mapped to {skill} in BUNDLED_LICENSES'
-                 for p in sorted(d.glob('LICENSE*')) if p.name not in wanted]
+        for p in sorted(d.glob('LICENSE*')):
+            if p.name in wanted:
+                continue
+            if skill in table.get(p.name, ()):
+                errs.append(f'skills/{skill}/{p.name}: copies {p.name}, '
+                            'which is not a root license file')
+            else:
+                errs.append(f'skills/{skill}/{p.name}: not mapped to {skill} in BUNDLED_LICENSES')
     return errs
 
 
@@ -186,9 +192,10 @@ def originals_mismatch(
 def main() -> int:
     errs: list[str] = []
     notice = (REPO / 'NOTICE').read_text()
-    for name in missing_attributions(skill_dirs(), notice):
+    skills = skill_dirs()
+    for name in missing_attributions(skills, notice):
         errs.append(f'NOTICE: missing attribution entry for skill {name}/')
-    errs += bundled_license_violations(REPO, skill_dirs(), BUNDLED_LICENSES)
+    errs += bundled_license_violations(REPO, skills, BUNDLED_LICENSES)
     errs += agent_license_violations(REPO, AGENT_LICENSES)
     claude_md = (REPO / 'CLAUDE.md').read_text()
     missing, extra = originals_mismatch(claude_md_originals(claude_md), notice_originals(notice))

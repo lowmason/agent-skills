@@ -7,6 +7,12 @@ Management and Budget (OMB) defines by published standards and revises on a dece
 with intercensal updates. Everything below is summarized in original wording from the primary
 sources listed at the end; section numbers refer to the 2020 standards (86 FR 37770).
 
+## Contents
+- County-equivalents
+- Core based statistical areas
+- Regions and divisions
+- Primary sources
+
 ## County-equivalents
 
 ### What counts as one

@@ -4,6 +4,29 @@ This file summarizes the BLS Current Employment Statistics National program, wit
 
 Use this as project knowledge, not as a replacement for live BLS pages. For current-month estimates, current benchmark articles, current net birth-death forecasts, release calendars, or code lists, always re-check the official BLS URLs listed in the source inventory.
 
+## Contents
+- Source inventory
+- Program identity and scope
+- Key CES concepts and data types
+- Practical data access and series IDs
+- Sampling frame and sample design
+- Data collection and respondent reporting
+- Length-of-pay-period handling
+- Microdata editing and screening
+- Monthly estimation pipeline
+- Net birth-death model
+- Aggregation and publication structure
+- Benchmarking and annual revisions
+- Seasonal adjustment
+- Revisions and vintages
+- Reliability and error measures
+- Diffusion indexes
+- Current benchmark and birth-death notes for 2026-era data
+- Common pitfalls for AI agents
+- Suggested agent workflow for answering CES questions
+- Minimal glossary
+- Implementation notes for code agents
+
 ## Source inventory
 
 Core BLS Handbook of Methods pages:

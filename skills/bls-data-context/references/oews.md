@@ -1,5 +1,17 @@
 # OEWS (Occupational Employment and Wage Statistics)
 
+## Contents
+- 1. What OEWS measures
+- 2. Panel design and reference periods
+- 3. Vintages and comparability over time
+- 4. Series ID anatomy
+- 5. Flat files
+- 6. Measures
+- 7. Geography
+- 8. Occupations
+- 9. Industry scope and the CES crosswalk
+- Sources
+
 ## 1. What OEWS measures
 
 OEWS estimates employment and wages for about 830 occupations of the 2018 SOC, for wage and salary workers in nonfarm establishments. It covers 22 of the 23 SOC major groups; major group 55 (military-specific occupations) is out. Self-employed workers, owners and partners in unincorporated firms, private-household employees and unpaid family workers are out of scope. ([HOM Concepts][5])

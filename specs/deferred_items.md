@@ -2785,7 +2785,7 @@ From the final review of plan 56 (the code-reviewer and Codex seats at `6043d59`
       verify confirmed each added statement.
 
 ## 53-agent-skills-portability — 2026-10-20
-- [ ] Trigger-eval suites (plan 53's spec, Out of scope): about 20 labeled queries per skill,
+- [x] Trigger-eval suites (plan 53's spec, Out of scope): about 20 labeled queries per skill,
       near-miss negatives and a train/validation split, starting with the overlapping
       data-and-modeling skills. Deferred because they are expensive and need isolated
       sessions. They are also the prerequisite for any future description rewrite. See
@@ -2793,13 +2793,14 @@ From the final review of plan 56 (the code-reviewer and Codex seats at `6043d59`
       when: the overlapping data-and-modeling skills have a trigger-eval suite with labeled
       queries, near-miss negatives and a train/validation split.
       → planned 2026-11-28: specs/plans/118-portability-lints-and-skill-checks.md
+      → done 2026-11-28 (plan 118): the data-and-modeling suite and kit in `specs/baseline/trigger-evals-data-modeling/` (160 queries, seeded 14/6 split) and its 320-rep baseline in `specs/baseline/trigger-evals-data-modeling.md`.
 - [ ] Distribution channels (plan 53's spec, Out of scope): a Claude Code `marketplace.json`,
       `npx skills`, `gh skill`, or a Codex plugin. Deferred because these are outward-facing,
       and plugin namespacing (`/plugin:skill`) conflicts with the bare-name cross-reference
       invariant (CLAUDE.md, "Provenance is load-bearing"). See
       `specs/completed/agent-skills-portability-spec.md`, "Out of scope". Size: design.
       Revisit if: the owner decides to publish the skills through one of these channels.
-- [ ] Codex adapters for `/deferred`, `/fix-issue` and `/license-audit` (plan 53's spec, Out
+- [x] Codex adapters for `/deferred`, `/fix-issue` and `/license-audit` (plan 53's spec, Out
       of scope), as manual-only skills with `agents/openai.yaml`. The commands are
       `commands/deferred.md`, `commands/fix-issue.md` and `commands/license-audit.md`; Codex
       has no command adapter here (CLAUDE.md, "Runtime adapters"). R1.6 is the groundwork:
@@ -2809,19 +2810,21 @@ From the final review of plan 56 (the code-reviewer and Codex seats at `6043d59`
       when: each of the three commands has a manual-only skill adapter for Codex, and
       `build/check_frontmatter.py` passes on each.
       → planned 2026-11-28: specs/plans/118-portability-lints-and-skill-checks.md
-- [ ] Tables of contents for long `references/` files (plan 53's spec, Out of scope), after
+      → done 2026-11-28 (plan 118): `build/sync_runtime_assets.py` generates `runtimes/codex/skills/{deferred,fix-issue,license-audit}/` and `install.py` links them into `~/.agents/skills/`.
+- [x] Tables of contents for long `references/` files (plan 53's spec, Out of scope), after
       Anthropic's partial-read guidance. Deferred because it needs a reliable detector
       first; a crude grep was not one. See
       `specs/completed/agent-skills-portability-spec.md`, "Out of scope". Size: design. Done
       when: a detector for the `references/` files that need a table of contents exists, and
       every file it flags has one.
       → planned 2026-11-28: specs/plans/118-portability-lints-and-skill-checks.md
+      → done 2026-11-28 (plan 118): `build/check_reference_tocs.py` (a commit lint, with `--write`) and `## Contents` blocks in 48 files.
 - [x] A versioning policy (plan 53's spec, Out of scope): a CHANGELOG, git tags, and
       `metadata.version` bumps. See `specs/completed/agent-skills-portability-spec.md`, "Out
       of scope". Size: design. Done when: the owner records a versioning policy and the repo
       follows it, or records that the repo needs none.
       → retired 2026-10-31: owner chose "None needed": the repo needs no versioning policy. It installs by symlink from a live checkout, and no distribution channel ships yet.
-- [ ] Skill security scanning (plan 53's spec, Out of scope), for example Cisco's
+- [x] Skill security scanning (plan 53's spec, Out of scope), for example Cisco's
       `skill-scanner`. "The repo has no CI" no longer holds: the repo now has advisory CI,
       `.github/workflows/lints.yml` (plan 41), but it runs the commit lints only, so no
       scanner runs on the skills. See `specs/completed/agent-skills-portability-spec.md`,
@@ -2829,6 +2832,7 @@ From the final review of plan 56 (the code-reviewer and Codex seats at `6043d59`
       lints or from `.github/workflows/lints.yml`, and its first findings are triaged.
       → progress 2026-11-17 (owner ruling): plan it. The plan names the scanner, its source and its version, and the owner approves before anything is downloaded.
       → planned 2026-11-28: specs/plans/118-portability-lints-and-skill-checks.md
+      → done 2026-11-28 (plan 118): `build/skill_scan.sh` (Cisco skill-scanner 2.3.2, static analyzers only), `.github/workflows/skill-scan.yml` (weekly and on dispatch) and the triage in `specs/findings/skill-scan-2026-11.md`.
 - [x] License travel for single-file agents (plan 53's spec, Out of scope).
       `agents/code-reviewer.md` and `agents/task-reviewer.md` are distilled from superpowers
       and install as single files without `LICENSE-superpowers`: the same gap R4 closes for
@@ -2890,7 +2894,7 @@ From the final review of plan 56 (the code-reviewer and Codex seats at `6043d59`
       → done 2026-10-21 (/deferred quick fix): a paragraph after the clone step says that skills
       with bundled scripts run them with `uv run`, links uv's install page, and notes that the
       installer itself needs only `python3`. The wording names no skill count.
-- [ ] Review Minors from plan 53's task reviews and final review, unfixed (the owner's gate
+- [x] Review Minors from plan 53's task reviews and final review, unfixed (the owner's gate
       answer Q4, 2026-10-20: the five fixed now landed in 570afd2 and 2449c4d). In
       `build/check_frontmatter.py`: (a) `_check_value_shapes` reports a null `metadata:` as
       "must map strings to strings", untested, and that error line passes 100 characters;
@@ -2914,6 +2918,7 @@ From the final review of plan 56 (the code-reviewer and Codex seats at `6043d59`
       touches one of them. Done when: each is fixed, or the owner rules here that it stays.
       → progress 2026-11-28 (owner ruling): point (d)'s `../scripts/` form and a flag between the runner and the path stay open (plan 118 review, Q7); plan 118 fixes every other point.
       → planned 2026-11-28: specs/plans/118-portability-lints-and-skill-checks.md
+      → done 2026-11-28 (plan 118): Minors (a) to (m) fixed in `build/check_frontmatter.py`, `build/check_provenance.py` and `NOTICE` (Tasks 1-3).
 - [x] Hold, owner-only: refresh each wiki's installed llm-wiki scripts after plan 53 merges
       (DF15). Plan 53's Task 10 gave `skills/llm-wiki/scripts/*.py` PEP 723 headers, but each
       wiki keeps the copies that `bootstrap_wiki.py` installed before that. Until the
@@ -3218,10 +3223,11 @@ From the final review of plan 56 (the code-reviewer and Codex seats at `6043d59`
 - [ ] Line-level citations, and anchors for single rows of the guide's tables (drift spec, Out of
       scope). Size: design. Revisit if: a section-level citation proves too coarse to tell a stale
       file from a current one.
-- [ ] Widening `build/check_frontmatter.py` to `.claude/skills` and `.claude/agents` (drift spec, Out
+- [x] Widening `build/check_frontmatter.py` to `.claude/skills` and `.claude/agents` (drift spec, Out
       of scope). Size: design. Revisit if: a project-local skill or agent ships a frontmatter defect
       the lint would have caught.
       → planned 2026-11-28: specs/plans/118-portability-lints-and-skill-checks.md
+      → done 2026-11-28 (plan 118): `.claude/skills` gets the project-local profile and `.claude/agents` gets `check_agent_file` (Task 4).
 - [x] Hold, owner-only: remove plan 58's scratch files once the branch has merged (plan completion
       notes). They sit outside the repo: `~/.cache/agent-skills/scratch/plan58-bin/` (the held
       `claude` 2.1.304, `broken-claude`, `startup_check.py`, `startup.log`; keep the held binary if
@@ -6506,3 +6512,48 @@ review and the Plan Completion gate (2026-10-27) add the others.
       (plan 121 final review, Declined to judge; the owner ruled defer at the completion gate). Plan 121's sweep saw
       no such use. It would take adding the names to `GIT_ENV_NAMES`, with an allow test. Size: quick-fix. Revisit
       if: a guarded agent's command is denied for a locale name before git.
+
+## 118-portability-lints-and-skill-checks — 2026-11-28
+- [ ] `build/check_links.py`, `build/check_helper_paths.py` and `build/check_reference_tocs.py` (lines 115 and 133)
+      read Markdown with a bare `read_text(encoding='utf-8')`, so a non-UTF-8 file stops each with a traceback that
+      names no file (plan 118 Task 1 re-review and final review, Declined to judge; the owner ruled defer at the
+      completion gate). The gate fails closed. It would take the `read_utf8` pattern of `build/check_frontmatter.py`:
+      catch `UnicodeDecodeError` and print one error line with the path. Size: quick-fix. Done when: each of the
+      three lints prints the file's path and exits 1 on a non-UTF-8 file, with a test each.
+- [ ] `build/check_reference_tocs.py --write` on a file whose `## Contents` is not its first `## ` heading adds a
+      second Contents block and leaves the old one (plan 118 final review, Declined to judge; the owner ruled defer).
+      No repo file has this shape, and the lint passes after the write. Size: quick-fix. Revisit if: a `references/`
+      file gets a `## Contents` that is not its first `## ` heading.
+- [ ] `skills/bayesian-workflow/references/reporting.md` lost two informative bullet suffixes in its `## Contents`
+      (`<slug>/report.md`, and legacy / inline) under the TOC lint's exact-match rule (plan 118 Task 8, controller
+      leftover; the owner ruled defer). It would take moving that detail into the headings or the first lines of
+      the two sections. Size: quick-fix. Done when: the two sections say what the suffixes said and the lint passes.
+- [ ] The Cisco skill-scanner 2.3.2 pinned in `build/skill_scan.sh` requires Python `<3.15`, and the wrapper runs it
+      on the dev Python of `.python-version` (plan 118 Task 9, declined line; the owner ruled defer). A dev Python
+      bump to 3.15 would fail the advisory scan. It would take a scanner bump or a separate interpreter pin for the
+      scan. Size: quick-fix. Revisit if: `build/versions.toml` sets a dev Python of 3.15 or later.
+- [ ] A `SCANNER_VERSION` newer than the `uv.toml` freeze date (`exclude-newer`) does not resolve, because
+      `build/skill_scan.sh` passes `--config-file uv.toml` (plan 118 final review, Declined to judge; the owner
+      ruled defer). `build/CLAUDE.md` says only that the owner bumps `SCANNER_VERSION` by hand. It would take one
+      sentence there: move the date with `build/versions.py bump` first. Size: quick-fix. Done when: `build/CLAUDE.md`
+      names the freeze-date step of a scanner bump.
+- [ ] The scanner reads environment variables and config files that this wrapper does not check, so an analyzer key
+      or endpoint set there could turn on a non-static analyzer (plan 118 final re-review, Declined to judge; the
+      owner chose "Keep, defer env check" at the completion gate). The CI runner sets none. `--use-behavioral` and
+      `--use-trigger` stay refused, because the scanner's help does not say whether they run offline. It would take
+      reading the scanner 2.3.2 source for the variables it reads, and clearing or refusing them in
+      `build/skill_scan.sh`. Size: quick-fix. Done when: the wrapper runs the scanner with the analyzer-enabling
+      variables cleared or refused, with a test.
+- [ ] Close paraphrases across two skills' queries can fall on both sides of the seeded train/validation split of
+      `specs/baseline/trigger-evals-data-modeling/kit/split.py` (plan 118 Task 11, declined line; the owner ruled
+      defer). Tuning a description on train could then leak into validation. It would take a paraphrase check across
+      skills before any tuning. Size: quick-fix. Revisit if: a plan tunes one of the eight descriptions on the train
+      split.
+- [ ] The trigger-eval baseline holds 1 rep in each cell, so one rep moves a validation cell by 25 points
+      (`specs/baseline/trigger-evals-data-modeling.md`, plan 118 Task 13 review, Declined to judge; the owner ruled
+      defer). A description rewrite scored against it should run more reps, or read a one-cell change as noise.
+      Size: design. Revisit if: a plan scores a description rewrite against this baseline.
+- [ ] With aliased `~/.agents/skills` and `~/.gemini/config/skills` roots, `install.py all --companions` refuses on
+      the three Codex and agy command skills (`deferred`, `fix-issue`, `license-audit`) as conflicting sources, and
+      writes nothing (plan 118 Task 6, declined line; the owner ruled defer). The user then installs one runtime at a
+      time. Size: quick-fix. Revisit if: a user reports the refusal on aliased roots.

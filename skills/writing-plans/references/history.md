@@ -5,6 +5,12 @@ also records which deferred items each `/deferred` pass fixed. Two steps write i
 entry for each plan, and step 5 of `/deferred` writes one entry for each pass that closes items. Each step runs
 `scripts/history_entry.py`, which prints a draft. You finish the draft and append it.
 
+## Contents
+- The history file
+- Plan entries
+- /deferred entries
+- The script
+
 ## The history file
 
 - Path: `specs/history.md`.

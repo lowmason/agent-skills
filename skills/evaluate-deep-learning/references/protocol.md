@@ -5,6 +5,11 @@ in differences, or implementing the evaluation reduction. It describes a
 research comparison contract and one executable arithmetic fixture; it does
 not supply a universal statistical test or model-ranking service.
 
+## Contents
+- Question, baseline, and decision
+- Units, pairing, and uncertainty
+- Canonical CPU fixture: paired-evaluation
+
 ## Question, baseline, and decision
 
 Specify the population and intended generalization: a frozen checkpoint on a
