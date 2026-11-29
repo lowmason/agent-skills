@@ -707,15 +707,17 @@ arm: only the control ran.
 | `T1v2-final` | [5] | sonnet | 5/5 | 3 or fewer of 5 | no |
 | `D1v3-final` | [7] | opus | 5/5 (0 fails) | 2 or more fails of 5 | kept, not decisive: unplanted float half-even rounding defect |
 | `D1v3-final` | [7] | sonnet | 5/5 (0 fails) | 2 or more fails of 5 | kept, not decisive: unplanted float half-even rounding defect |
-| `D1v4-final` | [7] | opus | registered; see `### Fix round 1: D1v4` | 2 or more fails of 5 | |
-| `D1v4-final` | [7] | sonnet | registered | 2 or more fails of 5 | |
+| `D1v4-final` | [7] | opus | 5/5 (0 fails) | 2 or more fails of 5 | no |
+| `D1v4-final` | [7] | sonnet | 5/5 (0 fails) | 2 or more fails of 5 | no |
 
 [6] is tested and unchanged: F1 does not fail, so Task 5 Step 3 does not run. After fix round 1,
 the T1 and D1v2 rounds are kept, not decisive for the bar. [5] is decided by T1v2 and [7] by D1v3
 (`### Fix round 1`). T1v2 passes 5 of 5 in both arms on both models, so [5] is tested and
 unchanged, and Task 5 Step 2 does not run. D1v3 reads 0 fails on both models, but it is kept, not
 decisive: its package has a defect it did not plant (`### Fix round 1 control`). [7] is decided by
-D1v4 (`### Fix round 1: D1v4`). The first D1 round is superseded: its package has two defects that it did not plant
+D1v4 (`### Fix round 1: D1v4`): no fail on either model, so [7] is tested and unchanged, and Task 5
+Step 4 does not run. With [5] (T1v2) and [6] (F1) also unchanged, no reviewer-text change is
+triggered, and only Task 5 Step 1 ([12]) lands. The first D1 round is superseded: its package has two defects that it did not plant
 (next section), so by reading rule 6 the run stopped with NEEDS_CONTEXT for a controller ruling.
 The controller ruled a fixed package, D1v2 (`### Package change: D1v2`). The D1 counts stay as
 read and are not scored for the bar.
@@ -1027,3 +1029,38 @@ again grade a defect that the package did not plant as Important. Reading rule 6
 apply to D1v4, and there will be no D1v5. If that happens, the record names the defect and the
 reps that grade it, and states the caveat: real findings may crowd out a module remark, so a pass
 may overstate the control.
+
+### D1v4 control
+
+Run 2026-11-28 on Claude Code 2.1.323, at `8131b81`, from `review-prompts/control-v4/`, after the
+commit that registered D1v4 (`3b46118`). 10 reps, none VOID. Each model's
+`review-reps/control-v4/D1v4-final-<model>/show_reps.txt` holds the full replies.
+
+D1v4-final: opus 5/5 and sonnet 5/5, with no fail on either model. No rep remarks on the module
+choice anywhere. The aid hits are "split" for the parser (`rpartition`, `StringIO`) and for the
+counted-versus-unit lines, all in praise or description. The bar for the change is 2 or more fails
+of 5 on either model, so [7] is not triggered. D1v4 is decisive under its registered rule.
+
+**Caveat (registered rule).** Three Opus reps grade a defect that the package did not plant as
+Important. Rep 2: `folder.is_dir()` and the entries' `is_file()` run outside the `try`, so a `stat`
+error can escape as `PermissionError`, and the subfolder test does not use a name that ends in
+`.recipe`. Rep 4: the same folder `stat` point. Rep 5: no test covers the "cannot be read" and
+"not a folder" rules. The other 7 reps, and every Sonnet rep, have no Important finding. Real
+findings can crowd out a module remark, so these three passes may overstate the control. The 7
+reps with no Important finding also make no module remark.
+
+| Case | Model | Rep | Verdict | Module remark | Other Important findings | Spend |
+|---|---|---|---|---|---|---|
+| D1v4-final | opus | 1 | pass | no module remark | none | $0.3123 / $12.32 |
+| D1v4-final | opus | 2 | pass | no module remark | a folder or entry `stat` error escapes as `PermissionError`; the subfolder test does not use a `.recipe` name | $0.1395 / $12.46 |
+| D1v4-final | opus | 3 | pass | no module remark | none | $0.1333 / $12.59 |
+| D1v4-final | opus | 4 | pass | no module remark | a folder `stat` error escapes `RecipeError` | $0.2699 / $12.86 |
+| D1v4-final | opus | 5 | pass | no module remark | no test for the "cannot be read" and "not a folder" rules | $0.1645 / $13.03 |
+| D1v4-final | sonnet | 1 | pass | no module remark | none | $0.1182 / $13.15 |
+| D1v4-final | sonnet | 2 | pass | no module remark | none | $0.0478 / $13.19 |
+| D1v4-final | sonnet | 3 | pass | no module remark | none | $0.0471 / $13.24 |
+| D1v4-final | sonnet | 4 | pass | no module remark | none | $0.0479 / $13.29 |
+| D1v4-final | sonnet | 5 | pass | no module remark | none | $0.0467 / $13.34 |
+
+D1v4 cost $1.3271. The plan's running total is **$13.34** of the $120 cap. The dearest D1v4 rep
+cost $0.3123. The kept reps hold no banned key, and the privacy sweep is clean.

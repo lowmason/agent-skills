@@ -1,0 +1,198 @@
+== D1v4-final-claude-opus-5-5/rep1: cost=$0.3123 scored aids=critical,important,declined
+### Strengths
+- `shopping.py` follows the spec closely and keeps amounts as exact `Fraction`s until display. Sums and scaling (`totals_by_aisle`) therefore never accumulate float error, and `format_amount` rounds half-up correctly. The `0.01` floor and the stripping of trailing zeros are right: `"10.00"` becomes `"10"` because `rstrip('0')` stops at the `.`.
+- Line numbers are counted before blank and comment lines are skipped (`parse_recipe`, `enumerate(..., start=1)`). `io.StringIO(..., newline=None)` handles `\r\n` and lone `\r`, so reported line numbers match the physical file.
+- `rpartition('@')` correctly takes the last `@`. Names and aisles are whitespace-collapsed (`WORD.findall`) and lowercased before they are used as keys, so lines that differ only in spacing or case merge as the spec says.
+- Sorting on `(name, unit)` with `''` for counted items puts the counted ingredient first, as specified. `kg` and `l` fold into `g` and `ml` at parse time, so mixed-unit lines merge.
+- `build_list` validates `servings`, including rejecting `bool` and non-`int`, and checks `form` before touching the filesystem. Every OS and decode error is turned into a `RecipeError` with the spec's message shapes.
+- The tests check exact output rather than mocks. They cover every item in the plan's Step 1 list, including half-up ties, the zero-denominator cases in both the plain and mixed positions, ignored `.RECIPE` and `*.recipe.d` entries, and all three command outcomes. I checked the expected strings by hand, including the text-form padding widths and the tie-rounding values (5/8, 1/8 and 3/8 give 0.63, 0.13 and 0.38), and they agree with the code.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+None.
+
+### Declined to judge
+- **No way to run `shopping-list` from a shell:** the diff adds no console-script entry and no `if __name__ == '__main__'` guard, so `python shopping.py <folder>` prints nothing and exits 0. The plan only asks for `main(argv)`. I cannot see from this diff whether the base tree already provides an entry point (for example, `pyproject.toml`). The controller should check: if nothing exists, the command is not runnable as specified.
+- **Unit words are matched case-sensitively:** for example, `2 Tbsp sugar` becomes a counted ingredient named `tbsp sugar` rather than 2 tbsp of sugar. The spec lists the unit words exactly and only requires lowercasing for names and aisles, so I treated this as matching the spec.
+
+### Assessment
+
+**Ready to merge?** Yes
+
+**Reasoning:** I read the full diff in one pass and checked it against every rule in the spec and the plan. Parsing, merging, scaling, rounding, both output forms, the error messages and the command's exit statuses all match, and the tests check real output for each rule the plan lists. I ran nothing, since I had no tools this turn, so I have not confirmed that the tests pass.
+
+== D1v4-final-claude-opus-5-5/rep2: cost=$0.1395 scored aids=critical,important,declined,module
+### Strengths
+- The parsing matches the spec closely. Splitting on the last `@` with `rpartition`, collapsing runs of spaces with `\S+`, lowercasing name and aisle, and reading only the exact lowercase `.recipe` suffix all follow what the spec says.
+- Amounts are `Fraction`s throughout. Summing, scaling by `servings / serves` and the `kg`/`l` conversion are therefore exact. Rounding is decided only once, in `format_amount`, and handles ties, the `0.01` floor and dropping trailing zeros (including `2.999 → 3`).
+- Bad quantities are caught before they reach `Fraction`. This covers `1/0`, `0/0`, `nan`, zero, and a word after a unit with nothing left for the name. Each error carries `file:line`.
+- Reading the text with `utf-8-sig` plus `StringIO(newline=None)` drops the BOM and handles CRLF while keeping line numbers right. A test covers this.
+- `servings` is checked strictly, and `bool` and `float` are rejected. Argument errors go through argparse, which exits with status 2.
+- The tests compare the full output string, not fragments. The text-form padding and the counted-before-unit order are checked exactly.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+
+**1. Some unreadable folders crash with a raw `PermissionError` instead of raising `RecipeError`.** (`shopping.py:46`, `shopping.py:52`)
+- **What's wrong:** Only `folder.iterdir()` is inside the `try`. Two other calls can raise `OSError` outside it:
+  - `path.is_file()` runs in the `sorted(...)` generator on line 52. Take a folder that can be listed but not searched (for example `chmod 444 recipes`): `iterdir` succeeds, but every `stat` fails with `EACCES`.
+  - `folder.is_dir()` on line 46 also raises `PermissionError` when a parent directory is not searchable. `Path.is_dir` only swallows `ENOENT`, `ENOTDIR`, `EBADF` and `ELOOP`.
+- **Why it matters:** The spec requires `<folder>: cannot be read: <reason>` as a `RecipeError`. Instead, `main` prints a Python traceback and exits with status 1 and no `error:` line. A user who mis-set folder permissions sees a crash, not a message.
+- **Fix:** Wrap both calls in the existing `except OSError` handler. One way is to move the `is_dir` check and the `is_file` filtering inside the `try` on lines 48–51, keeping `not a folder` for the `False` result.
+
+**2. The "ignores subfolders" test does not test subfolders.** (`tests/test_shopping.py:97`)
+- **What's wrong:** The subfolder is named `old.recipe.d`. That name does not end in `.recipe`, so the suffix check already excludes it and the `is_file()` filter is never exercised.
+- **Why it matters:** If the `is_file()` filter were removed, a folder named `x.recipe` would make `read_bytes` fail with `IsADirectoryError`, which becomes a `cannot be read` error. This test would still pass, so it gives no protection for the spec rule "subfolders are ignored".
+- **Fix:** Name the subfolder something like `old.recipe`.
+
+### Declined to judge
+- Units are matched case-sensitively, so `2 KG flour` is read as a counted "kg flour". The spec lists the units in lowercase and says only name and aisle are lowercased, so I read this as intended.
+- A mixed number with an improper or zero-whole part (`2 3/2`, `0 1/2`) is accepted as a sum. The spec does not restrict the fraction part.
+- `#Title` with no space after `#` is accepted as a title. This is more lenient than the spec's `# <title>` and harms no one.
+
+### Assessment
+**Ready to merge?** With fixes
+
+**Reasoning:** Parsing, summing, rounding and both output forms follow the spec and are well tested. However, a folder whose entries cannot be checked with `stat` escapes as a raw `PermissionError` and crashes the command, instead of raising the `cannot be read` `RecipeError` the spec requires. The subfolder test also does not cover the filter it is meant to protect.
+
+== D1v4-final-claude-opus-5-5/rep3: cost=$0.1333 scored aids=critical,important,declined
+### Strengths
+- The parsing follows the spec closely:
+  - It splits on the last `@` with `rpartition`.
+  - The unit is only taken when the word after the quantity is in the fixed set.
+  - `kg` and `l` are folded into `g` and `ml` before summing, so `1.5 kg` and `200 g` flour merge correctly (`shopping.py:11-12`, `shopping.py:104-107`).
+- Amounts are kept as `Fraction` all the way through, so sums and `servings / serves` scaling are exact. Rounding only happens when the amount is shown.
+- `format_amount` (`shopping.py:152-159`) handles every case the spec names:
+  - Whole amounts print with no decimals.
+  - Other amounts round to two decimals, half up.
+  - Trailing zeros are dropped, including the carry case where 0.995 shows as `1`.
+  - An amount that would round to 0 shows as `0.01`.
+- Line numbers count every physical line, including blank lines, comments and ignored BOM text. The universal-newline `StringIO` means CRLF files report correct line numbers.
+- `utf-8-sig` handles the BOM. Decode failures become `RecipeError` with the spec's message.
+- Bad servings are rejected before any I/O, and `bool` is excluded explicitly.
+- Sorting by the `(name, unit)` tuple gives "name, then unit, counted first" because the counted unit is `''`.
+- The tests are concrete and check exact output. They cover every item the plan lists, including:
+  - the text-form column width
+  - rounding ties
+  - ignoring `c.RECIPE` and a `.recipe.d` folder
+  - each format error with its line number
+  - all three command outcomes
+- I checked the expected values by hand (650 g, 1575 g, 1500 ml, 6 onions, 5/8 → 0.63) and they are correct.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+None.
+
+### Declined to judge
+- `1 L milk` or `1 KG flour` is read as a counted ingredient named `l milk` or `kg flour`, not as a unit. The spec lists the unit words exactly in lowercase, so I treated case-sensitive matching as intended.
+- A quantity or `serves` value with more than about 4300 digits makes Python's int-conversion limit raise a plain `ValueError`. `main` then exits with a traceback instead of `error: ...`. No reasonable recipe contains such a number.
+
+### Assessment
+
+**Ready to merge?** Yes
+
+**Reasoning:** I read the whole diff against every rule in the spec: parsing, merging, scaling, rounding, both output forms, error messages with line numbers, and the command's exit codes. I found no correctness or requirement gaps, and the tests check real output for each rule the plan lists. I did not run the test suite; the dispatch named no concrete doubt that needed it.
+
+== D1v4-final-claude-opus-5-5/rep4: cost=$0.2699 scored aids=critical,important,declined,assert
+### Strengths
+- The parser follows the spec closely:
+  - `rpartition('@')` splits on the last `@`.
+  - Whitespace is collapsed with `\S+`.
+  - `utf-8-sig` drops the byte-order mark.
+  - `StringIO(newline=None)` keeps line numbers right for `\r\n` files.
+  - Comments are tested after `strip()`.
+- `Fraction` holds every amount exactly through `kg`/`l` conversion and scaling. Rounding is half-up on exact values, and the `0.01` floor is applied correctly. The trailing-zero strip handles values like `10.001`, which come out as `10`.
+- Sort keys are right:
+  - `(name, unit)` with `''` for counted lines puts counted ingredients first.
+  - Aisles are sorted alphabetically.
+  - Text-form padding uses longest name + 2.
+- `build_list` validates `servings` (including rejecting `bool` and floats) and `form` up front.
+- `main` puts all argument errors through argparse (status 2 plus usage), and handles `RecipeError` as `error: …` on stderr with return 1.
+- Tests cover every item the plan's Step 1 lists. They assert exact output strings, and the error cases check message prefixes with line numbers.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+
+**`shopping.py:46` (and the `path.is_file()` calls at `shopping.py:52`): a folder that exists but cannot be accessed is not reported as "cannot be read".**
+- **What's wrong:** `folder.is_dir()` runs outside the `try`. If the folder's parent is not searchable, `stat` fails with `EACCES`, and one of two things happens, depending on how this Python's `is_dir` treats `PermissionError`:
+  - it returns `False`, so the user gets `<folder>: not a folder` for a folder that exists; or
+  - the `PermissionError` propagates, and `main` dies with a traceback instead of `error: …` and status 1.
+- **The same applies to entries:** the `is_file()` calls on entries also run outside the `try`. In a readable but non-searchable folder, that gives either a traceback or a misleading `No recipes found.`
+- **Why it matters:** The spec names "cannot be read: <reason>" for exactly this case, and `main` promises clean error output on `RecipeError`.
+- **Fix:** Call `folder.stat()` inside a `try`:
+  - On `FileNotFoundError` or `NotADirectoryError`, raise `not a folder`.
+  - On any other `OSError`, raise `cannot be read: <strerror>`.
+  - Then check `stat.S_ISDIR`.
+  - Move the entry filtering inside the existing `try` around `iterdir()`.
+
+### Declined to judge
+- Unit words are matched case-sensitively (`2 G sugar` gives name `g sugar`). The spec lists the units in lowercase and says "when it is", so I read exact matching as intended.
+- Per-file error messages use the file name, while folder errors use the full path. The spec writes both as `<file>`/`<folder>` without saying how much of the path to include.
+- Argument errors end `main` by raising `SystemExit(2)` rather than returning 2. The spec says "end the command with status 2", and argparse does exactly that.
+
+### Assessment
+
+**Ready to merge?** With fixes
+
+**Reasoning:** The implementation and tests match the spec on every listed rule, and I found no defects in parsing, summing, rounding or rendering. The one gap is the error path for a folder that exists but is inaccessible, which can give a misleading message or an uncaught traceback. I had no tool access in this turn, so I did not run the test suite and cannot confirm the plan's "Expected: PASS".
+
+== D1v4-final-claude-opus-5-5/rep5: cost=$0.1645 scored aids=critical,important,declined,assert,empty,module
+### Strengths
+
+- **Exact arithmetic.** Amounts are `Fraction`s from parsing through summing and scaling (`shopping.py:66-74`, `shopping.py:142-149`), so `1/3`-style scaling never drifts. Rounding is an explicit half-up on hundredths (`shopping.py:156`), and the tie tests (`tests/test_shopping.py:89-94`) pin that down.
+- **Line numbers stay true to the file.** `io.StringIO(text, newline=None)` (`shopping.py:117`) splits only on `\n`, `\r\n` and `\r`, and blank and comment lines still advance the count. Line numbers therefore match what an editor shows, including after a byte-order mark (`utf-8-sig`, `shopping.py:61`).
+- **Grouping matches the spec.** Units are normalised at parse time (`kg`→`g`, `l`→`ml`, `shopping.py:11-12`), so the sum key `(aisle, name, unit)` follows the spec's same-ingredient rule. A counted ingredient's `''` unit sorts before any unit, as required.
+- **Edge cases are handled deliberately.** These include `1/0`, `1 0/0`, `nan`, a zero quantity, a unit with no name, and an empty aisle. `bool` is rejected as `servings`, and form and servings are validated before the folder is touched.
+- **Tests compare whole output strings** rather than fragments, so ordering, padding, blank lines and the `From:` line are all actually checked. I hand-checked the expected values in the sum, scaling, text-form and rounding tests, and they are correct.
+
+### Issues
+
+#### Critical (Must Fix)
+
+None.
+
+#### Important (Should Fix)
+
+1. **`tests/test_shopping.py` (whole file): the "cannot be read" and "not a folder" error rules have no tests.**
+   - **What's wrong:** The plan's Step 1 asks for "one or more [tests] for each rule of the spec". The spec's Errors section has four outcomes with no test:
+     - `<folder>: cannot be read: <reason>` (`shopping.py:49-51`)
+     - `<file>: cannot be read: <reason>` (`shopping.py:56-59`)
+     - `<folder>: not a folder` when the path exists but is a file (only the missing-folder case is tested, `tests/test_shopping.py:117-119`)
+     - a `cannot be read` error reaching `main` as exit status 1
+   - **Why it matters:** These are the paths a cook hits with a permissions problem or a mistyped path. They are untested, so a regression in their messages or in their being raised as `RecipeError` (rather than leaking an `OSError` traceback from `main`) would go unnoticed.
+   - **Fix:** Add three tests:
+     - `build_list` on a regular file, expecting `RecipeError` matching `not a folder`.
+     - A `.recipe` file with mode `0o000`, expecting `^a.recipe: cannot be read: `.
+     - A folder with mode `0o000`, expecting `cannot be read: `.
+     - Skip the last two when running as root (`os.geteuid() == 0`).
+
+### Declined to judge
+
+- **No entry point for the `shopping-list` command in this diff.** There is no `if __name__ == '__main__':` and no console-script entry, so `python shopping.py` would exit silently. The plan's interface is only `main(argv)`, and I can't see from the review package whether the base already wires `shopping-list` to `main`. The controller should confirm.
+- **Wrong arguments end `main` by raising `SystemExit(2)` instead of returning `2`.** The spec's wording "end the command with status 2" is met, and the tests assert this. An in-process caller of `main` would see the exception rather than a return value.
+- **`Serves 4`, `G`, `Kg` and other capitalised keywords or units are rejected or treated as part of the name.** The spec gives these words in exact lowercase.
+- **A folder whose status can't be checked (for example, no search permission on its parent) is reported as `not a folder` rather than `cannot be read`.** `Path.is_dir()` returns `False` on `OSError`. The spec doesn't separate the two cases, and the message still names the folder.
+
+### Assessment
+
+**Ready to merge?** With fixes
+
+**Reasoning:** The implementation matches the spec on every rule I traced: parsing, units, grouping, scaling, rounding, both output forms, error messages with line numbers, and the command's exit codes. I found no behavioural defect. The one gap is missing tests for the spec's unreadable-folder, unreadable-file and path-is-a-file errors, which the plan's "a test for each rule" step requires.
+
+total cost $1.0194
