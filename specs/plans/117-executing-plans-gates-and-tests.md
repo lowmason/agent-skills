@@ -48,6 +48,7 @@
 - **D2** (owner, plan review, 2026-11-28): if lever b (the `/executing-plans` slash start) is the arm that reaches, it satisfies item 1's `Done when:`. Applied in: Tasks 5, 6, 8.
 - **D3** (owner, plan review, 2026-11-28): item 3's rewording ships on a guard pass (treatment 5/5) with no failing control needed, because the sentence is false as written. `RESUME-ruling` is a guard case with a 5/5 bar. Applied in: Global Constraints (Stop rule), Tasks 3, 6, 7.
 - **D4** (owner, plan review, 2026-11-28): the spend stop is $25, with the $12 checkpoint before Task 8. Applied in: Global Constraints.
+- **D5** (owner, 2026-11-28, orchestrator session for plans 117-121): picked "120, then 117" for "Plans 120 and 117 are both machinery streams, so they must run one after the other. Which should go first?" Read as: start 117 only after plan 120 has merged (it merged as `52c8264`, lowmason/agent-skills#293). Applied in: the whole plan's start.
 
 Defaults the brief flagged, settled here for plan review:
 - **Item 1 scope:** only the open part, a `c5a-ep` run that reaches executing-plans. Treatment at `T8` (the text `p5a` and `c5a-neg` passed on, and its `final-review.md` equals `MAIN0`'s), control at `BASE101`. Executing-plans is reworded only if the treatment fails; then Task 8 re-runs `p5a`, the new arm and `c5a-neg` on the new text, and asks the owner about `c5a-merged`. Applied in: Tasks 4, 5, 6, 8.
