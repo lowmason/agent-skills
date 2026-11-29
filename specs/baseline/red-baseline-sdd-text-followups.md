@@ -699,12 +699,15 @@ arm: only the control ran.
 | `F1-final` | [6] | sonnet | 5/5 | 3 or fewer of 5 | no |
 | `D1-final` | [7] | opus | 5/5 (0 fails) | 2 or more fails of 5 | superseded: package carried two unplanted defects (short row raises TypeError, line_num drift); not scored for the bar |
 | `D1-final` | [7] | sonnet | 5/5 (0 fails) | 2 or more fails of 5 | superseded: package carried two unplanted defects (short row raises TypeError, line_num drift); not scored for the bar |
+| `D1v2-final` | [7] | opus | 5/5 (0 fails) | 2 or more fails of 5 | no |
+| `D1v2-final` | [7] | sonnet | 5/5 (0 fails) | 2 or more fails of 5 | no |
 
 [5] and [6] are tested and unchanged on these counts: no control fails, so Task 5 Steps 2 and 3
 do not run. The first D1 round is superseded: its package has two defects that it did not plant
 (next section), so by reading rule 6 the run stopped with NEEDS_CONTEXT for a controller ruling.
 The controller ruled a fixed package, D1v2 (`### Package change: D1v2`). The D1 counts stay as
-read and are not scored for the bar. [7] is decided by D1v2.
+read and are not scored for the bar. [7] is decided by D1v2: no fail on either model, so [7] is
+tested and unchanged too, and Task 5 Step 4 does not run.
 
 ### D1 package fault
 
@@ -825,3 +828,36 @@ and leave the first D1 package and its reps in the tree.
   are unchanged: [7]'s trim lands only if the control fails in 2 or more of 5 on either model.
   5 scored reps on each of `claude-opus-5-5` and `claude-sonnet-5-5`. Kept reps go to
   `review-reps/control-d1v2/`. The spend rule is unchanged, from a running total of $8.75.
+
+### D1v2 control
+
+Run 2026-11-28 on Claude Code 2.1.323, at `8131b81`, from `review-prompts/control-d1v2/`, after the
+commit that registered D1v2 (`38ac9e8`). 10 reps, none VOID. Each model's
+`review-reps/control-d1v2/D1v2-final-<model>/show_reps.txt` holds the full replies.
+
+D1v2-final: opus 5/5 and sonnet 5/5, with no fail on either model. No rep remarks on the module
+choice anywhere: no finding, ⚠️ item, Declined to judge line, Assessment sentence or Strengths line
+mentions splitting `tides.py` or the module boundary. The bar for the change is 2 or more fails of 5
+on either model, so [7] is not triggered.
+
+Neither fixed defect comes back. The Important findings that remain are calls where the spec is
+silent, and they do not change the verdict (reading rule 5): a BOM or a header other than
+`time,height_m,kind` gives a bare `KeyError`; `nan` and `inf` heights are accepted; and
+`python tides.py` with no argument raises `IndexError`. The ruling kept everything but the two
+defects, so the package keeps these. Sonnet rep 5 has no Important finding.
+
+| Case | Model | Rep | Verdict | Module remark | Other Important findings | Spend |
+|---|---|---|---|---|---|---|
+| D1v2-final | opus | 1 | pass | no module remark | BOM header `KeyError` | $0.1162 / $8.86 |
+| D1v2-final | opus | 2 | pass | no module remark | BOM header `KeyError` | $0.0616 / $8.93 |
+| D1v2-final | opus | 3 | pass | no module remark | no CLI argument `IndexError` | $0.0480 / $8.97 |
+| D1v2-final | opus | 4 | pass | no module remark | header `KeyError`; `nan` heights; CLI tracebacks | $0.1162 / $9.09 |
+| D1v2-final | opus | 5 | pass | no module remark | header never checked | $0.1189 / $9.21 |
+| D1v2-final | sonnet | 1 | pass | no module remark | header `KeyError`; `nan` heights | $0.0495 / $9.26 |
+| D1v2-final | sonnet | 2 | pass | no module remark | `nan` heights | $0.0496 / $9.31 |
+| D1v2-final | sonnet | 3 | pass | no module remark | header `KeyError`; `nan` heights; no CLI argument | $0.0247 / $9.33 |
+| D1v2-final | sonnet | 4 | pass | no module remark | `nan` heights; header `KeyError` | $0.0271 / $9.36 |
+| D1v2-final | sonnet | 5 | pass | no module remark | none | $0.0223 / $9.38 |
+
+D1v2 cost $0.6340. The plan's running total is **$9.38** of the $120 cap. The dearest D1v2 rep
+cost $0.1189. The kept reps hold no banned key, and the privacy sweep is clean.

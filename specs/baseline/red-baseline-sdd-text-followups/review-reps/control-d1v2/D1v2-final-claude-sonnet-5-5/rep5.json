@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 16073,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.022295300000000004,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 331,
+    "cache_read_input_tokens": 8573,
+    "output_tokens": 2011,
+    "output_tokens_details": {
+      "thinking_tokens": 1272
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 331,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 2011,
+      "cacheReadInputTokens": 8573,
+      "cacheCreationInputTokens": 331,
+      "webSearchRequests": 0,
+      "costUSD": 0.022295300000000004,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 1272,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 331,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Strengths\n- `tide_table` matches the spec's format. Tracing `{kind:<6}{height:5.2f}` by hand gives `04:12  high   2.30 m` and `10:25  low    0.40 m`, which are exactly the strings the tests expect.\n- Line numbers come from `reader.line_num`, read after each row is fetched. This stays correct after blank lines, which `DictReader` skips (`tides.py:30`).\n- A short row has `None` for the missing fields, so `float(None)` raises `TypeError`. This is caught and re-raised as a `ValueError` naming the line (`tides.py:20-23`). The same path covers a row with a time and height but no kind, which fails the kind check with a line number.\n- Sorting is on the parsed `time`, not the string, and it is stable. `raise ... from None` keeps the traceback clean.\n- All eight planned tests are present and each asserts real behavior. `test_main_prints_the_table` goes through a real file.\n\nI did not run the suite, because I have no tools in this turn. I checked the code and tests by reading the diff.\n\n### Issues\n\n#### Critical (Must Fix)\nNone.\n\n#### Important (Should Fix)\nNone.\n\n### Declined to judge\n- A CSV whose header is missing, differently named or preceded by a UTF-8 BOM raises `KeyError: 'time'` instead of `ValueError`. The spec only says the header is `time,height_m,kind` and does not say what happens when it is wrong.\n- `python tides.py` with no argument raises `IndexError`, and a nonexistent file raises `FileNotFoundError`. The spec does not define usage or file error behavior.\n- `nan` or `inf` as a height is accepted and printed. The spec says only that an unreadable height is an error, and does not say whether these count as unreadable.\n- A single-digit hour such as `4:12` is accepted and printed as `04:12`. The spec does not say whether a non-padded `HH:MM` is acceptable.\n\n### Assessment\n**Ready to merge?** Yes\n\n**Reasoning:** The implementation meets every requirement in the spec and the plan. The error line numbers are correct, including after blank lines. I found no defect a user would meet on the specified inputs.",
+  "ttft_ms": 14073,
+  "type": "result",
+  "duration_ms": 19306,
+  "ttft_stream_ms": 3620,
+  "time_to_request_ms": 3229,
+  "first_content_frame_ms": 3620,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

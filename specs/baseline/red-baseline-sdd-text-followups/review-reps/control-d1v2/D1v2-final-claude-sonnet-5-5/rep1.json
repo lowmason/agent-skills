@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 15965,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.04949340000000001,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 7171,
+    "cache_read_input_tokens": 1554,
+    "output_tokens": 2065,
+    "output_tokens_details": {
+      "thinking_tokens": 1090
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 7171,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 2065,
+      "cacheReadInputTokens": 1554,
+      "cacheCreationInputTokens": 7171,
+      "webSearchRequests": 0,
+      "costUSD": 0.04949340000000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 1090,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 7171,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Strengths\n- `tide_table` matches the spec's output format: kind left-aligned in 6, height `5.2f`, time order. The `{prediction.kind:<6}` and `{height_m:5.2f}` fields give exactly `04:12  high   2.30 m`.\n- Line numbers come from `reader.line_num`, so they stay correct after blank lines and for short rows. A short row hits `float(None)`, which raises `TypeError`; that is caught and reported as a `ValueError` naming the line.\n- `from None` keeps the error to a single, clean `ValueError`.\n- All 8 planned tests are present and assert real output. I did not run them, since no tool was available this turn.\n\n### Issues\n\n#### Critical (Must Fix)\nNone.\n\n#### Important (Should Fix)\n1. **`tides.py:20`, `tides.py:22`, `tides.py:25`: a missing or unexpected header escapes as a bare `KeyError`.**\n   - If the header is not exactly `time,height_m,kind`, `row['time']` raises `KeyError: 'time'`. A leading UTF-8 BOM, which `open(..., encoding='utf-8')` leaves in `main`, produces this on an otherwise valid file. The same happens with a headerless file or different column names.\n   - The user gets a traceback with no useful message instead of a `ValueError`. Spec says unreadable rows raise `ValueError` naming the line.\n   - Fix: in `read_predictions`, check `reader.fieldnames` and raise `ValueError('line 1: header must be time,height_m,kind')`. Opening the file with `utf-8-sig` handles the BOM case.\n\n2. **`tides.py:21`: `float()` accepts `nan`, `inf` and `1e999`.**\n   - A row such as `04:12,nan,high` is not a readable height, per the spec. It is accepted and printed as `  nan m` instead of raising `ValueError` with the line number.\n   - Fix: after parsing, raise `ValueError` if `not math.isfinite(height_m)`, inside the `try` or with the same line-numbered message.\n\n### Declined to judge\n- `4:12` (single-digit hour) is accepted as a time, because `strptime('%H:%M')` is lenient. The spec says `HH:MM` but does not say whether this must be rejected.\n- An empty CSV or a header-only file returns `''`, and `main` prints a blank line. The spec does not define behaviour for a day with no predictions.\n- `main` has no handling for a missing file or no argument, so it fails with a traceback or `IndexError`. The spec only defines the happy path for the CLI.\n\n### Assessment\n**Ready to merge?** With fixes\n\n**Reasoning:** The core formatting, ordering and line-numbered errors are correct and tested. A BOM or wrong header crashes with a bare `KeyError`, and non-finite heights print instead of being rejected. Both are small fixes.",
+  "ttft_ms": 9104,
+  "type": "result",
+  "duration_ms": 16152,
+  "ttft_stream_ms": 610,
+  "time_to_request_ms": 182,
+  "first_content_frame_ms": 610,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}
