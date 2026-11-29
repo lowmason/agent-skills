@@ -1914,5 +1914,5 @@ spend check before each batch was the running total + $2.50, at most $21.39.
   raise it.
 
 The round cost $1.9140 with the probe. The plan's running total is **$18.89** ($18.8947). The kept
-reps and the probe hold no banned key, no `/Users/` and no run path, `check_scrub.py` passes, and
+reps and the probe hold no banned key, no home-directory path and no run path, `check_scrub.py` passes, and
 the privacy sweep is clean.
