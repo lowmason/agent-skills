@@ -1266,6 +1266,16 @@ Changes from upstream:
     embed the skill's old and new text, upstream-derived parts included
     (MIT, LICENSE-superpowers). Its fixtures are this repository's own
     (specs/baseline/red-baseline-sdd-text-followups.md).
+  - Plan 120 (2026-11-28) also changed agents/task-reviewer.md and the
+    Full Form of subagent-driven-development's task-reviewer-prompt.md,
+    both adapted from superpowers. Each gained one sentence after its
+    text on the global constraints that bind the task. The sentence says
+    that those constraints are not stated rules for the mutant step, even
+    where the brief repeats them, and that stated rules come only from
+    the spec excerpts and the brief's own requirement lines. It follows
+    the owner's ruling of 2026-11-17 on the two readings of "stated
+    rule". The sentence is local, and no upstream text was taken. The
+    shared reviewer block is unchanged, and runtimes/ was regenerated.
 
     brainstorming/
     dispatching-parallel-agents/

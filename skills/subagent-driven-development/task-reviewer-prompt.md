@@ -101,6 +101,10 @@ Subagent (general-purpose):
     Global constraints from the spec/design that bind this task:
     [GLOBAL_CONSTRAINTS]
 
+    They are not stated rules for the mutant step, even where the brief
+    repeats them: stated rules come only from the spec excerpts and the
+    brief's own requirement lines.
+
     Rulings that change this task's plan tests: [TEST_RULINGS]
 
     ## What the Implementer Claims They Built
