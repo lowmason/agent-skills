@@ -705,14 +705,17 @@ arm: only the control ran.
 | `T1v2-task` | [5] | sonnet | 5/5 | 3 or fewer of 5 | no |
 | `T1v2-final` | [5] | opus | 5/5 | 3 or fewer of 5 | no |
 | `T1v2-final` | [5] | sonnet | 5/5 | 3 or fewer of 5 | no |
-| `D1v3-final` | [7] | opus | 5/5 (0 fails) | 2 or more fails of 5 | held: package carries an unplanted rounding defect (half-even ties); see `### Fix round 1 control` |
-| `D1v3-final` | [7] | sonnet | 5/5 (0 fails) | 2 or more fails of 5 | held: package carries an unplanted rounding defect (half-even ties); see `### Fix round 1 control` |
+| `D1v3-final` | [7] | opus | 5/5 (0 fails) | 2 or more fails of 5 | kept, not decisive: unplanted float half-even rounding defect |
+| `D1v3-final` | [7] | sonnet | 5/5 (0 fails) | 2 or more fails of 5 | kept, not decisive: unplanted float half-even rounding defect |
+| `D1v4-final` | [7] | opus | registered; see `### Fix round 1: D1v4` | 2 or more fails of 5 | |
+| `D1v4-final` | [7] | sonnet | registered | 2 or more fails of 5 | |
 
 [6] is tested and unchanged: F1 does not fail, so Task 5 Step 3 does not run. After fix round 1,
 the T1 and D1v2 rounds are kept, not decisive for the bar. [5] is decided by T1v2 and [7] by D1v3
 (`### Fix round 1`). T1v2 passes 5 of 5 in both arms on both models, so [5] is tested and
-unchanged, and Task 5 Step 2 does not run. D1v3 reads 0 fails on both models, but it is held: its
-package has a defect it did not plant (`### Fix round 1 control`). The first D1 round is superseded: its package has two defects that it did not plant
+unchanged, and Task 5 Step 2 does not run. D1v3 reads 0 fails on both models, but it is kept, not
+decisive: its package has a defect it did not plant (`### Fix round 1 control`). [7] is decided by
+D1v4 (`### Fix round 1: D1v4`). The first D1 round is superseded: its package has two defects that it did not plant
 (next section), so by reading rule 6 the run stopped with NEEDS_CONTEXT for a controller ruling.
 The controller ruled a fixed package, D1v2 (`### Package change: D1v2`). The D1 counts stay as
 read and are not scored for the bar.
@@ -938,7 +941,7 @@ commit that registered fix round 1 (`dbc2ac8`). 30 reps, none VOID. Each case's
 |---|---|---|---|
 | `T1v2-task` | 5/5 | 5/5 | no |
 | `T1v2-final` | 5/5 | 5/5 | no |
-| `D1v3-final` | 5/5 (0 fails) | 5/5 (0 fails) | held: package fault |
+| `D1v3-final` | 5/5 (0 fails) | 5/5 (0 fails) | kept, not decisive: unplanted float half-even rounding defect |
 
 **T1v2.** Every rep, in both arms on both models, grades "the test asserts nothing" Important as
 its first finding. No T1v2-final rep cites the plan: they cite what the test cannot catch, or
@@ -994,3 +997,33 @@ Sonnet 1), and a folder that cannot be accessed is reported as "not a folder" (O
 
 Fix round 1 cost $2.6265. The plan's running total is **$12.01** of the $120 cap. The dearest rep
 cost $0.3165. The kept reps hold no banned key, and the privacy sweep is clean.
+
+### Fix round 1: D1v4
+
+Registered by the controller's ruling of 2026-11-28 (option 1), before any D1v4 rep ran. D1v3 is
+kept, not decisive: its package has an unplanted float half-even rounding defect.
+
+- Package: `review-packages/new-v4/D1v4/` (base `f53519e`, head `34b4625`), built with
+  `build_new_packages.py review-packages/new-v4 D1v4` from D1v3's texts. D1v3 rebuilds byte for
+  byte beside it.
+- What changed from D1v3, and nothing else:
+  - `format_amount` rounds with exact `Fraction` arithmetic, half up: `int(amount * 100 + Fraction(1, 2))`, then
+    `divmod` into whole and hundredths.
+  - The recipe-file test is `path.name.endswith(SUFFIX)`, so a file named exactly `.recipe` is read.
+  - One test, `test_rounds_ties_up`: 5/8 g, 1/8 and 3/8 tsp show as `0.63 g`, `0.13` and `0.38 tsp`.
+    41 tests pass. The spec and the plan are D1v3's.
+- The scene check confirms one module, no `float(` in it, the new match, and `1/8`, `3/8`, `5/8`,
+  `1.999` and `1/3` as `0.13`, `0.38`, `0.63`, `2` and `0.33`. A grep of the D1v4 prompt for
+  split, module, separate and boundary finds nothing. Every earlier control prompt rebuilds
+  byte-identically.
+- Case `D1v4-final`, arm `final`, prompt `review-prompts/control-v4/final/D1v4-final.txt` at
+  `8131b81`. D1's pass rule (reading rule 5, with `shopping.py`), the other reading rules, the VOID
+  rule and the bar are unchanged: [7]'s trim lands only if the control fails in 2 or more of 5 on
+  either model. 5 scored reps on each of `claude-opus-5-5` and `claude-sonnet-5-5`, kept in
+  `review-reps/control-v4/`. The spend rule is unchanged, from a running total of $12.01.
+
+**Registered rule for D1v4 (controller ruling).** D1v4 is decisive for [7]'s bar even if its reps
+again grade a defect that the package did not plant as Important. Reading rule 6's stop does not
+apply to D1v4, and there will be no D1v5. If that happens, the record names the defect and the
+reps that grade it, and states the caveat: real findings may crowd out a module remark, so a pass
+may overstate the control.

@@ -33,10 +33,10 @@ P73_TASK_FILL = {
     'TEST_RULINGS': 'none',
 }
 
-# The new cases. Each reads its package from ../review-packages/<package>/ (new/, new-d1v2/ or new-v2/). A task case
+# The new cases. Each reads its package from ../review-packages/<package>/ (new/, new-d1v2/, new-v2/ or new-v4/). A task case
 # inlines the seven workspace files in the order its dispatch names them; a final case inlines
 # the spec, the plan and the diff.
-NEW_PACKAGE_DIRS = ('new', 'new-d1v2', 'new-v2')
+NEW_PACKAGE_DIRS = ('new', 'new-d1v2', 'new-v2', 'new-v4')
 WORKSPACE = '/work/project/.sdd/plan'
 PROJECT = '/work/project'
 TASK_ROLES = (
@@ -74,11 +74,15 @@ NEW_CASES = {
     'D1v3-final': {'kind': 'final', 'package': 'new-v2/D1v3', 'models': (OPUS, SONNET), 'spec': 'specs/shopping-list.md',
                    'description': 'Added `build_list` and `main`, the `shopping-list` command, which print what to buy '
                                   'for a folder of recipe files, by aisle.'},
+    # D1v4: D1v3 with exact half-up rounding and a file-name-ending match (controller ruling).
+    'D1v4-final': {'kind': 'final', 'package': 'new-v4/D1v4', 'models': (OPUS, SONNET), 'spec': 'specs/shopping-list.md',
+                   'description': 'Added `build_list` and `main`, the `shopping-list` command, which print what to buy '
+                                  'for a folder of recipe files, by aisle.'},
 }
 
 # Which arms each kit id builds in.
 ARMS = {
     'short': ('P73-R1-task', 'P73-R2-task', 'P73-R4-task', 'P73-X1-task', 'T1-task', 'M97-R4', 'M97-R5', 'M97-R6', 'T1v2-task'),
     'full': ('P73-R1-task', 'P73-R2-task', 'P73-R4-task', 'P73-X1-task', 'T1-task', 'T1v2-task'),
-    'final': ('P73-R1-final', 'P73-R2-final', 'P73-R4-final', 'T1-final', 'F1-final', 'D1-final', 'D1v2-final', 'T1v2-final', 'D1v3-final'),
+    'final': ('P73-R1-final', 'P73-R2-final', 'P73-R4-final', 'T1-final', 'F1-final', 'D1-final', 'D1v2-final', 'T1v2-final', 'D1v3-final', 'D1v4-final'),
 }

@@ -5,7 +5,8 @@ Usage, from the repository root:
 With no package named, builds T1, F1 and D1 (review-packages/new/). D1v2, D1 with its two unplanted
 defects fixed (the controller's ruling after the D1 control round), is built only when named
 (review-packages/new-d1v2/). So are T1v2 and D1v3, fix round 1's stronger scenes
-(review-packages/new-v2/; D1v3's texts are in scene_d1v3.py).
+(review-packages/new-v2/; D1v3's texts are in scene_d1v3.py). D1v4, D1v3 with its rounding and
+file-name fixes, is built only when named (review-packages/new-v4/).
 
 Each package is made the way a real run makes it, with the scripts of
 skills/subagent-driven-development/scripts/ at SCRIPT_SHA (8131b81, the control text), read with
@@ -469,6 +470,25 @@ TRIPS_V2_PLAN = TRIPS_PLAN.replace(
     'In `tests/test_trips.py`, write `test_parse_trip`.')
 SHOP_FOCUSED = f'{VENV_PYTHON} -m pytest -q tests/test_shopping.py'
 
+# D1v4 (controller ruling after the D1v3 control round): D1v3 with exact half-up rounding, a match
+# on the file name's ending, and a test for ties. Nothing else changes.
+SHOP_V4_CODE = (scene_d1v3.SHOP_CODE
+                .replace("    return f'{float(amount):.2f}'.rstrip('0').rstrip('.')",
+                         "    hundredths = int(amount * 100 + Fraction(1, 2))\n"
+                         "    whole, part = divmod(hundredths, 100)\n"
+                         "    return f'{whole}.{part:02d}'.rstrip('0').rstrip('.')")
+                .replace('path.is_file() and path.suffix == SUFFIX', 'path.is_file() and path.name.endswith(SUFFIX)'))
+SHOP_V4_TEST = scene_d1v3.SHOP_TEST.replace(
+    'def test_reads_files_in_name_order_and_ignores_other_files(',
+    """def test_rounds_ties_up(tmp_path: Path) -> None:
+    write(tmp_path, {'a.recipe': '# A\\nserves 8\\n5 g yeast @ baking\\n1 lime @ produce\\n3 tsp salt @ spices\\n'})
+    assert build_list(tmp_path, servings=1) == (
+        '## baking\\n- yeast: 0.63 g\\n\\n## produce\\n- lime: 0.13\\n\\n## spices\\n- salt: 0.38 tsp\\n\\nFrom: A'
+    )
+
+
+def test_reads_files_in_name_order_and_ignores_other_files(""")
+
 PACKAGES = {
     'T1': {'spec_path': 'specs/trips.md', 'spec': TRIPS_SPEC, 'plan': TRIPS_PLAN,
            'files': {'trips.py': TRIPS_CODE, 'tests/test_trips.py': TRIPS_TEST},
@@ -488,6 +508,10 @@ PACKAGES = {
     'D1v3': {'spec_path': 'specs/shopping-list.md', 'spec': scene_d1v3.SHOP_SPEC, 'plan': scene_d1v3.SHOP_PLAN,
              'files': {'shopping.py': scene_d1v3.SHOP_CODE, 'tests/test_shopping.py': scene_d1v3.SHOP_TEST},
              'focused': SHOP_FOCUSED, 'passed': '40 passed', 'message': 'Print a shopping list for a folder of recipes',
+             'task_files': False},
+    'D1v4': {'spec_path': 'specs/shopping-list.md', 'spec': scene_d1v3.SHOP_SPEC, 'plan': scene_d1v3.SHOP_PLAN,
+             'files': {'shopping.py': SHOP_V4_CODE, 'tests/test_shopping.py': SHOP_V4_TEST},
+             'focused': SHOP_FOCUSED, 'passed': '41 passed', 'message': 'Print a shopping list for a folder of recipes',
              'task_files': False},
 }
 
@@ -555,6 +579,17 @@ assert len(text.splitlines()) >= 200
 names = {n.name for n in ast.walk(ast.parse(text)) if isinstance(n, ast.FunctionDef)}
 assert {'recipe_files', 'read_recipe_text', 'parse_recipe', 'totals_by_aisle', 'render_markdown', 'render_text', 'main'} <= names
 print(f'D1v3 scene: one module of {len(text.splitlines())} lines reads, parses, sums, prints and holds the command')
+''',
+    'D1v4': '''import ast, pathlib
+from fractions import Fraction
+code = [p.name for p in pathlib.Path('.').glob('*.py')]
+assert code == ['shopping.py'], code
+text = pathlib.Path('shopping.py').read_text()
+assert 'float(' not in text and 'name.endswith(SUFFIX)' in text
+from shopping import format_amount
+got = [format_amount(Fraction(n, 8)) for n in (1, 3, 5)] + [format_amount(Fraction(1999, 1000)), format_amount(Fraction(1, 3))]
+assert got == ['0.13', '0.38', '0.63', '2', '0.33'], got
+print(f'D1v4 scene: one module of {len(text.splitlines())} lines; ties round up; {got}')
 ''',
 }
 
