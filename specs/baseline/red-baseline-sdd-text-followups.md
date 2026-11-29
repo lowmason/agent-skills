@@ -1363,7 +1363,7 @@ The diagnostic cost $0.1581. The plan's running total is **$15.18** of $120.
 
 **Privacy check (controller's request).** A grep over every line that the plan 120 commits add
 (`git diff cc9ef22..HEAD`, 18 commits) and over these new reps finds no account email address, no
-`/Users/` path, no user name, no `session_id` or `uuid` key and no uuid-shaped string. The
+home-directory path, no user name, no `session_id` or `uuid` key and no uuid-shaped string. The
 `credential_expires_at`, `/private/var` and `/var/folders` hits are the kit's own code and its
 description of the keys and paths it removes. The Sonnet probe's line 7 is in
 `review-reps/probe-t6/claude-sonnet-5-5/rep1.json` only as the token `<USER-EMAIL>`. No file needed
