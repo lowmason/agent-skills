@@ -1,5 +1,7 @@
 # Portability, Lints and Skill Checks Implementation Plan
 
+**Status: COMPLETE (2026-11-28)** — executed via subagent-driven-development; deferred items in specs/deferred_items.md
+
 > **For agentic workers:** REQUIRED SUB-SKILL: implement this plan task-by-task via subagent-driven-development (the default) — or executing-plans when your human partner chose inline execution at the handoff. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Close six deferred items from plans 53 and 58: the frontmatter and provenance review Minors, the lint's widening to `.claude/`, Codex adapters for the three commands, a table-of-contents lint for long `references/` files, a skill security scan, and a first trigger-eval suite.
@@ -37,7 +39,7 @@
 - **D2** (owner, plan review, 2026-11-28): every default in Q1-Q10 below is approved ("Approve all defaults"). Under Q3's default, approving the plan does not approve the scanner download: Task 9 Step 1 still stops for its own go-ahead. Applied in: Tasks 1-13.
 - **D3** (owner, orchestrator session for plans 117-121, 2026-11-28): plan 118 is a domain stream, not a machinery stream, under the 2026-11-17 run rule. The owner picked "Domain" ("The edits are mechanical TOC blocks and are inert in a running execution. 118 may overlap 121."). Task 8's `## Contents` blocks in four machinery files (`skills/writing-plans/references/deferred-backlog.md`, `skills/writing-plans/references/history.md`, `skills/subagent-driven-development/references/mutants.md`, `skills/executing-plans/references/final-review.md`) and the new `reference_tocs` commit lint do not make 118 a machinery stream, and 118 may run while plan 121 runs. Applied in: Task 8, run order.
 - **D4** (owner, orchestrator question card, 2026-11-28): the owner chose "Allow download" for Task 9 Step 1's gate. The question named Cisco `skill-scanner` 2.3.2 (PyPI `cisco-ai-skill-scanner`, Apache-2.0), installed through `uv tool run` and run on `skills/` with static analyzers only. The approval covers only that package and version, run that way. Applied in: Tasks 9-10.
-- **D5** (owner, orchestrator question card, 2026-11-28): the owner chose "Keep high (Recommended)" for Task 10 Step 4's question. The workflow keeps `--fail-on-severity high`, and nothing changes. The weekly advisory job keeps failing on the two findings ruled accepted, and no baseline or suppression file is deferred. Applied in: Task 10 (`specs/findings/skill-scan-2026-11.md`).
+- **D5** (owner, orchestrator question card, 2026-11-28): the owner chose "Keep high (Recommended)" for Task 10 Step 4's question. The workflow keeps `--fail-on-severity high`, and nothing changes. The weekly advisory job keeps failing on the two findings ruled accepted, and no baseline or suppression file is deferred (→ dropped: the owner chose not to defer one). Applied in: Task 10 (`specs/findings/skill-scan-2026-11.md`).
 - **D6** (owner, orchestrator question card, 2026-11-28): the final review found that the `pull_request` trigger of `.github/workflows/skill-scan.yml`, with D5, fails the check on every PR that touches `skills/`, so no such PR can merge under the PR rule. The owner chose "Drop PR trigger (Recommended)": the workflow loses its `pull_request` trigger and keeps its weekly and manual runs. Applied in: the final-review fix round (`.github/workflows/skill-scan.yml`, `build/test_commit_lints.py`, `CLAUDE.md`, `build/CLAUDE.md`).
 
 ## Plan-review questions
@@ -74,7 +76,7 @@ The owner approved every default below at plan review (D2). Each line keeps its 
 **Interfaces:**
 - Produces: `read_utf8(path: Path) -> tuple[str | None, list[str]]` — the text, or `None` and one error `f'{path}: is not valid UTF-8 (UnicodeDecodeError)'`. `bundled_invocations(skill_dir: Path) -> list[tuple[Path, str, str, Path | None]]` — `(md, runner, raw_path, resolved_script)`; `check_invocations(skill_dir, invocations)` and `_check_compatibility_names_uv(skill_dir, fm, invocations)` take the list `check_skill` computes once.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 def test_a_null_metadata_is_reported(tmp_path):      # (a)
@@ -105,26 +107,28 @@ def test_a_relative_import_is_not_third_party():   # (f): 'from .pkg import y' w
 
 (h): in `test_paths_resolve_across_skills_aliases_and_references`, replace `assert other.is_dir() and wiki.is_dir()` with `resolve_bundled_script(...) == other / 'scripts' / 'tool.py'` and the same for the llm-wiki path. (i): in the `--strict` subprocess test, derive `expected = [e for d in real_skills for e in strict_violations(d)]` and assert `strict.returncode == (1 if expected else 0)` and that each expected line is in stdout. (g): sort the `from check_frontmatter import (...)` list alphabetically, constants last (the repo has no isort config; this is the convention the review asked for). Unpack the 4-tuples at the existing `bundled_invocations` call sites (test lines 445, 451, 457, 478).
 
-- [ ] **Step 2: Run to verify the new tests fail**
+- [x] **Step 2: Run to verify the new tests fail**
 
 Run: `cd build && uv run --with pytest --with pyyaml python -m pytest -q test_check_frontmatter.py`
 Expected: the new tests FAIL, except the dot-folder guard, which passes today; (b) with a `UnicodeDecodeError` traceback.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 (a) `metadata` present with value `None` gets the message above; split the existing 105-character `append` over two string literals, message unchanged. (b) Every read site listed in the Notes calls `read_utf8`. (c) A bare handler, `Exception` or `BaseException` counts as catching `ImportError`, and the walker visits `(ast.Try, ast.TryStar)`. (d) An owner of `.` resolves as `THIS_SKILL`; `PATH_ALIASES` gains `${LLM_WIKI_ROOT}`; the comment above `RUNNER_RE` names only the two forms left open (Q7, approved). (e) `bundled_invocations` returns the 4-tuple, skips a file when any part of `md.relative_to(skill_dir).parts` starts with `.` (never the absolute path: this worktree and `.claude/skills/` sit under dot folders), and runs once per skill in `check_skill`.
 
-- [ ] **Step 4: Run to verify they pass**
+- [x] **Step 4: Run to verify they pass**
 
 Run: `cd build && uv run --with pytest --with pyyaml python -m pytest -q test_check_frontmatter.py && cd .. && uv run --with pyyaml python build/check_frontmatter.py`
 Expected: all pass (+12 test items); the lint prints nothing and exits 0.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add build/check_frontmatter.py build/test_check_frontmatter.py
 git commit -m "fix(build): close plan 53's frontmatter lint Minors (a)-(i)"
 ```
+
+> Deviation (Step 4): the tests grew by +28, not +12. The extra 16 are mutant-step tests.
 
 ### Task 2: Provenance lint Minors (j) and (k)
 
@@ -132,29 +136,31 @@ git commit -m "fix(build): close plan 53's frontmatter lint Minors (a)-(i)"
 - Modify: `build/check_provenance.py:70-85` (the `BUNDLED_LICENSES` copy check), `:185-195` (`main`)
 - Test: `build/test_check_provenance.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `test_bundled_licenses_report_a_copy_of_a_name_that_is_no_root_file`: a fixture repo whose table is `{'LICENSE-gone': ('own',)}`, with `skills/own/LICENSE-gone` present and no root `LICENSE-gone`. Expected errors, exactly: `BUNDLED_LICENSES: LICENSE-gone is not a root license file` and `skills/own/LICENSE-gone: copies LICENSE-gone, which is not a root license file`. Today the second line wrongly says "not mapped to own".
 
-- [ ] **Step 2: Run to verify it fails**
+- [x] **Step 2: Run to verify it fails**
 
 Run: `cd build && uv run --with pytest python -m pytest -q test_check_provenance.py -k no_root_file`
 Expected: FAIL on the second line's wording.
 
-- [ ] **Step 3: Implement** the reworded error for a mapped name with no root file, and bind `skills = skill_dirs()` once in `main` (k; `test_real_repo_is_clean` covers it).
+- [x] **Step 3: Implement** the reworded error for a mapped name with no root file, and bind `skills = skill_dirs()` once in `main` (k; `test_real_repo_is_clean` covers it).
 
-- [ ] **Step 4: Run** `cd build && uv run --with pytest python -m pytest -q test_check_provenance.py && cd .. && uv run python build/check_provenance.py` — Expected: pass (+1), lint clean.
+- [x] **Step 4: Run** `cd build && uv run --with pytest python -m pytest -q test_check_provenance.py && cd .. && uv run python build/check_provenance.py` — Expected: pass (+1), lint clean.
 
-- [ ] **Step 5: Commit** — `git commit -m "fix(build): close plan 53's provenance lint Minors (j) and (k)"`
+- [x] **Step 5: Commit** — `git commit -m "fix(build): close plan 53's provenance lint Minors (j) and (k)"`
+
+> Deviation (Step 4): the tests grew by +4, not +1, for the same reason.
 
 ### Task 3: NOTICE Minors (l) and (m)
 
 **Files:**
 - Modify: `NOTICE:5`, `:42-43`, `:688-696` (no skill carries a copy of `NOTICE`)
 
-- [ ] **Step 1:** (l) End line 5 at `one directory per skill.` Insert `Attribution and licensing, by skill:` and a blank line just before the first per-skill entry (`bayesian-workflow/`, line 43). (m) In the bullet at lines 688-696, move the sentence `Both SKILL.md files also gained a `compatibility` field naming uv (R3.6).` to directly after `(..., R3.5).`, and re-wrap at the file's width, so the bullet ends on its attribution sentence. Change no other words.
-- [ ] **Step 2: Verify** — `git diff --word-diff NOTICE` shows only moved text; `uv run python build/check_provenance.py` exits 0.
-- [ ] **Step 3: Commit** — `git commit -m "docs(notice): put the by-skill lead-in before the skill entries"`
+- [x] **Step 1:** (l) End line 5 at `one directory per skill.` Insert `Attribution and licensing, by skill:` and a blank line just before the first per-skill entry (`bayesian-workflow/`, line 43). (m) In the bullet at lines 688-696, move the sentence `Both SKILL.md files also gained a `compatibility` field naming uv (R3.6).` to directly after `(..., R3.5).`, and re-wrap at the file's width, so the bullet ends on its attribution sentence. Change no other words.
+- [x] **Step 2: Verify** — `git diff --word-diff NOTICE` shows only moved text; `uv run python build/check_provenance.py` exits 0.
+- [x] **Step 3: Commit** — `git commit -m "docs(notice): put the by-skill lead-in before the skill entries"`
 
 ### Task 4: Skill profiles; widen the lint to `.claude/`
 
@@ -165,20 +171,20 @@ Expected: FAIL on the second line's wording.
 **Interfaces:**
 - Produces: `@dataclass(frozen=True) class SkillProfile: license: bool; codex_parity: bool; bundled_paths: bool; angle_brackets: bool` with constants `SHIPPED = SkillProfile(True, True, True, True)` and `PROJECT_LOCAL = SkillProfile(False, False, True, True)`; `check_skill(skill_dir: Path, profile: SkillProfile = SHIPPED) -> list[str]`; `project_skill_dirs(root: Path) -> list[Path]` (dirs under `root/.claude/skills` holding a `SKILL.md`). `bundled_paths` gates the link and backticked-path scan, `check_script_headers`, `check_invocations` and the uv-compatibility rule. Task 5 adds a third constant.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 `test_project_profile_skips_license_and_parity` (a skill with `disable-model-invocation: true`, no `license`, no `agents/openai.yaml`, and `argument-hint`: `check_skill(d, PROJECT_LOCAL) == []`, and `check_skill(d)` still reports license and parity). `test_project_profile_still_checks_name_and_paths` (a name mismatch and a missing `references/x.md` are both reported under `PROJECT_LOCAL`). `test_a_project_skill_dir_without_skill_md_is_skipped` (Review Focus 5: `project_skill_dirs` omits it). `test_main_scans_project_skills_and_agents` (monkeypatch `REPO` to a tree with a bad `.claude/skills/x/SKILL.md` name and a `.claude/agents/y.md` with unknown tools; `main([])` returns 1 and prints both).
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 Run: `cd build && uv run --with pytest --with pyyaml python -m pytest -q test_check_frontmatter.py -k "project or main_scans"`
 Expected: FAIL (`SkillProfile` not defined).
 
-- [ ] **Step 3: Implement** the profile, `argument-hint` in `HOST_KEYS`, and in `main`: `check_skill(d, PROJECT_LOCAL)` for each `project_skill_dirs(REPO)`, `check_agent_file` for each `.claude/agents/*.md`. The roster checks keep `agents/` (Q6). `--strict` and the body warning stay on `skills/` only. Update the docstring's opening to name the three scanned trees.
+- [x] **Step 3: Implement** the profile, `argument-hint` in `HOST_KEYS`, and in `main`: `check_skill(d, PROJECT_LOCAL)` for each `project_skill_dirs(REPO)`, `check_agent_file` for each `.claude/agents/*.md`. The roster checks keep `agents/` (Q6). `--strict` and the body warning stay on `skills/` only. Update the docstring's opening to name the three scanned trees.
 
-- [ ] **Step 4: Run** the suite, then `uv run --with pyyaml python build/check_frontmatter.py` on the real repo — Expected: all pass (+4); the lint exits 0 with `.claude/skills/cc-guide` and `.claude/agents/cc-guide-verifier.md` now in scope (`test_main_scans_project_skills_and_agents` proves the scan reaches them).
+- [x] **Step 4: Run** the suite, then `uv run --with pyyaml python build/check_frontmatter.py` on the real repo — Expected: all pass (+4); the lint exits 0 with `.claude/skills/cc-guide` and `.claude/agents/cc-guide-verifier.md` now in scope (`test_main_scans_project_skills_and_agents` proves the scan reaches them).
 
-- [ ] **Step 5: Commit** — `git commit -m "feat(build): lint project-local skills and agents under .claude/"`
+- [x] **Step 5: Commit** — `git commit -m "feat(build): lint project-local skills and agents under .claude/"`
 
 ### Task 5: Generate Codex command skills
 
@@ -192,7 +198,7 @@ Expected: FAIL (`SkillProfile` not defined).
 - Consumes: `SkillProfile`, `check_skill(skill_dir, profile)` from Task 4.
 - Produces: `CODEX_SKILLS = REPO / 'runtimes' / 'codex' / 'skills'` (in `GENERATED_DIRS`); `render_codex_command_skill(path: Path) -> str`; `render_codex_policy() -> str`; in `check_frontmatter.py`, `CODEX_ADAPTER = SkillProfile(license=True, codex_parity=True, bundled_paths=False, angle_brackets=False)` (Q5, approved) and `main` checks each `runtimes/codex/skills/*` with it.
 
-- [ ] **Step 1: Write the failing tests** (in `test_runtime_support.py` unless noted)
+- [x] **Step 1: Write the failing tests** (in `test_runtime_support.py` unless noted)
 
 - `test_codex_command_skill_keeps_manual_only_and_license`: for each `commands/*.md`, the rendered frontmatter is exactly `{'name': stem, 'description': ..., 'license': 'MIT', 'disable-model-invocation': True}`, and the body before the appended paragraph equals the canonical body.
 - `test_codex_command_skill_names_the_dollar_form` (Review Focus 1): for `fix-issue`, the description contains `$fix-issue` and not `/fix-issue`, and the appended paragraph contains `` `$fix-issue` `` and `/skills` and does not contain `` `/fix-issue` ``.
@@ -201,9 +207,9 @@ Expected: FAIL (`SkillProfile` not defined).
 - `test_write_removes_a_stale_codex_command_skill_folder` (Review Focus 2): with `CODEX_SKILLS` monkeypatched to `tmp_path`, an `old/SKILL.md` and `old/agents/openai.yaml` are removed and `old/` is gone after `write(...)`.
 - In `test_check_frontmatter.py`, `test_codex_adapter_profile_passes_the_generated_skills`: `check_skill(d, CODEX_ADAPTER) == []` for each of the three, and removing `agents/openai.yaml` makes the parity error appear.
 
-- [ ] **Step 2: Run to verify they fail** — `cd build && uv run --with pytest --with pyyaml python -m pytest -q test_runtime_support.py test_check_frontmatter.py -k "codex_command or codex_adapter"` — Expected: FAIL (names not defined).
+- [x] **Step 2: Run to verify they fail** — `cd build && uv run --with pytest --with pyyaml python -m pytest -q test_runtime_support.py test_check_frontmatter.py -k "codex_command or codex_adapter"` — Expected: FAIL (names not defined).
 
-- [ ] **Step 3: Implement.** The description replaces the command's own `/<stem>` token (not other slash tokens) with `$<stem>`. The appended paragraph is exact copy:
+- [x] **Step 3: Implement.** The description replaces the command's own `/<stem>` token (not other slash tokens) with `$<stem>`. The appended paragraph is exact copy:
 
 ```python
 CODEX_USER_ONLY_COMMAND = (
@@ -215,25 +221,25 @@ CODEX_USER_ONLY_COMMAND = (
 
 `GENERATED_COMMENT` opens the YAML block, as in the Gemini skill. `remove_empty_folders` must climb out of `<cmd>/agents/` too. Update the module docstring, which says only agy gets command skills. No command body uses `$ARGUMENTS` or `$1` (checked at `8131b81`), so the body needs no translation.
 
-- [ ] **Step 4: Regenerate and verify**
+- [x] **Step 4: Regenerate and verify**
 
 Run: `uv run --with pyyaml python build/sync_runtime_assets.py && uv run --with pyyaml python build/sync_runtime_assets.py --check && uv run --with pyyaml python build/check_frontmatter.py && cd build && uv run --with pytest --with pyyaml python -m pytest -q test_runtime_support.py test_check_frontmatter.py`
 Expected: six `wrote runtimes/codex/skills/...` lines, `--check` silent, lint exit 0, tests pass (+6).
 
-- [ ] **Step 5: Commit** — `git add build/ runtimes/codex/skills && git commit -m "feat(runtimes): generate manual-only Codex skills for the three commands"`
+- [x] **Step 5: Commit** — `git add build/ runtimes/codex/skills && git commit -m "feat(runtimes): generate manual-only Codex skills for the three commands"`
 
 ### Task 6: Install the Codex command skills; update the record
 
 **Files:**
 - Modify: `install.py:250-254`, `build/test_runtime_support.py:389-393` (and `:241-246` if it asserts no Codex commands), `build/cc_guide/conformance.toml:747-756`, `CLAUDE.md:21`, `README.md:159-160`, `specs/guides/codex-customization-guide.md:658`
 
-- [ ] **Step 1: Write the failing test.** Change the Codex `derive-roadmap` case at `test_runtime_support.py:389-393` to expect `.agents/skills/deferred` beside the two skills, with the comment `# Codex installs the generated command skills, so /deferred's dependency holds.` Add `test_codex_install_links_command_skills`: `run_install(tmp_path, 'codex', '--companions')` links `.agents/skills/{deferred,fix-issue,license-audit}` to `runtimes/codex/skills/<name>`.
-- [ ] **Step 2: Run** `cd build && uv run --with pytest --with pyyaml python -m pytest -q test_runtime_support.py` — Expected: the two FAIL.
-- [ ] **Step 3: Implement** `command_items = folder_items(runtimes / 'codex' / 'skills', skill_root)` for Codex, as for Gemini. Then the dependency-drift test: `cd build && uv run --with pytest --with pyyaml python -m pytest -q test_runtime_support.py -k declared_dependencies` — Expected: pass.
-- [ ] **Step 4: Update the stale statements.** `CLAUDE.md:21`: replace `Codex has no command adapter here; reusable Codex workflows are skills.` with `For Codex, each command becomes a generated manual-only skill under `runtimes/codex/skills/`, which Codex runs as `$<name>` or from `/skills`.` `README.md:159-160`: replace `This repo has no command adapter for Codex. In Codex, you invoke the reusable workflows as skills.` with `For Codex, the generator writes the same three as skills under `runtimes/codex/skills/`, each with `agents/openai.yaml` setting `allow_implicit_invocation: false`. Run them as `$deferred`, `$fix-issue` and `$license-audit`.` Codex guide `:658`: replace `The repository does not generate Codex command adapters: reusable Codex workflows are skills.` with `The repository generates a manual-only Codex skill from each command under `runtimes/codex/skills/`.`
-- [ ] **Step 5: Rewrite the register entry** (Q4, approved). `reason = 'The owner kept the three as command files. Claude Code loads them as commands. build/sync_runtime_assets.py generates a skill from each one for agy (runtimes/gemini/skills/), which agy loads as its slash command, and for Codex (runtimes/codex/skills/), which Codex runs as $<name> and keeps manual-only through agents/openai.yaml.'` `revisit = 'If Claude Code stops loading commands/*.md, or a runtime stops loading a generated command skill.'` Append to `evidence` `; plan 118 added the Codex skills (owner, plan review, 2026-11-28).`
-- [ ] **Step 6: Verify** — `uv run --with pyyaml python build/check_conformance.py && bash build/run_commit_lints.sh` — Expected: `commit lints passed`.
-- [ ] **Step 7: Commit** — `git commit -m "feat(install): install the Codex command skills; update the record"`
+- [x] **Step 1: Write the failing test.** Change the Codex `derive-roadmap` case at `test_runtime_support.py:389-393` to expect `.agents/skills/deferred` beside the two skills, with the comment `# Codex installs the generated command skills, so /deferred's dependency holds.` Add `test_codex_install_links_command_skills`: `run_install(tmp_path, 'codex', '--companions')` links `.agents/skills/{deferred,fix-issue,license-audit}` to `runtimes/codex/skills/<name>`.
+- [x] **Step 2: Run** `cd build && uv run --with pytest --with pyyaml python -m pytest -q test_runtime_support.py` — Expected: the two FAIL.
+- [x] **Step 3: Implement** `command_items = folder_items(runtimes / 'codex' / 'skills', skill_root)` for Codex, as for Gemini. Then the dependency-drift test: `cd build && uv run --with pytest --with pyyaml python -m pytest -q test_runtime_support.py -k declared_dependencies` — Expected: pass.
+- [x] **Step 4: Update the stale statements.** `CLAUDE.md:21`: replace `Codex has no command adapter here; reusable Codex workflows are skills.` with `For Codex, each command becomes a generated manual-only skill under `runtimes/codex/skills/`, which Codex runs as `$<name>` or from `/skills`.` `README.md:159-160`: replace `This repo has no command adapter for Codex. In Codex, you invoke the reusable workflows as skills.` with `For Codex, the generator writes the same three as skills under `runtimes/codex/skills/`, each with `agents/openai.yaml` setting `allow_implicit_invocation: false`. Run them as `$deferred`, `$fix-issue` and `$license-audit`.` Codex guide `:658`: replace `The repository does not generate Codex command adapters: reusable Codex workflows are skills.` with `The repository generates a manual-only Codex skill from each command under `runtimes/codex/skills/`.`
+- [x] **Step 5: Rewrite the register entry** (Q4, approved). `reason = 'The owner kept the three as command files. Claude Code loads them as commands. build/sync_runtime_assets.py generates a skill from each one for agy (runtimes/gemini/skills/), which agy loads as its slash command, and for Codex (runtimes/codex/skills/), which Codex runs as $<name> and keeps manual-only through agents/openai.yaml.'` `revisit = 'If Claude Code stops loading commands/*.md, or a runtime stops loading a generated command skill.'` Append to `evidence` `; plan 118 added the Codex skills (owner, plan review, 2026-11-28).`
+- [x] **Step 6: Verify** — `uv run --with pyyaml python build/check_conformance.py && bash build/run_commit_lints.sh` — Expected: `commit lints passed`.
+- [x] **Step 7: Commit** — `git commit -m "feat(install): install the Codex command skills; update the record"`
 
 ### Task 7: Table-of-contents lint for `references/`
 
@@ -244,25 +250,29 @@ Expected: six `wrote runtimes/codex/skills/...` lines, `--check` silent, lint ex
 **Interfaces:**
 - Produces: `TOC_LINE_THRESHOLD = 100`, `MIN_HEADINGS = 2`; `headings(text: str) -> list[str]` (the `## ` headings outside fences, via `fences.strip_fenced_blocks`); `toc_entries(text: str) -> list[str] | None` (the bullets of a `## Contents` that is the first `## ` heading, else `None`); `needs_toc(text: str) -> bool`; `violations(root: Path) -> list[str]`; `render_toc(text: str) -> str` (the file with the block written or refreshed just before the first non-Contents `## `); CLI `check_reference_tocs.py [--write]` — exit 1 and one line per file without `--write`; with it, rewrite and print `wrote <path>`.
 
-- [ ] **Step 1: Write the failing tests** — `test_short_file_needs_no_toc` (100 lines); `test_long_file_without_contents_is_reported` (101 lines, 2 headings: message `"<path>: 101 lines and 2 ## headings; add a ## Contents list (run build/check_reference_tocs.py --write)"`); `test_a_drifted_contents_is_reported` (bullets miss one heading: message names the first mismatch); `test_headings_inside_fences_are_not_counted` (Review Focus 3); `test_write_is_idempotent_and_keeps_the_intro` (Review Focus 4: an H1, a `> ⚠️` banner and a paragraph stay above the block; a second `render_toc` returns its input); `test_nested_references_are_scanned` (`references/families/x.md`).
-- [ ] **Step 2: Run to verify they fail** — `cd build && uv run --with pytest python -m pytest -q test_check_reference_tocs.py` — Expected: FAIL (module missing).
-- [ ] **Step 3: Implement** the module, stdlib only. It lives in `build/`, which is already a registered suite.
-- [ ] **Step 4: Run** the new suite — Expected: pass (+6).
-- [ ] **Step 5: Commit** — `git commit -m "feat(build): add the references/ table-of-contents lint"`
+- [x] **Step 1: Write the failing tests** — `test_short_file_needs_no_toc` (100 lines); `test_long_file_without_contents_is_reported` (101 lines, 2 headings: message `"<path>: 101 lines and 2 ## headings; add a ## Contents list (run build/check_reference_tocs.py --write)"`); `test_a_drifted_contents_is_reported` (bullets miss one heading: message names the first mismatch); `test_headings_inside_fences_are_not_counted` (Review Focus 3); `test_write_is_idempotent_and_keeps_the_intro` (Review Focus 4: an H1, a `> ⚠️` banner and a paragraph stay above the block; a second `render_toc` returns its input); `test_nested_references_are_scanned` (`references/families/x.md`).
+- [x] **Step 2: Run to verify they fail** — `cd build && uv run --with pytest python -m pytest -q test_check_reference_tocs.py` — Expected: FAIL (module missing).
+- [x] **Step 3: Implement** the module, stdlib only. It lives in `build/`, which is already a registered suite.
+- [x] **Step 4: Run** the new suite — Expected: pass (+6).
+- [x] **Step 5: Commit** — `git commit -m "feat(build): add the references/ table-of-contents lint"`
+
+> Deviation (Step 4): the tests grew by +23, not +6. The extra tests cover more input shapes for the mutant step.
 
 ### Task 8: Write the tables of contents; turn the lint on
 
 **Files:**
 - Modify: every file `check_reference_tocs.py` lists (about 46, among them superpowers-derived `writing-skills/references/*`, `executing-plans/references/final-review.md`, `subagent-driven-development/references/mutants.md` and Andorra-derived `bayesian-workflow/references/*`), `build/run_commit_lints.sh`, `build/test_commit_lints.py`, `CLAUDE.md`, `build/CLAUDE.md`
 
-- [ ] **Step 1:** `uv run python build/check_reference_tocs.py > /tmp/toc-before.txt; uv run python build/check_reference_tocs.py --write` — Expected: one `wrote` line per listed file.
-- [ ] **Step 2: Review the diff by hand.** Each hunk adds or refreshes one `## Contents` block and nothing else (`git diff --stat` and `git diff -U0 skills/ | grep '^[-+]' | grep -v '^[-+]- \|^[-+]## Contents\|^[-+]$\|^[-+][-+][-+]'` prints nothing). For `reporting.md` and `state-space.md`, check that the refreshed bullets keep the old wording where a heading did not change.
-- [ ] **Step 3: Verify the other lints still pass on the moved headings** — `uv run python build/check_links.py && uv run --with pyyaml python build/check_conformance.py && uv run python build/check_snippets.py skills/ && cd build && uv run --with pytest --with pyyaml python -m pytest -q test_check_conformance.py::test_waived_compaction_window_files_hide_no_late_heading test_runtime_support.py -k declared_dependencies`. Expected: all pass. A late-heading finding on a waived file means the block pushed a heading past the window: report it, do not shorten the block.
-- [ ] **Step 4: Check `NOTICE` for the adapted files.** Where a touched file's skill has a `NOTICE` entry that lists its changes from upstream (superpowers skills, `bayesian-workflow`), add one line to that entry: `references/ files over 100 lines gained a ## Contents list (plan 118).` Where the entry only says "adapted", change nothing. Run `uv run python build/check_provenance.py` — Expected: exit 0.
-- [ ] **Step 5: Commit the tables, lint still off** — `git commit -m "docs(skills): add tables of contents to long references files"`. `test_commit_lints.py` clones HEAD, so the tables must be committed before the runner line exists.
-- [ ] **Step 6: Turn the lint on** — add `run reference_tocs uv run python build/check_reference_tocs.py` to `build/run_commit_lints.sh` after `helper_paths`, and `test_missing_reference_toc_is_refused(clone)` to `test_commit_lints.py` (a 120-line `references/` file with 3 headings and no Contents makes `failed_names(result) == {'reference_tocs'}`); add the Commands entry (`# Reference TOCs: a references/ file over 100 lines with 2+ ## headings starts with a ## Contents list of them; --write writes it`) and the `build/CLAUDE.md` paragraph (the fifteenth commit lint).
-- [ ] **Step 7: Verify** — `bash build/run_commit_lints.sh && cd build && uv run --with pytest --with pyyaml python -m pytest -q test_commit_lints.py` — Expected: `commit lints passed`; tests pass (+1).
-- [ ] **Step 8: Commit** — `git commit -m "feat(build): run the references/ TOC lint as a commit lint"`
+- [x] **Step 1:** `uv run python build/check_reference_tocs.py > /tmp/toc-before.txt; uv run python build/check_reference_tocs.py --write` — Expected: one `wrote` line per listed file.
+- [x] **Step 2: Review the diff by hand.** Each hunk adds or refreshes one `## Contents` block and nothing else (`git diff --stat` and `git diff -U0 skills/ | grep '^[-+]' | grep -v '^[-+]- \|^[-+]## Contents\|^[-+]$\|^[-+][-+][-+]'` prints nothing). For `reporting.md` and `state-space.md`, check that the refreshed bullets keep the old wording where a heading did not change.
+- [x] **Step 3: Verify the other lints still pass on the moved headings** — `uv run python build/check_links.py && uv run --with pyyaml python build/check_conformance.py && uv run python build/check_snippets.py skills/ && cd build && uv run --with pytest --with pyyaml python -m pytest -q test_check_conformance.py::test_waived_compaction_window_files_hide_no_late_heading test_runtime_support.py -k declared_dependencies`. Expected: all pass. A late-heading finding on a waived file means the block pushed a heading past the window: report it, do not shorten the block.
+- [x] **Step 4: Check `NOTICE` for the adapted files.** Where a touched file's skill has a `NOTICE` entry that lists its changes from upstream (superpowers skills, `bayesian-workflow`), add one line to that entry: `references/ files over 100 lines gained a ## Contents list (plan 118).` Where the entry only says "adapted", change nothing. Run `uv run python build/check_provenance.py` — Expected: exit 0.
+- [x] **Step 5: Commit the tables, lint still off** — `git commit -m "docs(skills): add tables of contents to long references files"`. `test_commit_lints.py` clones HEAD, so the tables must be committed before the runner line exists.
+- [x] **Step 6: Turn the lint on** — add `run reference_tocs uv run python build/check_reference_tocs.py` to `build/run_commit_lints.sh` after `helper_paths`, and `test_missing_reference_toc_is_refused(clone)` to `test_commit_lints.py` (a 120-line `references/` file with 3 headings and no Contents makes `failed_names(result) == {'reference_tocs'}`); add the Commands entry (`# Reference TOCs: a references/ file over 100 lines with 2+ ## headings starts with a ## Contents list of them; --write writes it`) and the `build/CLAUDE.md` paragraph (the fifteenth commit lint).
+- [x] **Step 7: Verify** — `bash build/run_commit_lints.sh && cd build && uv run --with pytest --with pyyaml python -m pytest -q test_commit_lints.py` — Expected: `commit lints passed`; tests pass (+1).
+- [x] **Step 8: Commit** — `git commit -m "feat(build): run the references/ TOC lint as a commit lint"`
+
+> Deviation (Step 1): under the exact-match rule, `bayesian-workflow/references/reporting.md` lost two informative bullet suffixes (`<slug>/report.md`, legacy / inline). This is deferred → item: specs/deferred_items.md § 118-portability-lints-and-skill-checks.
 
 ### Task 9: Skill scanner workflow (download gate)
 
@@ -273,11 +283,15 @@ Expected: six `wrote runtimes/codex/skills/...` lines, `--check` silent, lint ex
 **Interfaces:**
 - Produces: `build/skill_scan.sh [scanner args...]` — runs `uv tool run --python 3.13 --from "cisco-ai-skill-scanner==${SCANNER_VERSION}" skill-scanner scan-all skills --recursive --policy balanced --fail-on-severity high "$@"` from the repo root, with `SCANNER_VERSION=2.3.2` as its one pin. The repo's `uv.toml` freeze date (`exclude-newer`) bounds the scanner's dependencies, litellm included. The scanner stays out of `build/versions.toml`: `versions.py bump` re-pins every `[packages]` entry by one joint resolve, so the scanner's tree would join the JAX and NumPyro resolve.
 
-- [ ] **Step 1: STOP — owner gate.** Ask the owner in chat: "Task 9 will install Cisco `skill-scanner` 2.3.2 (PyPI `cisco-ai-skill-scanner`, Apache-2.0, https://github.com/cisco-ai-defense/skill-scanner) through `uv tool run`, and run it on `skills/` with static analyzers only. Go ahead?" Wait for a yes, unless the Q3 ruling already gave it. Until then, Tasks 9-10 wait and the other tasks proceed.
-- [ ] **Step 2: Write the failing tests** in `test_commit_lints.py`, modeled on the drift-workflow tests: `test_skill_scan_workflow_triggers_and_permissions` (`pull_request` with `paths: ['skills/**', 'build/skill_scan.sh', '.github/workflows/skill-scan.yml']`, a weekly `schedule`, `workflow_dispatch`; `permissions: {contents: read}` only); `test_skill_scan_workflow_pins_actions_and_bounds_the_job` (every `uses:` is a 40-hex SHA with a `# v` comment, the same `actions/checkout` and `astral-sh/setup-uv` SHAs as `lints.yml`, `persist-credentials: false`, `timeout-minutes` set, and the run step is `bash build/skill_scan.sh --format summary`); `test_skill_scan_pins_one_version_and_static_analyzers_only` (the wrapper sets `SCANNER_VERSION=2.3.2` once, passes `--fail-on-severity high`, and contains none of `--use-llm`, `--use-virustotal`, `--use-aidefense`, `--enable-meta`, `--use-osv`, `--adjudicate`).
-- [ ] **Step 3: Implement** the wrapper (executable, committed `100755`) and the workflow. Add the Commands entry (`# Skill scan (advisory, weekly CI; downloads cisco-ai-skill-scanner): bash build/skill_scan.sh`) and a `build/CLAUDE.md` paragraph that names the pin, the static-only rule and why the scanner is not a commit lint.
-- [ ] **Step 4: Run** `cd build && uv run --with pytest --with pyyaml python -m pytest -q test_commit_lints.py -k skill_scan` — Expected: pass (+3).
-- [ ] **Step 5: Commit** — `git commit -m "ci: add an advisory skill-scanner workflow (static analyzers, pinned 2.3.2)"`
+- [x] **Step 1: STOP — owner gate.** Ask the owner in chat: "Task 9 will install Cisco `skill-scanner` 2.3.2 (PyPI `cisco-ai-skill-scanner`, Apache-2.0, https://github.com/cisco-ai-defense/skill-scanner) through `uv tool run`, and run it on `skills/` with static analyzers only. Go ahead?" Wait for a yes, unless the Q3 ruling already gave it. Until then, Tasks 9-10 wait and the other tasks proceed.
+- [x] **Step 2: Write the failing tests** in `test_commit_lints.py`, modeled on the drift-workflow tests: `test_skill_scan_workflow_triggers_and_permissions` (`pull_request` with `paths: ['skills/**', 'build/skill_scan.sh', '.github/workflows/skill-scan.yml']`, a weekly `schedule`, `workflow_dispatch`; `permissions: {contents: read}` only); `test_skill_scan_workflow_pins_actions_and_bounds_the_job` (every `uses:` is a 40-hex SHA with a `# v` comment, the same `actions/checkout` and `astral-sh/setup-uv` SHAs as `lints.yml`, `persist-credentials: false`, `timeout-minutes` set, and the run step is `bash build/skill_scan.sh --format summary`); `test_skill_scan_pins_one_version_and_static_analyzers_only` (the wrapper sets `SCANNER_VERSION=2.3.2` once, passes `--fail-on-severity high`, and contains none of `--use-llm`, `--use-virustotal`, `--use-aidefense`, `--enable-meta`, `--use-osv`, `--adjudicate`).
+- [x] **Step 3: Implement** the wrapper (executable, committed `100755`) and the workflow. Add the Commands entry (`# Skill scan (advisory, weekly CI; downloads cisco-ai-skill-scanner): bash build/skill_scan.sh`) and a `build/CLAUDE.md` paragraph that names the pin, the static-only rule and why the scanner is not a commit lint.
+- [x] **Step 4: Run** `cd build && uv run --with pytest --with pyyaml python -m pytest -q test_commit_lints.py -k skill_scan` — Expected: pass (+3).
+- [x] **Step 5: Commit** — `git commit -m "ci: add an advisory skill-scanner workflow (static analyzers, pinned 2.3.2)"`
+
+> Deviation (Step 3): the wrapper takes the interpreter from `.python-version`, not `--python 3.13`, because `versions.py check` refuses a spelled interpreter. It also passes `--config-file uv.toml`, because `uv tool run` ignored the freeze date and resolved litellm 1.111.0 past the cutoff. The Interfaces line above shows the plan's form.
+> Deviation (Step 4): the tests grew by +11, not +3.
+> Deviation (final review, D6): the workflow lost its `pull_request` trigger and runs weekly and on dispatch only, so Step 2's `pull_request` assertion is reversed. The wrapper also refuses every option except output and reporting options (Codex P2, controller ruling), so no caller can turn on a non-static analyzer.
 
 ### Task 10: First scan and triage
 
@@ -285,11 +299,11 @@ Expected: six `wrote runtimes/codex/skills/...` lines, `--check` silent, lint ex
 - Create: `specs/findings/skill-scan-2026-11.md`
 - Modify: `specs/deferred_items.md` (only for findings deferred)
 
-- [ ] **Step 1: Run the scan locally** — `bash build/skill_scan.sh --format json --output ~/.cache/agent-skills/scratch/plan118/scan.json; echo "exit $?"`, then `bash build/skill_scan.sh --format summary`. Record the scanner version it reports, the exit code and the counts by severity.
-- [ ] **Step 2: Triage every finding at high or critical, and every finding class below** in the findings record: one row per finding (skill, file:line, rule id, severity, verdict `true positive` / `false positive` / `accepted`, reason). Expected classes in this repo: network fetches in the codes and BLS build scripts, `subprocess` in kit runners, and shell commands in skill prose.
-- [ ] **Step 3: Act on the verdicts.** Fix a true positive whose fix is under about 20 lines in this task. Each other true positive becomes a `specs/deferred_items.md` item under this plan's section, with an `→ item:` marker in the record. False positives stay listed; do not add a suppression file in this plan.
-- [ ] **Step 4: Verify** — `bash build/run_commit_lints.sh` → `commit lints passed`. If the workflow's `--fail-on-severity high` would fail on findings ruled `accepted` or `false positive`, say so in the record and ask the owner whether to lower it to `critical` or keep a failing advisory job.
-- [ ] **Step 5: Commit** — `git commit -m "docs(findings): triage the first skill-scanner run"`
+- [x] **Step 1: Run the scan locally** — `bash build/skill_scan.sh --format json --output ~/.cache/agent-skills/scratch/plan118/scan.json; echo "exit $?"`, then `bash build/skill_scan.sh --format summary`. Record the scanner version it reports, the exit code and the counts by severity.
+- [x] **Step 2: Triage every finding at high or critical, and every finding class below** in the findings record: one row per finding (skill, file:line, rule id, severity, verdict `true positive` / `false positive` / `accepted`, reason). Expected classes in this repo: network fetches in the codes and BLS build scripts, `subprocess` in kit runners, and shell commands in skill prose.
+- [x] **Step 3: Act on the verdicts.** Fix a true positive whose fix is under about 20 lines in this task. Each other true positive becomes a `specs/deferred_items.md` item under this plan's section, with an `→ item:` marker in the record. False positives stay listed; do not add a suppression file in this plan.
+- [x] **Step 4: Verify** — `bash build/run_commit_lints.sh` → `commit lints passed`. If the workflow's `--fail-on-severity high` would fail on findings ruled `accepted` or `false positive`, say so in the record and ask the owner whether to lower it to `critical` or keep a failing advisory job.
+- [x] **Step 5: Commit** — `git commit -m "docs(findings): triage the first skill-scanner run"`
 
 ### Task 11: Trigger-eval suite and kit
 
@@ -300,20 +314,22 @@ Expected: six `wrote runtimes/codex/skills/...` lines, `--check` silent, lint ex
 **Interfaces:**
 - Produces: `queries.py` — `SKILLS: tuple[str, ...]` (Q1's eight), `QUERIES: dict[str, dict[str, Query]]`, `Query(text: str, target: str, label: Literal['load', 'near-miss'], sibling: str | None)`; `split.py` — `SEED = 118`, `assign() -> dict[str, Literal['train', 'validation']]` keyed by query text, deterministic, 8+6 / 4+2 per skill; `triggers.py tally <runs-root>` prints per skill: load recall, near-miss false-load rate, by split and model.
 
-- [ ] **Step 1: Write the queries.** 12 should-load and 8 near-miss queries per skill, each a message a user would type, none naming a skill or quoting its description. Each near-miss names its `sibling` (the skill that should load instead, or `None` for out-of-set). Each query text appears once in the whole suite; the split is assigned per text. The record lists the queries; the kit file is the source.
-- [ ] **Step 2: Write the failing kit tests** — `test_every_skill_has_12_loads_and_8_near_misses`; `test_split_is_stratified_and_stable` (two `assign` calls agree; counts 8+6 / 4+2 per skill); `test_each_query_text_appears_once` (no text is both one skill's near-miss and a sibling's should-load, so no text can sit in train for one skill and validation for another); `test_no_query_names_a_skill` (no query contains any name in `listing.txt`); `test_a_load_before_the_first_void_event_counts` (the 2026-11-28 ruling, with a stub stream); and plan 111's stub-`claude` runner tests, cut to the new names.
-- [ ] **Step 3: Adapt the copies** — `cases.py`'s skill under test becomes the query's `target`; the root `/private/tmp/te118`; the scratch folder `~/.cache/agent-skills/scratch/plan118/triggers/`; `listing.txt` holds the eight names. Record each changed file in the record's Kit table, as plan 111's record does.
-- [ ] **Step 4: Run** `uv run python build/run_suites.py trigger-evals-kit && uv run python build/run_suites.py --check` — Expected: pass.
-- [ ] **Step 5: Commit** — `git commit -m "feat(baseline): add the data-and-modeling trigger-eval suite and kit"` (the commit registers the scoring rules before any rep runs).
+- [x] **Step 1: Write the queries.** 12 should-load and 8 near-miss queries per skill, each a message a user would type, none naming a skill or quoting its description. Each near-miss names its `sibling` (the skill that should load instead, or `None` for out-of-set). Each query text appears once in the whole suite; the split is assigned per text. The record lists the queries; the kit file is the source.
+- [x] **Step 2: Write the failing kit tests** — `test_every_skill_has_12_loads_and_8_near_misses`; `test_split_is_stratified_and_stable` (two `assign` calls agree; counts 8+6 / 4+2 per skill); `test_each_query_text_appears_once` (no text is both one skill's near-miss and a sibling's should-load, so no text can sit in train for one skill and validation for another); `test_no_query_names_a_skill` (no query contains any name in `listing.txt`); `test_a_load_before_the_first_void_event_counts` (the 2026-11-28 ruling, with a stub stream); and plan 111's stub-`claude` runner tests, cut to the new names.
+- [x] **Step 3: Adapt the copies** — `cases.py`'s skill under test becomes the query's `target`; the root `/private/tmp/te118`; the scratch folder `~/.cache/agent-skills/scratch/plan118/triggers/`; `listing.txt` holds the eight names. Record each changed file in the record's Kit table, as plan 111's record does.
+- [x] **Step 4: Run** `uv run python build/run_suites.py trigger-evals-kit && uv run python build/run_suites.py --check` — Expected: pass.
+- [x] **Step 5: Commit** — `git commit -m "feat(baseline): add the data-and-modeling trigger-eval suite and kit"` (the commit registers the scoring rules before any rep runs).
+
+> Deviation (Step 2): the tests grew by +16, not +4. The kit's variables are named `TE_*`, not `CD_*`, so a still-exported plan 111 variable cannot route to that plan's scratch.
 
 ### Task 12: Isolation probe and pilot
 
-- [ ] **Step 1:** Run the isolation probe on Sonnet and Opus (`run_trigger_reps.sh <ref> new probe ...`), then one pilot rep of one train query per model. Spend cap for this task: $3. Record `claude --version`, each rep's cost and audit.
-- [ ] **Step 2:** If a probe or pilot rep is VOID, stop and report the reason; do not change the rules after a rep is seen.
-- [ ] **Step 3: Commit** the record update — `git commit -m "docs(baseline): record the trigger-eval probe and pilot"`
+- [x] **Step 1:** Run the isolation probe on Sonnet and Opus (`run_trigger_reps.sh <ref> new probe ...`), then one pilot rep of one train query per model. Spend cap for this task: $3. Record `claude --version`, each rep's cost and audit.
+- [x] **Step 2:** If a probe or pilot rep is VOID, stop and report the reason; do not change the rules after a rep is seen.
+- [x] **Step 3: Commit** the record update — `git commit -m "docs(baseline): record the trigger-eval probe and pilot"`
 
 ### Task 13: Baseline run (Q1, approved: $60 cap)
 
-- [ ] **Step 1:** Run every query once per model under the Q1 cap (default $60), batch by skill, and before each batch check `running total + batch reps × $0.25 ≤ cap`; stop when it fails.
-- [ ] **Step 2:** `triggers.py tally` per split; write the counts, the VOID reps and the spend table into the record. The validation split's counts are the baseline a later description rewrite is scored against; no description changes in this plan.
-- [ ] **Step 3: Commit** — `git commit -m "docs(baseline): record the trigger-eval baseline run"`
+- [x] **Step 1:** Run every query once per model under the Q1 cap (default $60), batch by skill, and before each batch check `running total + batch reps × $0.25 ≤ cap`; stop when it fails.
+- [x] **Step 2:** `triggers.py tally` per split; write the counts, the VOID reps and the spend table into the record. The validation split's counts are the baseline a later description rewrite is scored against; no description changes in this plan.
+- [x] **Step 3: Commit** — `git commit -m "docs(baseline): record the trigger-eval baseline run"`
