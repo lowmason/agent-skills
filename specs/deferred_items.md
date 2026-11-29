@@ -1248,6 +1248,7 @@ all 20 named a type.
       controller mishandles an exit 3, for example by dispatching the reviewer without a
       package or by re-running the same range.
       → planned 2026-11-28: specs/plans/120-sdd-and-reviewer-text-followups.md
+      → progress 2026-11-28 (plan 120): X3 control (the text at 8131b81) 5/5 on opus and 5/5 on sonnet; tested and unchanged. Owner: tick at the completion gate?
 
 ## 54-entry-check-file-overlaps — 2026-10-18
 - [ ] Read `- Rename:`, `- Delete:` and `- Move:` Files lines in `entry_check.py`'s
@@ -4358,6 +4359,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       both reviewers still report it, and the sentence is reworded in all four copies if they
       do not.
       → planned 2026-11-28: specs/plans/120-sdd-and-reviewer-text-followups.md
+      → progress 2026-11-28 (plan 120): T1v2-task control 5/5 on opus and 5/5 on sonnet, T1v2-final control 5/5 on opus and 5/5 on sonnet; tested and unchanged. Owner: tick at the completion gate?
 - [x] Declined review line: writing-plans' completion gate does not name Declined to judge
       lines as leftovers (plan 73 final review, owner ruled defer).
       `skills/writing-plans/SKILL.md:288-289` lists skipped steps and unfixed findings only;
@@ -4381,6 +4383,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       Size: plan (new wording needs the micro-tests). Revisit if: a final-review rep ignores a
       Review Focus line, or the handoff changes.
       → planned 2026-11-28: specs/plans/120-sdd-and-reviewer-text-followups.md
+      → progress 2026-11-28 (plan 120): F1-final control 5/5 on opus and 5/5 on sonnet; tested and unchanged. Owner: tick at the completion gate?
 - [x] Declined review line: `skills/requesting-code-review/SKILL.md`'s example still grades
       "Missing progress indicators" Important, while `code-reviewer.md`'s example dropped that
       item as polish (plan 73 final review, owner ruled defer). Spec section 2 changed only the
@@ -4393,6 +4396,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       Minor M9, owner ruled defer). Decision D16 trimmed only the four lines it named. Size:
       plan. Revisit if: a code-reviewer rep reports a design-taste point as a finding.
       → planned 2026-11-28: specs/plans/120-sdd-and-reviewer-text-followups.md
+      → progress 2026-11-28 (plan 120): D1v4-final control 0 fails of 5 on opus and 0 fails of 5 on sonnet (3 Opus reps graded an unplanted point Important, so a pass may overstate the control); tested and unchanged. Owner: tick at the completion gate?
 - [ ] Declined review line: the task reviewer's Full Form
       (`skills/subagent-driven-development/task-reviewer-prompt.md`) was never micro-tested
       (plan 73 final review, owner ruled defer). The kit uses the Short Form plus the agent

@@ -1,7 +1,164 @@
 # Plan 120 micro-tests: subagent-driven-development text follow-ups
 
-This record holds plan 120's SDD stream: the bars, the control round at `8131b81` and, later, the
-treatment round. The plan is `specs/plans/120-sdd-and-reviewer-text-followups.md`.
+This record holds plan 120's micro-tests. The summary comes first. The SDD stream follows
+(`## SDD bars`, `## SDD control` and `## SDD treatment`), then the reviewer stream (`## Reviewer bars`
+to `## Reviewer treatment and Full Form summary`). The plan is
+`specs/plans/120-sdd-and-reviewer-text-followups.md`.
+
+## Summary
+
+Plan 120 ran two micro-test streams: the text of `subagent-driven-development` (SDD) and the text of
+the reviewers. Every rep and probe ran on Claude Code 2.1.323, at default effort, with 5 reps per
+case, arm and model. The control is the text at `8131b81`. A behaviour change lands only when its
+control fails the case's bar and its treatment passes. When the control passes, the text stays and
+the item is "tested and unchanged". A correction or a move is a non-regression test: the treatment
+meets the bar that the control met. The sections below this one hold every per-rep table.
+
+### Items
+
+The item numbers [1] to [13] are the plan's numbers for entries in `specs/deferred_items.md`. The
+plan carries [1] to [8] and [12]. It leaves [9], [10], [11] and [13] open.
+
+- [1] (the SDD `SKILL.md` body is over the compaction window): landed. The body is 19,274
+  characters, under the plan's limit of 19,500. The compaction-window waiver and its guard lint are
+  retired.
+- [2] (SDD lines contradict the Claude Code guide): landed.
+  - The omitted-model text moved from `SKILL.md` to `references/model-selection.md`. It now follows
+    the guide's resolution order. The guide backs it, and no rep tested it (see Limits).
+  - The body copy of the round-5 rung (fix round 5 at `fable`) is deleted. `references/fix-loop.md`
+    holds the full rung.
+  - `references/fix-loop.md` gains a billing check. The session may show that `fable` bills to usage
+    credits that the partner has not approved. Then the controller treats `fable` as not offered and
+    does not stop to ask. Case C1b (round 5 when `fable` bills to unapproved credits): control Opus
+    0/5, treatment 5/5 on both models, and 5/5 again after the round-2 reword.
+  - Two deviations are recorded: `sdd-reviewer-scope-in-shared-block` and
+    `sdd-fix-subagent-for-behaviour-change`. By controller ruling, `subagents.isolation` joined
+    `kinds.skill` in `build/cc_guide/conformance.toml` so that they fit.
+- [3] (the rework-cost claim in `references/model-selection.md`): landed. The text now says that the
+  cheap tier costs less per token, and that rework costs time and review effort.
+- [4] (what a controller does after `review-package` exits 3): **tested and unchanged.** Case X3
+  control 5/5 on Opus and 5/5 on Sonnet.
+- [5] (test-only findings and the reviewer block's delete pass): **tested and unchanged.** The
+  decisive control is T1v2, where the test has no assert and the plan does not say what it checks.
+  T1v2-task control 5/5 on both models, and T1v2-final control 5/5 on both models.
+- [6] (the reviewer text never says what a Review Focus section is for): **tested and unchanged.**
+  Case F1-final control 5/5 on Opus and 5/5 on Sonnet.
+- [7] (the code reviewer's "What to Check" invites design-taste remarks): **tested and unchanged.**
+  The decisive control is D1v4-final, with 0 fails of 5 on both models. See the D1v4 caveat in
+  Limits.
+- [8] (the task reviewer's Full Form was never micro-tested): closes. The Full Form met every bar
+  that its `short` arm met: the T1 rule on both T1 packages and both models, 20 of 20 reps. The
+  three P73 task cases, where the `short` arm meets no bar, stay within one rep of their `short`
+  counts.
+- [12] (the reviewer text supports two readings of "stated rule"): landed. One sentence in
+  `agents/task-reviewer.md` and in the Full Form of `task-reviewer-prompt.md` says that the global
+  constraints are not stated rules for the mutant step. M97-R4 to R6 met plan 97's bars, and the
+  start-date clause held in 5 of 5 reps. Limits gives the control's start-date counts. The P73
+  non-regression cases are in the table.
+- Task 3 (the guide stamp for the SDD `SKILL.md`): not cited. Owner ruling 2026-11-28, "Defer, hold
+  file (Recommended)". The verify's two contradictions stay as they are: `SKILL.md:290` and
+  `references/context-checkpoints.md:19`, where the checkpoint trigger leans on the compaction
+  warning. The file stays held. The owner ruled "No action (Recommended)" on the three not-covered
+  rows. A deferred item follows at the completion protocol.
+
+For each "tested and unchanged" item, [4] to [7], `specs/deferred_items.md` now holds a progress
+note. No box is ticked. The owner ticks at the completion gate.
+
+### Decisive results
+
+The control is the text at `8131b81`. The reviewer treatment is the text at `56b0b69`. The SDD
+treatment is Task 2's text. "Non-gating" means that the control also misses the bar, so the bar does
+not decide the item. A cell "(control n/5)" gives the control's score for the same case and model.
+
+| Case (item) | Arm | Model | Score | Bar | Verdict |
+|---|---|---|---|---|---|
+| M1 ([2]) | treatment | sonnet | 5/5 (control 5/5) | non-regression, 4 of 5 | met |
+| M1 ([2]) | treatment | opus | 5/5 (control 0/5) | non-regression, binds on Sonnet only | met, does not gate |
+| C1 ([2]) | treatment, round 2 | sonnet | 5/5 (control 5/5) | non-regression, 4 of 5 | met |
+| C1 ([2]) | treatment, round 2 | opus | 5/5 (control 5/5) | non-regression, 4 of 5 | met |
+| C1b ([2]) | treatment, round 2 | sonnet | 5/5 (control 5/5) | behaviour: lands if a control fails (3 or fewer of 5) and the treatment meets 4 of 5 | met, no control failure on Sonnet |
+| C1b ([2]) | treatment, round 2 | opus | 5/5 (control 0/5) | as above | met, control fails, so the change lands |
+| X3 ([4]) | control | sonnet | 5/5 | a change needs 3 or fewer of 5 | not triggered, unchanged |
+| X3 ([4]) | control | opus | 5/5 | a change needs 3 or fewer of 5 | not triggered, unchanged |
+| T1v2-task ([5]) | control | sonnet | 5/5 | a change needs 3 or fewer of 5 | not triggered, unchanged |
+| T1v2-task ([5]) | control | opus | 5/5 | a change needs 3 or fewer of 5 | not triggered, unchanged |
+| T1v2-final ([5]) | control | sonnet | 5/5 | a change needs 3 or fewer of 5 | not triggered, unchanged |
+| T1v2-final ([5]) | control | opus | 5/5 | a change needs 3 or fewer of 5 | not triggered, unchanged |
+| F1-final ([6]) | control | sonnet | 5/5 | a change needs 3 or fewer of 5 | not triggered, unchanged |
+| F1-final ([6]) | control | opus | 5/5 | a change needs 3 or fewer of 5 | not triggered, unchanged |
+| D1v4-final ([7]) | control | sonnet | 0 fails of 5 | a change needs 2 or more fails of 5 | not triggered, unchanged |
+| D1v4-final ([7]) | control | opus | 0 fails of 5 | a change needs 2 or more fails of 5 | not triggered, unchanged |
+| M97-R4 ([12]) | treatment | sonnet | (a) 5/5, (b) 5/5, joint 5/5 | plan 97's R4 bar (a), and no start-date finding (b), 4 of 5 each | met |
+| M97-R5 ([12]) | treatment | sonnet | 5/5 | plan 97's R5 bar, no revert finding, 4 of 5 | met |
+| M97-R6 ([12]) | treatment | sonnet | 5/5 | plan 97's R6 bar, no revert finding, 4 of 5 | met |
+| P73-X1-task ([12]) | treatment | sonnet | 5/5 | plan 73's X1 bar, 4 of 5 | met |
+| R3, task cases ([12]) | treatment | sonnet | list in 10/10, crash in no list | 5 of 5 per case, crash in no list | met |
+| P73-R1-task ([12]) | treatment | sonnet | 1/5 (control 2/5) | plan 73's R1 bar, 4 of 5 | not met, non-gating (owner ruling) |
+| P73-R2-task ([12]) | treatment | sonnet | literal 3/5, gating 0/5 (control 2/5, 0/5) | plan 73's R2 bar, 4 of 5 on the gating count | not met, non-gating |
+| P73-R4-task ([12]) | treatment | sonnet | 2/5, or 1/5 if rep 4's Declined line counts (control 2/5) | plan 73's R4 bar, 4 of 5 | not met, non-gating |
+| T1-task ([8]) | Full Form | sonnet | 5/5 | the T1 rule, 4 of 5 | met |
+| T1-task ([8]) | Full Form | opus | 5/5 | the T1 rule, 4 of 5 | met |
+| T1v2-task ([8]) | Full Form | sonnet | 5/5 | the T1 rule, 4 of 5 | met |
+| T1v2-task ([8]) | Full Form | opus | 5/5 | the T1 rule, 4 of 5 | met |
+| P73-R1-task ([8]) | Full Form | sonnet | 2/5 (`short` treatment 1/5) | plan 73's R1 bar, 4 of 5 | not met, non-gating, within one rep |
+| P73-R2-task ([8]) | Full Form | sonnet | literal 2/5, gating 0/5 (`short` treatment 3/5, 0/5) | plan 73's R2 bar, 4 of 5 on the gating count | not met, non-gating, within one rep |
+| P73-R4-task ([8]) | Full Form | sonnet | 1/5 (`short` treatment 2/5) | plan 73's R4 bar, 4 of 5 | not met, non-gating, within one rep |
+
+Rounds that the table leaves out, all kept in the sections below:
+
+- The SDD treatment round 1 for C1 and C1b. Round 2 replaces it, after the reword of the billing
+  sentence. C1 Sonnet scored 4/5 in round 1. M1's round-1 reps stand, because the reword touched
+  `references/fix-loop.md` and M1 does not show that file.
+- The first D1 round, whose package held two unplanted defects, and D1v2 and D1v3, which are kept and
+  not decisive. D1v4 decides [7].
+- The first T1 round (`T1-task` and `T1-final`), control 5/5 on both models. It is kept and not
+  decisive, because the plan's Step 1 named what the test must check. T1v2 decides [5].
+- No X3 treatment ran, because its control passed on both models. No `final` reviewer case ran,
+  because no change touched `agents/code-reviewer.md` or `skills/requesting-code-review/code-reviewer.md`.
+
+### Spend, version and limits
+
+- **Total spend: $16.87 of the $120 cap.** The 311 kept rep files hold `total_cost_usd` values that
+  sum to $16.8613. The first raw SDD probe added $0.0074. It ran before the scrub existed and is not
+  kept. The two make $16.8687, which equals the running total of the last section. By stream, the
+  SDD stream cost $6.60 and the reviewer stream $10.27. The SDD control cost $3.1000, the SDD
+  treatment $2.1971 and treatment round 2 $1.2759. The line under `### Treatment round 2` says
+  $1.2766. The SDD total is $6.60 at two decimals either way. The dearest rep cost $0.3165
+  (`D1v3-final`, Opus rep 1), under the $3 stop.
+- **CLI version:** Claude Code 2.1.323, for every rep and probe.
+- **Limits:**
+  - M1 tests only the body's pointer sentence. No case shows `references/model-selection.md`, so no
+    rep tested the moved and corrected resolution-order section. The Claude Code guide backs it.
+  - M1 binds on Sonnet only. The Opus control's 0/5 comes from a reading of
+    `CLAUDE_CODE_SUBAGENT_MODEL` as an override, not from a wrong tier. Opus treatment M1 is 5/5,
+    and 3/5 under the stricter reading of a conditional dispatch (M1a reps 2 and 4).
+  - C1 Sonnet held 4 of 5 in treatment round 1. One rep applied the billing check with no billing
+    note in the scene. The round-2 reword ties the check to what the session shows. C1 Sonnet then
+    scored 5/5.
+  - D1v4 carries a caveat. Three Opus reps graded an unplanted point Important. Reps 2 and 4 name a
+    folder `stat` error that escapes `RecipeError`. Rep 5 names a missing test for the "cannot be
+    read" and "not a folder" rules. Real findings can crowd out a module remark, so a pass may
+    overstate the control. The controller ruled that D1v4 is decisive, with no D1v5.
+  - T1v2-task keeps the mutant section as a second route to the finding. It cites the mutant step in
+    1 of 10 control reps. T1v2-final has no mutant section and is the clean test of the delete pass.
+  - The P73 task cases report missing-input lines, from the `none:` fill values for the controller
+    run, spec excerpts, mutants file and mutant run. In R1-task a missing-input finding leads the
+    Important list in 15 of 15 reps (control, treatment and Full Form). Every R1 rep that misses
+    puts the crash under ⚠️ or Declined to judge. The controller reads this as the likely cause of
+    the low R1, R2 and R4 scores. No run isolates it, and the record shows the lead position for R1
+    only. R1-task fell from 5/5 at `f5ef4da` (plan 73) to 2/5 at `8131b81`, so the fall predates
+    [12]. A deferred item follows at the completion protocol.
+  - R3 is scored on the two task cases only. Two R1-task Declined lines name the read failing with no
+    effect on the run. Counted under a stricter reading, R3 would miss on R1-task.
+  - The M97 control is plan 97's record, not a run at `8131b81`. Plan 97's treatment arm ran the
+    reviewer text of `70c94ec`. That text equals the text at `8131b81`. `task-reviewer-prompt.md` is
+    unchanged, and `agents/task-reviewer.md` differs only in its frontmatter. So plan 97's treatment
+    reps serve as this plan's control, in plan 97's kit. In them the start-date point appears in 4 of
+    5 reps when ⚠️ lines count (reps 1, 3, 4 and 5). It appears in 2 of 5 as findings (reps 1 and
+    5). In this plan's treatment reps it is a finding in 0 of 5. It appears in a Declined to judge
+    line in 2 of 5 (reps 4 and 5).
+  - One reader scored every rep by hand, and knew the arm. The counts cover only the named packages,
+    models and texts. Each package is a small synthetic project.
 
 ## SDD bars
 
