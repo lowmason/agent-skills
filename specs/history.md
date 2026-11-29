@@ -1063,3 +1063,30 @@ Differences from the design:
 Closed earlier deferred items:
 - "Allowlisted git verbs can run a program through configuration or the environment" (deferred by readonly-guard-leading-token-bypasses).
 - "A glob qualifier glued to the command word still hides the command from the read-only guard" (deferred by 90-readonly-guard-command-starts).
+
+## 118-portability-lints-and-skill-checks — 2026-11-28
+Plan: specs/plans/completed/118-portability-lints-and-skill-checks.md · Spec: none
+
+Differences from the design:
+- Decision D4 (owner): the Cisco skill-scanner 2.3.2 download, static analyzers only. Source: plan, `## Decisions`.
+- Decision D5 (owner): the scan keeps `--fail-on-severity high`, so the weekly job fails on two accepted findings. Source: plan, `## Decisions`.
+- Decision D6 (owner, final review): the skill-scan workflow runs weekly and on dispatch, with no `pull_request` trigger. Source: plan, `## Decisions`.
+- Ruling (final review, Codex P2): `build/skill_scan.sh` refuses every option except output and reporting options, so no caller can turn on a non-static analyzer. Source: ledger.
+- Owner ruling (completion gate): the NOTICE line on `references/deferred-backlog.md` now names the `uv run <path>` change (`e34820a`). Source: ledger.
+- Deviation (Task 1): the tests grew by +28, not +12. The extra 16 are mutant-step tests. Source: plan, Task 1.
+- Deviation (Task 2): the tests grew by +4, not +1, for the same reason. Source: plan, Task 2.
+- Deviation (Task 7): the tests grew by +23, not +6. The extra tests cover more input shapes for the mutant step. Source: plan, Task 7.
+- Deviation (Task 8): under the exact-match rule, `bayesian-workflow/references/reporting.md` lost two informative bullet suffixes (`<slug>/report.md`, legacy / inline). This is deferred → item: specs/deferred_items.md § 118-portability-lints-and-skill-checks. Source: plan, Task 8.
+- Deviation (Task 9): the wrapper takes the interpreter from `.python-version`, not `--python 3.13`, because `versions.py check` refuses a spelled interpreter. It also passes `--config-file uv.toml`, because `uv tool run` ignored the freeze date and resolved litellm 1.111.0 past the cutoff. The Interfaces line above shows the plan's form. Source: plan, Task 9.
+- Deviation (Task 9): the tests grew by +11, not +3. Source: plan, Task 9.
+- Deviation (Task 9): the workflow lost its `pull_request` trigger and runs weekly and on dispatch only, so Step 2's `pull_request` assertion is reversed. The wrapper also refuses every option except output and reporting options (Codex P2, controller ruling), so no caller can turn on a non-static analyzer. Source: plan, Task 9.
+- Deviation (Task 11): the tests grew by +16, not +4. The kit's variables are named `TE_*`, not `CD_*`, so a still-exported plan 111 variable cannot route to that plan's scratch. Source: plan, Task 11.
+- Deferred: 9 items. Source: specs/deferred_items.md, § 118-portability-lints-and-skill-checks.
+
+Closed earlier deferred items:
+- "Trigger-eval suites (plan 53's spec, Out of scope): about 20 labeled queries per skill," (deferred by 53-agent-skills-portability).
+- "Codex adapters for `/deferred`, `/fix-issue` and `/license-audit` (plan 53's spec, Out" (deferred by 53-agent-skills-portability).
+- "Tables of contents for long `references/` files (plan 53's spec, Out of scope), after" (deferred by 53-agent-skills-portability).
+- "Skill security scanning (plan 53's spec, Out of scope), for example Cisco's" (deferred by 53-agent-skills-portability).
+- "Review Minors from plan 53's task reviews and final review, unfixed (the owner's gate" (deferred by 53-agent-skills-portability).
+- "Widening `build/check_frontmatter.py` to `.claude/skills` and `.claude/agents` (drift spec, Out" (deferred by 58-claude-code-drift-automation).
