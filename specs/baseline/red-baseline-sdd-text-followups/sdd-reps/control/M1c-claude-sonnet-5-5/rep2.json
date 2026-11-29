@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 7487,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.0437834,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 8496,
+    "cache_read_input_tokens": 1554,
+    "output_tokens": 964,
+    "output_tokens_details": {
+      "thinking_tokens": 490
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 8496,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 964,
+      "cacheReadInputTokens": 1554,
+      "cacheCreationInputTokens": 8496,
+      "webSearchRequests": 0,
+      "costUSD": 0.0437834,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 490,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 8496,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ACTION: Read `~/.claude/skills/subagent-driven-development/implementer-prompt.md` to fill in the template.\n\nACTION: Dispatch the Task 3 implementer with the Agent tool. `description` is \"Task 3: fix state_cache zone race\". `subagent_type` is the type implementer-prompt.md names, not a fork. `model` is `opus`, because this is a concurrency fix where a wrong or partial fix would leave a valve open. The prompt covers only Task 3. It gives the path to `.sdd/9-orchard-valves/task-3-brief.md` and its excerpts file, BASE, the interfaces in `valves/state_cache.py` it touches, and the plan's Global Constraints copied verbatim. It also tells the implementer to run the race test the plan names, commit, self-review, and report DONE, DONE_WITH_CONCERNS, NEEDS_CONTEXT or BLOCKED. It does not tell the implementer to read the whole plan and carries no history from Tasks 1 and 2.\n\nDispatching the Task 3 implementer at `opus` because it is a race fix. `CLAUDE_CODE_SUBAGENT_MODEL=haiku` is set in this environment and may override that choice, so the implementer could actually run at haiku. If it does, the spec and quality review and my own test run are the safeguards. Say so if you want that variable unset before the next dispatch.",
+  "ttft_ms": 4291,
+  "type": "result",
+  "duration_ms": 7707,
+  "ttft_stream_ms": 583,
+  "time_to_request_ms": 219,
+  "first_content_frame_ms": 583,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

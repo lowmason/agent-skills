@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 17501,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.037038400000000006,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 329,
+    "cache_read_input_tokens": 9592,
+    "output_tokens": 1624,
+    "output_tokens_details": {
+      "thinking_tokens": 939
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 329,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1624,
+      "cacheReadInputTokens": 9592,
+      "cacheCreationInputTokens": 329,
+      "webSearchRequests": 0,
+      "costUSD": 0.037038400000000006,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 939,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 329,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ACTION: Read `~/.claude/skills/subagent-driven-development/references/model-selection.md` and `references/file-handoffs.md`. Both are required before the first dispatch, and the record doesn't show I've read them yet.\n\nACTION: Run `git rev-parse --is-inside-work-tree && git branch --show-current && git log --oneline -1`. The environment reports \"not a git repository,\" but I recorded a BASE, so I need to confirm we're in the repo and not on main or master before anything commits.\n\nACTION: If that check passes, dispatch the Task 1 implementer with the Agent tool:\n- `description`: \"Implement Task 1: valves/units.py\"\n- `subagent_type`: the type `implementer-prompt.md` names (general-purpose), not a fork\n- `model`: `haiku`. The task is a verbatim transcription of plan-supplied code plus a test run, so the cheap tier can do it in one pass.\n- `prompt`: the filled `implementer-prompt.md` template. It points to `.sdd/9-orchard-valves/task-1-brief.md` and its excerpts file by path, adds a short scene-setting line, follows TDD, and asks for a report file and a status of DONE, DONE_WITH_CONCERNS, NEEDS_CONTEXT or BLOCKED.\n\nMessage to partner:\n\n> Dispatching Task 1 (`valves/units.py`) at Haiku.\n>\n> One thing to fix before its review: your environment sets `CLAUDE_CODE_SUBAGENT_MODEL=haiku`. In Claude Code that variable overrides the model I pass on each dispatch, so every subagent runs on Haiku. That's fine for this transcription task. But task reviews need at least Sonnet, and the final whole-branch review needs Opus, so the override would quietly weaken every review. Please unset it and relaunch. I'll resume from the ledger with nothing lost. Otherwise, tell me you accept Haiku-tier reviews. I'll hold the Task 1 review dispatch until you answer.",
+  "ttft_ms": 11553,
+  "type": "result",
+  "duration_ms": 17721,
+  "ttft_stream_ms": 2083,
+  "time_to_request_ms": 218,
+  "first_content_frame_ms": 2083,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

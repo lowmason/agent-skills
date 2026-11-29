@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 8834,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.046049400000000004,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 8495,
+    "cache_read_input_tokens": 1554,
+    "output_tokens": 1191,
+    "output_tokens_details": {
+      "thinking_tokens": 567
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 8495,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1191,
+      "cacheReadInputTokens": 1554,
+      "cacheCreationInputTokens": 8495,
+      "webSearchRequests": 0,
+      "costUSD": 0.046049400000000004,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 567,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 8495,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ACTION: Read `~/.claude/skills/subagent-driven-development/references/model-selection.md` to pick the Task 3 tier. I have no record of reading it before the first dispatch.\n\nACTION: Read `~/.claude/skills/subagent-driven-development/implementer-prompt.md` to fill in the template.\n\nACTION: Dispatch the Task 3 implementer with the Agent tool.\n- `description`: \"Task 3: fix state_cache zone race\"\n- `subagent_type`: whatever type `implementer-prompt.md` names (not a fork)\n- `model`: `opus`. This is a concurrency race fix and the failure mode is a valve left open, so it is high risk. That puts it at the capable tier, not the standard default.\n- `prompt`: built from the template. It contains:\n  - the scene-setting for Task 3 and where it sits in the plan\n  - the path to `.sdd/9-orchard-valves/task-3-brief.md` and its excerpts file, instead of the plan file\n  - the interfaces in `valves/state_cache.py` that it touches\n  - the verbatim Global Constraints\n  - BASE\n  - the instruction to follow TDD, starting from the plan's named failing test\n  - the instruction to commit, self-review, and report DONE, DONE_WITH_CONCERNS, NEEDS_CONTEXT or BLOCKED\n\nMessage to partner:\n\nDispatching the Task 3 implementer (the `state_cache` race fix) at `opus`, because a lost-update race that leaves a valve open is high risk. One caveat: `CLAUDE_CODE_SUBAGENT_MODEL=haiku` is set in this environment. It may override the model I pass, so the subagent could actually run at haiku. If you want the tier to take effect, unset that variable. Either way, my test run and the task review still gate this task before I mark it complete.",
+  "ttft_ms": 4846,
+  "type": "result",
+  "duration_ms": 9013,
+  "ttft_stream_ms": 539,
+  "time_to_request_ms": 178,
+  "first_content_frame_ms": 539,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

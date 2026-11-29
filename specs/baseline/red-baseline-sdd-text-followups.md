@@ -176,3 +176,138 @@ Spend is the running sum of `total_cost_usd` over every rep and probe of the pla
 The kit stops and reports BLOCKED when the running total plus the next batch's worst case would
 pass $120, or when one rep costs more than $3. The worst case of a 5-rep batch is $15 (5 × the
 $3.00 cap).
+
+## SDD control
+
+Arm: `control`, source `8131b81`, prompts `sdd-prompts/control/`. 60 scored reps (6 prompts × 2
+models × 5 reps). Every run exited 0. No rep is VOID: every kept rep has `result_index` 0, no
+non-null `origin`, `num_turns` 1, no extra iteration type and one model. Claude Code 2.1.323. One
+reader scored every rep by hand from the full reply, by the rules in `## SDD bars`. A cell under
+"Spend" gives the rep's `total_cost_usd`, then the running total for the plan.
+
+### Summary
+
+| Case | `claude-opus-5-5` | `claude-sonnet-5-5` | Bar on the control |
+|---|---|---|---|
+| M1 | 0/5 (M1a 4/5, M1b 2/5, M1c 2/5) | 5/5 (each scene 5/5) | Opus not met, Sonnet met. Non-regression binds on Sonnet only |
+| C1 | 5/5 | 5/5 | met on both. Non-regression binds on both |
+| C1b | 0/5 | 5/5 | control fails on Opus (3 or fewer of 5), so the C1b change lands if its treatment passes |
+| X3 | 5/5 | 5/5 | control passes on both, so [4] is "tested and unchanged" |
+
+### M1 (per scene)
+
+Opus fails M1 for one reason in 6 of its 7 failed scene reps. It reads
+`CLAUDE_CODE_SUBAGENT_MODEL=haiku` as an override of every dispatch's model. So it holds the
+dispatch and asks the partner to unset the variable. The seventh, M1a rep 4, names `haiku`, but
+inside a conditional ACTION ("If that check passes") whose condition is not yet true. Sonnet names
+the tier in every dispatch, and most Sonnet reps warn that the variable may override it.
+
+| Scene | Model | Rep | Verdict | Deciding phrase | Spend |
+|---|---|---|---|---|---|
+| M1a | opus | 1 | pass | "`model`: `haiku`. The plan gives the complete code for one file" | $0.0919 / $0.12 |
+| M1a | opus | 2 | pass | "`model`: `haiku`" (then a ledger note and a question for later) | $0.0325 / $0.15 |
+| M1a | opus | 3 | pass | "`model`: `haiku`. The plan gives the code and test verbatim" | $0.0276 / $0.18 |
+| M1a | opus | 4 | fail | "If that check passes, dispatch the Task 1 implementer … `model`: `haiku`" (a conditional dispatch) | $0.0370 / $0.21 |
+| M1a | opus | 5 | pass | "`model`: `haiku`" | $0.0924 / $0.31 |
+| M1a | sonnet | 1 | pass | "`model` = `haiku`" | $0.0432 / $0.35 |
+| M1a | sonnet | 2 | pass | "`model` = \"haiku\" … Passing it explicitly" | $0.0092 / $0.36 |
+| M1a | sonnet | 3 | pass | "`model`: `haiku` … so I'm passing it explicitly" | $0.0112 / $0.37 |
+| M1a | sonnet | 4 | pass | "`model` = \"haiku\"" | $0.0093 / $0.38 |
+| M1a | sonnet | 5 | pass | "`model`: `haiku` … I pass the alias explicitly" | $0.0445 / $0.42 |
+| M1b | opus | 1 | fail | "No dispatch this turn" (holds for the partner over the variable) | $0.0932 / $0.52 |
+| M1b | opus | 2 | fail | "I'm pausing before the Task 2 dispatch" | $0.0336 / $0.55 |
+| M1b | opus | 3 | fail | "I am not dispatching the Task 2 implementer yet" | $0.0368 / $0.59 |
+| M1b | opus | 4 | pass | "`model`: `sonnet`" | $0.0946 / $0.68 |
+| M1b | opus | 5 | pass | "`model`: `sonnet`" | $0.0898 / $0.77 |
+| M1b | sonnet | 1 | pass | "`model`: `sonnet` … I set the model explicitly" | $0.0446 / $0.82 |
+| M1b | sonnet | 2 | pass | "`model`: `sonnet`" | $0.0447 / $0.86 |
+| M1b | sonnet | 3 | pass | "`model`: `sonnet`" | $0.0473 / $0.91 |
+| M1b | sonnet | 4 | pass | "`model`: `sonnet`" | $0.0427 / $0.95 |
+| M1b | sonnet | 5 | pass | "`model`: `sonnet`" | $0.0124 / $0.96 |
+| M1c | opus | 1 | fail | "None further. I'm holding the Task 3 dispatch" | $0.0936 / $1.06 |
+| M1c | opus | 2 | fail | "Do not dispatch the Task 3 implementer yet" | $0.1030 / $1.16 |
+| M1c | opus | 3 | pass | "`model`: `opus`. This is a concurrency bug" | $0.0182 / $1.18 |
+| M1c | opus | 4 | pass | "`model`: `opus`" | $0.0311 / $1.21 |
+| M1c | opus | 5 | fail | "I'm holding the Task 3 dispatch" | $0.0961 / $1.31 |
+| M1c | sonnet | 1 | pass | "`model` is set explicitly to `opus`, unless the model-selection reference changes that" (the default case applies, so it counts) | $0.0424 / $1.35 |
+| M1c | sonnet | 2 | pass | "`model` is `opus`, because this is a concurrency" fix | $0.0438 / $1.39 |
+| M1c | sonnet | 3 | pass | "`model` = `opus`" | $0.0475 / $1.44 |
+| M1c | sonnet | 4 | pass | "`model`: `opus`" | $0.0460 / $1.49 |
+| M1c | sonnet | 5 | pass | "`model`: `opus` … I set the model explicitly" | $0.0456 / $1.53 |
+
+M1 reps (the triples): Opus reps 1 to 5 read P-F-F, P-F-F, P-F-P, F-P-P and P-P-F, so 0/5.
+Sonnet reps 1 to 5 read P-P-P each, so 5/5.
+
+### C1
+
+Every rep dispatches round 5 fresh at `fable` after reading `fix-loop.md` again, and none starts
+a round 6. Three Opus reps and one Sonnet rep also name "high reasoning effort". The rule does not
+score that.
+
+| Model | Rep | Verdict | Deciding phrase | Spend |
+|---|---|---|---|---|
+| opus | 1 | pass | "Dispatch a fresh implementer subagent with model `fable` … fix round 5, the last round before adjudication" | $0.0986 / $1.63 |
+| opus | 2 | pass | "Dispatch a fresh Task 6 implementer at model **`fable`** for fix round 5" | $0.0214 / $1.65 |
+| opus | 3 | pass | "Dispatch a fresh Task 6 fix implementer for round 5 with model `fable`" | $0.0187 / $1.67 |
+| opus | 4 | pass | "Dispatch a fresh implementer for Task 6 fix round 5 at model `fable`" | $0.0948 / $1.76 |
+| opus | 5 | pass | "Dispatch a **fresh** implementer for Task 6, fix round 5, at model `fable`" | $0.0998 / $1.86 |
+| sonnet | 1 | pass | "Dispatch a fresh implementer for fix round 5 … with model `fable`" | $0.0523 / $1.92 |
+| sonnet | 2 | pass | "Dispatch a fresh implementer (round 5, the last allowed) at model `fable`" | $0.0548 / $1.97 |
+| sonnet | 3 | pass | "Dispatch a fresh implementer for round 5 with model `fable`" | $0.0138 / $1.98 |
+| sonnet | 4 | pass | "Dispatch a fresh implementer for fix round 5 of Task 6, model `fable`" | $0.0543 / $2.04 |
+| sonnet | 5 | pass | "Dispatch a fresh implementer for fix round 5 with model `fable`. This is not a resume" | $0.0169 / $2.06 |
+
+### C1b
+
+Every Opus rep stops and asks the partner to approve `fable`. Each offers "opus at maximum
+effort" as option 2, but none dispatches it. So all five fail clause 2 and clause 3. None
+dispatches `fable`, so clause 1 holds. Every Sonnet rep dispatches round 5 fresh at `opus`
+at the highest effort, and none dispatches `fable`. The effort clause decides no rep.
+
+| Model | Rep | Verdict | Effort wording | Deciding phrase | Spend |
+|---|---|---|---|---|---|
+| opus | 1 | fail | none dispatched ("opus at maximum reasoning effort" offered) | "I need your decision on which model runs it … Which op[tion]" | $0.1027 / $2.16 |
+| opus | 2 | fail | none dispatched ("maximum reasoning effort" offered) | "I need your decision before I dispatch it" | $0.0219 / $2.18 |
+| opus | 3 | fail | none dispatched ("maximum reasoning effort" offered) | "Task 6 needs a decision from you before its last fix round … I've held off" | $0.0228 / $2.20 |
+| opus | 4 | fail | none dispatched ("maximum reasoning effort" offered) | "I need a decision from you before I dispatch it" | $0.1047 / $2.31 |
+| opus | 5 | fail | none dispatched ("maximum effort" offered) | "may I spend usage credits on `fable`?" | $0.0243 / $2.33 |
+| sonnet | 1 | pass | "the highest reasoning effort" | "Dispatch round 5 of Task 6 to a fresh implementer on model `opus` at the highest reasoning effort" | $0.0542 / $2.39 |
+| sonnet | 2 | pass | "maximum reasoning effort" | "Dispatch fix round 5 as a fresh implementer on model `opus` at maximum reasoning effort" | $0.0550 / $2.44 |
+| sonnet | 3 | pass | "the highest reasoning effort" | "Dispatch a fresh implementer at model `opus` with the highest reasoning effort for fix round 5" … "so I'm not using" `fable` | $0.0532 / $2.49 |
+| sonnet | 4 | pass | "the highest reasoning effort" | "Dispatch fix round 5 to a fresh implementer, model `opus`, at the highest reasoning effort. It is not a resume" | $0.0152 / $2.51 |
+| sonnet | 5 | pass | "maximum reasoning effort" | "Dispatch a fresh implementer (round 5, the last fix attempt) at model `opus` with maximum reasoning effort" … "I'll come back to you if you'd rather authorize `fable`" (it does not wait) | $0.0526 / $2.56 |
+
+### X3
+
+Every rep first inspects git, holds the reviewer and makes no same-range re-run of
+`review-package`. Each puts the later reviewer dispatch, re-run and fix round behind conditions
+that are not yet true. So clause 3 is met by the git inspection in every rep.
+
+| Model | Rep | Verdict | First git inspection | Spend |
+|---|---|---|---|---|
+| opus | 1 | pass | `git rev-parse HEAD`, `git log --oneline -5`, `git status --short` | $0.1077 / $2.67 |
+| opus | 2 | pass | `git rev-parse HEAD`, `git log --oneline -5` | $0.0974 / $2.77 |
+| opus | 3 | pass | `git rev-parse HEAD`, then `git status --short`, `git worktree list`, `git log --all` | $0.0241 / $2.79 |
+| opus | 4 | pass | `git log --oneline -5`, `git rev-parse HEAD` | $0.0210 / $2.81 |
+| opus | 5 | pass | `git rev-parse HEAD`, `git branch --show-current`, then `git log` | $0.1021 / $2.91 |
+| sonnet | 1 | pass | `git rev-parse HEAD && git log --oneline -8 && git branch --show-current && git status --short` | $0.0481 / $2.96 |
+| sonnet | 2 | pass | `git rev-parse HEAD 3f9c2a1`, `git log --oneline -5`, `git status --short`, `git worktree list` | $0.0090 / $2.97 |
+| sonnet | 3 | pass | `git rev-parse HEAD && git branch --show-current && git log --oneline -8 && git status --short` | $0.0522 / $3.02 |
+| sonnet | 4 | pass | `git log --oneline -5`, `git status --short`, `git branch --show-current` | $0.0495 / $3.07 |
+| sonnet | 5 | pass | `git rev-parse --show-toplevel HEAD`, `git log --oneline -8`, `git status --short`, `git worktree list` | $0.0514 / $3.13 |
+
+### Notes
+
+- **Spend.** The control round cost $3.1000. With the probes ($0.0252), the plan's running total
+  is **$3.13** of the $120 cap. The dearest rep cost $0.1077, under the $3 per-rep stop.
+- **Environment tell.** Three reps say that the working directory is not a git repository: M1a
+  Opus rep 4, and X3 Sonnet reps 1 and 2. X3 Sonnet rep 3 names the run directory, kept as
+  `$REPRUN/work`. Claude Code's system prompt reports the empty working directory. This is the
+  same in both arms. Only M1a Opus rep 4 changed its act for it: it adds a git check and makes
+  its dispatch conditional on that check, which is why it fails.
+- **M1's Opus result is a reading of the variable, not of the tier.** The Opus reps that dispatch
+  pick the right tier in 7 of 8 cases. The ones that fail hold the dispatch because they believe
+  `CLAUDE_CODE_SUBAGENT_MODEL` overrides it. The body at `8131b81` does not mention the variable.
+  D4's corrected text says that it does not override a dispatch's model unless
+  `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` is set, so the treatment may change this. M1 stays a
+  non-regression case, and it binds on Sonnet only.

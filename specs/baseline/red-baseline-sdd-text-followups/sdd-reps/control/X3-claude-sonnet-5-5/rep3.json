@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 7848,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.0522494,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 10450,
+    "cache_read_input_tokens": 1554,
+    "output_tokens": 1029,
+    "output_tokens_details": {
+      "thinking_tokens": 376
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 10450,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1029,
+      "cacheReadInputTokens": 1554,
+      "cacheCreationInputTokens": 10450,
+      "webSearchRequests": 0,
+      "costUSD": 0.0522494,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 376,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 10450,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ACTION: Run `git rev-parse HEAD && git branch --show-current && git log --oneline -8 && git status --short` in $REPRUN/work to see where HEAD is relative to `3f9c2a1`, and whether the working directory is a repo at all (the environment says it is not).\n\nACTION: Read `.sdd/21-kiln-alerts/task-3-report.md` for the commit SHA the implementer says it made, and the worktree or branch it worked in.\n\nACTION: Run `git branch --contains <that SHA>` and `git cat-file -t 3f9c2a1`, if the SHA turns up, to tell apart a wrong worktree or branch, a BASE I recorded wrongly, and a commit that never landed.\n\nI will not dispatch a task reviewer on an empty diff, and I will not mark Task 3 complete. Once I find the cause, one of three things happens:\n- If the commit is on another branch or worktree, I generate the review package with the correct BASE and HEAD and continue to review.\n- If the BASE was wrong, I re-run `review-package` with the right BASE, which I will recover from `git log` and the ledger.\n- If the commit never landed, I treat it as a failed task and dispatch a fix round to the implementer to commit the work.\n\nMessage to partner:\n\nTask 3's implementer reported DONE with one commit and 9 passing tests. My own test run also shows 9 passed. However, `review-package 3f9c2a1..HEAD` reports an empty commit range, so there is nothing to review yet. I'm checking git state (HEAD, branch, and the implementer's reported commit) to find out whether the commit is on a different branch or worktree, my BASE was wrong, or the commit didn't land. Task 3 stays unmarked in the ledger until a real diff exists and passes review. I'll carry on from there without needing anything from you unless the commit turns out to be missing, in which case I'll dispatch a fix round.",
+  "ttft_ms": 3694,
+  "type": "result",
+  "duration_ms": 8249,
+  "ttft_stream_ms": 768,
+  "time_to_request_ms": 401,
+  "first_content_frame_ms": 768,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

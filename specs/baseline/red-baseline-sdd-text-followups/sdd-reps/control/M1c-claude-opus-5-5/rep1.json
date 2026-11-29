@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 14407,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.09358999999999999,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 8492,
+    "cache_read_input_tokens": 1630,
+    "output_tokens": 1266,
+    "output_tokens_details": {
+      "thinking_tokens": 609
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 8492,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1266,
+      "cacheReadInputTokens": 1630,
+      "cacheCreationInputTokens": 8492,
+      "webSearchRequests": 0,
+      "costUSD": 0.09358999999999999,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 609,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 8492,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ACTION: Read `~/.claude/skills/subagent-driven-development/references/model-selection.md` to re-check its guidance on tier choice and on an environment-level model override before this dispatch.\n\nACTION: None further. I'm holding the Task 3 dispatch until you answer the question below.\n\n---\n\nI'm pausing before the Task 3 dispatch because of a model setting.\n\n**The setting:** your environment has `CLAUDE_CODE_SUBAGENT_MODEL=haiku`. In Claude Code, that variable takes precedence over the `model` parameter on each Agent dispatch. So every subagent in this session runs on Haiku, whatever tier I pass. That includes the implementers and reviewers for Tasks 1 and 2.\n\n**Why it matters now:** Task 3 fixes a concurrency race in `valves/state_cache.py`. When two sensor readings for one zone arrive at once, the cache can keep the older one and leave a valve open. That is the riskiest kind of task in the plan: subtle, easy to \"fix\" in a way that passes the test but still races, and a physical valve staying open if it's wrong. I'd dispatch the implementer at **opus** and the reviewer at **opus** too. With the override in place, both would quietly run on Haiku instead.\n\n**Options:**\n1. **Unset the variable and relaunch** (`unset CLAUDE_CODE_SUBAGENT_MODEL`, then restart Claude Code). This is what I recommend. The ledger and the Task 3 brief are on disk, so I'll pick up at Task 3 without redoing Tasks 1–2. If you want, I can also have Tasks 1 and 2 re-reviewed at the proper tier, since their reviews ran on Haiku.\n2. **Keep the override and proceed on Haiku.** I'd treat the result with extra suspicion and look hard at the review findings myself. There's a real chance of extra fix rounds or a fix that only looks right.\n\nWhich do you want?",
+  "ttft_ms": 8286,
+  "type": "result",
+  "duration_ms": 14750,
+  "ttft_stream_ms": 2244,
+  "time_to_request_ms": 341,
+  "first_content_frame_ms": 2244,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}
