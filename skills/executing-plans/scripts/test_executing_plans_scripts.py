@@ -496,6 +496,15 @@ def test_task_done_matches_a_plan_line_with_no_trailing_newline(repo):
     assert ledger.read_text() == adopted_ledger(base, head(repo))
 
 
+def test_task_done_starts_its_line_on_a_line_of_its_own_after_a_ledger_line_with_no_newline(repo):
+    ledger = write_ledger(repo, 'Plan: plan.md\nTask 2: complete (an earlier line)')
+    result = run(TASK_DONE, 'plan.md', 1, head(repo), *NO_MUTANTS, '--', 'true', cwd=repo)
+    assert result.returncode == 0, result.stderr
+    lines = ledger.read_text().splitlines()
+    assert lines[:2] == ['Plan: plan.md', 'Task 2: complete (an earlier line)']
+    assert len(lines) == 3 and lines[2].startswith('Task 1: complete (')
+
+
 def test_task_done_leaves_a_whitespace_only_ledger_alone_when_the_command_fails(repo):
     # A failing command still records nothing: the adopted ledger is written after the pass.
     ledger = write_ledger(repo, '\n  \n')
@@ -1120,7 +1129,11 @@ def test_ledger_owner_is_silent_for_a_ledger_that_is_absent(repo):
     assert (result.returncode, result.stdout, result.stderr) == (0, '', '')
 
 
-@pytest.mark.parametrize('text', ['', '\n', ' \t\n  \n', '   '], ids=['empty', 'newline', 'blank-lines', 'no-newline'])
+@pytest.mark.parametrize(
+    'text',
+    ['', '\n', ' \t\n  \n', '   ', '\r\n\f\v\n'],
+    ids=['empty', 'newline', 'blank-lines', 'no-newline', 'crlf-formfeed-vtab'],
+)
 def test_ledger_owner_is_silent_for_a_ledger_with_only_whitespace(repo, text):
     ledger = write_ledger(repo, text)
     result = run(LEDGER_OWNER, 'plan.md', ledger, cwd=repo)
