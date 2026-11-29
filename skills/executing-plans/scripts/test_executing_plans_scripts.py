@@ -15,6 +15,7 @@ The mutant gate's cases are local.
 
 import hashlib
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -1193,3 +1194,68 @@ def test_ledger_owner_rejects_bad_arguments(repo, argv):
     assert result.returncode == 2
     assert 'usage: ledger-owner PLAN_FILE LEDGER' in result.stderr
 
+
+# -- Bash 3.x ----------------------------------------------------------------
+# The scripts start with #!/usr/bin/env bash and must stay Bash 3.2-compatible
+# (macOS ships 3.2.57 as /bin/bash). A Bash 5 ahead of /bin/bash on PATH would
+# hide a Bash 4-only construct, so the tests below put a directory with a
+# `bash` that is a Bash 3.x first on PATH. That decides which bash env finds
+# for these scripts and for the sibling skill's scripts they call.
+
+
+@pytest.fixture
+def bash3_path(tmp_path_factory):
+    '''An env whose PATH starts with a directory holding `bash`, a Bash 3.x.
+
+    The binary is $BASH3 when set, else /bin/bash when its --version starts
+    "GNU bash, version 3.". Skips when neither exists. The directory comes from
+    tmp_path_factory, not tmp_path: the repo fixture is tmp_path, and a shim in
+    that working tree would be an untracked path.
+    '''
+    binary = shutil.which(os.environ.get('BASH3') or '/bin/bash')
+    if binary and not os.environ.get('BASH3'):
+        version = run(binary, '--version').stdout
+        binary = binary if version.startswith('GNU bash, version 3.') else None
+    if binary is None:
+        pytest.skip('no Bash 3.x found; set BASH3 to a Bash 3.x binary')
+    shim = tmp_path_factory.mktemp('bash3-bin')
+    (shim / 'bash').symlink_to(binary)
+    return {**GIT_ENV, 'PATH': os.pathsep.join([str(shim), GIT_ENV['PATH']])}
+
+
+def test_bash3_shim_resolves_to_bash_3(bash3_path):
+    result = run('env', 'bash', '--version', env=bash3_path)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.startswith('GNU bash, version 3.')
+
+
+def test_scripts_run_under_bash_3(repo, bash3_path):
+    started = run(TASK_START, 'plan.md', 1, cwd=repo, env=bash3_path)
+    assert started.returncode == 0, started.stderr
+    lines = started.stdout.splitlines()
+    assert any(l.startswith('brief: ') for l in lines)
+    base = next(l for l in lines if l.startswith('base: '))[len('base: '):]
+
+    commit_work(repo)
+    done = run(TASK_DONE, 'plan.md', 1, base, *NO_MUTANTS, '--', 'sh', '-c', 'echo OK', cwd=repo, env=bash3_path)
+    assert done.returncode == 0, done.stderr
+    expected = (
+        f'Task 1: complete (commits {base[:7]}..{head(repo)[:7]}, mutants: none: demo task, '
+        f'tests: sh -c \'echo OK\' → OK)'
+    )
+    assert (workspace(repo) / 'progress.md').read_text().splitlines()[1:] == [expected]
+
+    write_mutants(repo, [1, 2], withdrawn=[2])
+    write_run(repo, 'task-1-mutants.log', head(repo), base, CLEAN, [1])
+    gated = run(TASK_DONE, 'plan.md', 1, base, '--', *OK_CMD, cwd=repo, env=bash3_path)
+    assert gated.returncode == 0, gated.stderr
+    last = (workspace(repo) / 'progress.md').read_text().splitlines()[-1]
+    assert ', mutants: 1/2, tests: ' in last
+
+    write_ledger(repo, 'Plan: specs/plans/other.md\n')
+    refused_done = run(TASK_DONE, 'plan.md', 1, base, '--', *OK_CMD, cwd=repo, env=bash3_path)
+    assert refused_done.returncode == 3
+    assert 'belongs to specs/plans/other.md' in refused_done.stderr
+    refused_start = run(TASK_START, 'plan.md', 1, cwd=repo, env=bash3_path)
+    assert refused_start.returncode == 5
+    assert 'belongs to specs/plans/other.md' in refused_start.stderr
