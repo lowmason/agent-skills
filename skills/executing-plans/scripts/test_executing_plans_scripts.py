@@ -1,4 +1,4 @@
-"""Tests for task-start and task-done -- run from this directory.
+"""Tests for task-start, task-done and ledger-owner -- run from this directory.
 
 cd skills/executing-plans/scripts && uv run --with pytest python -m pytest -q
 
@@ -24,6 +24,7 @@ import pytest
 SCRIPTS = Path(__file__).resolve().parent
 TASK_START = SCRIPTS / 'task-start'
 TASK_DONE = SCRIPTS / 'task-done'
+LEDGER_OWNER = SCRIPTS / 'ledger-owner'
 # The sibling skill's scripts, by the relative path task-done uses.
 SDD_SCRIPTS = SCRIPTS / '..' / '..' / 'subagent-driven-development' / 'scripts'
 MUTANT_RUN = SDD_SCRIPTS / 'mutant-run'
@@ -90,6 +91,15 @@ def repo(tmp_path):
 def workspace(repo):
     return repo / '.sdd' / 'plan'
 
+
+
+def write_ledger(repo, text):
+    '''Write the plan's progress ledger with exactly this text. Return its path.'''
+    ws = workspace(repo)
+    ws.mkdir(parents=True, exist_ok=True)
+    ledger = ws / 'progress.md'
+    ledger.write_text(text)
+    return ledger
 
 def commit_work(repo, name='work.txt'):
     (repo / name).write_text('x\n')
@@ -230,6 +240,60 @@ def test_task_start_passes_an_unclosed_fence_refusal_through(repo):
     assert result.returncode == 4
     assert 'never closes' in result.stderr
     assert 'base:' not in result.stdout
+
+
+def test_task_start_refuses_another_plans_ledger(repo):
+    ledger = write_ledger(repo, 'Plan: specs/plans/other.md\n')
+    before = ledger.read_bytes()
+    result = run(TASK_START, 'plan.md', 1, cwd=repo)
+    assert result.returncode == 5
+    assert 'belongs to specs/plans/other.md' in result.stderr
+    assert 'no brief written' in result.stderr
+    assert 'base:' not in result.stdout
+    assert not (workspace(repo) / 'task-1-brief.md').exists()
+    assert ledger.read_bytes() == before
+
+
+def test_task_start_refuses_a_same_basename_plan_in_a_subdirectory(repo):
+    sub = repo / 'sub'
+    sub.mkdir()
+    (sub / 'plan.md').write_text(PLAN.replace('Demo', 'Other'))
+    # Both plans map to the workspace .sdd/plan; the ledger belongs to the root plan.
+    write_ledger(repo, 'Plan: plan.md\n')
+    result = run(TASK_START, 'plan.md', 1, cwd=sub)
+    assert result.returncode == 5
+    assert 'belongs to plan.md' in result.stderr
+    assert not (workspace(repo) / 'task-1-brief.md').exists()
+
+
+def test_task_start_accepts_an_absolute_plan_line_for_its_plan(repo):
+    write_ledger(repo, f'Plan: {(repo / "plan.md").resolve()}\n')
+    result = run(TASK_START, 'plan.md', 1, cwd=repo)
+    assert result.returncode == 0, result.stderr
+    assert (workspace(repo) / 'task-1-brief.md').read_text().strip()
+
+
+def test_task_start_matches_a_plan_line_with_no_trailing_newline(repo):
+    write_ledger(repo, 'Plan: plan.md')
+    result = run(TASK_START, 'plan.md', 1, cwd=repo)
+    assert result.returncode == 0, result.stderr
+    assert (workspace(repo) / 'task-1-brief.md').exists()
+
+
+@pytest.mark.parametrize('text', ['', '\n  \n'], ids=['empty', 'whitespace-only'])
+def test_task_start_proceeds_on_a_ledger_with_no_content(repo, text):
+    write_ledger(repo, text)
+    result = run(TASK_START, 'plan.md', 1, cwd=repo)
+    assert result.returncode == 0, result.stderr
+    assert (workspace(repo) / 'task-1-brief.md').exists()
+
+
+def test_task_start_refuses_a_ledger_whose_first_line_is_not_a_plan_line(repo):
+    write_ledger(repo, 'Task 1: complete (a stray line)\nPlan: plan.md\n')
+    result = run(TASK_START, 'plan.md', 1, cwd=repo)
+    assert result.returncode == 5
+    assert 'belongs to Task 1: complete (a stray line)' in result.stderr
+    assert not (workspace(repo) / 'task-1-brief.md').exists()
 
 
 # -- task-done ---------------------------------------------------------------
@@ -398,6 +462,46 @@ def test_task_done_refuses_another_plans_ledger(repo):
     assert not (repo / 'ran').exists()
     assert 'specs/other.md' in result.stderr
     assert 'plan.md' in result.stderr
+
+
+def adopted_ledger(base, tip):
+    '''The ledger task-done leaves after it records Task 1 of the demo plan on a fresh ledger.'''
+    return (
+        'Plan: plan.md\n'
+        f'Task 1: complete (commits {base[:7]}..{tip[:7]}, mutants: none: demo task, tests: true → (no output))\n'
+    )
+
+
+def test_task_done_adopts_an_empty_ledger(repo):
+    write_ledger(repo, '')
+    base = head(repo)
+    result = run(TASK_DONE, 'plan.md', 1, base, *NO_MUTANTS, '--', 'true', cwd=repo)
+    assert result.returncode == 0, result.stderr
+    assert (workspace(repo) / 'progress.md').read_text() == adopted_ledger(base, head(repo))
+
+
+def test_task_done_adopts_a_whitespace_only_ledger(repo):
+    write_ledger(repo, '\n  \n')
+    base = head(repo)
+    result = run(TASK_DONE, 'plan.md', 1, base, *NO_MUTANTS, '--', 'true', cwd=repo)
+    assert result.returncode == 0, result.stderr
+    assert (workspace(repo) / 'progress.md').read_text() == adopted_ledger(base, head(repo))
+
+
+def test_task_done_matches_a_plan_line_with_no_trailing_newline(repo):
+    ledger = write_ledger(repo, 'Plan: plan.md')
+    base = head(repo)
+    result = run(TASK_DONE, 'plan.md', 1, base, *NO_MUTANTS, '--', 'true', cwd=repo)
+    assert result.returncode == 0, result.stderr
+    assert ledger.read_text() == adopted_ledger(base, head(repo))
+
+
+def test_task_done_leaves_a_whitespace_only_ledger_alone_when_the_command_fails(repo):
+    # A failing command still records nothing: the adopted ledger is written after the pass.
+    ledger = write_ledger(repo, '\n  \n')
+    result = run(TASK_DONE, 'plan.md', 1, head(repo), '--', 'sh', '-c', 'exit 1', cwd=repo)
+    assert result.returncode == 1
+    assert ledger.read_text() == '\n  \n'
 
 
 def test_task_done_handles_a_plan_path_with_a_space(repo):
@@ -1006,3 +1110,50 @@ def test_task_done_records_a_clean_full_run_beside_a_newer_screen_with_a_survivo
     assert result.returncode == 0, result.stdout + result.stderr
     last = (workspace(repo) / 'progress.md').read_text().splitlines()[-1]
     assert 'mutants: 1/1' in last
+
+
+# -- ledger-owner ------------------------------------------------------------
+
+
+def test_ledger_owner_is_silent_for_a_ledger_that_is_absent(repo):
+    result = run(LEDGER_OWNER, 'plan.md', repo / 'no-such-progress.md', cwd=repo)
+    assert (result.returncode, result.stdout, result.stderr) == (0, '', '')
+
+
+@pytest.mark.parametrize('text', ['', '\n', ' \t\n  \n', '   '], ids=['empty', 'newline', 'blank-lines', 'no-newline'])
+def test_ledger_owner_is_silent_for_a_ledger_with_only_whitespace(repo, text):
+    ledger = write_ledger(repo, text)
+    result = run(LEDGER_OWNER, 'plan.md', ledger, cwd=repo)
+    assert (result.returncode, result.stdout, result.stderr) == (0, '', '')
+
+
+@pytest.mark.parametrize('text', ['Plan: plan.md\n', 'Plan: plan.md', 'Plan: plan.md\nTask 1: complete (x)\n'])
+def test_ledger_owner_accepts_its_plans_ledger(repo, text):
+    ledger = write_ledger(repo, text)
+    result = run(LEDGER_OWNER, 'plan.md', ledger, cwd=repo)
+    assert (result.returncode, result.stdout, result.stderr) == (0, '', '')
+
+
+def test_ledger_owner_accepts_an_absolute_plan_line_for_its_plan(repo):
+    ledger = write_ledger(repo, f'Plan: {(repo / "plan.md").resolve()}\n')
+    result = run(LEDGER_OWNER, 'plan.md', ledger, cwd=repo)
+    assert (result.returncode, result.stdout, result.stderr) == (0, '', '')
+
+def test_ledger_owner_names_the_other_plan_on_stdout(repo):
+    ledger = write_ledger(repo, 'Plan: specs/plans/other.md\nTask 1: complete (x)\n')
+    result = run(LEDGER_OWNER, 'plan.md', ledger, cwd=repo)
+    assert (result.returncode, result.stdout, result.stderr) == (3, 'specs/plans/other.md\n', '')
+
+
+def test_ledger_owner_prints_the_whole_first_line_when_it_is_no_plan_line(repo):
+    ledger = write_ledger(repo, 'Task 1: complete (x)\n')
+    result = run(LEDGER_OWNER, 'plan.md', ledger, cwd=repo)
+    assert (result.returncode, result.stdout) == (3, 'Task 1: complete (x)\n')
+
+
+@pytest.mark.parametrize('argv', [(), ('plan.md',), ('plan.md', 'progress.md', 'x')])
+def test_ledger_owner_rejects_bad_arguments(repo, argv):
+    result = run(LEDGER_OWNER, *argv, cwd=repo)
+    assert result.returncode == 2
+    assert 'usage: ledger-owner PLAN_FILE LEDGER' in result.stderr
+

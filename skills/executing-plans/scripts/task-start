@@ -7,12 +7,17 @@
 #
 # task-done closes the task this script opens.
 #
+# Plans that share a basename share a workspace, so before it writes a brief
+# this script runs ledger-owner on the workspace's progress.md. A ledger that
+# names another plan is refused (exit 5), and no brief is written.
+#
 # Usage: task-start PLAN_FILE TASK_NUMBER
 # Prints:
 #   brief: <path to the task's brief file>
 #   base:  <full SHA of HEAD>
 # Exit codes: 2 for bad arguments, no working tree or no commit (sdd-repo
-# refuses both); task-brief's 3 and 4 pass through.
+# refuses both); 5 when the ledger belongs to another plan; task-brief's 3 and
+# 4 pass through.
 set -euo pipefail
 
 if [ $# -ne 2 ]; then
@@ -22,8 +27,22 @@ fi
 
 plan=$1
 n=$2
+here="$(cd "$(dirname "$0")" && pwd)"
 sdd="$(cd "$(dirname "$0")/../../subagent-driven-development/scripts" && pwd)"
 repo=$("$sdd/sdd-repo" --with-commit)
+
+# Refuse another plan's ledger before task-brief writes into its workspace.
+ledger="$("$sdd/sdd-workspace" "$plan")/progress.md"
+rc=0
+owner=$("$here/ledger-owner" "$plan" "$ledger") || rc=$?
+case "$rc" in
+  0) ;;
+  3)
+    echo "task-start: $ledger belongs to $owner, not $plan; no brief written" >&2
+    exit 5
+    ;;
+  *) exit "$rc" ;;
+esac
 
 out=$("$sdd/task-brief" "$plan" "$n")
 brief=$(printf '%s\n' "$out" | sed -n 's/^wrote \(.*\): [0-9][0-9]* lines$/\1/p')
