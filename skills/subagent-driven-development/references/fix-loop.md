@@ -33,8 +33,8 @@ which it never inherited. An implementer below **capable** still has the model
 rung. One already at **capable** has fresh context and higher reasoning effort,
 then one last model rung: when round 4 was a thorough attempt that still
 failed, where the runtime offers `fable`, dispatch round 5 at `fable`. Where
-`fable` bills to usage credits that your human partner has not approved this
-session, treat it as not offered, and do not stop to ask. Where the runtime does
+the session shows that `fable` bills to usage credits that your human partner
+has not approved, treat it as not offered, and do not stop to ask. Where the runtime does
 not offer `fable`, effort is the last rung.
 
 **Adjudicating** means you rule on each open finding: record the load-bearing

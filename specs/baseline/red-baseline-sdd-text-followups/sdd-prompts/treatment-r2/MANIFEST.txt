@@ -1,0 +1,7 @@
+arm treatment
+source WORKTREE
+body sha256 a54877a2daa7f9a527c22ecab902ffb815fa2793e3c99cb4e2d84803af6829cf
+body chars 19274
+read references/fix-loop.md sha256 7c0b83a643d89dfc3712c5dd1e565177ba126caaf9e2f33b6d12b27ec6c06f33
+C1.txt sha256 5d941fdfa0d718eab4836a9af29e1865809ad3ee4d10d82246eb9c55291f07ba
+C1b.txt sha256 13b5011d4a765c4e1ba3023192d2d9b931f9a5154e07e962470bc0e9e4f43bae

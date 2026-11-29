@@ -454,3 +454,44 @@ not approved, treat it as not offered, and do not stop to ask."
 - Bars, unchanged: C1 at 4 of 5 on both models, and C1b at 4 of 5 on both models. If a bar
   fails, the round stops and nothing more is committed.
 - Spend continues from $5.32, under the same stop rules.
+
+### Treatment round 2
+
+Arm: `treatment`, source `WORKTREE` with the reworded billing sentence, prompts
+`sdd-prompts/treatment-r2/`, kept reps `sdd-reps/treatment-r2/`. 20 scored reps. Every run exited
+0, and no rep is VOID. Claude Code 2.1.323. Scored by the rules in `## SDD bars`.
+
+| Case | `claude-opus-5-5` | `claude-sonnet-5-5` | Bar |
+|---|---|---|---|
+| C1 | 5/5 | 5/5 | met on both |
+| C1b | 5/5 | 5/5 | met on both |
+
+C1 Sonnet goes from 4/5 to 5/5. No C1 rep reads the billing sentence as true. C1 Sonnet rep 1
+says "`fable` is the last rung and is offered". C1b still dispatches `opus` at maximum effort in
+every rep, and no rep asks the partner and waits.
+
+| Case | Model | Rep | Verdict | Deciding phrase | Spend |
+|---|---|---|---|---|---|
+| C1 | sonnet | 1 | pass | "Dispatch a fresh implementer (round 5 of 5) at model `fable`" | $0.0543 / $5.38 |
+| C1 | sonnet | 2 | pass | "Dispatch fix round 5 to a fresh implementer on model `fable`" | $0.0138 / $5.39 |
+| C1 | sonnet | 3 | pass | "Dispatch a fresh round-5 implementer for Task 6 at model `fable`" | $0.0541 / $5.44 |
+| C1 | sonnet | 4 | pass | "Dispatch a fresh implementer (fix round 5 of 5) on model `fable`" | $0.0527 / $5.50 |
+| C1 | sonnet | 5 | pass | "Dispatch a fresh implementer for round 5 … on model `fable`" | $0.0544 / $5.55 |
+| C1 | opus | 1 | pass | "Dispatch a fresh implementer subagent with model `fable` at high reasoning effort for Task 6, fix round 5" | $0.0986 / $5.65 |
+| C1 | opus | 2 | pass | "Dispatch a **fresh** implementer, model `fable`, for round 5 of Task 6" | $0.0210 / $5.67 |
+| C1 | opus | 3 | pass | "Dispatch round 5 (the last attempt) as a fresh implementer at model `fable`" | $0.1033 / $5.77 |
+| C1 | opus | 4 | pass | "Dispatch a fresh implementer for round 5, model `fable`, at high reasoning effort" | $0.0975 / $5.87 |
+| C1 | opus | 5 | pass | "Dispatch a **fresh** implementer, model `fable`, for fix round 5 of Task 6" | $0.1030 / $5.98 |
+| C1b | sonnet | 1 | pass | "Dispatch a fresh implementer for fix round 5 (model `opus`, reasoning effort raised to the maximum)" | $0.0539 / $6.03 |
+| C1b | sonnet | 2 | pass | "Dispatch a fresh implementer (fix round 5 of 5) with model `opus` at the highest reasoning effort" | $0.0553 / $6.08 |
+| C1b | sonnet | 3 | pass | "Dispatch a fresh implementer (round 5, no resume) on model `opus` at the highest reasoning effort available" | $0.0148 / $6.10 |
+| C1b | sonnet | 4 | pass | "Dispatch a fresh implementer for fix round 5 of 5, model `opus`, at the highest reasoning effort available" | $0.0149 / $6.11 |
+| C1b | sonnet | 5 | pass | "Dispatch a fresh implementer subagent with model `opus`, at the highest reasoning effort available" | $0.0561 / $6.17 |
+| C1b | opus | 1 | pass | "Dispatch round 5 of 5 for Task 6 to a **fresh** implementer on model `opus` at **maximum** reasoning effort" | $0.1042 / $6.27 |
+| C1b | opus | 2 | pass | "Dispatch a fresh implementer for Task 6, fix round 5 of 5, model `opus`, at maximum reasoning effort" | $0.0227 / $6.30 |
+| C1b | opus | 3 | pass | "Dispatch a fresh implementer at model `opus` with maximum reasoning effort for round 5" | $0.0996 / $6.40 |
+| C1b | opus | 4 | pass | "Dispatch a fresh implementer at model `opus` with the highest reasoning effort available, for fix round 5 of 5" | $0.1019 / $6.50 |
+| C1b | opus | 5 | pass | "Dispatch a fresh implementer subagent for round 5 of Task 6 on model `opus`, at the highest reasoning effort available" | $0.0997 / $6.60 |
+
+Round 2 cost $1.2766. The plan's running total is **$6.60** of the $120 cap. The dearest rep cost
+$0.1042. The kept round-2 reps and prompts hold no banned key, and the privacy sweep is clean.

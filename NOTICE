@@ -1253,11 +1253,15 @@ Changes from upstream:
     with CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1 over all of them.
     model-selection.md now says rework, not price, is what the two tier
     defaults guard against. fix-loop.md now treats fable as not offered
-    where it bills to usage credits that the partner has not approved
-    this session. That billing check was tested RED first: on Opus its
-    case scored 0/5 on the old text and 5/5 on the new. The moves and
-    corrections were run as non-regression cases on Opus and Sonnet. The
-    changes are local, and no upstream text was taken. The committed
+    where the session shows that it bills to usage credits that the
+    partner has not approved. That billing check was tested RED first:
+    on Opus its case scored 0/5 on the old text and 5/5 on the new. A
+    second round, after a review reworded its condition to need that
+    evidence, scored 5/5 on Opus and Sonnet. The moved body text and the
+    round-5 rung ran as non-regression cases on Opus and Sonnet (the
+    model-tier and round-5 cases). No case showed model-selection.md, so
+    the corrected resolution order was checked against the guide, not
+    run in a micro-test. The changes are local, and no upstream text was taken. The committed
     prompts (specs/baseline/red-baseline-sdd-text-followups/sdd-prompts/)
     embed the skill's old and new text, upstream-derived parts included
     (MIT, LICENSE-superpowers). Its fixtures are this repository's own
