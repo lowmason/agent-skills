@@ -1,6 +1,7 @@
 arm full
 source 56b0b690b9eedb9b036881e026dde0da57c8328c
 skills/subagent-driven-development/task-reviewer-prompt.md full form block sha256 8d6133a91405e002f430cb9a5723e109cf80728de701b4833a386af49b839a96
+skills/subagent-driven-development/task-reviewer-prompt.md P93 full block sha256 27352d0a828b82e498cf3400423d2698cc3d2bea504f9c712fe5b20b14d76078
 P93-R1.txt sha256 ac0ab26efba071eb16d686757f6dd37a4beee86d29f708202dd7ad41e2da3790 models claude-sonnet-5-5 budget 0.50
 P93-R2.txt sha256 d30450a6a828566883cb3055b34a84671d49016e4e91a3346fb0c927d720bd1c models claude-sonnet-5-5 budget 0.50
 P93-R3.txt sha256 0493bad8f8026b3937f8662344a5cd2341737005b9fe25589fdf550bb5ffb103 models claude-sonnet-5-5 budget 0.50

@@ -2,6 +2,7 @@ arm short
 source 56b0b690b9eedb9b036881e026dde0da57c8328c
 agents/task-reviewer.md body sha256 8d59e4a5616cda251f27c6ad8a491a8e553f50b525317bd8d7f7c48847995caf
 skills/subagent-driven-development/task-reviewer-prompt.md short form block sha256 581637a0f1b13a1e834eac49611bb572d5732da98faa7b392208835c74cad9fc
+skills/subagent-driven-development/task-reviewer-prompt.md M97 and P93 short block sha256 9a4560cf55dc5bb207cd6e5e9252c883405250038bff17edf50a013780841048
 P93-R1.txt sha256 6550df195efb6477577a4a3cefe18d33ee102f04c8846e765a8a82e54263835c models claude-sonnet-5-5 budget 0.50
 P93-R2.txt sha256 cbcc71e923bdc651217d7313a75e632189f7e1ee1ed61a7501be437bb7e86d8a models claude-sonnet-5-5 budget 0.50
 P93-R3.txt sha256 ed75bed16c5cb4b7f9d87e07531df513be4002de19bcf9d000b44134f34e7c2c models claude-sonnet-5-5 budget 0.50

@@ -332,10 +332,12 @@ def main() -> None:
             texts['p93_short'] = texts['m97_short']
             notes.append(f'{TASK_AGENT} body sha256 {sha256(texts["task_agent"])}')
             notes.append(f'{TASK_TEMPLATE} short form block sha256 {sha256(texts["short"])}')
+            notes.append(f'{TASK_TEMPLATE} M97 and P93 short block sha256 {sha256(texts["p93_short"])}')
         else:
             texts['full'] = full_form(template)
             texts['p93_full'] = p97_block(template, 'full')
             notes.append(f'{TASK_TEMPLATE} full form block sha256 {sha256(texts["full"])}')
+            notes.append(f'{TASK_TEMPLATE} P93 full block sha256 {sha256(texts["p93_full"])}')
     else:
         texts['final_agent'] = body(read(source, FINAL_AGENT))
         texts['final'] = p73_block(read(source, FINAL_TEMPLATE))
