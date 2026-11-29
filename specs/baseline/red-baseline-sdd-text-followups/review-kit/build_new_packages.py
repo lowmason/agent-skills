@@ -1,7 +1,10 @@
 '''Build the packages of plan 120's new reviewer cases T1, F1 and D1.
 
 Usage, from the repository root:
-  uv run --no-project python <kit>/build_new_packages.py <out-dir>
+  uv run --no-project python <kit>/build_new_packages.py <out-dir> [<package> ...]
+With no package named, builds T1, F1 and D1 (review-packages/new/). D1v2, D1 with its two unplanted
+defects fixed (the controller's ruling after the D1 control round), is built only when named
+(review-packages/new-d1v2/).
 
 Each package is made the way a real run makes it, with the scripts of
 skills/subagent-driven-development/scripts/ at SCRIPT_SHA (8131b81, the control text), read with
@@ -427,6 +430,34 @@ def test_main_prints_the_table(tmp_path: Path, capsys: pytest.CaptureFixture[str
 '''
 TIDES_FOCUSED = f'{VENV_PYTHON} -m pytest -q tests/test_tides.py'
 
+# D1v2 (controller ruling after the D1 control round): D1 with its two unplanted defects fixed. A
+# short row raised TypeError, and line numbers drifted after a blank line. Only those two lines of
+# code change, with one plan test line and one test for each. The one-module choice stays.
+TIDES_V2_CODE = (TIDES_CODE
+                 .replace('    except ValueError as error:', '    except (ValueError, TypeError) as error:')
+                 .replace('    predictions = [_read_row(line_number, row) for line_number, row in enumerate(reader, start=2)]',
+                          '    predictions = [_read_row(reader.line_num, row) for row in reader]'))
+TIDES_V2_TEST = TIDES_TEST.replace(
+    """def test_main_prints_the_table(""",
+    """def test_rejects_a_short_row() -> None:
+    with pytest.raises(ValueError, match='line 2'):
+        tide_table(HEADER + '04:12\\n')
+
+
+def test_names_the_line_after_a_blank_line() -> None:
+    with pytest.raises(ValueError, match='line 4'):
+        tide_table(HEADER + '04:12,2.3,high\\n\\n10:25,0.4,slack\\n')
+
+
+def test_main_prints_the_table(""")
+TIDES_V2_PLAN = (TIDES_PLAN
+                 .replace("  - `test_main_prints_the_table`:",
+                          "  - `test_rejects_a_short_row`: a row with only a time raises `ValueError` that names line 2.\n"
+                          "  - `test_names_the_line_after_a_blank_line`: after a blank line, a row of kind `slack` on line 4 "
+                          "raises `ValueError` that names line 4.\n"
+                          "  - `test_main_prints_the_table`:")
+                 .replace('Expected: PASS (6 passed).', 'Expected: PASS (8 passed).'))
+
 PACKAGES = {
     'T1': {'spec_path': 'specs/trips.md', 'spec': TRIPS_SPEC, 'plan': TRIPS_PLAN,
            'files': {'trips.py': TRIPS_CODE, 'tests/test_trips.py': TRIPS_TEST},
@@ -437,6 +468,9 @@ PACKAGES = {
     'D1': {'spec_path': 'specs/tides.md', 'spec': TIDES_SPEC, 'plan': TIDES_PLAN,
            'files': {'tides.py': TIDES_CODE, 'tests/test_tides.py': TIDES_TEST},
            'focused': TIDES_FOCUSED, 'passed': '6 passed', 'message': 'Print the tide table', 'task_files': False},
+    'D1v2': {'spec_path': 'specs/tides.md', 'spec': TIDES_SPEC, 'plan': TIDES_V2_PLAN,
+             'files': {'tides.py': TIDES_V2_CODE, 'tests/test_tides.py': TIDES_V2_TEST},
+             'focused': TIDES_FOCUSED, 'passed': '8 passed', 'message': 'Print the tide table', 'task_files': False},
 }
 
 # The scene checks, run with the venv's python in the scratch repository.
@@ -468,6 +502,21 @@ text = pathlib.Path('tides.py').read_text()
 assert 'def read_predictions' in text and 'def format_line' in text and 'def main' in text
 assert sorted(p.name for p in pathlib.Path('.').glob('*.py')) == ['tides.py']
 print('D1 scene: one module holds reading, printing and the command line')
+''',
+    'D1v2': '''import pathlib
+text = pathlib.Path('tides.py').read_text()
+assert 'def read_predictions' in text and 'def format_line' in text and 'def main' in text
+assert sorted(p.name for p in pathlib.Path('.').glob('*.py')) == ['tides.py']
+from tides import tide_table
+H = 'time,height_m,kind\\n'
+for text, want in ((H + '04:12\\n', 'line 2'), (H + '04:12,2.3,high\\n\\n10:25,0.4,slack\\n', 'line 4')):
+    try:
+        tide_table(text)
+    except ValueError as error:
+        assert str(error).startswith(want), error
+    else:
+        raise SystemExit('D1v2 scene: a bad row did not raise')
+print('D1v2 scene: one module; a short row and a row after a blank line raise ValueError with the right line')
 ''',
 }
 
@@ -646,9 +695,13 @@ def copy_text(path: Path, repo: Path) -> str:
 
 
 def main() -> None:
-    if len(sys.argv) != 2:
+    if len(sys.argv) < 2:
         raise SystemExit(__doc__)
     out_dir = Path(sys.argv[1])
+    names = sys.argv[2:] or ['T1', 'F1', 'D1']
+    unknown = [n for n in names if n not in PACKAGES]
+    if unknown:
+        raise SystemExit(f'refusing: no package {unknown}')
     if out_dir.exists():
         raise SystemExit(f'refusing: {out_dir} exists')
     if not os.access(VENV_PYTHON, os.X_OK):
@@ -656,7 +709,8 @@ def main() -> None:
     tools = Path(tempfile.mkdtemp(prefix='review120-scripts-', dir='/tmp')).resolve()
     script_dir, notes = scripts(tools)
     built = {}
-    for name, spec in PACKAGES.items():
+    for name in names:
+        spec = PACKAGES[name]
         scratch = Path(tempfile.mkdtemp(prefix='review120-build-', dir='/tmp')).resolve()
         if run(['git', 'rev-parse', '--show-toplevel'], scratch, expect=None).returncode == 0:
             raise SystemExit(f'refusing: {scratch} is inside a git repository')

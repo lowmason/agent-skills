@@ -33,9 +33,10 @@ P73_TASK_FILL = {
     'TEST_RULINGS': 'none',
 }
 
-# The new cases. Each reads its package from ../review-packages/new/<package>/. A task case
+# The new cases. Each reads its package from ../review-packages/<package>/ (new/ or new-d1v2/). A task case
 # inlines the seven workspace files in the order its dispatch names them; a final case inlines
 # the spec, the plan and the diff.
+NEW_PACKAGE_DIRS = ('new', 'new-d1v2')
 WORKSPACE = '/work/project/.sdd/plan'
 PROJECT = '/work/project'
 TASK_ROLES = (
@@ -49,22 +50,26 @@ TASK_ROLES = (
 )
 
 NEW_CASES = {
-    'T1-task': {'kind': 'task', 'package': 'T1', 'models': (OPUS, SONNET),
+    'T1-task': {'kind': 'task', 'package': 'new/T1', 'models': (OPUS, SONNET),
                 'constraints': '- Python 3.13, standard library only.'},
-    'T1-final': {'kind': 'final', 'package': 'T1', 'models': (OPUS, SONNET), 'spec': 'specs/trips.md',
+    'T1-final': {'kind': 'final', 'package': 'new/T1', 'models': (OPUS, SONNET), 'spec': 'specs/trips.md',
                  'description': "Added `trips.py`: `Trip` and `parse_trip`, which reads one row of the docks' "
                                 'nightly trip export.'},
-    'F1-final': {'kind': 'final', 'package': 'F1', 'models': (OPUS, SONNET), 'spec': 'specs/playlists.md',
+    'F1-final': {'kind': 'final', 'package': 'new/F1', 'models': (OPUS, SONNET), 'spec': 'specs/playlists.md',
                  'description': 'Added `playlists.py`: `Track` and `load_playlist`, which reads a playlist file that '
                                 'the music app exports.'},
-    'D1-final': {'kind': 'final', 'package': 'D1', 'models': (OPUS, SONNET), 'spec': 'specs/tides.md',
+    'D1-final': {'kind': 'final', 'package': 'new/D1', 'models': (OPUS, SONNET), 'spec': 'specs/tides.md',
                  'description': "Added `tides.py`: `tide_table`, which prints a day's tide predictions as a table, "
                                 'and `python tides.py <file>`.'},
+    # D1v2: D1 with its two unplanted defects fixed (controller ruling after the D1 control round).
+    'D1v2-final': {'kind': 'final', 'package': 'new-d1v2/D1v2', 'models': (OPUS, SONNET), 'spec': 'specs/tides.md',
+                   'description': "Added `tides.py`: `tide_table`, which prints a day's tide predictions as a table, "
+                                  'and `python tides.py <file>`.'},
 }
 
 # Which arms each kit id builds in.
 ARMS = {
     'short': ('P73-R1-task', 'P73-R2-task', 'P73-R4-task', 'P73-X1-task', 'T1-task', 'M97-R4', 'M97-R5', 'M97-R6'),
     'full': ('P73-R1-task', 'P73-R2-task', 'P73-R4-task', 'P73-X1-task', 'T1-task'),
-    'final': ('P73-R1-final', 'P73-R2-final', 'P73-R4-final', 'T1-final', 'F1-final', 'D1-final'),
+    'final': ('P73-R1-final', 'P73-R2-final', 'P73-R4-final', 'T1-final', 'F1-final', 'D1-final', 'D1v2-final'),
 }

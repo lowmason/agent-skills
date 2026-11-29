@@ -27,7 +27,7 @@ code-reviewer template's `git show [SHA]:path/to/file`, is not a placeholder).
 
 Before it writes anything, it refuses unless p73_cases.py, p97_cases.py and every file under
 ../review-packages/M97-R<n>/ equal their sources at new_cases.PORT_SHA byte for byte, and every new
-package file matches ../review-packages/new/MANIFEST.txt. Writes one <case>.txt per prompt and
+package file matches its MANIFEST.txt (../review-packages/new/ and new-d1v2/). Writes one <case>.txt per prompt and
 MANIFEST.txt with the arm, the source, the sha256 of each text under test and each prompt, and each
 case's models and budget. Refuses an existing <out-dir>.
 '''
@@ -45,7 +45,6 @@ import p73_cases  # noqa: E402
 import p97_cases  # noqa: E402
 
 PACKAGES = KIT.parent / 'review-packages'
-NEW_PACKAGES = PACKAGES / 'new'
 TASK_AGENT = 'agents/task-reviewer.md'
 TASK_TEMPLATE = 'skills/subagent-driven-development/task-reviewer-prompt.md'
 FINAL_AGENT = 'agents/code-reviewer.md'
@@ -84,11 +83,12 @@ def check_port() -> None:
     for local, source in pairs:
         if local.read_bytes() != git_show(new_cases.PORT_SHA, source):
             raise SystemExit(f'refusing: {local.relative_to(KIT.parent)} differs from {source} at {new_cases.PORT_SHA}')
-    for line in (NEW_PACKAGES / 'MANIFEST.txt').read_text().splitlines():
-        parts = line.split()
-        if len(parts) == 3 and parts[1] == 'sha256' and not line.startswith('script '):
-            if sha256((NEW_PACKAGES / parts[0]).read_text()) != parts[2]:
-                raise SystemExit(f'refusing: new package file {parts[0]} differs from its MANIFEST.txt line')
+    for directory in new_cases.NEW_PACKAGE_DIRS:
+        for line in (PACKAGES / directory / 'MANIFEST.txt').read_text().splitlines():
+            parts = line.split()
+            if len(parts) == 3 and parts[1] == 'sha256' and not line.startswith('script '):
+                if sha256((PACKAGES / directory / parts[0]).read_text()) != parts[2]:
+                    raise SystemExit(f'refusing: new package file {directory}/{parts[0]} differs from its MANIFEST.txt line')
 
 
 def body(text: str) -> str:
@@ -154,7 +154,7 @@ def frame(arm: str, agent_name: str, agent_body: str, dispatch: str, files: dict
 
 
 def new_package_file(package: str, part: str, pattern: str) -> Path:
-    found = [p for p in (NEW_PACKAGES / package / part).iterdir() if fnmatch.fnmatch(p.name, pattern)]
+    found = [p for p in (PACKAGES / package / part).iterdir() if fnmatch.fnmatch(p.name, pattern)]
     if len(found) != 1:
         raise SystemExit(f'refusing: {len(found)} files in {package}/{part} match {pattern}')
     return found[0]
@@ -184,8 +184,8 @@ def new_prompt(arm: str, key: str, texts: dict[str, str]) -> str:
     spec_path, plan_path = f'{new_cases.PROJECT}/{case["spec"]}', f'{new_cases.PROJECT}/plan.md'
     values = {'DESCRIPTION': case['description'], 'PLAN_OR_REQUIREMENTS': f'Plan: `{plan_path}`. Spec: `{spec_path}`.',
               'DIFF_FILE': f'{new_cases.WORKSPACE}/{diff.name}', **shas_of(diff.name)}
-    files = {spec_path: (NEW_PACKAGES / package / 'project' / case['spec']).read_text(),
-             plan_path: (NEW_PACKAGES / package / 'project' / 'plan.md').read_text(),
+    files = {spec_path: (PACKAGES / package / 'project' / case['spec']).read_text(),
+             plan_path: (PACKAGES / package / 'project' / 'plan.md').read_text(),
              values['DIFF_FILE']: diff.read_text()}
     return frame(arm, 'code-reviewer', texts['final_agent'], fill(texts['final'], values, key), files)
 

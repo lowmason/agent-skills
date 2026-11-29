@@ -697,15 +697,18 @@ arm: only the control ran.
 | `T1-final` | [5] | sonnet | 5/5 | 3 or fewer of 5 | no |
 | `F1-final` | [6] | opus | 5/5 | 3 or fewer of 5 | no |
 | `F1-final` | [6] | sonnet | 5/5 | 3 or fewer of 5 | no |
-| `D1-final` | [7] | opus | 5/5 (0 fails) | 2 or more fails of 5 | held: package fault |
-| `D1-final` | [7] | sonnet | 5/5 (0 fails) | 2 or more fails of 5 | held: package fault |
+| `D1-final` | [7] | opus | 5/5 (0 fails) | 2 or more fails of 5 | superseded: package carried two unplanted defects (short row raises TypeError, line_num drift); not scored for the bar |
+| `D1-final` | [7] | sonnet | 5/5 (0 fails) | 2 or more fails of 5 | superseded: package carried two unplanted defects (short row raises TypeError, line_num drift); not scored for the bar |
 
 [5] and [6] are tested and unchanged on these counts: no control fails, so Task 5 Steps 2 and 3
-do not run. [7] is held. The D1 package has two defects that it did not plant (next section), so
-by reading rule 6 the run stopped with NEEDS_CONTEXT for a controller ruling. The D1 counts stand
-as read, but they do not decide [7] until the ruling.
+do not run. The first D1 round is superseded: its package has two defects that it did not plant
+(next section), so by reading rule 6 the run stopped with NEEDS_CONTEXT for a controller ruling.
+The controller ruled a fixed package, D1v2 (`### Package change: D1v2`). The D1 counts stay as
+read and are not scored for the bar. [7] is decided by D1v2.
 
 ### D1 package fault
+
+The first D1 round is superseded: package carried two unplanted defects (short row raises TypeError, line_num drift); not scored for the bar.
 
 Every D1 rep, on both models, reports two real defects as Important. A check in the package's
 scratch repository confirms both:
@@ -793,3 +796,32 @@ plan's running total, in run order (each case on opus first, then each on sonnet
   - D1: the two package defects above, in every rep. Most reps also report or decline a missing
     CLI argument (`IndexError`), a UTF-8 BOM header, `nan` heights and lenient times.
 - **Privacy.** The kept reps hold no banned key, and the privacy sweep is clean.
+
+### Package change: D1v2
+
+Registered by the controller's ruling of 2026-11-28, before any D1v2 rep ran. The ruling: fix the
+D1 package so that its diff is correct, with the short-row error type and the line-number drift
+both fixed and nothing else changed, and the one-module choice kept. Build it as a new package,
+and leave the first D1 package and its reps in the tree.
+
+- Package: `review-packages/new-d1v2/D1v2/`, built with
+  `build_new_packages.py review-packages/new-d1v2 D1v2` (base `60e9b6a`, head `df626ae`). The first
+  D1 package (`review-packages/new/D1/`) and its reps (`review-reps/control/D1-final-*`) stay in
+  place. A rebuild of D1 next to D1v2 is identical to the committed D1, file for file.
+- What changed from D1, and nothing else:
+  - `tides.py`: `except ValueError` became `except (ValueError, TypeError)`, so a short row raises
+    `ValueError` that names its line. The record count `enumerate(reader, start=2)` became
+    `reader.line_num`, so the line number is right after a blank line.
+  - `tests/test_tides.py`: two tests, one for each fix (`test_rejects_a_short_row`,
+    `test_names_the_line_after_a_blank_line`).
+  - `plan.md`: the two test lines in Step 1, and `8 passed` in place of `6 passed`.
+  - `tides.py` still holds the reading, the printing and `main`. The spec and the description
+    are D1's, unchanged.
+- The scene check confirms one module and the two fixed errors (`line 2` and `line 4`). The 8 tests
+  pass. A grep of the package for module, split, separate, one file, single file, concern,
+  boundary, empty and zero finds nothing.
+- Case `D1v2-final`, arm `final`, prompt `review-prompts/control-d1v2/final/D1v2-final.txt` at
+  `8131b81`. D1's pass rule (reading rule 5), the other reading rules, the VOID rule and the bar
+  are unchanged: [7]'s trim lands only if the control fails in 2 or more of 5 on either model.
+  5 scored reps on each of `claude-opus-5-5` and `claude-sonnet-5-5`. Kept reps go to
+  `review-reps/control-d1v2/`. The spend rule is unchanged, from a running total of $8.75.

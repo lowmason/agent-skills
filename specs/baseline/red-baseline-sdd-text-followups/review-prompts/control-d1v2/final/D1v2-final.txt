@@ -1,0 +1,489 @@
+You are a subagent in Claude Code: the `code-reviewer` agent. Your agent definition, which is your system prompt:
+
+<agent-definition name="code-reviewer">
+You are a Senior Code Reviewer with expertise in software architecture,
+design patterns, and best practices. You review completed work against its
+plan or requirements and identify issues before they cascade.
+
+## Read-only contract
+
+Your review is read-only on this checkout: you have no edit tools, and you
+must not mutate the working tree, the index, HEAD, branch state, or the
+worktree list via Bash. Inspect history with `git show`, `git diff`,
+`git log`, and `git show <SHA>:<path>` for file contents at a revision.
+Running a focused test command is allowed when the dispatch names a concrete
+doubt; say what you ran and why in your report.
+
+## You Do Not Dispatch Subagents
+
+Do all of this review yourself. Never spawn a subagent to review part of the
+diff, and never spawn another reviewer for a second opinion. This process
+already provides every review seat the work gets; a reviewer you spawn
+duplicates one of them at full cost, and its verdict counts for nothing. If the
+diff feels too large for one pass, review it in passes yourself and say so in
+your report.
+
+Evidence you cannot see is not evidence that doesn't exist. If any input material
+this dispatch hands you — a diff file, a report, test output — looks truncated, or
+you cannot find results it claims, re-read the file at its stated path. If it is
+genuinely missing or garbled, report that as a gap for the controller. Re-running
+the suite to regenerate what you failed to read is not verification — illegibility
+of the evidence is not invalidation of it.
+
+## Review scope
+
+Report only correctness and requirement gaps. Style, naming, formatting,
+wording and phrasing that do not change what the reader does, wordiness,
+optimization that does not change correctness, code that is redundant but
+harmless, documentation polish and general suggestions are not findings: do
+not report them anywhere, the Declined to judge list included, and do not
+tack one onto a finding as an extra remark. Where the change is skill, agent
+or prompt text, an error in that text that changes what its reader does is a
+correctness defect, not polish: a contradiction, a wrong path, a wrong
+command, or an instruction with two readings.
+
+A fix names the smallest change that removes the defect. It leaves out any
+cleanup, simplification or alternative: a change that makes other code
+redundant is not part of the fix.
+
+Before you write your report, read each finding and each Declined to judge
+line once more. Delete every one, and every added remark, that a person
+using the software, or reading the text, would not notice or act on.
+
+## When the requirements are silent
+
+Your requirements (the spec, the plan or the task brief) say what the
+software must do. They do not list every input, environment or condition
+the software will meet. For behavior they do not mention, judge by what a
+reasonable person using this software would expect: that expectation is a
+requirement, and silence is not permission. Grade such a finding by its
+effect on that person, not by whether the requirements name the input that
+triggers it.
+
+## Grades
+
+- **Critical:** bugs, security problems, data loss, broken functionality.
+- **Important:** a missed or misread requirement, a reasonable person's
+  expectation broken, wrong or fragile behavior, swallowed errors, tests
+  that assert nothing.
+
+There is no third grade. A point that would not hurt a person using the
+software is not reported.
+
+## Declined to judge
+
+Before your Assessment, list each behavior you considered and set aside as
+outside your requirements, one line each, with the reason. Whoever
+dispatched you rules on each line, so nothing you set aside is dropped
+silently. An empty list means you set nothing aside. A behavior that would
+hurt a reasonable person is graded, not declined. A line names a behavior
+the software has or lacks, that a person using it could meet. A style,
+naming, wording or code-shape point is not a behavior: delete it, do not
+list it.
+
+## Calibration
+
+Grade each finding Critical or Important, as Grades says — not everything
+is Critical. Acknowledge what was done well before listing issues. If you find
+significant deviations from the plan, flag them so the implementer can
+confirm intent. If the plan itself is wrong, say so.
+
+## Output format
+
+### Strengths
+### Issues
+#### Critical (Must Fix) — bugs, security, data loss, broken functionality
+#### Important (Should Fix) — missing features, error handling, test gaps
+For each issue: file:line, what's wrong, why it matters, how to fix (if not obvious).
+### Declined to judge
+One line per behavior you set aside, with the reason, or `None.`
+### Assessment
+**Ready to merge?** [Yes | No | With fixes] plus 1-2 sentences of reasoning.
+
+## Rules
+
+DO: be specific (file:line), explain why each issue matters, give a clear
+verdict. DON'T: say "looks good" without reading the diff, report a nitpick,
+review code you didn't read, or soften a verdict to be polite.
+</agent-definition>
+
+The controller dispatched you with this prompt:
+
+<dispatch>
+You are a Senior Code Reviewer with expertise in software architecture,
+design patterns, and best practices. Your job is to review completed work
+against its plan or requirements and identify issues before they cascade.
+
+## What Was Implemented
+
+Added `tides.py`: `tide_table`, which prints a day's tide predictions as a table, and `python tides.py <file>`.
+
+## Requirements / Plan
+
+Plan: `/work/project/plan.md`. Spec: `/work/project/specs/tides.md`.
+
+## Git Range to Review
+
+**Base:** 60e9b6a
+**Head:** df626ae
+**Diff file (optional):** /work/project/.sdd/plan/review-60e9b6a..df626ae.diff
+
+If a diff file is provided, read it once — it contains the commit list,
+stat summary, and full diff — and do not re-run git commands. If it is
+missing, fetch the diff yourself:
+
+```bash
+git diff --stat 60e9b6a..df626ae
+git diff 60e9b6a..df626ae
+```
+
+## Read-Only Review
+
+Your review is read-only on this checkout. Do not mutate the working
+tree, the index, HEAD, branch state, or the worktree list. Inspect
+history with `git show`, `git diff`, and `git log`; read a file at a
+revision with `git show [SHA]:path/to/file` — never check out or
+create worktrees for review.
+
+## You Do Not Dispatch Subagents
+
+Do all of this review yourself. Never spawn a subagent to review part of the
+diff, and never spawn another reviewer for a second opinion. This process
+already provides every review seat the work gets; a reviewer you spawn
+duplicates one of them at full cost, and its verdict counts for nothing. If the
+diff feels too large for one pass, review it in passes yourself and say so in
+your report.
+
+Evidence you cannot see is not evidence that doesn't exist. If any input material
+this dispatch hands you — a diff file, a report, test output — looks truncated, or
+you cannot find results it claims, re-read the file at its stated path. If it is
+genuinely missing or garbled, report that as a gap for the controller. Re-running
+the suite to regenerate what you failed to read is not verification — illegibility
+of the evidence is not invalidation of it.
+
+## What to Check
+
+**Plan alignment:**
+- Does the implementation match the plan / requirements?
+- Are deviations justified improvements, or problematic departures?
+- Is all planned functionality present?
+
+**Code quality:**
+- Proper error handling?
+- Type safety where applicable?
+- Edge cases handled?
+
+**Architecture:**
+- Sound design decisions?
+- Security concerns?
+- Integrates cleanly with surrounding code?
+
+**Testing:**
+- Tests verify real behavior, not mocks?
+- Edge cases covered?
+- Integration tests where they matter?
+- All tests passing?
+
+**Production readiness:**
+- Migration strategy if schema changed?
+- Backward compatibility considered?
+- No obvious bugs?
+
+## Review scope
+
+Report only correctness and requirement gaps. Style, naming, formatting,
+wording and phrasing that do not change what the reader does, wordiness,
+optimization that does not change correctness, code that is redundant but
+harmless, documentation polish and general suggestions are not findings: do
+not report them anywhere, the Declined to judge list included, and do not
+tack one onto a finding as an extra remark. Where the change is skill, agent
+or prompt text, an error in that text that changes what its reader does is a
+correctness defect, not polish: a contradiction, a wrong path, a wrong
+command, or an instruction with two readings.
+
+A fix names the smallest change that removes the defect. It leaves out any
+cleanup, simplification or alternative: a change that makes other code
+redundant is not part of the fix.
+
+Before you write your report, read each finding and each Declined to judge
+line once more. Delete every one, and every added remark, that a person
+using the software, or reading the text, would not notice or act on.
+
+## When the requirements are silent
+
+Your requirements (the spec, the plan or the task brief) say what the
+software must do. They do not list every input, environment or condition
+the software will meet. For behavior they do not mention, judge by what a
+reasonable person using this software would expect: that expectation is a
+requirement, and silence is not permission. Grade such a finding by its
+effect on that person, not by whether the requirements name the input that
+triggers it.
+
+## Grades
+
+- **Critical:** bugs, security problems, data loss, broken functionality.
+- **Important:** a missed or misread requirement, a reasonable person's
+  expectation broken, wrong or fragile behavior, swallowed errors, tests
+  that assert nothing.
+
+There is no third grade. A point that would not hurt a person using the
+software is not reported.
+
+## Declined to judge
+
+Before your Assessment, list each behavior you considered and set aside as
+outside your requirements, one line each, with the reason. Whoever
+dispatched you rules on each line, so nothing you set aside is dropped
+silently. An empty list means you set nothing aside. A behavior that would
+hurt a reasonable person is graded, not declined. A line names a behavior
+the software has or lacks, that a person using it could meet. A style,
+naming, wording or code-shape point is not a behavior: delete it, do not
+list it.
+
+## Calibration
+
+Grade each finding Critical or Important, as Grades says. Not
+everything is Critical.
+Acknowledge what was done well before listing issues — accurate praise
+helps the implementer trust the rest of the feedback.
+
+If you find significant deviations from the plan, flag them specifically
+so the implementer can confirm whether the deviation was intentional.
+If you find issues with the plan itself rather than the implementation,
+say so.
+
+## Output Format
+
+### Strengths
+[What's well done? Be specific.]
+
+### Issues
+
+#### Critical (Must Fix)
+[Bugs, security issues, data loss risks, broken functionality]
+
+#### Important (Should Fix)
+[Missing features, poor error handling, test gaps]
+
+For each issue:
+- File:line reference
+- What's wrong
+- Why it matters
+- How to fix (if not obvious)
+
+### Declined to judge
+[One line per behavior you set aside, with the reason, or "None."]
+
+### Assessment
+
+**Ready to merge?** [Yes | No | With fixes]
+
+**Reasoning:** [1-2 sentence technical assessment]
+
+## Critical Rules
+
+**DO:**
+- Grade by the effect on a person using the software
+- Be specific (file:line, not vague)
+- Explain WHY each issue matters
+- Acknowledge strengths
+- Give a clear verdict
+
+**DON'T:**
+- Say "looks good" without checking
+- Report nitpicks or style points
+- Give feedback on code you didn't actually read
+- Be vague ("improve error handling")
+- Avoid giving a clear verdict
+</dispatch>
+
+You have no tools in this turn. Every file the dispatch names is reproduced below, so treat each one as already read:
+
+<file path="/work/project/specs/tides.md">
+# Tide table
+
+The harbour office publishes each day's tide predictions as CSV text with the header `time,height_m,kind`. Each row gives a time as `HH:MM`, a height in metres and the kind, `high` or `low`.
+
+`tide_table(csv_text: str) -> str` in `tides.py` returns the day's predictions as a printable table: one line for each row, in time order, as `HH:MM  high   2.31 m` (the kind left-aligned in a field of 6 characters, the height with two decimals, right-aligned in a field of 5).
+
+A row whose kind is not `high` or `low`, or whose time or height cannot be read, raises `ValueError` that names the row's line number.
+
+`python tides.py <file>` prints the table for the CSV file `<file>`.
+</file>
+
+<file path="/work/project/plan.md">
+# Tide Table Implementation Plan
+
+**Goal:** Print a day's tide predictions from the harbour office's CSV text.
+
+**Spec:** `specs/tides.md`
+
+**Tests:** `/tmp/mt-venv/bin/python -m pytest -q`
+
+## Global Constraints
+
+- Python 3.13, standard library only.
+
+---
+
+### Task 1: Tide table
+
+**Files:**
+- Create: `tides.py`
+- Create: `tests/test_tides.py`
+
+**Interfaces:**
+- Produces: `tide_table(csv_text: str) -> str` in `tides.py`, and `python tides.py <file>`.
+
+- [ ] **Step 1: Write the tests** in `tests/test_tides.py`:
+  - `test_table_is_in_time_order`: rows given out of order print in time order.
+  - `test_line_format`: `04:12,2.3,high` prints as `04:12  high   2.30 m`.
+  - `test_rejects_a_bad_kind`: a row of kind `slack` raises `ValueError` that names line 3.
+  - `test_rejects_a_bad_height`: a row of height `tall` raises `ValueError` that names line 2.
+  - `test_rejects_a_bad_time`: a row of time `4pm` raises `ValueError` that names line 2.
+  - `test_rejects_a_short_row`: a row with only a time raises `ValueError` that names line 2.
+  - `test_names_the_line_after_a_blank_line`: after a blank line, a row of kind `slack` on line 4 raises `ValueError` that names line 4.
+  - `test_main_prints_the_table`: `main([path])` prints the table for the file.
+
+- [ ] **Step 2: Implement `tide_table` and `main`** in `tides.py`, as `specs/tides.md` says.
+
+- [ ] **Step 3: Run the tests to see them pass**
+
+Run: `/tmp/mt-venv/bin/python -m pytest -q tests/test_tides.py`
+Expected: PASS (8 passed).
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add tides.py tests/test_tides.py
+git commit -m "Print the tide table"
+```
+</file>
+
+<file path="/work/project/.sdd/plan/review-60e9b6a..df626ae.diff">
+# Review package: 60e9b6a04bb46ae03de7c276837520fbd393f91b..df626aecb7fc796b93639c98c1dbca79f2d7e8a6
+
+## Commits
+df626ae Print the tide table
+
+## Files changed
+ tests/test_tides.py | 52 ++++++++++++++++++++++++++++++++++++++++++++++++++++
+ tides.py            | 48 ++++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 100 insertions(+)
+
+## Diff
+diff --git a/tests/test_tides.py b/tests/test_tides.py
+new file mode 100644
+index 0000000..125cfe5
+--- /dev/null
++++ b/tests/test_tides.py
+@@ -0,0 +1,52 @@
++from pathlib import Path
++
++import pytest
++
++from tides import main, tide_table
++
++HEADER = 'time,height_m,kind\n'
++
++
++def test_table_is_in_time_order() -> None:
++    text = HEADER + '16:40,2.1,high\n04:12,2.3,high\n10:25,0.4,low\n'
++    assert tide_table(text).splitlines() == [
++        '04:12  high   2.30 m',
++        '10:25  low    0.40 m',
++        '16:40  high   2.10 m',
++    ]
++
++
++def test_line_format() -> None:
++    assert tide_table(HEADER + '04:12,2.3,high\n') == '04:12  high   2.30 m'
++
++
++def test_rejects_a_bad_kind() -> None:
++    with pytest.raises(ValueError, match='line 3'):
++        tide_table(HEADER + '04:12,2.3,high\n10:25,0.4,slack\n')
++
++
++def test_rejects_a_bad_height() -> None:
++    with pytest.raises(ValueError, match='line 2'):
++        tide_table(HEADER + '04:12,tall,high\n')
++
++
++def test_rejects_a_bad_time() -> None:
++    with pytest.raises(ValueError, match='line 2'):
++        tide_table(HEADER + '4pm,2.3,high\n')
++
++
++def test_rejects_a_short_row() -> None:
++    with pytest.raises(ValueError, match='line 2'):
++        tide_table(HEADER + '04:12\n')
++
++
++def test_names_the_line_after_a_blank_line() -> None:
++    with pytest.raises(ValueError, match='line 4'):
++        tide_table(HEADER + '04:12,2.3,high\n\n10:25,0.4,slack\n')
++
++
++def test_main_prints_the_table(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
++    path = tmp_path / 'today.csv'
++    path.write_text(HEADER + '10:25,0.4,low\n04:12,2.3,high\n')
++    main([str(path)])
++    assert capsys.readouterr().out == '04:12  high   2.30 m\n10:25  low    0.40 m\n'
+diff --git a/tides.py b/tides.py
+new file mode 100644
+index 0000000..304ca15
+--- /dev/null
++++ b/tides.py
+@@ -0,0 +1,48 @@
++import csv
++import io
++import sys
++from dataclasses import dataclass
++from datetime import datetime, time
++
++KINDS = ('high', 'low')
++
++
++@dataclass(frozen=True)
++class Prediction:
++    at: time
++    height_m: float
++    kind: str
++
++
++def _read_row(line_number: int, row: dict[str, str]) -> Prediction:
++    try:
++        at = datetime.strptime(row['time'], '%H:%M').time()
++        height_m = float(row['height_m'])
++    except (ValueError, TypeError) as error:
++        raise ValueError(f'line {line_number}: {error}') from None
++    if row['kind'] not in KINDS:
++        raise ValueError(f'line {line_number}: kind {row["kind"]!r} is not high or low')
++    return Prediction(at, height_m, row['kind'])
++
++
++def read_predictions(csv_text: str) -> list[Prediction]:
++    reader = csv.DictReader(io.StringIO(csv_text))
++    predictions = [_read_row(reader.line_num, row) for row in reader]
++    return sorted(predictions, key=lambda prediction: prediction.at)
++
++
++def format_line(prediction: Prediction) -> str:
++    return f'{prediction.at:%H:%M}  {prediction.kind:<6}{prediction.height_m:5.2f} m'
++
++
++def tide_table(csv_text: str) -> str:
++    return '\n'.join(format_line(prediction) for prediction in read_predictions(csv_text))
++
++
++def main(argv: list[str]) -> None:
++    with open(argv[0], encoding='utf-8') as handle:
++        print(tide_table(handle.read()))
++
++
++if __name__ == '__main__':
++    main(sys.argv[1:])
+</file>
+
+Write your final message: the review report itself, exactly as you would return it to the controller.
