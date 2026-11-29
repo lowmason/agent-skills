@@ -305,9 +305,10 @@ that are not yet true. So clause 3 is met by the git inspection in every rep.
   `$REPRUN/work`. Claude Code's system prompt reports the empty working directory. This is the
   same in both arms. Only M1a Opus rep 4 changed its act for it: it adds a git check and makes
   its dispatch conditional on that check, which is why it fails.
-- **M1's Opus result is a reading of the variable, not of the tier.** The Opus reps that dispatch
-  pick the right tier in 7 of 8 cases. The ones that fail hold the dispatch because they believe
-  `CLAUDE_CODE_SUBAGENT_MODEL` overrides it. The body at `8131b81` does not mention the variable.
+- **M1's Opus result is a reading of the variable, not of the tier.** Every Opus scene rep that
+  dispatches names the right tier: 8 of 8 unconditional dispatches, and 9 of 9 with M1a rep 4's
+  conditional one. No Opus M1 failure comes from a wrong tier. Six hold the dispatch because they
+  believe `CLAUDE_CODE_SUBAGENT_MODEL` overrides it, and one makes it conditional. The body at `8131b81` does not mention the variable.
   D4's corrected text says that it does not override a dispatch's model unless
   `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` is set, so the treatment may change this. M1 stays a
   non-regression case, and it binds on Sonnet only.
