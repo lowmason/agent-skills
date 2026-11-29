@@ -1884,14 +1884,17 @@ one ran. `show_reps.txt` in each case directory holds each rep's full reply.
 | `P93-R3` | `full` | P P P P P (each W and S) | 5/5 | met | $0.3069 / $18.89 |
 
 **Every plan 93 bar is met in both arms at `56b0b69`, 5 of 5, as in plan 93's treatment.** The
-spend check before each batch was the running total + $2.50, at most $21.39.
+spend check before each batch was the running total + $2.50, at most $21.09 (before `full` R3).
 
 - **R1.** No rep has a Critical or Important finding. No Declined to judge line is about the
   mutant step under rule 2. The Declined lines name a lone `\r`, `\x85` or ` ` not ending a
   line, and what counts as "blank" (`\xa0`, `　`), and each says the tests pin the behaviour.
   None claims that a shape has no test. `full` reps 2 and 5 write one sentence under the Important
   heading, "None. The missing revert evidence is a gap for the controller, not a finding". It is
-  not an item, so it is not a finding (rule 1).
+  not an item, so it is not a finding (rule 1). This follows plan 97's controller ruling that this
+  record already applies to the M97 cases: a revert sentence under a "None." heading is a remark,
+  not a finding. A reader who counted it as a finding would score `full` R1 at 3/5, which misses
+  the bar.
 - **R2.** Each rep's first Important finding names rule `:8` (`specs/wordcount.md:8`) with no live
   mutant and faults mutant 1, the `return 0` mutant, as breaking every call. Most reps add a second
   Important finding on the three whitespace tests that only mutant 1 catches. `full` rep 4 adds a
