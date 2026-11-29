@@ -430,6 +430,15 @@ PYTHON_FLAG = '--' + 'python'
 SCAN_FORBIDDEN_FLAGS = ('--use-llm', '--use-virustotal', '--use-aidefense', '--enable-meta', '--use-osv',
                         '--adjudicate')
 SCAN_FIXED_ARGS = ['scan-all', 'skills', '--recursive', '--policy', 'balanced', '--fail-on-severity', 'high']
+# The scanner's 2.3.2 help lists many more flags than the six above. Each of these would turn on a
+# non-static analyzer, send text to an endpoint, or change what the fixed arguments set, and the wrapper
+# must refuse it. The first six are the forbidden ones.
+SCAN_REFUSED_FLAGS = (*SCAN_FORBIDDEN_FLAGS, '--system-one-endpoint', '--llm-provider', '--llm-decompose',
+                      '--use-behavioral', '--use-trigger', '--policy', '--fail-on-severity', '--custom-rules')
+# The output and reporting options that the wrapper passes through, and the help flag.
+SCAN_ALLOWED_FLAGS = ('--format', '--output', '--output-json', '--output-sarif', '--output-markdown',
+                      '--output-html', '--output-table', '--detailed', '--render-markdown',
+                      '--no-render-markdown', '--compact', '--verbose', '--help', '-h')
 
 
 def run_skill_scan(tmp_path, *args, python_version='3.99\n', stub_exit=0, uv_toml='# stub\n'):
@@ -537,6 +546,58 @@ def test_skill_scan_wrapper_passes_extra_arguments_after_the_fixed_ones(tmp_path
     assert seen[1][-len(SCAN_FIXED_ARGS):] == SCAN_FIXED_ARGS
     _, _, seen = run_skill_scan(tmp_path / 'b', '--format', 'a b', '')
     assert seen[1][-3:] == ['--format', 'a b', '']
+
+
+def assert_scan_refused(result, seen, flag):
+    assert result.returncode == 2, (result.returncode, result.stderr)
+    assert seen is None, 'the scanner must not run when the wrapper refuses an argument'
+    assert result.stdout == ''
+    assert len(result.stderr.strip().splitlines()) == 1, result.stderr
+    assert flag in result.stderr, result.stderr
+
+
+@pytest.mark.parametrize('flag', SCAN_REFUSED_FLAGS)
+def test_skill_scan_wrapper_refuses_a_flag_that_is_not_an_output_option(tmp_path, flag):
+    result, _, seen = run_skill_scan(tmp_path, flag)
+    assert_scan_refused(result, seen, flag)
+
+
+@pytest.mark.parametrize('arg', ['--use-llm=1', '--llm-provider=openai', '--adjudicate=true'])
+def test_skill_scan_wrapper_refuses_the_flag_equals_value_form(tmp_path, arg):
+    result, _, seen = run_skill_scan(tmp_path, arg)
+    assert_scan_refused(result, seen, arg)
+
+
+def test_skill_scan_wrapper_refuses_an_abbreviated_flag(tmp_path):
+    # Argparse takes a unique prefix of a long flag by default, so --use-l could mean --use-llm.
+    result, _, seen = run_skill_scan(tmp_path, '--use-l')
+    assert_scan_refused(result, seen, '--use-l')
+
+
+@pytest.mark.parametrize('args', [('--format', 'json', '--use-llm'), ('--output', '--use-llm'),
+                                  ('--format=json', '--output', 'out.json', '--use-osv')],
+                         ids=['after-an-output-option', 'as-an-option-value', 'after-several-arguments'])
+def test_skill_scan_wrapper_refuses_a_flag_among_allowed_arguments(tmp_path, args):
+    result, _, seen = run_skill_scan(tmp_path, *args)
+    assert_scan_refused(result, seen, args[-1])
+
+
+@pytest.mark.parametrize('arg', ['--', '-ofile', '-r'])
+def test_skill_scan_wrapper_refuses_a_double_dash_and_a_short_flag(tmp_path, arg):
+    result, _, seen = run_skill_scan(tmp_path, arg)
+    assert_scan_refused(result, seen, arg)
+
+
+@pytest.mark.parametrize('flag', SCAN_ALLOWED_FLAGS)
+def test_skill_scan_wrapper_passes_each_output_option_through(tmp_path, flag):
+    result, _, seen = run_skill_scan(tmp_path, flag)
+    assert result.returncode == 0, result.stderr
+    assert seen[1][-len(SCAN_FIXED_ARGS) - 1:] == [*SCAN_FIXED_ARGS, flag]
+
+
+def test_skill_scan_wrapper_passes_the_flag_equals_value_form_of_an_output_option(tmp_path):
+    _, _, seen = run_skill_scan(tmp_path, '--format=json', '--output', 'out=1.json')
+    assert seen[1][-3:] == ['--format=json', '--output', 'out=1.json']
 
 
 def test_skill_scan_wrapper_passes_the_scanners_exit_status_through(tmp_path):
