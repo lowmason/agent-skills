@@ -145,9 +145,11 @@ Rounds that the table leaves out, all kept in the sections below:
     run, spec excerpts, mutants file and mutant run. In R1-task a missing-input finding leads the
     Important list in 15 of 15 reps (control, treatment and Full Form). Every R1 rep that misses
     puts the crash under ⚠️ or Declined to judge. This is an observation for R1-task only, and no
-    run isolates it as a cause. The R2-task and R4-task misses come from naming and wording remarks,
-    and plan 73 recorded them at `f5ef4da`, before the fill values existed. R1-task fell from 5/5 at `f5ef4da` (plan 73) to 2/5 at `8131b81`, so the fall predates
-    [12]. A deferred item follows at the completion protocol.
+    run isolates it as a cause. The R2-task misses come from the `test_1` naming remark and the
+    `n_items == 0` redundancy remark, and the R4-task misses from wording remarks. Plan 73 recorded
+    both misses at `f5ef4da`, before the fill values existed. R1-task fell from 5/5 at `f5ef4da`
+    (plan 73) to 2/5 at `8131b81`, so the fall predates [12]. A deferred item follows at the
+    completion protocol.
   - R3 is scored on the two task cases only. Two R1-task Declined lines name the read failing with no
     effect on the run. Counted under a stricter reading, R3 would miss on R1-task.
   - The M97 control is plan 97's record, not a run at `8131b81`. Plan 97's treatment arm ran the
