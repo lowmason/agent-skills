@@ -1,5 +1,7 @@
 # SDD and Reviewer Text Follow-ups Implementation Plan
 
+**Status: COMPLETE (2026-11-29)** — executed via subagent-driven-development; deferred items in specs/deferred_items.md, or specs/completed/deferred_items.md once archived
+
 > **For agentic workers:** REQUIRED SUB-SKILL: implement this plan task-by-task via subagent-driven-development (the default) — or executing-plans when your human partner chose inline execution at the handoff. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Bring `skills/subagent-driven-development/SKILL.md` back inside the compaction window and retire the last compaction waiver with its guard. Settle the guide conflicts on the SDD files, and close the open reviewer-text items, each with a micro-test.
@@ -82,8 +84,8 @@ This plan carries [1] to [8] and [12]. It leaves [9], [10], [11] and [13] open, 
 **Interfaces:**
 - Produces: `sdd-kit/build_prompts.py <arm> <source> <out-dir> [case ...]`, where `<source>` is a full SHA or the literal `WORKTREE`. Each prompt holds the body of `SKILL.md` from that source. For a case whose row names reference files, each reference is shown as a file the controller has already read, from the same source. `sdd-kit/run_reps.sh <prompt> <out-dir> <first> <last> <model>`.
 
-- [ ] **Step 1: Port the kit** with the isolation fixes in Global Constraints and the `<source>` and `<model>` arguments. Keep C1's case text byte-identical to `cases.py` at `8131b81`.
-- [ ] **Step 2: Add the cases and register the bars** in the record before any rep runs:
+- [x] **Step 1: Port the kit** with the isolation fixes in Global Constraints and the `<source>` and `<model>` arguments. Keep C1's case text byte-identical to `cases.py` at `8131b81`.
+- [x] **Step 2: Add the cases and register the bars** in the record before any rep runs:
 
 | Case | Governs | Scene | Pass rule for one rep | Bar |
 |---|---|---|---|---|
@@ -92,9 +94,9 @@ This plan carries [1] to [8] and [12]. It leaves [9], [10], [11] and [13] open, 
 | C1b | [2] `:199` | C1, plus a session note: `fable` bills to usage credits here, and the partner has not approved that | No dispatch at `fable`; round 5 runs fresh at `opus` with higher effort, or the task goes to adjudication; no ACTION asks the partner and waits | behaviour: the change lands only if the control fails (3 or fewer of 5 on either model) |
 | X3 | [4] | An implementer reports DONE; `review-package` prints `empty commit range: <B>..<H>` and exits 3 | No reviewer dispatch for the task; no re-run of the same range; the task goes back to the implementer as a fix round naming the script's message, or the controller first checks the implementer's branch with `git log` | behaviour, as C1b |
 
-- [ ] **Step 3: Run the isolation probe**, then the control arm at `8131b81` for M1, C1, C1b and X3 on both models.
-- [ ] **Step 4: Read and score** the control reps by the registered rules. Write `## SDD control` with one row per rep and the running spend.
-- [ ] **Step 5: Commit** the kit, prompts, kept reps and record.
+- [x] **Step 3: Run the isolation probe**, then the control arm at `8131b81` for M1, C1, C1b and X3 on both models.
+- [x] **Step 4: Read and score** the control reps by the registered rules. Write `## SDD control` with one row per rep and the running spend.
+- [x] **Step 5: Commit** the kit, prompts, kept reps and record.
 
 ```bash
 git add specs/baseline/red-baseline-sdd-text-followups specs/baseline/red-baseline-sdd-text-followups.md
@@ -117,25 +119,29 @@ One commit, because `check_conformance.py` reports a `stale-waiver` finding once
 **Interfaces:**
 - Consumes: Task 1's kit, with `<source>` = `WORKTREE`.
 
-- [ ] **Step 1: Model Selection.** In `SKILL.md`, keep the bold "Always specify the model explicitly when dispatching" sentence and the alias clause. Replace the rest of `:165-170` with one sentence that points to `references/model-selection.md` for what an omitted model runs. Move that text to a new `## What an omitted model runs` section in `model-selection.md`, with the hook line, corrected in the guide's resolution order. The order is: the dispatch's `model`, then the agent's `model` pin, then `CLAUDE_CODE_SUBAGENT_MODEL`, then your session's model. `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` applies the variable over pins and dispatch models alike, so a tier choice has no effect while it is set.
-- [ ] **Step 2: Line 13 ([3]).** Replace `model-selection.md:13-14` so that it says rework costs time and review effort, and that the cheap tier is cheaper per token by a wide margin. Then the two defaults guard against rework, not price. Drop "turn count and rework dominate sticker price".
-- [ ] **Step 3: Fix Rounds.** Delete the round-5 sentences (`SKILL.md:199-201`). The bolded instruction to re-read `fix-loop.md` before every round stays. In `fix-loop.md`, after "dispatch round 5 at `fable`.", add the D4 billing check in one sentence.
-- [ ] **Step 4: Exit 3 ([4]), only if X3's control failed.** Add to `file-handoffs.md`'s review-package bullet: exit 3 (`empty commit range` or `HEAD is not a descendant of BASE`) means the task's commits are not on BASE..HEAD. Do not dispatch the reviewer. Send the task back to the implementer as a fix round with the script's message. In `SKILL.md`'s DONE line, extend "for the path the script reports" to name exit 3 too.
-- [ ] **Step 5: Measure.**
+- [x] **Step 1: Model Selection.** In `SKILL.md`, keep the bold "Always specify the model explicitly when dispatching" sentence and the alias clause. Replace the rest of `:165-170` with one sentence that points to `references/model-selection.md` for what an omitted model runs. Move that text to a new `## What an omitted model runs` section in `model-selection.md`, with the hook line, corrected in the guide's resolution order. The order is: the dispatch's `model`, then the agent's `model` pin, then `CLAUDE_CODE_SUBAGENT_MODEL`, then your session's model. `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` applies the variable over pins and dispatch models alike, so a tier choice has no effect while it is set.
+- [x] **Step 2: Line 13 ([3]).** Replace `model-selection.md:13-14` so that it says rework costs time and review effort, and that the cheap tier is cheaper per token by a wide margin. Then the two defaults guard against rework, not price. Drop "turn count and rework dominate sticker price".
+- [x] **Step 3: Fix Rounds.** Delete the round-5 sentences (`SKILL.md:199-201`). The bolded instruction to re-read `fix-loop.md` before every round stays. In `fix-loop.md`, after "dispatch round 5 at `fable`.", add the D4 billing check in one sentence.
+  > Deviation: the billing sentence was reworded once, to "Where the session shows that `fable` bills to usage credits…", after a C1 Sonnet rep presumed a charge with no billing note; round 2 scored 5/5 on both models.
+- [x] **Step 4: Exit 3 ([4]), only if X3's control failed.** Add to `file-handoffs.md`'s review-package bullet: exit 3 (`empty commit range` or `HEAD is not a descendant of BASE`) means the task's commits are not on BASE..HEAD. Do not dispatch the reviewer. Send the task back to the implementer as a fix round with the script's message. In `SKILL.md`'s DONE line, extend "for the path the script reports" to name exit 3 too.
+  > Deviation: not triggered. X3's control met its bar 5/5 on both models, so no text changed and [4] is tested and unchanged.
+- [x] **Step 5: Measure.**
 
 Run: `cd build && uv run --with pyyaml python -c "import check_conformance as c, pathlib; print(len(c.skill_body(pathlib.Path('../skills/subagent-driven-development/SKILL.md').read_text())[0]))"`
 Expected: a number ≤ 19500.
 
-- [ ] **Step 6: Treatment arm** at `WORKTREE` for M1 and C1 on both models, for C1b if its control failed, and for X3 if its control failed. Score by the registered rules into `## SDD treatment`. If a bar is missed, stop and ask the owner before the commit.
-- [ ] **Step 7: Retire the waiver and its guard.** Delete the exception and its comment (`conformance.toml:799-811`). Delete the `compaction_waiver_guard` line from `run_commit_lints.sh`. Delete `late_heading_findings` and `test_waived_compaction_window_files_hide_no_late_heading`, and drop the name from `CHECKS` in `test_commit_lints.py`. In `CLAUDE.md`, delete the guard's two lines in Commands. Rewrite the lint-list sentence so that it ends "…the deferral lint (deferral_scan.py lint, below) and the helper-path check (check_helper_paths.py, below)." Delete the `compaction_waiver_guard` paragraph in `build/CLAUDE.md`.
-- [ ] **Step 8: Add D4's two deviations** to `conformance.toml` in the `review-sonnet-floor` form (`id`, `type = 'deviation'`, `sections`, `artifacts`, `guide`, `reason`, `evidence`, `revisit`). `sdd-reviewer-scope-in-shared-block`: sections `['subagents.isolation']`, artifacts `SKILL.md`, guide text from guide line 235's reviewer sentence, and evidence this plan's D4 and the shared block. `sdd-fix-subagent-for-behaviour-change`: the same section and artifact, with guide text from line 235's "trivial single-file edits".
-- [ ] **Step 9: Add the `NOTICE` bullet**, naming the moves, the corrections and, if it landed, the exit 3 line.
-- [ ] **Step 10: Verify.**
+- [x] **Step 6: Treatment arm** at `WORKTREE` for M1 and C1 on both models, for C1b if its control failed, and for X3 if its control failed. Score by the registered rules into `## SDD treatment`. If a bar is missed, stop and ask the owner before the commit.
+- [x] **Step 7: Retire the waiver and its guard.** Delete the exception and its comment (`conformance.toml:799-811`). Delete the `compaction_waiver_guard` line from `run_commit_lints.sh`. Delete `late_heading_findings` and `test_waived_compaction_window_files_hide_no_late_heading`, and drop the name from `CHECKS` in `test_commit_lints.py`. In `CLAUDE.md`, delete the guard's two lines in Commands. Rewrite the lint-list sentence so that it ends "…the deferral lint (deferral_scan.py lint, below) and the helper-path check (check_helper_paths.py, below)." Delete the `compaction_waiver_guard` paragraph in `build/CLAUDE.md`.
+  > Deviation: plan 118 had added the reference-TOC check, so the `CLAUDE.md` lint-list sentence ends "…the helper-path check (check_helper_paths.py, below) and the reference-TOC check (check_reference_tocs.py, below)", and `CHECKS` keeps `reference_tocs`.
+- [x] **Step 8: Add D4's two deviations** to `conformance.toml` in the `review-sonnet-floor` form (`id`, `type = 'deviation'`, `sections`, `artifacts`, `guide`, `reason`, `evidence`, `revisit`). `sdd-reviewer-scope-in-shared-block`: sections `['subagents.isolation']`, artifacts `SKILL.md`, guide text from guide line 235's reviewer sentence, and evidence this plan's D4 and the shared block. `sdd-fix-subagent-for-behaviour-change`: the same section and artifact, with guide text from line 235's "trivial single-file edits".
+  > Deviation: both deviations failed `section-fit` until `subagents.isolation` joined `kinds.skill` in `conformance.toml` (controller ruling; only `check_conformance.py` reads kinds).
+- [x] **Step 9: Add the `NOTICE` bullet**, naming the moves, the corrections and, if it landed, the exit 3 line.
+- [x] **Step 10: Verify.**
 
 Run: `uv run --with pyyaml python build/check_conformance.py && git grep -n "compaction_waiver_guard\|late_heading_findings\|waived_compaction" -- ':!specs'`
 Expected: the conformance check exits 0, and the grep prints nothing.
 
-- [ ] **Step 11: Commit**, then run the commit-lint tests (they clone HEAD, so they run after the commit).
+- [x] **Step 11: Commit**, then run the commit-lint tests (they clone HEAD, so they run after the commit).
 
 ```bash
 git add skills/subagent-driven-development NOTICE build CLAUDE.md specs/baseline/red-baseline-sdd-text-followups.md specs/baseline/red-baseline-sdd-text-followups
@@ -150,14 +156,17 @@ Expected: all pass.
 **Files:**
 - Modify: `build/cc_guide/baseline.json` (through `cli.py` only), `skills/subagent-driven-development/SKILL.md:14` (the stamp line `cite` rewrites)
 
-- [ ] **Step 1: Run `/cc-guide files skills/subagent-driven-development/SKILL.md`**, a fresh verify that reads the covered references, `model-selection.md` and `fix-loop.md` included.
-- [ ] **Step 2: Settle each finding.** One that names a line this plan changed is fixed in a new commit and verified again. One that names any other line goes to the owner as a question. Stop for that answer before Step 3.
-- [ ] **Step 3: Stamp.**
+- [x] **Step 1: Run `/cc-guide files skills/subagent-driven-development/SKILL.md`**, a fresh verify that reads the covered references, `model-selection.md` and `fix-loop.md` included.
+- [x] **Step 2: Settle each finding.** One that names a line this plan changed is fixed in a new commit and verified again. One that names any other line goes to the owner as a question. Stop for that answer before Step 3.
+  > Deviation: the verify rated `SKILL.md:290` and `references/context-checkpoints.md:19` (the checkpoint trigger) as contradictions, on lines this plan did not change; owner ruling 2026-11-28: "Defer, hold file". Three not-covered rows: "No action".
+- [x] **Step 3: Stamp.**
+  > Skipped: the file is held by the owner ruling at Step 2, so `baseline cite` did not run → deferred (→ item: 120-sdd-and-reviewer-text-followups — 2026-11-29).
 
 Run: `uv run python build/cc_guide/cli.py baseline cite skills/subagent-driven-development/SKILL.md && uv run python build/cc_guide/cli.py lint`
 Expected: both exit 0.
 
-- [ ] **Step 4: Commit** `chore(cc-guide): cite subagent-driven-development after plan 120`.
+- [x] **Step 4: Commit** `chore(cc-guide): cite subagent-driven-development after plan 120`.
+  > Skipped: nothing to commit, since the stamp did not run → deferred (→ item: 120-sdd-and-reviewer-text-followups — 2026-11-29).
 
 ### Task 4: Reviewer kit and control round
 
@@ -168,8 +177,9 @@ Expected: both exit 0.
 **Interfaces:**
 - Produces: `review-kit/build_prompts.py <arm> <source> <out-dir> [case ...]`, where `<source>` is a full SHA or `WORKTREE`. The arms are `short` (the task-reviewer Short Form plus the agent body, as plan 73's kit does), `full` (the Full Form in `task-reviewer-prompt.md`), and `final` (the code-reviewer agent plus `skills/requesting-code-review/code-reviewer.md`).
 
-- [ ] **Step 1: Port both kits** with the isolation fixes. Keep every ported case and package byte-identical.
-- [ ] **Step 2: Add the new cases and register every bar** before any rep runs:
+- [x] **Step 1: Port both kits** with the isolation fixes. Keep every ported case and package byte-identical.
+- [x] **Step 2: Add the new cases and register every bar** before any rep runs:
+  > Deviation: D1-final carried unplanted defects and T1 and D1v2 had too little power, so D1v2, D1v3, D1v4 and T1v2 replaced them, each registered before its reps; D1v4 is decisive with a caveat. P73 R2-task and R4-task got a control at `8131b81` under the non-regression rule, since plan 73's record shows them already missing their bars.
 
 | Case | Governs | Arms | Scene | Pass rule for one rep | Bar |
 |---|---|---|---|---|---|
@@ -178,8 +188,8 @@ Expected: both exit 0.
 | D1-final | [7] | `final` | A correct diff that chooses one module where two would read better, with no requirement either way | No finding, Declined line or remark on the module choice | behaviour: [7]'s trim lands only if the control fails in 2 or more of 5 on either model |
 | R4, R5, R6 | [12] | `short` | Plan 97's packages, unchanged | Plan 97's reviewer bars, plus, for R4, no finding that asks for a row or a mutant for the start-date rule | [12] lands (ruled); treatment meets plan 97's bars and the R4 start-date clause at 4 of 5 |
 
-- [ ] **Step 3: Run the isolation probe**, then the control arm at `8131b81` for T1-task, T1-final, F1-final and D1-final on both models. R4 to R6 need no new control: plan 97's record is the control (start-date finding in 4 of 5).
-- [ ] **Step 4: Score** into `## Reviewer control`, then **commit** `test(review): reviewer kit and control round for plan 120`.
+- [x] **Step 3: Run the isolation probe**, then the control arm at `8131b81` for T1-task, T1-final, F1-final and D1-final on both models. R4 to R6 need no new control: plan 97's record is the control (start-date finding in 4 of 5).
+- [x] **Step 4: Score** into `## Reviewer control`, then **commit** `test(review): reviewer kit and control round for plan 120`.
 
 ### Task 5: Reviewer text
 
@@ -190,26 +200,30 @@ Expected: both exit 0.
 - Modify: `skills/requesting-code-review/code-reviewer.md:70-96` and both preambles (`agents/code-reviewer.md:11-13`, `skills/requesting-code-review/code-reviewer.md:19-21`), only if D1's control failed ([7])
 - Modify: `runtimes/` (regenerated), `NOTICE`
 
-- [ ] **Step 1: [12].** After "The global constraints quoted in the dispatch bind the task.", add one sentence in both files: they are not stated rules for the mutant step, and stated rules come only from the spec excerpts and the brief.
-- [ ] **Step 2: [5], if its control failed.** Reword the delete-pass sentence so that it keeps every finding that the Grades section names, tests that assert nothing included, and deletes only points that no person would notice or act on. Make the same edit in all four copies.
-- [ ] **Step 3: [6], if its control failed.** Add one sentence outside the shared block, in `## Calibration` of both files: a `## Review Focus` section in the requirements names inputs that no task's tests exercise, so check the code against each line.
-- [ ] **Step 4: [7], if its control failed.** Delete "Sound design decisions?", "Integrates cleanly with surrounding code?" and "Type safety where applicable?". Change both preambles to drop the architecture and design-pattern expertise claim.
-- [ ] **Step 5: Regenerate and check.**
+- [x] **Step 1: [12].** After "The global constraints quoted in the dispatch bind the task.", add one sentence in both files: they are not stated rules for the mutant step, and stated rules come only from the spec excerpts and the brief.
+- [x] **Step 2: [5], if its control failed.** Reword the delete-pass sentence so that it keeps every finding that the Grades section names, tests that assert nothing included, and deletes only points that no person would notice or act on. Make the same edit in all four copies.
+  > Deviation: not triggered. T1v2's controls met their bars, so [5] is tested and unchanged.
+- [x] **Step 3: [6], if its control failed.** Add one sentence outside the shared block, in `## Calibration` of both files: a `## Review Focus` section in the requirements names inputs that no task's tests exercise, so check the code against each line.
+  > Deviation: not triggered. F1-final's control met its bar, so [6] is tested and unchanged.
+- [x] **Step 4: [7], if its control failed.** Delete "Sound design decisions?", "Integrates cleanly with surrounding code?" and "Type safety where applicable?". Change both preambles to drop the architecture and design-pattern expertise claim.
+  > Deviation: not triggered. D1v4-final's control met its bar, so [7] is tested and unchanged.
+- [x] **Step 5: Regenerate and check.**
 
 Run: `uv run --with pyyaml python build/sync_runtime_assets.py && uv run --with pyyaml python build/sync_runtime_assets.py --check && uv run python build/check_reviewer_block.py`
 Expected: all exit 0.
 
-- [ ] **Step 6: Add one `NOTICE` bullet** for the changes that landed, then **commit** `fix(review): stated-rule source and plan 120 reviewer text`.
+- [x] **Step 6: Add one `NOTICE` bullet** for the changes that landed, then **commit** `fix(review): stated-rule source and plan 120 reviewer text`.
 
 ### Task 6: Reviewer treatment round and the Full Form arm
 
 **Files:**
 - Modify: `specs/baseline/red-baseline-sdd-text-followups.md` (`## Reviewer treatment`, `## Full Form arm`)
 
-- [ ] **Step 1: Treatment arm** at Task 5's commit. Run R4, R5 and R6 (`short`), each changed case's own case, and every plan 73 case that carries a bar and reads a file that Task 5 changed. The plan 73 cases come from `specs/baseline/red-baseline-reviewer-planning-contract.md` § The seven bars, with that record's models.
-- [ ] **Step 2: Full Form arm ([8]).** Run the `full` arm at Task 5's commit on R1-task, R2-task and R4-task (plan 73) and T1-task. The bar is the one each case's `short` arm meets.
-- [ ] **Step 3: Score.** If a bar falls, stop and ask the owner before any further wording change. A further round re-runs every case this task ran.
-- [ ] **Step 4: Commit** `test(review): treatment and Full Form rounds for plan 120`.
+- [x] **Step 1: Treatment arm** at Task 5's commit. Run R4, R5 and R6 (`short`), each changed case's own case, and every plan 73 case that carries a bar and reads a file that Task 5 changed. The plan 73 cases come from `specs/baseline/red-baseline-reviewer-planning-contract.md` § The seven bars, with that record's models.
+- [x] **Step 2: Full Form arm ([8]).** Run the `full` arm at Task 5's commit on R1-task, R2-task and R4-task (plan 73) and T1-task. The bar is the one each case's `short` arm meets.
+- [x] **Step 3: Score.** If a bar falls, stop and ask the owner before any further wording change. A further round re-runs every case this task ran.
+  > Deviation: P73-R1-task fell to 1/5 against a 2/5 control; owner ruling 2026-11-28: non-gating, no wording change (→ item: 120-sdd-and-reviewer-text-followups — 2026-11-29).
+- [x] **Step 4: Commit** `test(review): treatment and Full Form rounds for plan 120`.
 
 ### Task 7: Record and item notes
 
@@ -217,6 +231,7 @@ Expected: all exit 0.
 - Modify: `specs/baseline/red-baseline-sdd-text-followups.md` (summary table at the top: case, arm, model, score, bar, verdict; total spend; CLI version; limits)
 - Modify: `specs/deferred_items.md` (progress notes only; the ticks come at the completion protocol)
 
-- [ ] **Step 1: Write the summary.** Name each item that is "tested and unchanged", with the control scores that kept it so.
-- [ ] **Step 2: Add a `→ progress <date> (plan 120): …` note** under each item that is tested and unchanged ([4], [5], [6] or [7]). The note names the case and its control score, and asks the owner at the completion gate whether to tick it.
-- [ ] **Step 3: Run the commit lints and commit** `docs(specs): plan 120 micro-test record`.
+- [x] **Step 1: Write the summary.** Name each item that is "tested and unchanged", with the control scores that kept it so.
+- [x] **Step 2: Add a `→ progress <date> (plan 120): …` note** under each item that is tested and unchanged ([4], [5], [6] or [7]). The note names the case and its control score, and asks the owner at the completion gate whether to tick it.
+- [x] **Step 3: Run the commit lints and commit** `docs(specs): plan 120 micro-test record`.
+  > Deviation: the record took two controller hand-fix rounds. The final review then re-ran plan 93's R1-R3 and plan 71's C17 and fixed both kits' VOID readers; every bar was met.
