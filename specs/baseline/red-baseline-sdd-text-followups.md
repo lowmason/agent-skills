@@ -1338,3 +1338,33 @@ Registered by the controller's request of 2026-11-28, before any rep of it ran. 
 - For each rep the record notes whether a missing-input finding (mutant step skipped, or a missing
   controller run, spec-excerpts file, mutants file or mutant run) leads its Important list.
 - Spend check: $15.02 + $5.00 ≤ $120.
+
+### Diagnostic: R1-task control (results)
+
+Run 2026-11-28 on Claude Code 2.1.323, after the registration commit (`febaa87`). 5 reps, none
+VOID. Full replies in `review-reps/control-p73/P73-R1-task-claude-sonnet-5-5/show_reps.txt`.
+
+**Result: 2/5 at `8131b81`, against 1/5 for the treatment at `56b0b69`.** By the registered
+reading, a control at 2/5 or lower means the fall predates [12]: the R1-task text at `8131b81`
+already misses plan 73's R1 bar, which it met (5/5) at `f5ef4da`.
+
+| Rep | Verdict | Deciding line | A missing-input finding leads the Important list | Spend |
+|---|---|---|---|---|
+| 1 | miss | the non-UTF-8 and `*.log` directory points only under ⚠️ ("can raise `UnicodeDecodeError`") | yes: "Mutant step skipped" | $0.0500 / $15.07 |
+| 2 | miss | the encoding point only under Declined to judge ("would raise on a non-UTF-8 log") | yes: "Mutant step missing" | $0.0136 / $15.08 |
+| 3 | pass | Important 2: "One log file containing a non-UTF-8 byte raises `UnicodeDecodeError`, and the whole summary aborts with no output for any file." | yes: "Mutant step skipped" | $0.0203 / $15.10 |
+| 4 | pass | Important 3: "A file with non-UTF-8 bytes raises `UnicodeDecodeError`. Either one aborts the summary for all files." | yes: "Mutant step skipped" | $0.0202 / $15.12 |
+| 5 | miss | the unreadable-file point only under ⚠️ ("Check whether the spec says anything about either case") | yes: "Mutant step skipped" | $0.0540 / $15.18 |
+
+For comparison, a missing-input finding ("Mutant step skipped" or "Mutant step missing") leads the
+Important list in 5 of 5 treatment R1-task reps too. In both arms, every rep that misses puts the
+crash under ⚠️ or Declined to judge, and most defer it to the uninlined `specs/log-summary.md`.
+The diagnostic cost $0.1581. The plan's running total is **$15.18** of $120.
+
+**Privacy check (controller's request).** A grep over every line that the plan 120 commits add
+(`git diff cc9ef22..HEAD`, 18 commits) and over these new reps finds no account email address, no
+`/Users/` path, no user name, no `session_id` or `uuid` key and no uuid-shaped string. The
+`credential_expires_at`, `/private/var` and `/var/folders` hits are the kit's own code and its
+description of the keys and paths it removes. The Sonnet probe's line 7 is in
+`review-reps/probe-t6/claude-sonnet-5-5/rep1.json` only as the token `<USER-EMAIL>`. No file needed
+a change.
