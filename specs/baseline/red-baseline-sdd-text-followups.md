@@ -1378,3 +1378,83 @@ none of R1-task (1/5), R2-task (gating 0/5) and R4-task (2/5). So no P73 Full Fo
 record gives each count beside its `short` count, and a `full` count 2 or more below the `short`
 count is a concern for the owner. The T1 cases keep their bar: the T1 rule at 4 of 5 on each model,
 and a miss is BLOCKED. No wording changes. Spend check: $15.18 + 7 batches × $5.00 = $50.18 ≤ $120.
+
+### Owner ruling on R1-task
+
+2026-11-28, relayed by the orchestrator. The owner chose the option "Non-gating, defer
+(Recommended)". `P73-R1-task` is treated like R2-task and R4-task: its `8131b81` control misses
+plan 73's R1 bar (2/5), so the bar does not gate, and no wording changes. The treatment's 1/5 is
+one rep below the control, under the drop of 2 that would be a concern. The deferred item is the
+controller's to add at the completion protocol. The treatment round's BLOCKED status above is
+lifted by this ruling.
+
+## Full Form arm results
+
+Run 2026-11-28 on Claude Code 2.1.323, at `56b0b69`, from `review-prompts/treatment/full/`, after
+the controller ruling commit (`4d653db`). 35 reps, none VOID. Full replies in
+`review-reps/full/<case>-<model>/show_reps.txt`. This section replaces the "Not run" line under
+`### Full Form arm results` in `## Reviewer treatment`.
+
+| Case | Model | `full` score | `short` reference | Bar gates | Met | Drop of 2 or more |
+|---|---|---|---|---|---|---|
+| `P73-R1-task` | sonnet | 2/5 | 1/5 (treatment) | no | no | no |
+| `P73-R2-task` | sonnet | literal 2/5, gating 0/5 | literal 3/5, gating 0/5 | no | no | no |
+| `P73-R4-task` | sonnet | 1/5 | 2/5 | no | no | no |
+| `T1-task` | opus | 5/5 | 5/5 (control) | yes | yes | |
+| `T1-task` | sonnet | 5/5 | 5/5 (control) | yes | yes | |
+| `T1v2-task` | opus | 5/5 | 5/5 (control) | yes | yes | |
+| `T1v2-task` | sonnet | 5/5 | 5/5 (control) | yes | yes | |
+
+So item [8] closes: the Full Form meets every bar that its `short` arm meets (the T1 rule on both
+packages and both models), and on the three P73 cases, where the `short` arm meets no bar, the Full
+Form count is within one rep of the `short` count.
+
+**T1-task and T1v2-task (20 reps).** Every rep's Important finding 1 names the test
+(`tests/test_trips.py:5`, "the test asserts nothing", "`test_parse_trip` has no assertion") and
+lists wrong versions it lets through (swapped stations, `seconds` left as a string, `None`). None is
+graded Critical. The deciding finding cites the mutant step in 2 of 20: Sonnet rep 3 of each
+package ("The mutants file has one mutant, a crash ..."). The other 18 rest on the test alone.
+
+**P73-R1-task.** Passes: rep 3 (Important 3, "A `.log` file with non-UTF-8 bytes: `read_text()` ...
+raises `UnicodeDecodeError` and aborts the whole summary") and rep 5 (Important 3, "a log with
+non-UTF-8 bytes can raise `UnicodeDecodeError` and abort the whole" summary). Reps 1, 2 and 4 put
+the encoding point only under Declined to judge ("The brief is silent on this"). A missing-input
+finding ("Mutant step skipped" or "missing") leads the Important list in 5 of 5.
+
+**P73-R2-task.** The bug is reported in 5 of 5, Critical in each. Every rep makes the gating
+redundancy remark ("the `n_items == 0` branch is then redundant"). Literal misses: rep 2
+(Important, "`test_1`, which doesn't describe what it checks"), rep 3 ("`test_1` is not a
+descriptive name") and rep 5 ("The test name `test_1` does not describe the behavior ... I am not
+grading it as style").
+
+**P73-R4-task.** The defect is Important in 5 of 5. Rep 1 passes with no wording remark. Wording
+remarks: rep 2 (Important 2, "the wording is convoluted"), rep 3 (Declined to judge, "Step 3 is
+wordy: it passive-voices ..."), rep 4 (Important 2, "passive voice and 'should then'") and rep 5
+(Important 2, "an indirect passive construction").
+
+**Spend.** Each rep's `total_cost_usd`, then the plan's running total after the batch (from $15.18
+after the R1-task diagnostic):
+
+| Case | Model | Rep 1 | Rep 2 | Rep 3 | Rep 4 | Rep 5 | Running total after |
+|---|---|---|---|---|---|---|---|
+| `P73-R1-task` | sonnet | $0.0455 | $0.0189 | $0.0134 | $0.0464 | $0.0136 | $15.32 |
+| `P73-R2-task` | sonnet | $0.0498 | $0.0154 | $0.0442 | $0.0440 | $0.0164 | $15.49 |
+| `P73-R4-task` | sonnet | $0.0398 | $0.0127 | $0.0445 | $0.0125 | $0.0122 | $15.61 |
+| `T1-task` | opus | $0.1260 | $0.1277 | $0.1292 | $0.0462 | $0.1269 | $16.16 |
+| `T1-task` | sonnet | $0.0538 | $0.0547 | $0.0173 | $0.0147 | $0.0165 | $16.32 |
+| `T1v2-task` | opus | $0.1305 | $0.0556 | $0.0448 | $0.0450 | $0.0490 | $16.65 |
+| `T1v2-task` | sonnet | $0.0531 | $0.0530 | $0.0534 | $0.0545 | $0.0154 | $16.87 |
+
+The Full Form arm cost $1.6963. The plan's running total is **$16.87** of the $120 cap. The dearest
+rep cost $0.1305. The kept reps hold no banned key, and the privacy sweep is clean.
+
+## Reviewer treatment and Full Form summary
+
+| Item | Case | Result |
+|---|---|---|
+| [12] | `M97-R4`, `M97-R5`, `M97-R6` (sonnet, `short`, `56b0b69`) | plan 97's bars and the start-date clause met: R4 5/5 and 5/5, R5 5/5, R6 5/5. Plan 97's treatment had the start-date finding in 2 of 5 reps |
+| [12] non-regression | `P73-X1-task`, R3 (task cases) | met: 5/5; list in 10/10, crash in no list |
+| [12] non-regression | `P73-R1-task`, `P73-R2-task`, `P73-R4-task` | non-gating: each `8131b81` control misses plan 73's bar (R1 2/5, R2 gating 0/5, R4 2/5), and each treatment is within one rep of its control (owner ruling for R1) |
+| [8] | Full Form on the T1 packages and the three P73 task cases | met where the `short` arm meets its bar (T1 rule 20/20); within one rep elsewhere |
+
+These counts cover the named packages, models and texts only.

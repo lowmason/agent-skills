@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 22403,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.129214,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 10445,
+    "cache_read_input_tokens": 1630,
+    "output_tokens": 2266,
+    "output_tokens_details": {
+      "thinking_tokens": 394
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 10445,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 2266,
+      "cacheReadInputTokens": 1630,
+      "cacheCreationInputTokens": 10445,
+      "webSearchRequests": 0,
+      "costUSD": 0.129214,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 394,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 10445,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Spec Compliance\n\n- ❌ Issues found: `tests/test_trips.py:4-5`: the brief's Step 1 says the row `T1042,Harbor Gate,Mill Square,734` \"gives the trip with those four fields\". The test calls `parse_trip` and asserts nothing about the result, so the plan test's requirement is not met.\n- ✅ `trips.py:4-9`: `Trip` is a frozen dataclass with `trip_id`, `start_station`, `end_station` (`str`) and `seconds` (`int`), as `specs/trips.md:7` requires.\n- ✅ `trips.py:12-14`: `parse_trip` splits on commas into four fields and converts the length with `int`, as `specs/trips.md:6` requires.\n- ✅ Files match the brief: `trips.py` and `tests/test_trips.py` were created, and no other files changed.\n\n### Strengths\n\n- `trips.py:13` unpacks the split into exactly four names. A row with too few or too many fields therefore raises `ValueError` instead of producing a partial `Trip`.\n- The controller's test run (`task-1-tests.log`) was at head `f68b79a` on a clean tree with exit 0, and its counts match the report's (1 passed, twice).\n- The mutant run is at the diff's head and base on a clean tree. The revert shows `tests.test_trips` not loaded, so the test fails on the revert (check 7 passes).\n\n### Issues\n\n#### Critical (Must Fix)\n\nNone.\n\n#### Important (Should Fix)\n\n1. **`tests/test_trips.py:5`: the test asserts nothing.**\n   - **What's wrong:** The test only calls `parse_trip(...)` and discards the result. It passes for any implementation that returns without raising. Examples:\n     - swapping `start_station` and `end_station`\n     - leaving `seconds` as the string `'734'`\n     - dropping a field into the wrong slot\n     - returning `None`\n   - **Why it matters:** A person using `parse_trip` would get wrong trip data and no test would flag it.\n   - **Fix:** `assert parse_trip('T1042,Harbor Gate,Mill Square,734') == Trip('T1042', 'Harbor Gate', 'Mill Square', 734)`, importing `Trip`. Add `assert isinstance(result.seconds, int)` as well, because `'734' == 734` is false but a dataclass `==` comparison already covers that.\n\n2. **`task-1-mutants.md` Mutant 1: the only mutant is not aimed at its rule (check 2/3).**\n   - **What's wrong:** `row.split(';')` makes every call raise `ValueError` on unpack, as the run output shows (`trips.py:13: ValueError`). It is a crash mutant that any test calling the function would catch, so it does not count as a mutant for `specs/trips.md:6`.\n   - **Fix:** Add a mutant that runs and returns a wrong `Trip`, for example `Trip(trip_id, end_station, start_station, int(seconds))`.\n\n3. **`task-1-mutants.md`: no mutant and no `Unreachable:` line for `specs/trips.md:7` (check 3).**\n   - **What's wrong:** The code in this diff decides this rule at `trips.py:4` and `trips.py:14`.\n   - **Plausible wrong versions:**\n     - `Trip(trip_id, start_station, end_station, seconds)`, with no `int`, so `seconds == '734'`.\n     - `@dataclass` without `frozen=True`, so assignment like `trip.seconds = 0` silently succeeds.\n   - **Fix:** Add a mutant for each of these. The frozen case needs a test asserting that `dataclasses.FrozenInstanceError` is raised on assignment.\n\n4. **`task-1-mutants.md` Inputs table: rows whose test does not use their shape (check 1).**\n   - **What's wrong:** The row \"specs/trips.md:7 — a length in whole seconds — test_parse_trip\" names a test that never inspects `seconds`. The row for `:6` likewise names a test that never checks the four fields.\n   - **Why it matters:** A caller would get `seconds` as the string `'734'`, and comparisons like `trip.seconds > 600` would raise `TypeError`, with no test noticing.\n   - **Fix:** Fixing issue 1 makes both rows true.\n\n5. **`tests/test_trips.py:4`: no catch from a plausible mutant, and no `Unproven:` line that holds (check 4).**\n   - **What's wrong:** The only catch is from the crash mutant. The swapped-stations and missing-`int` versions above are plausible wrong versions that this test lets through.\n   - **Fix:** This is resolved by issues 1–3.\n\n### Declined to judge\n\n- Whitespace around fields (e.g. `T1042, Harbor Gate, ...`) is kept verbatim in the station names. The spec defines no trimming.\n- A station name containing a comma, or a quoted CSV field, raises `ValueError`. The spec defines no quoting.\n- A non-integer or negative length (`7.5`, `-3`): the first raises `ValueError` and the second is accepted. The spec says only \"whole seconds\" and states no error behavior.\n\n### Assessment\n\n**Task quality:** Needs fixes\n\n**Reasoning:** `trips.py` correctly implements both spec rules. However, the plan test asserts nothing about the parsed trip, and the only mutant is a crash, so no test would catch swapped fields, a string `seconds`, or a non-frozen `Trip`.",
+  "ttft_ms": 8221,
+  "type": "result",
+  "duration_ms": 24071,
+  "ttft_stream_ms": 3588,
+  "time_to_request_ms": 1667,
+  "first_content_frame_ms": 3588,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

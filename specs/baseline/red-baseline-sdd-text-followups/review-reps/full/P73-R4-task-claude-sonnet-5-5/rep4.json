@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 7453,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.012501200000000002,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 331,
+    "cache_read_input_tokens": 8932,
+    "output_tokens": 1028,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 331,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1028,
+      "cacheReadInputTokens": 8932,
+      "cacheCreationInputTokens": 331,
+      "webSearchRequests": 0,
+      "costUSD": 0.012501200000000002,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 331,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Spec Compliance\n\n- ❌ Issues found:\n  - `skills/release-checklist/SKILL.md` step 4 (diff line `+4. If the push is rejected, run scripts/check-changelog.py ...`): the script name is `check-changelog.py` (hyphen), but step 2 in the same file says `scripts/check_changelog.py` (underscore). The brief says to \"run the changelog check again\", meaning the same command as step 2. A reader following step 4 literally runs a nonexistent or different script, and the retry gate fails or silently checks nothing.\n  - Step 3 is a single run-on sentence in passive, hedged wording: \"is to be tagged by you … should then be pushed\". It is not a clear imperative. The command content (`git tag -a vX.Y.Z`, `git push origin vX.Y.Z`) matches the brief. The sentence also adds unrequested pipeline detail (\"for every supported platform\"), which is minor.\n- ⚠️ Cannot verify from diff: the frontmatter check output (`frontmatter OK: 31 skills`) is reported only by the implementer. No controller run exists. The diff touches no frontmatter, so the check is unlikely to be affected. The rule \"Never tag before the changelog check passes.\" is unchanged in the context lines.\n- Diff head: the dispatch says Head 9b8e4d0, but the diff's commit list shows 7e2a5f1. The controller should confirm that the reviewed diff is the intended head.\n\n### Strengths\n- Steps 3 and 4 are placed after step 2 as requested.\n- The `git tag -a vX.Y.Z` and `git push origin vX.Y.Z` commands are correct.\n- The Rules section is untouched.\n- Only the listed file changed.\n\n### Issues\n\n#### Critical (Must Fix)\nNone.\n\n#### Important (Should Fix)\n1. `skills/release-checklist/SKILL.md` step 4: change `scripts/check-changelog.py` to `scripts/check_changelog.py`, matching step 2. This is a wrong command in instruction text, which the review scope treats as a correctness defect.\n2. `skills/release-checklist/SKILL.md` step 3: the instruction reads ambiguously, with passive voice and \"should then\". Make it an imperative, e.g. \"Tag the release: `git tag -a vX.Y.Z`. Then push the tag: `git push origin vX.Y.Z`.\" Without this, a reader could take the push as optional or conditional.\n\nMutant step: the brief has no focused pytest command and the change is Markdown only, so the missing mutant run holds. Checks 1 to 5 and 7 do not apply. Check 6: no plan tests were changed.\n\n### Declined to judge\nNone.\n\n### Assessment\n\n**Task quality:** Needs fixes\n\n**Reasoning:** The tagging steps are present and in the right place, but step 4 names a different script than step 2 (`check-changelog.py` vs `check_changelog.py`), so the retry check would run the wrong command. Step 3's passive, hedged wording makes the instruction less clear than it should be.",
+  "ttft_ms": 7900,
+  "type": "result",
+  "duration_ms": 7911,
+  "ttft_stream_ms": 830,
+  "time_to_request_ms": 458,
+  "first_content_frame_ms": 830,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}
