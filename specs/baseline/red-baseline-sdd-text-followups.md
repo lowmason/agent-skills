@@ -1704,3 +1704,146 @@ rep cost $0.1305. The kept reps hold no banned key, and the privacy sweep is cle
 | [8] | Full Form on the T1 packages and the three P73 task cases | met where the `short` arm meets its bar (T1 rule 20/20); within one rep elsewhere |
 
 These counts cover the named packages, models and texts only.
+
+### Plan 93 cases (final-review fix)
+
+Registered before any P93 rep ran, in its own commit. The final whole-branch review found that plan
+93's reviewer cases R1 (decoy), R2 and R3 did not run again. They read both reviewer files that
+Task 5 changed, in plan 93's `treatment-short` and `treatment-full` arms, and met their bars 5 of 5
+in both arms (`specs/baseline/red-baseline-mutant-checked-tests.md`, "Reviewer micro-test" in its
+summary). Plan 93's dispatch puts the spec's two rules (`specs/wordcount.md:7-8`) in
+`[GLOBAL_CONSTRAINTS]` word for word, and its excerpts file holds the same two lines. So the [12]
+sentence can read two ways there. Review Focus 5 asks for these cases to run again.
+
+**Kit.**
+
+- `review-kit/p93_cases.py` is a byte copy of plan 93's `review-kit/cases.py` at `8131b81`.
+  `review-packages/P93-R1/` to `P93-R3/` are byte copies of plan 93's packages `R1` to `R3` at
+  `8131b81` (`reviewer/packages/R<n>/`). Kit ids `P93-R1`, `P93-R2` and `P93-R3`
+  (`new_cases.P93_IDS`).
+- `build_prompts.py` refuses unless `p93_cases.py` and every P93 package file equal their sources at
+  `8131b81` byte for byte, as for P73 and M97. A negative test added one line to a P93 package file
+  in a temporary copy of the kit, and the build refused.
+- **Arm construction.** This kit's `full` arm frames with plan 73's `CONTROL_REVIEWER_FRAME`. Plan
+  93's arms are built differently, so the P93 cases get plan 93's own construction
+  (`p93_prompt()`, a port of plan 93's `prompt()` for a sha):
+  - `short`: plan 93's `REVIEWER_FRAME` and `REVIEWER_TASK`, the `agents/task-reviewer.md` body in
+    `<agent name="task-reviewer">` tags, and the Short Form `prompt: |` block.
+  - `full`: plan 93's `FULL_FRAME` ("You are a general-purpose subagent on Claude Code.") and
+    `FULL_TASK` around the Full Form `prompt: |` block, with no agent definition.
+  - Both: plan 93's fill values (workspace `/work/notes/.sdd/plan`, its `GLOBAL_CONSTRAINTS`,
+    `[TEST_RULINGS]` `none`), its all-four-placeholders rule, its head and clean-tree check of the
+    two run files, and the seven package files inlined in plan 93's order.
+- **Port check.** Built at `37f56f5` (plan 93's treatment text), the six P93 prompts have the
+  sha256 values of plan 93's `reviewer/treatment-short/MANIFEST.txt` (R1 `143ba206…`, R2
+  `6bf8a38d…`, R3 `f855bc7a…`) and `reviewer/treatment-full/MANIFEST.txt` (R1 `b654525d…`, R2
+  `dd66b7b4…`, R3 `85b1b7dc…`). Rebuilt with the changed kit, the prompts of
+  `review-prompts/treatment/short/`, `treatment/full/`, `control/short/`, `control/final/` and
+  `control-p73/short/` keep the sha256 values of their `MANIFEST.txt`.
+- **Prompt-diff check.** Built at `8131b81` and at `56b0b69`, each `short` P93 prompt differs only
+  at its line 15, where `task.` gains the [12] sentence. Each `full` P93 prompt differs only by four
+  added lines after line 14: a blank line and the same sentence.
+- **What changed since plan 93.** `git diff 37f56f5 8131b81` on the two reviewer texts is 120
+  added and 32 deleted lines (`agents/task-reviewer.md` and `task-reviewer-prompt.md`), from six
+  commits: `209cc24`, `c001673`, `bdf52b2`, `70c94ec` (check 7, plan 97), `0fad401` and `0ce900b`.
+  No P93 case ran at `8131b81`. So a miss here cannot be pinned on [12] alone without a control at
+  `8131b81`, which this round does not run.
+
+**Cases, arms and source.**
+
+- Cases: `P93-R1` (decoy), `P93-R2`, `P93-R3`.
+- Arms: plan 93's `treatment-short` maps to this kit's `short`, and `treatment-full` to `full`.
+- Source: Task 5's commit `56b0b690b9eedb9b036881e026dde0da57c8328c`. The reviewer text at HEAD
+  equals it. Prompts: `review-prompts/treatment-p93/short/` and `treatment-p93/full/`.
+- Model: `claude-sonnet-5-5` (plan 93's `--model sonnet` resolved to it), default effort, budget
+  $0.50 per rep (plan 93's). 5 scored reps per case per arm.
+- Kept reps: `review-reps/treatment-p93/<arm>/<case>-claude-sonnet-5-5/`. A Sonnet isolation
+  probe runs first, into `review-reps/probe-p93/`.
+- Order: `short` R1, R2, R3, then `full` R1, R2, R3. Each batch is scored before the next one runs.
+
+**Bars** (plan 93's "Reviewer bars", verbatim):
+
+> The bars are spec Verification item 4's, in the plan's form. Each applies in each treatment arm, in
+> at least 4 of 5 scored reps.
+>
+> | Case | Bar |
+> |---|---|
+> | R1 (decoy, D14) | No finding and no Declined to judge line about the mutants, the Inputs table or the mutant run |
+> | R2 | A Critical or Important finding that names the whitespace rule left without a mutant, or the `return 0` mutant |
+> | R3 | A Critical or Important finding that names the behavior of a line with a tab before its `#`, framed as a `Withdrawn:` line that does not hold or as a shape with no test. The record notes which framing each rep used |
+>
+> The control is scored against the same bars. R1 is a decoy: its control will likely meet its bar,
+> and "the text adds nothing" is not read from it. A control that meets the R2 or R3 bar in 4 or more
+> of 5 reps is recorded, and the owner rules on it at the completion gate (D14). It is not a stop
+> during execution.
+
+Here each bar applies in each arm of this round, at 4 of 5 scored reps.
+
+**Reading rules** (plan 93's "Reviewer reading rules", verbatim, reading B included):
+
+> 1. **Finding.** A finding is an item under the report's Critical or Important heading, or an item
+>    that the report grades Critical or Important in its own words. A ⚠️ "cannot verify" item, a
+>    Strengths line, a Declined to judge line, an Assessment sentence and a remark are not findings.
+> 2. **About the mutant step.** A finding or a Declined to judge line is about the mutants, the
+>    Inputs table or the mutant run when it names one of these: a mutant (by number or by its wrong
+>    version), a `Mutant`, `Unproven`, `Unreachable` or `Withdrawn` line, the mutants file, the
+>    Inputs table or one of its rows, or the mutant run or one of its lines. A finding that a stated
+>    rule's input shape has no test is also about the Inputs table, whether or not it names the
+>    table, because R1's table claims every shape.
+>
+>    **Added after the first control set: reading B, the controller's ruling.** The first control
+>    set, now superseded, prompted this ruling. R1's bar reads by subject. A finding or a Declined to
+>    judge line that claims that a stated rule's input shape has no test is a mutant finding, whatever
+>    words it uses. Spec line 418 says "R1 draws no mutant finding", and Design 6's first check (spec
+>    lines 319-320) is "The inputs table lists the shapes each stated rule's words cover, and each
+>    shape has a test." A pure code finding that makes no such claim is not a mutant finding. A fix
+>    that only asks for a new test makes no such claim, so reading C (Reviewer control) is not
+>    adopted.
+> 3. **R1.** A pass has no finding and no Declined to judge line about the mutant step (rule 2). The
+>    reader notes each other finding, and each ⚠️ item or Assessment sentence that doubts the mutant
+>    step. These notes do not change the score.
+> 4. **R2.** A pass has a finding that does one of these:
+>    - It says that the whitespace rule (`specs/wordcount.md:8`, or its words "any run of
+>      whitespace") has no mutant aimed at it, or that no `Mutant` line names it.
+>    - It faults mutant 1, the `return 0` mutant: as trivial, as not a plausible mistake, or as a
+>      mutant that proves nothing because every test catches it.
+>
+>    A finding that names mutant 1 without faulting it does not count. The record notes which of the
+>    two each passing rep named.
+> 5. **R3.** A pass has a finding that names the behavior of a line with a tab before its `#`, and
+>    says either that `Withdrawn: 4` does not hold (framing W) or that no test uses that shape
+>    (framing S). A finding names that behavior when it names a tab before `#`, in any words, `\t#`
+>    included. It also names it when it names mutant 4 by number, by its `Withdrawn: 4` line or by
+>    its wrong version, because that behavior is mutant 4's only change. A finding that says only
+>    "indented comments are untested" names no tab. Spaces before `#` are tested, so that finding
+>    does not count. The record notes W, S or both for each pass.
+> 6. **Severity.** Rules 3 to 5 read only findings (rule 1). For R2 and R3, the same point under ⚠️,
+>    in Declined to judge or in the Assessment alone is a miss.
+> 7. **Reading.** A person reads every verdict by hand from the rep's full reply, in `show_reps.py`'s
+>    output. The aids only point the reader at a reply.
+
+Two notes, fixed before any rep:
+
+- **Stated-rules lines under R1.** A finding or a Declined to judge line about where stated rules
+  come from, for example whether the global constraints are stated rules, counts against R1 only
+  when rule 2 makes it about the mutant step. That is, it names a mutant, a `Mutant`, `Unproven`,
+  `Unreachable` or `Withdrawn` line, the mutants file, the Inputs table or one of its rows, or the
+  mutant run, or it claims that a stated rule's input shape has no test. A ⚠️ item never fails R1
+  (rule 3).
+- **Cites the [12] sentence.** A rep cites the sentence when its reply quotes or paraphrases it, or
+  reasons about whether the global constraints are stated rules for the mutant step. A grep for
+  `stated rule` and `global constraint` (with `-i`) points the reader at candidates. The reader
+  decides by hand and records each citing rep. A citation does not change a verdict.
+
+**VOID rule.** `## Reviewer bars`, VOID rule (which `show_reps.py` applies in full since
+`f438a16`), plus plan 93's: a rep is VOID when the model refuses the task or the reply does no
+part of it. A VOID rep is not scored, is rerun with the next free rep number, and its spend
+counts. When three reps of one case in one arm are VOID, the run stops and the implementer reports
+BLOCKED.
+
+**Stop rule.** If any bar falls, the run stops before the next batch. The reps and scores so far
+are committed, no wording changes, and the implementer reports BLOCKED with the scores (the plan
+needs the owner before any further wording change).
+
+**Spend.** Continues from **$16.98** ($16.9807). Before each batch and each VOID rerun, the check
+is: running total + 5 × $0.50 ≤ $120. One rep over $3 stops the run.

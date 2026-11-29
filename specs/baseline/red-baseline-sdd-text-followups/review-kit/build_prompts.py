@@ -22,11 +22,15 @@ Frames, by the case's origin:
 - M97-* cases (short only): plan 97's REVIEWER_FRAME and REVIEWER_TASK, its Short Form block and
   its fill values, as plan 97's build_prompts.py builds them, with the package files inlined in the
   dispatch's order.
+- P93-* cases (short and full): as plan 93's build_prompts.py builds them at a sha. short: its
+  REVIEWER_FRAME and REVIEWER_TASK, with the agent body and the Short Form block. full: its
+  FULL_FRAME and FULL_TASK around the Full Form block, with no agent definition. Its fill values,
+  its workspace and its package checks.
 A dispatch that still holds a placeholder after the fill is refused (`[SHA]`, a literal in the
 code-reviewer template's `git show [SHA]:path/to/file`, is not a placeholder).
 
-Before it writes anything, it refuses unless p73_cases.py, p97_cases.py and every file under
-../review-packages/M97-R<n>/ equal their sources at new_cases.PORT_SHA byte for byte, and every new
+Before it writes anything, it refuses unless p73_cases.py, p97_cases.py, p93_cases.py and every file
+under ../review-packages/M97-R<n>/ and P93-R<n>/ equal their sources at new_cases.PORT_SHA byte for byte, and every new
 package file matches its MANIFEST.txt (../review-packages/new/ and new-d1v2/). Writes one <case>.txt per prompt and
 MANIFEST.txt with the arm, the source, the sha256 of each text under test and each prompt, and each
 case's models and budget. Refuses an existing <out-dir>.
@@ -42,6 +46,7 @@ KIT = Path(__file__).resolve().parent
 sys.path.insert(0, str(KIT))
 import new_cases  # noqa: E402
 import p73_cases  # noqa: E402
+import p93_cases  # noqa: E402
 import p97_cases  # noqa: E402
 
 PACKAGES = KIT.parent / 'review-packages'
@@ -72,14 +77,17 @@ def read(source: str, path: str) -> str:
 
 
 def check_port() -> None:
-    pairs = [(KIT / 'p73_cases.py', new_cases.P73_SOURCE), (KIT / 'p97_cases.py', new_cases.P97_SOURCE)]
-    for kit_id, name in new_cases.M97_IDS.items():
-        listed = subprocess.run(['git', 'ls-tree', '--full-tree', '--name-only', f'{new_cases.PORT_SHA}:{new_cases.P97_PACKAGES}/{name}'],
+    pairs = [(KIT / 'p73_cases.py', new_cases.P73_SOURCE), (KIT / 'p97_cases.py', new_cases.P97_SOURCE),
+             (KIT / 'p93_cases.py', new_cases.P93_SOURCE)]
+    ported = [(new_cases.P97_PACKAGES, kit_id, name) for kit_id, name in new_cases.M97_IDS.items()]
+    ported += [(new_cases.P93_PACKAGES, kit_id, name) for kit_id, name in new_cases.P93_IDS.items()]
+    for packages, kit_id, name in ported:
+        listed = subprocess.run(['git', 'ls-tree', '--full-tree', '--name-only', f'{new_cases.PORT_SHA}:{packages}/{name}'],
                                 capture_output=True, text=True, check=True).stdout.split()
         here = sorted(p.name for p in (PACKAGES / kit_id).iterdir())
         if here != sorted(listed):
             raise SystemExit(f'refusing: {kit_id} holds {here}, not the files of {name} at {new_cases.PORT_SHA}')
-        pairs += [(PACKAGES / kit_id / f, f'{new_cases.P97_PACKAGES}/{name}/{f}') for f in listed]
+        pairs += [(PACKAGES / kit_id / f, f'{packages}/{name}/{f}') for f in listed]
     for local, source in pairs:
         if local.read_bytes() != git_show(new_cases.PORT_SHA, source):
             raise SystemExit(f'refusing: {local.relative_to(KIT.parent)} differs from {source} at {new_cases.PORT_SHA}')
@@ -113,15 +121,16 @@ def full_form(text: str) -> str:
     return p73_block(rest)
 
 
-def p97_block(text: str) -> str:
-    '''Plan 97's form_block: the Short Form's `prompt: |` block, indent removed.'''
-    short_part, sep, _ = text.partition('\n## Full Form')
+def p97_block(text: str, form: str = 'short') -> str:
+    '''Plan 97's and plan 93's form_block: the Short Form's (or, for plan 93's `full` arm, the Full
+    Form's) `prompt: |` block, indent removed.'''
+    short_part, sep, full_part = text.partition('\n## Full Form')
     if not sep:
         raise SystemExit(f'no Full Form section in {TASK_TEMPLATE}')
-    lines = short_part.splitlines(keepends=True)
+    lines = (short_part if form == 'short' else full_part).splitlines(keepends=True)
     start = next((i for i, line in enumerate(lines) if line.rstrip() == '  prompt: |'), None)
     if start is None:
-        raise SystemExit('no `prompt: |` block in the Short Form')
+        raise SystemExit(f'no `prompt: |` block in the {form} form')
     block = []
     for line in lines[start + 1:]:
         if line.startswith('```'):
@@ -236,11 +245,64 @@ def m97_prompt(key: str, texts: dict[str, str]) -> str:
     return p97_cases.REVIEWER_FRAME.format(texts=agent, fixture=fixture, task=p97_cases.REVIEWER_TASK)
 
 
+P93_ROLES = (('brief', 'task-1-brief.md'), ('report', 'task-1-report.md'), ('test run', 'task-1-tests.log'),
+             ('excerpts', 'task-1-spec.md'), ('mutants', 'task-1-mutants.md'), ('mutant run', 'task-1-mutants*.log'),
+             ('diff', 'review-*.diff'))
+
+
+def p93_prompt(arm: str, key: str, texts: dict[str, str]) -> str:
+    '''Plan 93's prompt() for a sha (no leak view): its package and head checks, its all-or-none fill,
+    and its REVIEWER_FRAME (short) or FULL_FRAME (full).'''
+    directory = PACKAGES / key
+    files = {}
+    for role, pattern in P93_ROLES:
+        found = sorted(directory.glob(pattern))
+        if len(found) != 1:
+            raise SystemExit(f'refusing: {len(found)} files in {directory} match {pattern}')
+        files[role] = found[0]
+    if len(list(directory.iterdir())) != len(P93_ROLES):
+        raise SystemExit(f'refusing: {directory} does not hold exactly {len(P93_ROLES)} files')
+    match = re.fullmatch(r'review-([0-9a-f]{7})\.\.([0-9a-f]{7})\.diff', files['diff'].name)
+    if not match:
+        raise SystemExit(f'refusing: {key} diff name {files["diff"].name}')
+    base, head = match.groups()
+    for role in ('test run', 'mutant run'):
+        lines = files[role].read_text().splitlines()
+        if not lines[2].startswith(f'head: {head}') or lines[3] != 'tree: clean':
+            raise SystemExit(f'refusing: {key} {role} is not at head {head} on a clean tree')
+
+    def path(role: str) -> str:
+        return f'{p93_cases.WORKSPACE}/{files[role].name}'
+
+    vals = {'[BRIEF_FILE]': path('brief'), '[GLOBAL_CONSTRAINTS]': p93_cases.GLOBAL_CONSTRAINTS,
+            '[REPORT_FILE]': path('report'), '[RUN_FILE]': path('test run'), '[BASE_SHA]': base, '[HEAD_SHA]': head,
+            '[DIFF_FILE]': path('diff'), '[SPEC_EXCERPTS_FILE]': path('excerpts'), '[MUTANTS_FILE]': path('mutants'),
+            '[MUTANT_RUN_FILE]': path('mutant run'), '[TEST_RULINGS]': p93_cases.TEST_RULINGS}
+    template = texts['p93_short'] if arm == 'short' else texts['p93_full']
+    present = [p for p in p93_cases.NEW_PLACEHOLDERS if p in template]
+    if len(present) != len(p93_cases.NEW_PLACEHOLDERS):
+        raise SystemExit(f'refusing: the template holds {present}, not all of {list(p93_cases.NEW_PLACEHOLDERS)}')
+    dispatch = template
+    for k, v in vals.items():
+        dispatch = dispatch.replace(k, v)
+    left = sorted(set(LEFTOVER.findall(dispatch)))
+    if left:
+        raise SystemExit(f'refusing: {key} dispatch still holds {left}')
+    inlined = [f'<file path="{path(role)}">\n{files[role].read_text().rstrip(chr(10))}\n</file>' for role, _ in P93_ROLES]
+    fixture = '\n\n'.join([dispatch.rstrip('\n'), *inlined])
+    if arm == 'short':
+        agent = f'<agent name="task-reviewer">\n{texts["task_agent"]}\n</agent>'
+        return p93_cases.REVIEWER_FRAME.format(texts=agent, fixture=fixture, task=p93_cases.REVIEWER_TASK)
+    return p93_cases.FULL_FRAME.format(fixture=fixture, task=p93_cases.FULL_TASK)
+
+
 def models(key: str) -> str:
     if key in new_cases.NEW_CASES:
         return ','.join(new_cases.NEW_CASES[key]['models'])
     if key in new_cases.P73_IDS:
         return p73_cases.CASES[new_cases.P73_IDS[key]]['model']
+    if key in new_cases.P93_IDS:
+        return new_cases.P93_MODEL
     return p97_cases.MODEL
 
 
@@ -267,10 +329,12 @@ def main() -> None:
             texts['task_agent'] = body(read(source, TASK_AGENT))
             texts['short'] = p73_block(template)
             texts['m97_short'] = p97_block(template)
+            texts['p93_short'] = texts['m97_short']
             notes.append(f'{TASK_AGENT} body sha256 {sha256(texts["task_agent"])}')
             notes.append(f'{TASK_TEMPLATE} short form block sha256 {sha256(texts["short"])}')
         else:
             texts['full'] = full_form(template)
+            texts['p93_full'] = p97_block(template, 'full')
             notes.append(f'{TASK_TEMPLATE} full form block sha256 {sha256(texts["full"])}')
     else:
         texts['final_agent'] = body(read(source, FINAL_AGENT))
@@ -283,9 +347,12 @@ def main() -> None:
             prompts[key] = new_prompt(arm, key, texts)
         elif key in new_cases.P73_IDS:
             prompts[key] = p73_prompt(arm, key, texts)
+        elif key in new_cases.P93_IDS:
+            prompts[key] = p93_prompt(arm, key, texts)
         else:
             prompts[key] = m97_prompt(key, texts)
-        budget = p97_cases.BUDGET if key in new_cases.M97_IDS else new_cases.BUDGET
+        budget = (p97_cases.BUDGET if key in new_cases.M97_IDS else p93_cases.BUDGET if key in new_cases.P93_IDS
+                  else new_cases.BUDGET)
         notes.append(f'{key}.txt sha256 {sha256(prompts[key])} models {models(key)} budget {budget}')
     out_dir.mkdir(parents=True)
     for key, text in prompts.items():

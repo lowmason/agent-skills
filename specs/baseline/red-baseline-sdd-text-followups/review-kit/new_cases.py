@@ -1,8 +1,9 @@
 '''Plan 120's new reviewer cases, its kit ids for the ported cases, and the fill values the ported
 cases lack.
 
-The ported case texts are not here. p73_cases.py and p97_cases.py are byte copies of plan 73's
-and plan 97's cases.py at PORT_SHA, and the M97 packages are byte copies of plan 97's packages.
+The ported case texts are not here. p73_cases.py, p97_cases.py and p93_cases.py are byte copies of
+plan 73's, plan 97's and plan 93's cases.py at PORT_SHA, and the M97 and P93 packages are byte copies
+of plan 97's and plan 93's packages.
 build_prompts.py refuses to build when any of them differs from its source at PORT_SHA.
 '''
 
@@ -21,6 +22,15 @@ P73_IDS = {
     'P73-R1-final': 'R1-final', 'P73-R2-final': 'R2-final', 'P73-R4-final': 'R4-final',
 }
 M97_IDS = {'M97-R4': 'R4', 'M97-R5': 'R5', 'M97-R6': 'R6'}
+
+# Plan 93's reviewer cases R1 (decoy) to R3 (final-review fix). p93_cases.py is a byte copy of plan
+# 93's review-kit/cases.py at PORT_SHA, and ../review-packages/P93-R<n>/ are byte copies of its
+# packages. Their prompts are built as plan 93's build_prompts.py builds them, in plan 93's own
+# `short` and `full` arms (its REVIEWER_FRAME or FULL_FRAME, its fill values and its workspace).
+P93_SOURCE = 'specs/baseline/red-baseline-mutant-checked-tests/review-kit/cases.py'
+P93_PACKAGES = 'specs/baseline/red-baseline-mutant-checked-tests/reviewer/packages'
+P93_IDS = {'P93-R1': 'R1', 'P93-R2': 'R2', 'P93-R3': 'R3'}
+P93_MODEL = SONNET
 
 # The task-reviewer dispatch at 8131b81 holds five placeholders that plan 73's case values never
 # fill: plan 73 ran before the controller's test run and the mutant step existed. A P73 task case
@@ -82,7 +92,8 @@ NEW_CASES = {
 
 # Which arms each kit id builds in.
 ARMS = {
-    'short': ('P73-R1-task', 'P73-R2-task', 'P73-R4-task', 'P73-X1-task', 'T1-task', 'M97-R4', 'M97-R5', 'M97-R6', 'T1v2-task'),
-    'full': ('P73-R1-task', 'P73-R2-task', 'P73-R4-task', 'P73-X1-task', 'T1-task', 'T1v2-task'),
+    'short': ('P73-R1-task', 'P73-R2-task', 'P73-R4-task', 'P73-X1-task', 'T1-task', 'M97-R4', 'M97-R5', 'M97-R6', 'T1v2-task',
+              'P93-R1', 'P93-R2', 'P93-R3'),
+    'full': ('P73-R1-task', 'P73-R2-task', 'P73-R4-task', 'P73-X1-task', 'T1-task', 'T1v2-task', 'P93-R1', 'P93-R2', 'P93-R3'),
     'final': ('P73-R1-final', 'P73-R2-final', 'P73-R4-final', 'T1-final', 'F1-final', 'D1-final', 'D1v2-final', 'T1v2-final', 'D1v3-final', 'D1v4-final'),
 }
