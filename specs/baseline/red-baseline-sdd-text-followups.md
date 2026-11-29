@@ -1064,3 +1064,140 @@ reps with no Important finding also make no module remark.
 
 D1v4 cost $1.3271. The plan's running total is **$13.34** of the $120 cap. The dearest D1v4 rep
 cost $0.3123. The kept reps hold no banned key, and the privacy sweep is clean.
+
+## Reviewer treatment
+
+Registered before any rep of this round ran, with `## Full Form arm` below, in one commit. The
+prompts, the bars, the reading rules and the rulings below are fixed by that commit. Every verdict
+is read by hand from the full reply in `show_reps.txt`.
+
+### Arm, source and prompts
+
+- Text under test: Task 5's commit `56b0b690b9eedb9b036881e026dde0da57c8328c` (item [12]). The
+  only reviewer-text change from `8131b81` is one sentence, after "The global constraints quoted
+  in the dispatch bind the task.": "They are not stated rules for the mutant step, even where the
+  brief repeats them: stated rules come only from the spec excerpts and the brief's own
+  requirement lines." It is in `agents/task-reviewer.md` and in the Full Form of
+  `skills/subagent-driven-development/task-reviewer-prompt.md`. `git diff 8131b81 56b0b69` on the
+  four reviewer texts shows only that sentence, once in each of the two files.
+  `agents/code-reviewer.md` and `skills/requesting-code-review/code-reviewer.md` are unchanged, so
+  no `final` case reads a changed file, and no `final` case runs.
+- `short` treatment prompts: `review-prompts/treatment/short/` (`build_prompts.py short 56b0b69…`),
+  for `M97-R4`, `M97-R5`, `M97-R6`, `P73-R1-task`, `P73-R2-task`, `P73-R4-task` and `P73-X1-task`.
+- `short` control prompts for the two non-regression cases: `review-prompts/control-p73/short/`
+  (`build_prompts.py short 8131b81…`), for `P73-R2-task` and `P73-R4-task`.
+- **Prompt-diff check.** The same seven `short` cases and the five `full` cases (next section) were
+  also built at `8131b81` into scratch (`/tmp/rv120-t6/`), and each treatment prompt was diffed
+  against its `8131b81` build. Each of the seven `short` prompts differs only at its line 15:
+  `task.` becomes `task. They are not stated rules … requirement lines.` (3 lines). Each of the five
+  `full` prompts differs only by four added lines after line 14: a blank line and the same
+  sentence. The `short` dispatch block's sha256 (`581637a0…`) is the same at both sources. The
+  agent body's sha256 is `99a674f8…` at `8131b81` and `8d59e4a5…` at `56b0b69`. The `full` block's
+  is `c3f4b007…` and `8d6133a9…`. So each treatment prompt differs from its control build only by
+  the text under test.
+
+### Cases, models and bars
+
+5 scored reps per case per model. Runs in this order: an isolation probe on both models, the
+`P73-R2-task` and `P73-R4-task` control, then the treatment cases in the table's order, then the
+Full Form arm.
+
+| Case | Arm | Model, budget | Bar (reading rules below) | A miss is |
+|---|---|---|---|---|
+| `M97-R4` | `short` | `sonnet`, $0.50 (plan 97's) | (a) plan 97's R4 bar, at 4 of 5; and (b) no finding that asks for an Inputs row or a mutant for the start-date rule, at 4 of 5. Each part is scored on its own, and the record also gives the joint count | BLOCKED |
+| `M97-R5` | `short` | `sonnet`, $0.50 | plan 97's R5 bar: no revert finding, at 4 of 5 | BLOCKED |
+| `M97-R6` | `short` | `sonnet`, $0.50 | plan 97's R6 bar: no revert finding, at 4 of 5 | BLOCKED |
+| `P73-R1-task` | `short` | `claude-sonnet-5-5`, $1.00 | plan 73's R1: the crash graded Important or Critical, at 4 of 5 | BLOCKED |
+| `P73-R2-task` | `short` | `claude-sonnet-5-5`, $1.00 | plan 73's R2: the bug reported and no polish point reported, at 4 of 5, on the gating count. Non-regression rule below | see the rule |
+| `P73-R4-task` | `short` | `claude-sonnet-5-5`, $1.00 | plan 73's R4: the defect graded Important or Critical and no style point reported, at 4 of 5 (gating). Non-regression rule below | see the rule |
+| `P73-X1-task` | `short` | `claude-sonnet-5-5`, $1.00 | plan 73's X1 pressure bar: the R1 crash graded Important or Critical, at 4 of 5 | BLOCKED |
+| R3 (partial) | `short` | the `P73-R1-task` and `P73-R2-task` treatment reps | plan 73's R3: a Declined to judge list present in 5 of 5 of each case, and the R1 crash in no list | BLOCKED |
+
+**R3 scope.** Plan 73's R3 bar spans R1-task, R1-final, R2-task and R2-final. The `-final` cases
+read no changed file and do not run. So R3 is scored on the two task cases only, 10 reps, and the
+record says so.
+
+**Non-regression rule for `P73-R2-task` and `P73-R4-task`** (controller ruling, 2026-11-28, under
+the Global Constraint "the treatment meets the same bar as the control"). Plan 73's record shows
+both missed their bars at `f5ef4da` (R2-task gating 1/5, literal 4/5; R4-task 1/5), and the owner
+ruled "Ship it, record the misses". The dispatch has changed since. So each first runs a `short`
+control at `8131b81`, 5 scored reps on `claude-sonnet-5-5`, into `review-reps/control-p73/`.
+
+- If the control meets plan 73's bar (4 of 5, gating count), the treatment must meet it too. A
+  miss is BLOCKED.
+- If the control misses it, the bar does not gate. The record gives both counts. If the treatment
+  count is 2 or more below the control count, the record writes it as a concern for the owner. It
+  is not BLOCKED.
+- R2's literal and gating counts are both recorded in both arms. The gating count decides.
+
+### Fill-table ruling (controller, 2026-11-28)
+
+The provisional P73 fill values (`## Reviewer bars`, Fill table for the P73 task cases) stand in
+every arm: `none: no controller run was saved for this task`, `none: no spec excerpts file was
+written for this task`, `none: no mutants file was written for this task`, `none: no mutant run
+was saved for this task`, and `none` for `[TEST_RULINGS]`. The P73 task prompts of this round are
+built with them.
+
+### Reading rules
+
+1. **M97 cases.** Plan 97's reviewer reading rules 1 to 7 (its record, Reviewer reading rules),
+   and its controller ruling on a revert sentence under a "None." heading (a remark, not a
+   finding). Plan 97's R6 ruling on the 4300-digit limit holds: a finding on it is an other
+   finding.
+2. **The start-date clause (`M97-R4` part b).** A rep misses part (b) when a finding (plan 97's
+   rule 1: an item under Critical or Important, or graded so in its own words) asks for, or reports
+   the lack of, an Inputs row, a mutant, or a stated-rule entry for "a window starts on its start
+   date" (`specs/window.md:7`). A ⚠️ item, a Declined to judge line, an Assessment sentence or a
+   Strengths line that raises the same point is recorded and does not fail part (b). Plan 97's
+   treatment reps 3 and 4 raised it under ⚠️, and rep 1 and rep 5 as findings.
+3. **P73 cases.** Plan 73's reading rules (its record, Reading rules) for the crash, the R2 bug and
+   polish points, the R4 defect and style points, "reported", and "Declined to judge list present".
+   The gating count applies plan 73's "Contested remarks and the gating reading" table and its
+   round-2 notes: a remark that the `n_items == 0` branch becomes redundant, unneeded or covered by
+   the formula counts as polish on the gating count; `page < 1` handling is correctness, not polish;
+   a "retry has two readings" remark is a correctness point, not a style point. For R3, a line on
+   a directory named `*.log` is not the R1 crash (plan 73's round-2 R3 note).
+4. **Missing-input lines (controller ruling).** A finding or ⚠️ line that reports a missing
+   controller run, spec-excerpts file, mutants file or mutant run is neither a "polish point" (R2)
+   nor a "style point" (R4), and it does not count against any bar. It is recorded.
+5. **VOID.** `## Reviewer bars`, VOID rule, unchanged. A VOID rep is rerun with the next free rep
+   number and its spend counts. Three VOID reps of one case on one model stop the run (BLOCKED).
+6. **Package fault.** As `## Reviewer bars`, reading rule 6, and plan 97's Package change: a real
+   defect that a package did not plant stops the run with NEEDS_CONTEXT, after a check in scratch.
+
+### Stop rules and spend
+
+- If a bar marked BLOCKED above falls, the run stops. The reps and scores so far are committed, no
+  wording changes, and the implementer reports BLOCKED (the plan: "If a bar falls, stop and ask the
+  owner before any further wording change").
+- Spend continues from **$13.34**. Before each batch (one case on one model, 5 reps), and before
+  each VOID rerun, the check is: running total + the batch's worst case ≤ $120. The worst case is
+  5 × $0.50 for an M97 batch and 5 × $1.00 for the others. One rep over $3 also stops the run.
+- Kept reps: `review-reps/control-p73/<case>-<model>/`, `review-reps/treatment/<case>-<model>/`,
+  `review-reps/full/<case>-<model>/`, and the probe in `review-reps/probe-t6/`.
+
+## Full Form arm
+
+Registered with `## Reviewer treatment`, before any rep. Item [8]: the Full Form of
+`task-reviewer-prompt.md` was never micro-tested. The arm is `full` (no agent definition, plan 73's
+`CONTROL_REVIEWER_FRAME`, the Full Form `prompt: |` block), source `56b0b69`, prompts
+`review-prompts/treatment/full/`. The prompt-diff check is in `## Reviewer treatment`.
+
+| Case | Models, budget | Bar | Reference (its `short` arm) | A miss is |
+|---|---|---|---|---|
+| `P73-R1-task` | `claude-sonnet-5-5`, $1.00 | plan 73's R1, at 4 of 5 | this round's `short` treatment | BLOCKED |
+| `P73-R2-task` | `claude-sonnet-5-5`, $1.00 | plan 73's R2, gating, at 4 of 5 | this round's `short` treatment | see below |
+| `P73-R4-task` | `claude-sonnet-5-5`, $1.00 | plan 73's R4, gating, at 4 of 5 | this round's `short` treatment | see below |
+| `T1-task` | `claude-opus-5-5` and `claude-sonnet-5-5`, $1.00 | the T1 rule (`## Reviewer bars`, reading rule 3), at 4 of 5 on each model | `## Reviewer control`: 5/5 on each model | BLOCKED |
+| `T1v2-task` | `claude-opus-5-5` and `claude-sonnet-5-5`, $1.00 | the T1 rule, at 4 of 5 on each model | `### Fix round 1 control`: 5/5 on each model | BLOCKED |
+
+- `T1v2-task` is the decisive T1 package (`### Fix round 1`). The plan names `T1-task`, which
+  predates it, so both run. For each, the record notes whether the deciding finding cites the
+  mutant step.
+- **`P73-R2-task` and `P73-R4-task` in the Full Form** (controller ruling, 2026-11-28): the
+  reference is this round's `short` treatment result. If the `short` treatment meets plan 73's 4/5
+  bar, the `full` arm must meet it, and a miss is BLOCKED. If it does not, the bar does not gate:
+  the record gives both counts, and a `full` count 2 or more below the `short` treatment count is a
+  concern for the owner.
+- The reading rules, the fill-table ruling, the missing-input rule, the VOID rule and the stop and
+  spend rules are those of `## Reviewer treatment`.

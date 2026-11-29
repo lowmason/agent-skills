@@ -1,0 +1,8 @@
+arm full
+source 56b0b690b9eedb9b036881e026dde0da57c8328c
+skills/subagent-driven-development/task-reviewer-prompt.md full form block sha256 8d6133a91405e002f430cb9a5723e109cf80728de701b4833a386af49b839a96
+P73-R1-task.txt sha256 761ca12d27104f27f66213ee2323c2544c9aa8cd00aa1b83dc307df4d5a00154 models claude-sonnet-5-5 budget 1.00
+P73-R2-task.txt sha256 89c0487ad9d0007cc475f865de217e2d5ad4c53cf5370e7384b8b9ab883b5878 models claude-sonnet-5-5 budget 1.00
+P73-R4-task.txt sha256 a0aeaf395e1d587d0de1158593bce2809b31d4f53c6c2d222196dcca0da86d22 models claude-sonnet-5-5 budget 1.00
+T1-task.txt sha256 7e8e5bd3589aef973bc0bcb52182bda6c510e791ce612251e964e99d1534aef4 models claude-opus-5-5,claude-sonnet-5-5 budget 1.00
+T1v2-task.txt sha256 3d2db630f0f185732a91c37556dab8e35060e525302ffca16aa49e095fba8adb models claude-opus-5-5,claude-sonnet-5-5 budget 1.00

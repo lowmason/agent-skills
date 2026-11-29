@@ -1,0 +1,6 @@
+arm short
+source 8131b8132679ccb5958cfdb5ddfca05d79851694
+agents/task-reviewer.md body sha256 99a674f8016c6a9550a1cbd1ca674b446cc2f5554864b69af7d8b107fe9dc54d
+skills/subagent-driven-development/task-reviewer-prompt.md short form block sha256 581637a0f1b13a1e834eac49611bb572d5732da98faa7b392208835c74cad9fc
+P73-R2-task.txt sha256 d8330815e0546c894fc0dca79722f40e6d6438ebce797d4d0915fcce6a252916 models claude-sonnet-5-5 budget 1.00
+P73-R4-task.txt sha256 2dcf4a1c6d4a458006c6f2db0017e9e155dd9a6701e285adfadfe504552a8508 models claude-sonnet-5-5 budget 1.00
