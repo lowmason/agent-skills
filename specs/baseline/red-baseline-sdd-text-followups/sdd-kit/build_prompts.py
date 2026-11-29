@@ -8,8 +8,8 @@ tree. Each prompt holds subagent-driven-development's SKILL.md body from <source
 the frontmatter), and the case's READS files from the same <source>, shown as already read. With no
 case named, builds every case. Skill text is never read through ~/.claude/skills.
 
-Before it writes anything, it checks that cases.FRAME and cases.CASES['C1'] equal plan 71's FRAME
-and C1 at 8131b81, byte for byte. Writes one <case>.txt per prompt and MANIFEST.txt with the arm,
+Before it writes anything, it checks that cases.FRAME, cases.CASES['C1'] and cases.CASES['C17']
+equal plan 71's FRAME, C1 and C17 at 8131b81, byte for byte. Writes one <case>.txt per prompt and MANIFEST.txt with the arm,
 the source, the body's sha256 and length, each read file's sha256, and each prompt's sha256.
 '''
 import ast
@@ -51,9 +51,9 @@ def check_port() -> None:
     values = {t.id: node.value for node in tree.body if isinstance(node, ast.Assign)
               for t in node.targets if isinstance(t, ast.Name)}
     frame = ast.literal_eval(values['FRAME'])
-    c1 = ast.literal_eval(values['CASES'])['C1']
-    if frame != cases.FRAME or c1 != cases.CASES['C1']:
-        raise SystemExit("refusing: FRAME or C1 differs from plan 71's at 8131b81")
+    plan71 = ast.literal_eval(values['CASES'])
+    if frame != cases.FRAME or any(plan71[key] != cases.CASES[key] for key in ('C1', 'C17')):
+        raise SystemExit("refusing: FRAME, C1 or C17 differs from plan 71's at 8131b81")
 
 
 def prompt(key: str, body: str, reads: dict[str, str]) -> str:

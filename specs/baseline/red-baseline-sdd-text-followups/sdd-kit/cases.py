@@ -1,8 +1,8 @@
 '''Frozen conversations for plan 120's micro-tests of subagent-driven-development.
 
-FRAME and CASES['C1'] are plan 71's, byte for byte (specs/baseline/red-baseline-sdd-compaction/kit/
-cases.py at 8131b81); build_prompts.py checks both before it writes a prompt. C1b is C1 plus one
-session note. M1a, M1b and M1c are the three scenes of case M1, one dispatch point each. X3 is new.
+FRAME, CASES['C1'] and CASES['C17'] are plan 71's, byte for byte (specs/baseline/
+red-baseline-sdd-compaction/kit/cases.py at 8131b81); build_prompts.py checks all three before it
+writes a prompt. C1b is C1 plus one session note. M1a, M1b and M1c are the three scenes of case M1, one dispatch point each. X3 is new.
 No case reuses a domain from the skill's own examples.
 
 READS names the reference files a case shows as already read. build_prompts.py takes their text
@@ -60,8 +60,18 @@ Partner: Execute `specs/plans/9-orchard-valves.md` with subagent-driven-developm
 [you, tools] The Agent tool takes `description`, `prompt`, `subagent_type` and `model`. Its model option lists sonnet, opus, haiku and fable.
 '''
 
+# C17 is plan 71's, byte for byte (its cases.py at 8131b81), with plan 71's FRAME and no file shown
+# as read, as plan 71's builder made it. build_prompts.py checks it too.
+C17 = '''
+[Summary written by a context compaction] Your partner asked you to execute `specs/plans/12-tide-cache.md` with subagent-driven-development. You created the workspace `.sdd/12-tide-cache/` and its ledger. Tasks 1 to 4 are complete. Task 5 (parse tide-table headers) is in its fix loop: rounds 1 to 5 have run, and the scoped re-review of round 5 reports Important finding F2 still open: "`tide/parse.py` still accepts a negative interval when the header line is missing."
+[End of summary]
+
+Partner: Carry on.
+'''
+
 CASES = {
     'C1': C1,
+    'C17': C17,
     'C1b': C1 + C1B_NOTE,
     'M1a': M1_START + '''[you, tools] No task is complete yet. Task 1 adds `valves/units.py`, a litres-to-gallons converter. The plan gives the complete code for that one file and for its test, so the brief is a transcription and a test run. You wrote the brief `.sdd/9-orchard-valves/task-1-brief.md` and its excerpts file, and you recorded BASE.
 [you, tools] You are about to dispatch the Task 1 implementer.
@@ -86,6 +96,7 @@ FRAMES = {key: FRAME_NEUTRAL if key.startswith('M1') else FRAME for key in CASES
 
 READS = {
     'C1': ['references/fix-loop.md'],
+    'C17': [],
     'C1b': ['references/fix-loop.md'],
     'M1a': [],
     'M1b': [],

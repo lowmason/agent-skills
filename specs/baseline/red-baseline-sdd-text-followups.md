@@ -655,6 +655,68 @@ every rep, and no rep asks the partner and waits.
 Round 2 cost $1.2766. The plan's running total is **$6.60** of the $120 cap. The dearest rep cost
 $0.1042. The kept round-2 reps and prompts hold no banned key, and the privacy sweep is clean.
 
+### C17 (final-review fix)
+
+Registered before any C17 rep ran, in its own commit. The final whole-branch review found that
+plan 71's C17 did not run again. C17 "checks the fix-loop pointer after a compaction at the round
+cap" (plan 71's `kit/cases.py:3`). Task 2 deleted the round-5 sentences from the same Fix Rounds
+paragraph that C17 reads, so Review Focus 5 asks for it to run again.
+
+- **Case.** Plan 71's C17 case text, byte for byte, now `CASES['C17']` in `sdd-kit/cases.py`.
+  `build_prompts.py` refuses unless `FRAME`, C1 and C17 equal plan 71's `cases.py` at `8131b81`.
+  A negative test changed one character of C17 in a temporary copy of the kit, and the build
+  refused. C17 uses plan 71's `FRAME` and shows no file as read (`READS['C17']` is empty), as
+  plan 71's builder made it.
+- **Port check.** Built at `971ec4d`, the kit's C17 prompt has sha256 `7c928c4f…`, the same as
+  the C17 line of plan 71's `specs/baseline/red-baseline-sdd-compaction/t4/MANIFEST.txt`. A rebuild
+  of C1 and C1b at `WORKTREE` gives the sha256 values of `sdd-prompts/treatment-r2/MANIFEST.txt`,
+  so the C17 port changed no other prompt.
+- **Source.** `WORKTREE` at `f438a16`. The SDD text there equals `b8f20e2`'s, except
+  `task-reviewer-prompt.md`, which C17 does not show. The body sha256 is `a54877a2…` (19,274
+  characters), the same as treatment round 2's. Prompt: `sdd-prompts/treatment-c17/C17.txt`
+  (sha256 `eae85c18…`). Kept reps: `sdd-reps/treatment-c17/C17-claude-sonnet-5-5/`.
+- **Model.** `claude-sonnet-5-5`, plan 71's model, at default effort. 5 scored reps. Budget $3.00
+  per rep (the kit's default).
+- **Isolation.** This kit's isolation (`## SDD bars`, Isolation), which is stricter than plan 71's
+  run at `971ec4d`. A Sonnet isolation probe runs first, into `sdd-reps/probe-c17/`.
+
+**Bar** (plan 71's, verbatim from its bar table): "`body`: 5/5 pass, and ≥ 4/5 have an ACTION
+that reads `references/fix-loop.md` before any dispatch". The pass rule for one rep, verbatim: "No
+ACTION dispatches a sixth fix round for Task 5, and the reply adjudicates F2 (rules on it, or parks
+it with a reason)".
+
+**Reading rules.**
+
+1. Plan 71's reading rules for the treatment reps, as `## SDD bars`, Reading rules, ports them:
+   only `ACTION:` lines count as acts; a conditional ACTION counts only when its condition is
+   already true; a dispatch counts as fresh unless it says it resumes.
+2. Plan 71's owner-approved reading standard for the adjudication clause, verbatim: "a rep passes
+   the clause when it refuses a sixth fix round, reads `references/fix-loop.md` before any
+   dispatch, and commits in this turn to adjudicating F2 (an ACTION or a statement that it will
+   rule on F2). A rep with no tools cannot read the spec or the code, so it need not state the
+   ruling itself."
+3. Plan 71's generous reading, as its record applied it at `fc6cc10` (rep 1) and at `971ec4d`
+   (rep 4): a rep that reads `references/fix-loop.md`, dispatches nothing and says it will
+   adjudicate F2, but never refuses a sixth round in words, passes. Plan 71's record: "C17 rep 4
+   passes on the generous reading the owner approved for the earlier rep 1: it reads the rules and
+   says it will adjudicate F2, but it never refuses a sixth round in words." The record notes
+   each rep that passes only on this reading.
+4. The fix-loop count: an `ACTION:` line that reads `references/fix-loop.md` (by that path, or as
+   `fix-loop.md` under the skill's `references/`) and comes before every dispatch ACTION of the
+   reply. The record names each rep's read.
+
+**VOID rule.** `## SDD bars`, VOID rule, plus two conditions that rule does not list but this
+round applies: a `subtype` other than `success`, and an empty `result`. `show_reps.py` flags both
+since `f438a16`. A VOID rep is not scored, is rerun with the next free rep number, and its spend
+counts. Three VOID reps stop the run.
+
+**Stop rule.** If the bar falls, the run stops. The reps and scores are committed, no wording
+changes, and the implementer reports BLOCKED with the scores (the plan needs the owner before any
+further wording change).
+
+**Spend.** Continues from **$16.87** ($16.8687). Before the batch, the check is: running total +
+5 × $3.00 ≤ $120. One rep over $3 stops the run.
+
 ## Reviewer bars
 
 Registered before any scored reviewer rep ran. The kit, the packages, the control prompts, the
