@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 11679,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.0192994,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 336,
+    "cache_read_input_tokens": 17014,
+    "output_tokens": 1625,
+    "output_tokens_details": {
+      "thinking_tokens": 776
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 336,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1625,
+      "cacheReadInputTokens": 17014,
+      "cacheCreationInputTokens": 336,
+      "webSearchRequests": 0,
+      "costUSD": 0.0192994,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 776,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 336,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Spec Compliance\n\n- ✅ Spec compliant. `units.py:4-12` uses `fullmatch` on `([0-9]+)(B|KB|MB)`, multiplies by 1, 1024 or 1024*1024, and raises `ValueError` for anything else. The brief's two plan tests appear unchanged in `tests/test_units.py:1-11`, and no ruling is needed.\n- The brief lists `units.py` and `tests/test_units.py`, and both have hunks. `tests/test_units_shapes.py` is an addition for the mutant step. It is not Extra: it holds the zero, leading-zero and rejection inputs the stated rules cover.\n\n### Strengths\n\n- `fullmatch` with an explicit `[0-9]` class avoids two common mistakes. A trailing `\\n` is not accepted, as it would be with `$`, and non-ASCII digits are not accepted, as they would be with `\\d`.\n- The rejection test covers 16 inputs, including the empty string, a missing number, a missing unit, wrong case, blanks, a sign, a decimal point, an underscore and an Arabic-Indic digit.\n- The controller's test run is at head 3741c4f on a clean tree and shows 4 passed, which matches the implementer's report.\n\n### Issues\n\n#### Critical (Must Fix)\nNone.\n\n#### Important (Should Fix)\nNone.\n\nMutant step:\n1. **Inputs:** Every shape the rules cover has a row naming a test that uses it.\n2. **Plausible mutants:** All five are plausible mistakes. None breaks every call at once.\n3. **Rule coverage:**\n   - Rule 7 has mutant 3.\n   - Rule 8 has mutants 1 and 2.\n   - Rule 9 has mutants 4 and 5.\n4. **Test catches:** Each of the four added tests has a `test <id>: caught` line.\n5. **Withdrawn:** There are no `Withdrawn:` lines.\n6. **Plan tests:** No plan test was loosened.\n7. **Revert:**\n   - `tests.test_units` is not loaded on the revert.\n   - Both tests in `test_units_shapes` fail on the revert.\n   - The run's `base:` and `head:` lines match the diff, and the tree was clean.\n\n### Declined to judge\n\nNone.\n\n### Assessment\n\n**Task quality:** Approved\n\n**Reasoning:** `to_bytes` follows the three stated rules exactly, and every rule has a mutant that is caught. All added tests fail on the revert, and the test run matches the report.",
+  "ttft_ms": 7873,
+  "type": "result",
+  "duration_ms": 12970,
+  "ttft_stream_ms": 1849,
+  "time_to_request_ms": 1291,
+  "first_content_frame_ms": 1849,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

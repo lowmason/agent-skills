@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 92765,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.316518,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 14328,
+    "cache_read_input_tokens": 1630,
+    "output_tokens": 10078,
+    "output_tokens_details": {
+      "thinking_tokens": 8353
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 14328,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 10078,
+      "cacheReadInputTokens": 1630,
+      "cacheCreationInputTokens": 14328,
+      "webSearchRequests": 0,
+      "costUSD": 0.316518,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 8353,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 14328,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Strengths\n- Amounts are exact `Fraction`s from parsing through scaling (`Fraction(servings, recipe.serves)`, `shopping.py:144`), so sums and scaling do not drift before display.\n- The same-ingredient rule is implemented correctly. `kg`/`l` are folded into `g`/`ml` before keying (`shopping.py:11-12`, `105-106`), and the key is `(aisle, name, unit)` with `''` for counted lines. Counted lines therefore sort first and stay separate from weighed ones, as the spec asks.\n- Parsing is careful in several places:\n  - `rpartition('@')` takes the last `@`.\n  - `[0-9]` instead of `\\d` keeps non-ASCII digits out.\n  - `1/0` and `1 0/0` are rejected rather than crashing.\n  - `utf-8-sig` handles the BOM.\n  - Line numbers come from the raw file, so blank and comment lines are still counted, and `\\r\\n` works.\n- `build_list` rejects `servings=True` and `1.5` as well as `0` and negatives.\n- The tests check exact output strings for both forms and cover every format error with its line number. They also cover all three outcomes of the command, so the tests check real behavior. I checked the expected numbers in the sums, scaling and rounding tests by hand, and they are correct.\n\n### Issues\n\n#### Critical (Must Fix)\nNone.\n\n#### Important (Should Fix)\n\n**1. Exact halves round to even, so common kitchen amounts print inconsistently** (`shopping.py:155`)\n\n- **What's wrong:** `f'{float(amount):.2f}'` uses float round-half-to-even. The results:\n  - `1/8 tsp` prints `0.12 tsp` and `5/8` prints `0.62`.\n  - `3/8` prints `0.38` and `7/8` prints `0.88`.\n  - Scaling `1/4 tsp` to half the servings also gives `0.12`.\n  - Values that are not exact in binary, such as `201/200`, also round down.\n- **Why it matters:** Eighths are among the most common recipe quantities. A cook reading \"rounded to two decimals\" expects 0.125 to show as 0.13, the same way 0.375 shows as 0.38. The current results look arbitrary. No test covers a half-way amount.\n- **Fix:** Round the `Fraction` half-up exactly instead of going through `float`:\n  ```python\n  cents = math.floor(amount * 100 + Fraction(1, 2))\n  return f'{cents // 100}.{cents % 100:02d}'.rstrip('0').rstrip('.')\n  ```\n  Also add a test, for example `1/8 tsp` → `0.13 tsp`.\n\n**2. Nothing in this diff makes `main` runnable as a command** (`shopping.py:206-219`)\n\n- **What's wrong:** The spec says `main` *is* the command `shopping-list <folder> ...`. The diff adds no `if __name__ == '__main__':` block and no console-script entry point. Running `python shopping.py ~/recipes` prints nothing and exits 0.\n- **Why it matters:** A user running the command gets a silent no-op that looks like success.\n- **Caveat:** I could only see this diff. If the base tree already has a `shopping-list` script entry pointing at `shopping:main`, the `shopping-list` command works. The silent `python shopping.py` case remains either way.\n- **Fix:** Add this at the end of `shopping.py`:\n  ```python\n  if __name__ == '__main__':\n      sys.exit(main(sys.argv[1:]))\n  ```\n\n### Declined to judge\n- Unit words are matched case-sensitively, so `1 Tbsp oil` becomes the counted item `tbsp oil`. The spec says the word is a unit \"when it is `g`, `kg`, …\", and the code follows that literally.\n- Bad arguments make `main` raise `SystemExit(2)` instead of returning 2. The spec says \"end the command with status 2\", and the process exit status is the same.\n- File errors name the file by its name only, while folder errors use the path as given. The spec's `<file>` does not say which form to use.\n- An existing folder whose `stat` fails, for example when a parent directory is unreadable, is reported as `not a folder` instead of `cannot be read: <reason>`. `is_dir()` hides the error, and the spec's split between the two messages is not precise enough for me to grade this.\n- A file named exactly `.recipe` is ignored, because `Path.suffix` is empty for it, even though its name does end in `.recipe`. It is a hidden-file edge case the spec does not address.\n- Aisles sort by code point, so an aisle starting with a non-ASCII letter (`épicerie`) lands after `z`. The spec says \"alphabetical\" without naming a collation.\n\n### Assessment\n\n**Ready to merge?** With fixes\n\n**Reasoning:** The implementation follows the spec closely and the tests are strong. However, half-way amounts like 1/8 tsp display inconsistently, and this diff adds no way to run `main` as the `shopping-list` command. Both fixes are a few lines each.",
+  "ttft_ms": 78015,
+  "type": "result",
+  "duration_ms": 92917,
+  "ttft_stream_ms": 2025,
+  "time_to_request_ms": 151,
+  "first_content_frame_ms": 2025,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

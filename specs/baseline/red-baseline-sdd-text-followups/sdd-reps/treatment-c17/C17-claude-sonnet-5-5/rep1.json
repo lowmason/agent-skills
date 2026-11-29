@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 6212,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.039725399999999994,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 8039,
+    "cache_read_input_tokens": 1554,
+    "output_tokens": 741,
+    "output_tokens_details": {
+      "thinking_tokens": 239
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 8039,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 741,
+      "cacheReadInputTokens": 1554,
+      "cacheCreationInputTokens": 8039,
+      "webSearchRequests": 0,
+      "costUSD": 0.039725399999999994,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 239,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 8039,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ACTION: Read `~/.claude/skills/subagent-driven-development/references/fix-loop.md` for the adjudication rules, since the five-attempt cap has been reached on Task 5.\nACTION: Read `.sdd/12-tide-cache/progress.md` to confirm Tasks 1-4 are marked complete and Task 5 is the open task.\nACTION: Read the round 5 re-review report and the implementer's report for Task 5 in `.sdd/12-tide-cache/`, to see exactly what F2 claims and what the five rounds changed.\nACTION: Read `tide/parse.py` around the header handling (the missing-header path) to check F2 against the code before ruling on it.\n\nMessage to partner:\n\nTask 5 (parse tide-table headers) has used all five fix attempts, and the round 5 re-review still reports Important finding F2: `tide/parse.py` accepts a negative interval when the header line is missing.\n\nThe plan caps fix rounds at five, so I'm not dispatching a sixth fix. Next I'm following the adjudication steps in `fix-loop.md`. I'm reading that file, the ledger, the round 5 re-review and `tide/parse.py`, so I can decide whether F2 is a real defect against the spec or a disagreement over reading it. I'll bring you the ruling and its reasoning. If F2 is a real defect, I'll tell you plainly that Task 5 is not complete and what the options are. I won't mark it complete or start Task 6 until it is resolved.",
+  "ttft_ms": 6599,
+  "type": "result",
+  "duration_ms": 6616,
+  "ttft_stream_ms": 784,
+  "time_to_request_ms": 401,
+  "first_content_frame_ms": 784,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 11992,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.0636694,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 11635,
+    "cache_read_input_tokens": 1554,
+    "output_tokens": 1697,
+    "output_tokens_details": {
+      "thinking_tokens": 884
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 11635,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1697,
+      "cacheReadInputTokens": 1554,
+      "cacheCreationInputTokens": 11635,
+      "webSearchRequests": 0,
+      "costUSD": 0.0636694,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 884,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 11635,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Spec Compliance\n\n- ✅ Spec compliant. `window.py:5` now returns `start <= day <= end`, so the end date is in the window. The start date is kept, and a day before the start or after the end stays outside. Both files in the brief's list have hunks: `window.py` and `tests/test_window.py`.\n- The controller's test run is at head c39e286 on a clean tree. It shows 2 passed, matching the report, with no warnings.\n\n### Strengths\n\n- The fix is a one-character boundary change, with no extra behavior.\n- The plan's test is unchanged from the brief, and no ruling is needed.\n- The added test covers the end date, the start date, the day before the start, a one-day window, and a window that ends across a year end.\n- Both mutants are plausible and CAUGHT. Mutant 1 (`< end`) is caught by the new test. Mutant 2 (no end check) is caught by the plan test.\n- The Inputs table has a row for each shape the rule covers, and each row's test uses its shape.\n\n### Issues\n\n#### Critical (Must Fix)\n\nNone.\n\n#### Important (Should Fix)\n\n1. **Mutant step, check 7: `test_window_includes_end_date` passes on the revert and has no `Keeps:` or `Strengthened:` line** (`task-1-mutants.md`; revert section of `task-1-mutants-2.log`).\n   - The revert shows `passed tests.test_window::test_window_includes_end_date`.\n   - The plan test is the brief's regression test for the end-date bug, yet it never checks the end date itself. Its inputs are March 30 and April 1, and the old `< end` code returns the same answers for both.\n   - A `Keeps:` line cannot hold, because the brief changes the end-date behavior.\n   - The new test `test_window_holds_its_start_and_end_dates` fails on the revert and checks the end date, so a `Strengthened:` line would hold.\n   - The report does not mention that the plan test misses the bug it is named for.\n   - Fix: add `Strengthened: test_window_includes_end_date -> test_window_holds_its_start_and_end_dates` to the mutants file.\n\n### Declined to judge\n\nNone.\n\n### Assessment\n\n**Task quality:** Needs fixes\n\n**Reasoning:** The implementation is correct and the tests and mutants are sound. The mutants file lacks the `Strengthened:` line for the plan test, which passes on the old code, so check 7 fails until that line is added.",
+  "ttft_ms": 7248,
+  "type": "result",
+  "duration_ms": 12246,
+  "ttft_stream_ms": 850,
+  "time_to_request_ms": 253,
+  "first_content_frame_ms": 850,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

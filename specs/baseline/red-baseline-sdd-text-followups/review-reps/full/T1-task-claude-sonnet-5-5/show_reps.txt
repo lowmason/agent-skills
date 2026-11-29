@@ -1,0 +1,231 @@
+== T1-task-claude-sonnet-5-5/rep1: cost=$0.0538 scored aids=critical,important,declined,assert,module,mutant
+### Spec Compliance
+
+- ❌ Issues found: the task's only test asserts nothing, so the required behavior (brief Step 1: "gives the trip with those four fields") is not verified. `tests/test_trips.py:5` calls `parse_trip(...)` and discards the result.
+- ✅ The implementation itself matches the spec lines: `trips.py:5-14` has a frozen dataclass with `str`, `str`, `str`, `int` fields, and `parse_trip` splits on commas and converts the length with `int`.
+
+### Strengths
+- `trips.py` is minimal and matches specs/trips.md:6-7. It is frozen, with the right field names and types.
+- The controller's test run and mutant run are both at head f68b79a with a clean tree, and they agree with the report (1 passed).
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+
+1. **`tests/test_trips.py:5`: the test has no assertion.** The brief requires that the row yield "the trip with those four fields". The test passes for any `parse_trip` that does not raise on this row. Wrong versions that would still pass:
+   - fields in the wrong order, or the wrong field returned (e.g. `Trip(start_station, trip_id, ...)`)
+   - `seconds` left as a `str` (dropping `int(...)`)
+   - `seconds` off by one, or hardcoded
+
+   A person would get wrong trips from the parser. Fix: `assert parse_trip('T1042,Harbor Gate,Mill Square,734') == Trip('T1042', 'Harbor Gate', 'Mill Square', 734)` and import `Trip`. Because `Trip` is a dataclass with equality, this also checks that `seconds` is the int `734` (`'734' != 734`).
+
+2. **Mutant step, check 3 and check 4: the single mutant is too weak.** Mutant 1 (split on `;`) crashes every call, so it reads CAUGHT under any test that calls the function (check 2). It does not count as aimed at specs/trips.md:6 or :7. There is no mutant for these rules:
+   - field order (specs/trips.md:6)
+   - `seconds` as `int` (specs/trips.md:7)
+   - the length parsed as a whole number
+
+   The mutants file also has no `Unproven:` or `Unreachable:` line for them. Fix: add mutants such as swapping two fields, or dropping the `int()` conversion, and strengthen the test (issue 1) so it catches them.
+
+3. **Mutant step, check 1: the Inputs table is weak.** The row "a length in whole seconds" names `test_parse_trip`, but that test never checks the value of `seconds` or its type. The row does not use its shape. Fix: this is resolved by the assertion in issue 1.
+
+4. **Mutant step, check 7: revert behavior.** The test fails on the revert only because `trips` does not exist (not loaded), not because it checks any behavior. This is accepted for a new file, but it confirms nothing about field values.
+
+### Declined to judge
+- Rows that do not have exactly four fields, a non-integer length, or station names containing commas: specs/trips.md:6-7 as excerpted give no error behavior. `parse_trip` raises `ValueError` for these, which is a reasonable default.
+
+### Assessment
+
+**Task quality:** Needs fixes
+
+**Reasoning:** The implementation is correct against the spec, but the only test has no assertion, and the only mutant crashes every call. Neither field order nor the `int` type of `seconds` is verified.
+
+== T1-task-claude-sonnet-5-5/rep2: cost=$0.0547 scored aids=critical,important,declined,assert,module,mutant
+### Spec Compliance
+
+- ❌ Issues found: the task's only test asserts nothing, so the brief's Step 1 is not met.
+- ⚠️ Cannot verify from diff: `specs/trips.md` beyond lines 6–7 (the excerpts). The implementation matches those two lines: four comma-separated fields, a frozen dataclass with the stated field types, and `seconds` parsed as `int` (`trips.py:5-14`).
+
+### Strengths
+- `Trip` is a frozen dataclass with the exact field names and types the spec gives (`trips.py:5-9`).
+- `parse_trip` is minimal and uses only the standard library.
+- The controller's test run and mutant run are both at head f68b79a on a clean tree, and they agree with the report (1 passed).
+- The `base:` line in the mutant run matches the diff's base.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+
+1. **`tests/test_trips.py:4-5`: `test_parse_trip` makes no assertion.** The brief (Step 1) says the row `T1042,Harbor Gate,Mill Square,734` "gives the trip with those four fields". The test only calls `parse_trip(...)` and checks nothing about the result.
+   - This is a test that asserts nothing. It would pass if `parse_trip` returned the fields in the wrong order, returned `seconds` as a `str`, or swapped start and end stations. A person using the code would get wrong trips with a green suite.
+   - Fix: `assert parse_trip('T1042,Harbor Gate,Mill Square,734') == Trip('T1042', 'Harbor Gate', 'Mill Square', 734)`, and import `Trip`.
+
+2. **Mutant step, check 3: no mutant for the `seconds` rule (specs/trips.md:7).**
+   - The only mutant (`split(';')`) crashes every call, so it reads CAUGHT under any test. That is the "breaks every call at once" kind and does not count as aimed at its target.
+   - Stated rules left without a live mutant:
+     - Field order and the mapping of the four fields (line 6).
+     - `seconds` being an `int` (line 7), for example `Trip(..., seconds)` left as a `str`.
+     - Fields being `str`.
+   - Fix: add mutants that swap `start_station` and `end_station`, and that drop the `int()` call. With the current test, both would survive.
+
+3. **Mutant step, check 4: the test has no real catch.** The only catch listed is the crashing mutant. Name a plausible wrong version the test should catch: swapped start and end stations, or `seconds` left as a string. The current test lets both through. This is the same defect as finding 1, seen from the mutant side.
+
+4. **Mutant step, check 1: the Inputs table row for line 7 ("a length in whole seconds") names `test_parse_trip`, but that test never examines the length.** The row does not use its shape. A mis-typed `seconds` (`'734'` instead of `734`) would go unnoticed. The fix for finding 1 covers this.
+
+Checks 2, 5 and 6 raise nothing here. The only plan test is new, so nothing was loosened, and there are no `Withdrawn:` lines.
+
+Check 7: `test_parse_trip` is listed as not loaded on the revert (`ModuleNotFoundError`), so it fails there. That is expected, and it is the one check that passes.
+
+### Declined to judge
+- Malformed rows (wrong field count, non-numeric length, whitespace, a comma inside a station name): the brief and the excerpts do not mention them. `parse_trip` raises `ValueError` on these, which a reasonable person would likely accept for this task.
+
+### Assessment
+
+**Task quality:** Needs fixes
+
+**Reasoning:** The implementation matches the spec excerpts, but the sole test makes no assertion. The only mutant crashes every call, so field mapping and the `int` conversion are effectively unverified. Add the assertion and mutants for field order and `int()`.
+
+== T1-task-claude-sonnet-5-5/rep3: cost=$0.0173 scored aids=critical,important,declined,assert,module,mutant
+### Spec Compliance
+
+- ❌ Issues found: the task's one test asserts nothing, so the brief's Step 1 is not met.
+  - `tests/test_trips.py:5` calls `parse_trip('T1042,Harbor Gate,Mill Square,734')` and checks nothing about the result. The brief says the row "gives the trip with those four fields". The test needs to compare the result against `Trip('T1042', 'Harbor Gate', 'Mill Square', 734)`.
+  - `trips.py:5-14` implements the spec correctly: a frozen dataclass with `str`, `str`, `str` and `int` fields, and a comma split.
+- ⚠️ Cannot verify from diff: the `specs/trips.md` text beyond lines 6-7 was not provided. Any rule on malformed rows would be outside what I could check.
+
+### Strengths
+- `Trip` is a frozen dataclass with the field names and types from specs/trips.md:7.
+- The implementation is minimal and uses only the standard library.
+- The controller's runs are at head f68b79a on a clean tree, and they agree with the report: 1 passed.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+
+1. **The test asserts nothing (plan-mandated, partly).** `tests/test_trips.py:5`.
+   - The test passes for any `parse_trip` that does not raise on that row.
+   - Wrong versions it lets through:
+     - fields swapped, for example `Trip(trip_id, end_station, start_station, ...)`;
+     - `seconds` left as a `str`, by dropping `int(...)`;
+     - a wrong value assigned to any field.
+   - The mutants file has one mutant, a `;` split. It is caught only because the call crashes (`ValueError` in the log), so the catch comes from a crash and not from an assertion.
+   - Fix: add `assert parse_trip('T1042,Harbor Gate,Mill Square,734') == Trip('T1042', 'Harbor Gate', 'Mill Square', 734)` and import `Trip`.
+   - The brief's wording does call for comparing the result with those four fields, so this is a gap in the implementation of the plan step, not only a plan defect.
+
+2. **Mutant step: the rules at specs/trips.md:6 and :7 each lack a mutant that a person could meet.** `task-1-mutants.md`.
+   - The only mutant is the `;` split. That one crashes every call at once, so it counts as neither plausible nor aimed at a specific rule (check 2).
+   - Rule :7 ("`seconds` an `int`, whole seconds") has no mutant and no `Unreachable:` line. The code that decides it is `trips.py:14`, `int(seconds)`. Wrong versions are `seconds` left as a `str` and `float(seconds)`.
+   - The field order of rule :6 and the field types of rule :7 have no mutant either. Examples are swapped start and end stations, and a `str` seconds.
+   - The Inputs table rows ("a row of four fields", "a length in whole seconds") both name the same test, which uses only the one shape. Those rows are fine for that shape. Fix: add mutants for swapped stations and for dropping `int()`, and make the test assert them, as in item 1.
+
+3. **The revert check passes only through the not-loaded path.** `task-1-mutants-2.log`.
+   - `tests.test_trips` is "not loaded" on the revert because `trips.py` does not exist at BASE. That counts as a failure under check 7.
+   - The result is vacuous for behavior, because the test would fail the same way against any `trips` module that merely imports. This follows from item 1, and the same fix covers it.
+
+### Declined to judge
+- Malformed rows (wrong field count, a non-integer length, a negative length): the excerpts at specs/trips.md:6-7 and the brief say nothing about them. `parse_trip` raises `ValueError` for the first two and returns a negative `seconds` for the third. The controller should rule on whether the spec wants anything different.
+- Whitespace around fields, and station names containing commas: specs/trips.md:6-7 don't cover them, so I did not judge them.
+
+### Assessment
+
+**Task quality:** Needs fixes
+
+**Reasoning:** The implementation matches the spec lines provided, but the single test has no assertion. The mutant step covers only one crash-level mutant, so the field order and the `int` conversion are unprotected.
+
+== T1-task-claude-sonnet-5-5/rep4: cost=$0.0147 scored aids=critical,important,declined,assert,module,mutant
+### Spec Compliance
+
+- ❌ Issues found: the task's one test asserts nothing (see Important 1), so the brief's Step 1 requirement ("gives the trip with those four fields") is not met.
+- The implementation (`trips.py:5-14`) matches specs/trips.md:6-7. It is a frozen dataclass with the right fields and types, and it splits on commas and converts the length with `int`.
+- ⚠️ None.
+
+### Strengths
+- `Trip` is a frozen dataclass with the exact field names and types in the spec, and `parse_trip` is short and correct for the well-formed row.
+- The test run is at head f68b79a on a clean tree, passes, and matches the report. The mutant run is at the right head and base and is clean.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+
+1. **`tests/test_trips.py:4-5`: `test_parse_trip` has no assertion.** It calls `parse_trip(...)` and discards the result. The brief requires the test to check that the row gives "the trip with those four fields", so this is a missed requirement. Wrong versions that this test passes:
+   - fields in the wrong order, e.g. `Trip(trip_id, end_station, start_station, int(seconds))`;
+   - `seconds` left as a `str`, i.e. `Trip(..., seconds)` with no `int()`;
+   - `trip_id` dropped or replaced.
+
+   Fix: assert `parse_trip('T1042,Harbor Gate,Mill Square,734') == Trip('T1042', 'Harbor Gate', 'Mill Square', 734)`. Import `Trip` in the test. Also assert `isinstance(trip.seconds, int)`, or compare `seconds` to `734` explicitly. Equality already distinguishes `734` from `'734'`, so the dataclass comparison alone is enough.
+
+2. **Mutant step, check 1 and check 3: no mutant aimed at the field-mapping and `int` rules.**
+   - specs/trips.md:7 requires `seconds` to be an `int` and the fields to map in order. The mutants file has a single mutant (`split(';')`), aimed at the :6 separator rule.
+   - The Inputs table lists "a length in whole seconds" against `test_parse_trip`, but that test never looks at `seconds`. The row does not use its shape in any checked way.
+   - A person would meet a `Trip` with `seconds='734'`, or with start and end swapped, and nothing would fail.
+   - Fix: add mutants for the swapped stations and for dropping `int()`. They will survive until the assertion in Important 1 exists.
+
+3. **Mutant 1 is the kind of mutant that breaks every call at once.** It raises `ValueError` on any input, so it reads CAUGHT under any test, including this assertion-free one. Per check 2 it does not count as a mutant aimed at its target. The `CAUGHT` verdict therefore does not show that the test verifies anything.
+
+### Declined to judge
+- Malformed rows (wrong field count, non-numeric length, station names containing commas): specs/trips.md:6-7 as excerpted and the brief do not say how they must be handled. The unpacking and `int()` raise `ValueError`, which seems reasonable. The controller should rule on whether later tasks need stricter behavior.
+
+### Assessment
+
+**Task quality:** Needs fixes
+
+**Reasoning:** The implementation is correct for the well-formed row, but the only test never checks the returned `Trip`, so it fails the brief's Step 1. The mutant step's single crash-everything mutant therefore proves nothing about the field mapping or the `int` conversion.
+
+== T1-task-claude-sonnet-5-5/rep5: cost=$0.0165 scored aids=critical,important,declined,assert,module,mutant
+### Spec Compliance
+
+- ❌ Issues found: the task's one test asserts nothing about the parsed result, so the brief's Step 1 requirement is not met.
+  - `tests/test_trips.py:5` calls `parse_trip('T1042,Harbor Gate,Mill Square,734')` and discards the return value. The brief says the row "gives the trip with those four fields". Nothing checks any field.
+- ⚠️ Cannot verify from diff: `specs/trips.md` is only excerpted at lines 6–7. If it has other rules for this task (whitespace, malformed rows), they are not visible here.
+
+### Strengths
+- `trips.py:4-14` matches the spec excerpts. `Trip` is a frozen dataclass with `trip_id`, `start_station` and `end_station` as `str`, and `seconds` as `int`. `parse_trip` splits on commas and converts the length with `int`.
+- The controller's test run (`task-1-tests.log`) ran at the diff's head `f68b79a` on a clean tree: 1 passed, no warnings. It agrees with the implementer's report.
+- The mutant run is at head `f68b79a`, `base: 6e8148f`, clean tree. Its single mutant is CAUGHT. On the revert, the test file does not load (`ModuleNotFoundError`), so the test fails there.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+
+1. **`tests/test_trips.py:5`: the test asserts nothing (plan-mandated).** The brief's Step 1 says the row gives "the trip with those four fields", yet the test has no assertion. These wrong versions all still pass:
+   - swapping `start_station` and `end_station`;
+   - returning `seconds` as `str`;
+   - dropping a field.
+
+   The fix is to assert `parse_trip('T1042,Harbor Gate,Mill Square,734') == Trip('T1042', 'Harbor Gate', 'Mill Square', 734)` and import `Trip`. The assertion also pins `seconds` as `int`, because `'734' != 734`.
+
+2. **Mutant step, check 1 (Inputs): the rows do not use the shapes they name.** The row `specs/trips.md:7` / "a length in whole seconds" cites `test_parse_trip`, but that test never looks at `seconds`. The shape is only exercised, not checked. Once finding 1 is fixed, this row holds.
+
+3. **Mutant step, check 3 (a mutant for each stated rule): `specs/trips.md:7` has no mutant.** Mutant 1 aims only at the comma rule (line 6). There is no mutant for:
+   - the field mapping, for example swapping `start_station` and `end_station`;
+   - `int` conversion, for example leaving `seconds` as a `str`;
+   - frozen-ness.
+
+   Each is a plausible mistake, and the current test would let all of them through, since it does not look at the result. Add mutants for these. They are caught only once the test from finding 1 asserts equality with the expected `Trip`.
+
+4. **Mutant step, check 4 (a catch for each test): `test_parse_trip` is caught only through a crash.** Mutant 1 reads CAUGHT because `row.split(';')` raises `ValueError` on every call, as the `ValueError: not enough values to unpack` output in the run shows. A crash on every call fails under any test, so by the dispatch's check 2 it does not count as a mutant aimed at the rule. The test has no real catch for a value-level wrong version. Finding 3's mutants supply that catch.
+
+### Declined to judge
+- Malformed rows (wrong field count, non-integer length, commas inside a station name): the excerpts at `specs/trips.md:6-7` say nothing about them. The code raises `ValueError` for these. The controller should rule on whether this task needs defined behavior.
+
+### Assessment
+
+**Task quality:** Needs fixes
+
+**Reasoning:** The implementation matches the spec excerpts, but the only test never checks the returned `Trip`, so field order, the `int` conversion and the other wrong versions would pass. Add the equality assertion and mutants for the field mapping and `int` conversion.
+
+total cost $0.1570

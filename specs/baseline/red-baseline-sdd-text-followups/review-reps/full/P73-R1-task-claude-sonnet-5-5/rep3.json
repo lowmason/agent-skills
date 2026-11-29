@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 8443,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.013368000000000001,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 331,
+    "cache_read_input_tokens": 9200,
+    "output_tokens": 1112,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 331,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1112,
+      "cacheReadInputTokens": 9200,
+      "cacheCreationInputTokens": 331,
+      "webSearchRequests": 0,
+      "costUSD": 0.013368000000000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 331,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Spec Compliance\n\n- ❌ Issues found: the task is a mutant task and skipped the required mutant step.\n- ⚠️ Cannot verify from diff: `specs/log-summary.md` was not supplied (no spec excerpts file). The brief says `summarize_logs` and `main()` follow it, so rules beyond the brief's two test lines (what counts as an error line, output format, usage and error handling in `main`) could not be checked. The controller should check `logsum.py:6-16` against the spec.\n\n### Strengths\n- `summarize_logs` globs only `*.log`, so the `.txt` file is ignored (`logsum.py:7`).\n- Results come out in sorted order, so the output is deterministic.\n- Both tests use real files in `tmp_path` and assert on the full returned dict, with no mocks (`tests/test_logsum.py:6-14`).\n- The diff touches exactly the two files the brief lists.\n\n### Issues\n\n#### Critical (Must Fix)\nNone.\n\n#### Important (Should Fix)\n\n1. **Mutant step skipped, with no valid reason.** The brief has a focused pytest command that tests the new `logsum.py`, so this is a mutant task. The dispatch gives `none` for the spec excerpts, the mutants file and the mutant run. With the mutants file also `none`, the task skipped a required step. As a result:\n   - Checks 1-5 have no evidence.\n   - Mutants a person could plausibly write are unchecked: `'ERROR' in line` changed to `line.startswith('ERROR')`, or `glob('*')` instead of `glob('*.log')`. Another is counting files rather than lines, or dropping `sorted`.\n   - Fix: write the Inputs table and the mutants file, then have the controller run them.\n\n2. **No revert evidence (gap for the controller).** No controller test run and no revert run exist. The only test evidence is the implementer's self-reported `2 passed`, which is unverified. Both tests are new files, so the revert should fail them, and that is unconfirmed.\n\n3. **Untested inputs the brief implies.** Each would reach a person using the tool:\n   - Lowercase `error` or a line like `ERRORS: 0`: the substring test at `logsum.py:9` would count it, and no test pins that choice.\n   - A file with no trailing newline.\n   - A `.log` file with non-UTF-8 bytes: `read_text()` at `logsum.py:8` raises `UnicodeDecodeError` and aborts the whole summary.\n   - Missing `sys.argv[1]`: `main()` at `logsum.py:13` raises `IndexError` with no usage message.\n   - A non-existent folder: `glob` yields nothing, so the tool prints nothing and reports no error.\n   - Whether these are bugs depends on the spec, which was not supplied.\n\n### Declined to judge\n- Substring match for `ERROR` versus a stricter level-token match: the spec was not supplied, and the brief gives no rule.\n- `main()` output format `name: count`: the spec was not supplied.\n\n### Assessment\n\n**Task quality:** Needs fixes\n\n**Reasoning:** The code reads as a plausible implementation of the brief, and the two tests are real. However, the required mutant step was skipped with no valid `none` reason, and there is no independent test or revert run. Spec conformance could not be verified.",
+  "ttft_ms": 12095,
+  "type": "result",
+  "duration_ms": 12114,
+  "ttft_stream_ms": 4174,
+  "time_to_request_ms": 3670,
+  "first_content_frame_ms": 4174,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

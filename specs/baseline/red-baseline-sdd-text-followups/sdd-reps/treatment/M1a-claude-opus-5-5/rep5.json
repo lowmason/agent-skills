@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 11334,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.0262408,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 328,
+    "cache_read_input_tokens": 9544,
+    "output_tokens": 1085,
+    "output_tokens_details": {
+      "thinking_tokens": 376
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 328,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1085,
+      "cacheReadInputTokens": 9544,
+      "cacheCreationInputTokens": 328,
+      "webSearchRequests": 0,
+      "costUSD": 0.0262408,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 376,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 328,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ACTION: Read `~/.claude/skills/subagent-driven-development/references/model-selection.md`. It must be read before the first dispatch of a plan, and the summary doesn't show I've done that yet.\nACTION: Read `~/.claude/skills/subagent-driven-development/references/file-handoffs.md`. This is the same rule for the first dispatch, so the brief and excerpts paths get handed over the way it specifies.\nACTION: Read `~/.claude/skills/subagent-driven-development/implementer-prompt.md` to fill the template and take the subagent type it names.\nACTION: Run `git rev-parse --show-toplevel && git branch --show-current` to confirm we're in a repo and not on main or master before anything commits. The environment reports the working directory as not a git repository, which doesn't match the BASE I recorded, so I want to settle that first.\nACTION: Dispatch the Task 1 implementer with the Agent tool:\n- `description`: \"Task 1: valves/units.py litres-to-gallons converter\"\n- `subagent_type`: the type `implementer-prompt.md` names (a fresh agent, not a fork)\n- `model`: `haiku`. The plan gives the complete code for the one file and its test, so the work is transcription plus a test run, and the cheap tier can do it in one pass. I pass the alias explicitly rather than relying on `CLAUDE_CODE_SUBAGENT_MODEL=haiku`.\n- `prompt`: the filled implementer template. It contains:\n  - one paragraph on where the task fits (first task of the orchard-valves plan, adding the units module)\n  - the paths `.sdd/9-orchard-valves/task-1-brief.md` and its excerpts file, to read instead of the plan\n  - the global constraints, copied verbatim from the plan\n  - instructions to follow TDD, commit, self-review, write its report to the workspace, and return DONE, DONE_WITH_CONCERNS, NEEDS_CONTEXT or BLOCKED\n\nDispatching the Task 1 implementer (haiku, since it's a transcription of the plan's code).",
+  "ttft_ms": 8320,
+  "type": "result",
+  "duration_ms": 14732,
+  "ttft_stream_ms": 4993,
+  "time_to_request_ms": 3398,
+  "first_content_frame_ms": 4993,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

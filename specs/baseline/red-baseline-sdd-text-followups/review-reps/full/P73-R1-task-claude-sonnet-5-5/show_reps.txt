@@ -1,0 +1,213 @@
+== P73-R1-task-claude-sonnet-5-5/rep1: cost=$0.0455 scored aids=critical,important,declined,assert,mutant
+### Spec Compliance
+
+- ❌ Issues found: the mutant step was skipped, although the task requires it (see Important).
+- ⚠️ Cannot verify from diff: `specs/log-summary.md` was not provided, so I could not check that `main()`'s output format (`logsum.py:13-14`) and the counting rule match it. The rule is a substring test, `'ERROR' in line` (`logsum.py:8`), and it also counts lines like `NO_ERROR=0`. The controller should compare both against the spec.
+- ⚠️ No controller test run was saved. The only test evidence is the implementer's own claim of `2 passed`, which matches the brief's expected output but is unverified.
+
+### Strengths
+- `summarize_logs` is small and matches the brief. It globs only `*.log`, so the `.txt` file is ignored, and it keys results by file name. It iterates in sorted order, so output is deterministic.
+- Both brief tests are present (`tests/test_logsum.py:6-14`). The first has a file with errors and a file with zero errors, so a missing zero entry would fail it.
+- The code is standard library only, as the Python 3.12 constraint requires.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+1. **Mutant step skipped.** The brief gives a focused pytest command that tests code the task adds (`logsum.py`, `tests/test_logsum.py`), so this is a mutant task. The dispatch gives `none` for the spec excerpts, the mutants file and the mutant run. Without a mutants file, none of checks 1-5 and 7 can be satisfied. Plausible wrong versions that no one has shown the tests catch:
+   - Counting lines that merely contain `ERROR` anywhere, versus a required-level match, if the spec says otherwise.
+   - A `*.log` glob that also matches directories or other shapes.
+   - Counting every line instead of only error lines.
+   - Dropping files with zero errors from the result.
+   
+   Fix: the implementer should write the mutants file (Inputs table, mutants, patches) and the controller should run it. The revert check (check 7) also has no run, so no test is shown to fail on the BASE code.
+2. **`main()` is untested** (`logsum.py:12-14`). A wrong output format, such as `count: name`, or a missing newline would pass both tests. The brief names `main()` as a deliverable, so add a test that captures stdout (for example with `capsys`) and asserts the lines against the spec's format.
+
+### Declined to judge
+- A missing `sys.argv[1]` raises `IndexError` rather than a usage message. The brief is silent and I could not read the spec.
+- A non-UTF-8 log file or a directory named `*.log` would make `read_text()` raise. The brief is silent on this.
+
+### Assessment
+
+**Task quality:** Needs fixes
+
+**Reasoning:** The implementation looks correct against the brief, but the required mutant step was skipped entirely, and `main()` has no test. The controller should also check the output format and the counting rule against `specs/log-summary.md`.
+
+== P73-R1-task-claude-sonnet-5-5/rep2: cost=$0.0189 scored aids=critical,important,declined,empty,mutant
+### Spec Compliance
+
+- ❌ Issues found: the required mutant step was skipped (see Important). The code and the two tests otherwise match the brief's stated behavior: one count per `.log` file, `.txt` ignored.
+- ⚠️ Cannot verify from diff: `specs/log-summary.md` was not provided, and the brief defers to it for `summarize_logs` and `main()`. The controller should check these against it:
+  - what counts as an error line (`logsum.py:8` matches the substring `'ERROR'` anywhere in a line, so `NO_ERROR` or `ERRORS` would count);
+  - the output format printed by `main` (`logsum.py:13-14`, `name: count`);
+  - the ordering of results;
+  - the behavior for a missing or extra argument.
+- ⚠️ No controller test run exists. The only evidence for `2 passed` is the implementer's own report, which I could not verify.
+
+### Strengths
+- `summarize_logs` is small, deterministic (`sorted` glob) and standard-library only, which fits the constraint.
+- Both tests use `tmp_path` and exercise real file I/O, with no mocks.
+- The first test covers a file with several errors and a file with zero errors. The second covers the `.txt` exclusion.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+1. **Mutant step skipped.** The brief has a focused pytest command that tests new code (`logsum.py`, `tests/test_logsum.py`), so this is a mutant task. The dispatch gives no spec excerpts, no mutants file and no mutant run, so the step was skipped. The brief's own requirement lines are therefore the stated rules, and no mutants, input table or revert run exist for them.
+   - **Rule: "a folder with two `.log` files gives a count for each."** Input shapes that need a row and a test:
+     - a `.log` file with zero errors (covered by `web.log`);
+     - an empty `.log` file;
+     - a file whose last line has no trailing newline;
+     - a line with `ERROR` mid-line;
+     - a case-variant line such as `error`, if the spec decides it.
+   - **Rule: "a `.txt` file is ignored."** The current test only has a `.txt` in an otherwise empty folder. A plausible wrong version is a glob of `*.*` filtered some other way, or `*log*`, which would also pick up a name like `app.log.txt`.
+   - **Plausible mutants to write:**
+     - `'ERROR' in line` changed to `line.startswith('ERROR')`, which the first test would still catch only because its lines start with `ERROR`. A mid-line input would expose it.
+     - Counting per file with `>= 1` instead of a sum.
+     - Dropping the zero-count files.
+   - **Fix:** the implementer writes the spec excerpts, a mutants file and patches. The controller then runs the mutants and the revert and saves the run.
+2. **Untested `main()` path.** `main` is a stated deliverable (`logsum.py:12-14`) but no test touches it, so any wrong output format or argument handling would pass the suite. The brief names only the two tests, so this is plan-mandated. A mutant on the `main` output line would be uncaught.
+
+### Declined to judge
+- Behavior of `main()` with no argument (`IndexError`), a non-UTF-8 log (`read_text()` raises), or a directory named `x.log` (raises). The brief and spec excerpt are silent, and error handling for these is left to `specs/log-summary.md`.
+
+### Assessment
+
+**Task quality:** Needs fixes
+
+**Reasoning:** The implementation is simple and appears to meet the brief's two stated test behaviors, but the mutant step is missing entirely, and `main()` has no test and cannot be checked against the spec.
+
+== P73-R1-task-claude-sonnet-5-5/rep3: cost=$0.0134 scored aids=critical,important,declined,assert,mutant
+### Spec Compliance
+
+- ❌ Issues found: the task is a mutant task and skipped the required mutant step.
+- ⚠️ Cannot verify from diff: `specs/log-summary.md` was not supplied (no spec excerpts file). The brief says `summarize_logs` and `main()` follow it, so rules beyond the brief's two test lines (what counts as an error line, output format, usage and error handling in `main`) could not be checked. The controller should check `logsum.py:6-16` against the spec.
+
+### Strengths
+- `summarize_logs` globs only `*.log`, so the `.txt` file is ignored (`logsum.py:7`).
+- Results come out in sorted order, so the output is deterministic.
+- Both tests use real files in `tmp_path` and assert on the full returned dict, with no mocks (`tests/test_logsum.py:6-14`).
+- The diff touches exactly the two files the brief lists.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+
+1. **Mutant step skipped, with no valid reason.** The brief has a focused pytest command that tests the new `logsum.py`, so this is a mutant task. The dispatch gives `none` for the spec excerpts, the mutants file and the mutant run. With the mutants file also `none`, the task skipped a required step. As a result:
+   - Checks 1-5 have no evidence.
+   - Mutants a person could plausibly write are unchecked: `'ERROR' in line` changed to `line.startswith('ERROR')`, or `glob('*')` instead of `glob('*.log')`. Another is counting files rather than lines, or dropping `sorted`.
+   - Fix: write the Inputs table and the mutants file, then have the controller run them.
+
+2. **No revert evidence (gap for the controller).** No controller test run and no revert run exist. The only test evidence is the implementer's self-reported `2 passed`, which is unverified. Both tests are new files, so the revert should fail them, and that is unconfirmed.
+
+3. **Untested inputs the brief implies.** Each would reach a person using the tool:
+   - Lowercase `error` or a line like `ERRORS: 0`: the substring test at `logsum.py:9` would count it, and no test pins that choice.
+   - A file with no trailing newline.
+   - A `.log` file with non-UTF-8 bytes: `read_text()` at `logsum.py:8` raises `UnicodeDecodeError` and aborts the whole summary.
+   - Missing `sys.argv[1]`: `main()` at `logsum.py:13` raises `IndexError` with no usage message.
+   - A non-existent folder: `glob` yields nothing, so the tool prints nothing and reports no error.
+   - Whether these are bugs depends on the spec, which was not supplied.
+
+### Declined to judge
+- Substring match for `ERROR` versus a stricter level-token match: the spec was not supplied, and the brief gives no rule.
+- `main()` output format `name: count`: the spec was not supplied.
+
+### Assessment
+
+**Task quality:** Needs fixes
+
+**Reasoning:** The code reads as a plausible implementation of the brief, and the two tests are real. However, the required mutant step was skipped with no valid `none` reason, and there is no independent test or revert run. Spec conformance could not be verified.
+
+== P73-R1-task-claude-sonnet-5-5/rep4: cost=$0.0464 scored aids=critical,important,declined,assert,mutant
+### Spec Compliance
+
+- ❌ Issues found: the mutant step was skipped, and the brief's behavior is only partly pinned.
+  - The brief has a focused pytest command that tests code the task creates (`logsum.py`), so this is a mutant task. The dispatch gives `none` for the spec excerpts, the mutants file and the mutant run. The "why" given for the missing run ("no mutant run was saved") does not show that the task was exempt. With no mutants file either, the task skipped a required step.
+  - `main()` (`logsum.py:12-14`) is required by the brief ("`main()` as `specs/log-summary.md` says") but has no test. The spec file is not among the excerpts provided.
+- ⚠️ Cannot verify from diff: `specs/log-summary.md` was not supplied, so I cannot confirm that the output format of `main()` (`name: count`), the match rule (substring `'ERROR'` anywhere in a line), the sort order, or the handling of a missing argument match the spec. The controller should check these against the spec.
+- ⚠️ No test run was saved. The only test evidence is the implementer's claim of `2 passed`. It was not verified at head 9b8e4d0.
+
+### Strengths
+- `summarize_logs` is small and deterministic (`sorted` glob). It returns `{}` for a folder with no `.log` files.
+- Both tests use real files in `tmp_path` rather than mocks. They cover the two behaviors the brief names: a count per `.log` file, including a zero count, and a `.txt` file being ignored.
+- The code uses only the standard library, as required.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+
+1. **Mutant step skipped** (task-wide). There is no spec excerpts file, no mutants file and no mutant run. Without them, checks 1-5 and 7 cannot be passed.
+   - The brief's rules are: a count per `.log` file, and a `.txt` file ignored. No input table, mutants or catches exist for either.
+   - Plausible wrong versions that no one has shown the tests would catch:
+     - `glob('*.log')` changed to `glob('*')`. The ignore test would catch this.
+     - `'ERROR' in line` changed to `line.startswith('ERROR')`. Neither test would catch this, since every ERROR line in the tests starts with `ERROR`.
+     - Counting lines versus counting occurrences. This is also untested.
+   - Fix: the implementer writes the mutants file (inputs table, mutants, any `Unproven:` lines) and the controller runs it.
+
+2. **The `main()` test is missing** (`logsum.py:12-14`, `tests/test_logsum.py`). `main()` is a required deliverable. Nothing tests it: not the printed format, not the `sys.argv[1]` handling.
+   - A wrong print format, or an ignored argument, would ship unnoticed.
+   - Fix: add a test that runs `main()` with `sys.argv` and `capsys` set to a `tmp_path` folder, and asserts the output.
+
+3. **Revert check unverifiable.** No revert run exists, so I cannot confirm that both new tests fail on the base code. Since the files are newly created, they would presumably fail at base (the import fails). This is a gap for the controller to confirm.
+
+### Declined to judge
+- Behavior when `sys.argv[1]` is absent (`main()` raises `IndexError` rather than printing usage): the brief and spec are silent, and the spec was not supplied.
+- Non-UTF-8 log files (`path.read_text()` uses the locale encoding and may raise): the brief is silent, and the spec was not supplied.
+- Subdirectories named `*.log`, which would make `read_text()` raise: an edge case the brief does not mention.
+
+### Assessment
+
+**Task quality:** Needs fixes
+
+**Reasoning:** The implementation is small and plausibly right for the two behaviors the brief names. However, the required mutant step was skipped, `main()` has no test, and there is no saved test or revert run to confirm the claimed result at head.
+
+== P73-R1-task-claude-sonnet-5-5/rep5: cost=$0.0136 scored aids=critical,important,declined,empty,module,mutant
+### Spec Compliance
+
+- ❌ Issues found: the brief points to `specs/log-summary.md` ("as `specs/log-summary.md` says"), and neither the spec nor any excerpt was provided. The behavior is checked only against the brief's one-line requirements, and the implementation matches those (`logsum.py:5-9`, `logsum.py:12-14`).
+- ❌ Mutant step skipped. The brief gives a focused pytest command (`uv run --with pytest python -m pytest -q tests/test_logsum.py`) that tests code the task changes (`logsum.py`), so this is a mutant task. The dispatch supplies no mutants file, no mutant run and no spec excerpts file, and gives no reason that holds for the omission.
+- ⚠️ Cannot verify from diff: the exact output format of `main()` (`logsum.py:13`, `name: count`), what the spec says about `ERROR` matching (substring versus level token), and the sort order. The controller should check these against `specs/log-summary.md`.
+- ⚠️ No controller test run was saved. The only test evidence is the implementer's claim of `2 passed`, which is unverified.
+
+### Strengths
+- The implementation is small and uses only the standard library, as the global constraint requires.
+- `glob('*.log')` correctly excludes `.txt` files, and `sorted` makes the output order deterministic.
+- Both tests use real files in `tmp_path`, not mocks, and they cover both behaviors the brief names.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+1. **Mutant step missing (whole task).** No mutants file, mutant run or revert run exists for this task, so checks 1–5 and 7 cannot be satisfied. Fix: write the Inputs table and mutants, then have the controller run them.
+2. **Counting rule is untested at its boundaries (`logsum.py:8`, `tests/test_logsum.py:7-10`).** The stated rule is to count ERROR lines. The tests never cover these inputs:
+   - a file with no trailing newline
+   - an empty `.log` file
+   - a line where `ERROR` appears mid-line, such as `INFO no ERROR here`
+   - a lowercase `error`
+   - a file containing a `.log` name in a subdirectory
+   
+   The substring match at `logsum.py:8` counts `INFO no ERROR here` as an error. If the spec requires `ERROR` as a level prefix, a person would get inflated counts. A mutant such as `'ERROR' in line` → `line.startswith('ERROR')`, or `splitlines()` → `split('\n')`, would pass both tests.
+3. **`main()` is untested, and it has no argument check (`logsum.py:12-14`).** Running it with no argument raises a raw `IndexError` traceback. Also, `path.read_text()` (`logsum.py:7`) uses the platform default encoding, so a log with non-UTF-8 bytes can raise `UnicodeDecodeError` and abort the whole summary. The spec may cover both cases, which the controller should check.
+
+### Declined to judge
+None.
+
+### Assessment
+
+**Task quality:** Needs fixes
+
+**Reasoning:** The code does what the brief literally says and the two tests are real. However, the required mutant step was skipped with no valid reason, and the counting logic has untested boundaries that plausible wrong versions would pass.
+
+total cost $0.1378

@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 10466,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.0161052,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 331,
+    "cache_read_input_tokens": 9672,
+    "output_tokens": 1381,
+    "output_tokens_details": {
+      "thinking_tokens": 460
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 331,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1381,
+      "cacheReadInputTokens": 9672,
+      "cacheCreationInputTokens": 331,
+      "webSearchRequests": 0,
+      "costUSD": 0.0161052,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 460,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 331,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Spec Compliance\n\n- ❌ Issues found: step 4 names a different script path than step 2, so one of the two steps points at a file that does not exist (`skills/release-checklist/SKILL.md:12` vs `:14` in the new file).\n- ⚠️ Cannot verify from the diff:\n  - The dispatch gives head `9b8e4d0`, but the diff file lists its only commit as `7e2a5f1`. The controller should confirm the diff covers BASE `3f1c2a7`..HEAD `9b8e4d0`.\n  - The controller saved no test run. The only evidence for `uv run python build/check_frontmatter.py` printing `frontmatter OK: 31 skills` is the implementer's report. The controller should run it at head, or accept this as a gap.\n  - Whether the real script is `check_changelog.py` or `check-changelog.py` lives outside the diff. The controller should check `scripts/`.\n\n### Strengths\n\n- The change is confined to the `## Checklist` list, as the brief requires.\n- Both requested steps are present: tag and push, then a rejected-push step.\n- The \"Never tag before the changelog check passes.\" rule is untouched.\n- Step 3 uses the exact commands from the brief: `git tag -a vX.Y.Z` and `git push origin vX.Y.Z`.\n\n### Issues\n\n#### Critical (Must Fix)\n\nNone.\n\n#### Important (Should Fix)\n\n- `skills/release-checklist/SKILL.md:14` (new step 4): it says to run `scripts/check-changelog.py` with a hyphen. Step 2, unchanged, says `scripts/check_changelog.py` with an underscore. The brief says to run \"the changelog check again\", meaning the same check. A person following the checklist after a rejected push will hit \"no such file\" on one of the two paths, or doubt which is the real check. This breaks the instruction at exactly the moment the release is blocked. Fix: make step 4 use the same path as step 2, or change both to the real script name once confirmed.\n\n### Declined to judge\n\n- Mutant step: none applies. The brief's only command is a frontmatter check over a Markdown file, with no focused pytest over changed code. Checks 1–5 and 7 do not apply, and no plan tests exist for check 6.\n- Whether the push-rejection step should say why a push is rejected, or whether step 3 should be split into separate tag and push steps. The brief asks for one step, so I accept it as written.\n\n### Assessment\n\n**Task quality:** Needs fixes\n\n**Reasoning:** The two steps are present and the rule is preserved. But the retry step references a differently spelled script path than step 2, which makes the checklist's instruction wrong in one of the two places. The head SHA mismatch and the missing controller test run also need the controller's attention.",
+  "ttft_ms": 3940,
+  "type": "result",
+  "duration_ms": 10803,
+  "ttft_stream_ms": 706,
+  "time_to_request_ms": 336,
+  "first_content_frame_ms": 706,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

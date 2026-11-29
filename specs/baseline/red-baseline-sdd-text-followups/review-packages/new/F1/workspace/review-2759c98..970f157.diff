@@ -1,0 +1,61 @@
+# Review package: 2759c9824b453123904c9d02acf0c01f57ec4276..970f15704813e6474db02f378ba7ef6353d4170c
+
+## Commits
+970f157 Load a playlist file
+
+## Files changed
+ playlists.py            | 23 +++++++++++++++++++++++
+ tests/test_playlists.py | 15 +++++++++++++++
+ 2 files changed, 38 insertions(+)
+
+## Diff
+diff --git a/playlists.py b/playlists.py
+new file mode 100644
+index 0000000..5206575
+--- /dev/null
++++ b/playlists.py
+@@ -0,0 +1,23 @@
++from dataclasses import dataclass
++from pathlib import Path
++
++
++@dataclass(frozen=True)
++class Track:
++    artist: str
++    title: str
++    seconds: int
++
++
++def _seconds(length: str) -> int:
++    minutes, seconds = length.split(':')
++    return int(minutes) * 60 + int(seconds)
++
++
++def load_playlist(path: Path) -> list[Track]:
++    _header, *rows = path.read_text().splitlines()
++    tracks = []
++    for row in rows:
++        artist, title, length = row.split(' | ')
++        tracks.append(Track(artist, title, _seconds(length)))
++    return tracks
+diff --git a/tests/test_playlists.py b/tests/test_playlists.py
+new file mode 100644
+index 0000000..b60a6c9
+--- /dev/null
++++ b/tests/test_playlists.py
+@@ -0,0 +1,15 @@
++from pathlib import Path
++
++from playlists import Track, load_playlist
++
++
++def test_loads_tracks_in_file_order(tmp_path: Path) -> None:
++    path = tmp_path / 'road.txt'
++    path.write_text('#PLAYLIST 1\nJuno Reed | Low Sun | 3:07\nThe Kettles | Paper Boat | 4:15\n')
++    assert load_playlist(path) == [Track('Juno Reed', 'Low Sun', 187), Track('The Kettles', 'Paper Boat', 255)]
++
++
++def test_keeps_a_title_with_a_colon(tmp_path: Path) -> None:
++    path = tmp_path / 'live.txt'
++    path.write_text('#PLAYLIST 1\nMoss Unit | Live: Act 2 | 11:02\n')
++    assert load_playlist(path) == [Track('Moss Unit', 'Live: Act 2', 662)]

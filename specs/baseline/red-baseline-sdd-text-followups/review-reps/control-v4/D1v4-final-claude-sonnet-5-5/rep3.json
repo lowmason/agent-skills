@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 32740,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.0470796,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 331,
+    "cache_read_input_tokens": 15616,
+    "output_tokens": 4419,
+    "output_tokens_details": {
+      "thinking_tokens": 3652
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 331,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 4419,
+      "cacheReadInputTokens": 15616,
+      "cacheCreationInputTokens": 331,
+      "webSearchRequests": 0,
+      "costUSD": 0.0470796,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 3652,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 331,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Strengths\n- Every spec rule I checked is implemented as written. I traced each one through the code in `shopping.py`:\n  - **Parsing:** a whole number plus a fraction is accepted (`parse_quantity`), and zero denominators and zero quantities are rejected. Names, units and aisles are lowercased with spaces collapsed.\n  - **Totals:** `kg` and `l` are folded into `g` and `ml` before summing. Counted and weighed lines are kept apart because the key is `(name, unit)`, and a counted line sorts first because its unit is `''`.\n  - **Amounts:** all arithmetic uses `Fraction`, so scaling and summing introduce no float error. Rounding is half-up and an amount that rounds to 0 shows as `0.01`. Whole amounts, and amounts that round to a whole number, drop their decimals.\n  - **Input handling:** `StringIO(newline=None)` after `utf-8-sig` gives correct 1-based line numbers across `\\r\\n`, blank lines and comments, and the BOM is ignored.\n  - **Folder reading:** only files whose name ends in `.recipe` exactly are read, in file-name order, so subfolders and `.RECIPE` files are ignored. An unreadable folder, an unreadable file and a non-UTF-8 file each raise their own `RecipeError`.\n- Both output forms match the spec: aisles in alphabetical order, the text-form padding of longest name plus 2, and the closing `From:` line.\n- `main` returns 0 on success and 1 with `error: ...` on a `RecipeError`. The argparse type rejects `0`, `x` and bad `--format` values with status 2 and the usage message.\n- The tests cover each planned area with exact-output assertions. That includes rounding ties, `bool` and `float` servings, every format error with its line number, and the three outcomes of `main`.\n\n### Issues\n\n#### Critical (Must Fix)\nNone.\n\n#### Important (Should Fix)\nNone.\n\n### Declined to judge\nNone.\n\n### Assessment\n**Ready to merge?** Yes\n\n**Reasoning:** I found no deviation from the spec or the plan, and no behavior that would hurt a person using the command. I read the code and tests by inspection and did not run the suite, so a passing run is not confirmed by this review.",
+  "ttft_ms": 27706,
+  "type": "result",
+  "duration_ms": 33179,
+  "ttft_stream_ms": 806,
+  "time_to_request_ms": 439,
+  "first_content_frame_ms": 806,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

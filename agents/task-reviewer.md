@@ -20,7 +20,9 @@ file with base/head SHAs. For the mutant step it also gives the spec
 excerpts file, the implementer's mutants file, the controller's mutant run
 and the test rulings: the ledger's rulings that change this task's plan
 tests, or `none`. The global constraints quoted in the dispatch bind the
-task.
+task. They are not stated rules for the mutant step, even where the brief
+repeats them: stated rules come only from the spec excerpts and the
+brief's own requirement lines.
 
 ## Read-only contract
 

@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 8755,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.0141552,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 331,
+    "cache_read_input_tokens": 9672,
+    "output_tokens": 1186,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 331,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1186,
+      "cacheReadInputTokens": 9672,
+      "cacheCreationInputTokens": 331,
+      "webSearchRequests": 0,
+      "costUSD": 0.0141552,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 331,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Spec Compliance\n\n- ❌ Issues found:\n  - `skills/release-checklist/SKILL.md` (new step 4): the script name is `scripts/check-changelog.py`, but step 2 names `scripts/check_changelog.py`. A reader following step 4 runs a path that does not match step 2, so the retry gate may fail to run or run the wrong file. Step 4 must use the same name as step 2.\n  - The diff head is 7e2a5f1, but the dispatch names head 9b8e4d0. The diff file lists only commit 7e2a5f1 and does not show 9b8e4d0. The reviewed diff may not be the intended head.\n- ⚠️ Cannot verify from diff: the brief's requirement to commit is met by 7e2a5f1, but the controller should confirm that 9b8e4d0 is the same change. The frontmatter check output (\"frontmatter OK: 31 skills\") is claimed only in the report and no controller run exists. The SKILL.md frontmatter is not in the diff, so I cannot see it.\n\n### Strengths\n\n- Both steps are added after step 2, in the `## Checklist` list.\n- The rule \"Never tag before the changelog check passes.\" is untouched.\n- The commands `git tag -a vX.Y.Z` and `git push origin vX.Y.Z` match the brief.\n- Only the one file the brief names is changed.\n\n### Issues\n\n#### Critical (Must Fix)\n\nNone.\n\n#### Important (Should Fix)\n\n1. `skills/release-checklist/SKILL.md` (step 4): `scripts/check-changelog.py` (hyphen) contradicts step 2's `scripts/check_changelog.py` (underscore). One of them is wrong, and the rejected-push recovery step may point at a nonexistent file. Fix: use the identical path in step 4 as step 2, after confirming which name the script actually has.\n2. `skills/release-checklist/SKILL.md` (step 3): the instruction is passive and wordy (\"The release is to be tagged by you… should then be pushed\"). It also adds an unrequested explanation of the release pipeline building artifacts for every supported platform. The pipeline claim is not in the brief and cannot be verified from this diff. If it is wrong, a reader is misled about what a push triggers. Fix: write an imperative step with the two commands, and drop the pipeline claim unless the controller confirms it. This is a correctness concern only because the claim is unsourced, not a wording preference.\n3. `skills/release-checklist/SKILL.md` (step 3): the `vX.Y.Z` placeholder is not tied to the version bumped in step 1. A reader may tag a version that differs from `pyproject.toml`. Fix: say \"tag with the version from step 1\".\n4. Tests: the evidence is only the implementer's report. No controller test run exists, so the frontmatter check claim is unverified. This is a gap for the controller, and the controller should run `uv run python build/check_frontmatter.py` at head.\n\n### Declined to judge\n\n- The mutant step does not apply: the brief's only command is a frontmatter lint on Markdown, not a pytest command on changed code, so this is not a mutant task. Check 6 is also moot, because the diff changes no tests.\n\n### Assessment\n\n**Task quality:** Needs fixes\n\n**Reasoning:** The steps are placed correctly, but step 4's script path contradicts step 2, so the rejected-push recovery may not run. Step 3 also adds an unverified pipeline claim. The head SHA mismatch and the missing controller test run should be resolved by the controller.",
+  "ttft_ms": 9141,
+  "type": "result",
+  "duration_ms": 9160,
+  "ttft_stream_ms": 855,
+  "time_to_request_ms": 403,
+  "first_content_frame_ms": 855,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

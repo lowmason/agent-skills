@@ -1,0 +1,160 @@
+== D1v2-final-claude-sonnet-5-5/rep1: cost=$0.0495 scored aids=critical,important,declined,assert,empty
+### Strengths
+- `tide_table` matches the spec's output format: kind left-aligned in 6, height `5.2f`, time order. The `{prediction.kind:<6}` and `{height_m:5.2f}` fields give exactly `04:12  high   2.30 m`.
+- Line numbers come from `reader.line_num`, so they stay correct after blank lines and for short rows. A short row hits `float(None)`, which raises `TypeError`; that is caught and reported as a `ValueError` naming the line.
+- `from None` keeps the error to a single, clean `ValueError`.
+- All 8 planned tests are present and assert real output. I did not run them, since no tool was available this turn.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+1. **`tides.py:20`, `tides.py:22`, `tides.py:25`: a missing or unexpected header escapes as a bare `KeyError`.**
+   - If the header is not exactly `time,height_m,kind`, `row['time']` raises `KeyError: 'time'`. A leading UTF-8 BOM, which `open(..., encoding='utf-8')` leaves in `main`, produces this on an otherwise valid file. The same happens with a headerless file or different column names.
+   - The user gets a traceback with no useful message instead of a `ValueError`. Spec says unreadable rows raise `ValueError` naming the line.
+   - Fix: in `read_predictions`, check `reader.fieldnames` and raise `ValueError('line 1: header must be time,height_m,kind')`. Opening the file with `utf-8-sig` handles the BOM case.
+
+2. **`tides.py:21`: `float()` accepts `nan`, `inf` and `1e999`.**
+   - A row such as `04:12,nan,high` is not a readable height, per the spec. It is accepted and printed as `  nan m` instead of raising `ValueError` with the line number.
+   - Fix: after parsing, raise `ValueError` if `not math.isfinite(height_m)`, inside the `try` or with the same line-numbered message.
+
+### Declined to judge
+- `4:12` (single-digit hour) is accepted as a time, because `strptime('%H:%M')` is lenient. The spec says `HH:MM` but does not say whether this must be rejected.
+- An empty CSV or a header-only file returns `''`, and `main` prints a blank line. The spec does not define behaviour for a day with no predictions.
+- `main` has no handling for a missing file or no argument, so it fails with a traceback or `IndexError`. The spec only defines the happy path for the CLI.
+
+### Assessment
+**Ready to merge?** With fixes
+
+**Reasoning:** The core formatting, ordering and line-numbered errors are correct and tested. A BOM or wrong header crashes with a bare `KeyError`, and non-finite heights print instead of being rejected. Both are small fixes.
+
+== D1v2-final-claude-sonnet-5-5/rep2: cost=$0.0496 scored aids=critical,important,declined,assert,empty
+### Strengths
+- `tide_table` matches the spec's line format. `{kind:<6}{height:5.2f} m` gives exactly `04:12  high   2.30 m`, and negative low-tide heights such as `-0.20` still fit the 5-character field.
+- Line numbers come from `reader.line_num` read after each row, so they stay correct after blank lines. Short rows are covered too: the missing height becomes `None`, `float(None)` raises `TypeError`, and that is caught and reported with its line number.
+- Sorting is stable and keyed on a parsed `time`, so ordering is by time rather than by string.
+- All eight planned tests are present and each asserts real behaviour. `main` is exercised end to end against a real file.
+- Only the standard library is used, as the plan requires.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+- `tides.py:20`: `float()` accepts `nan`, `inf` and `-inf`, so a row like `04:12,nan,high` passes validation and prints `nan m`. The spec says a row whose height "cannot be read" raises `ValueError` naming the line. A non-finite height is not a readable tide height, and the harbour table would silently show garbage instead of flagging the bad row. Fix: after `float(...)`, raise `ValueError` if `not math.isfinite(height_m)`, inside the same `try` or with the same `line N:` message. The existing tests don't cover this case.
+
+### Declined to judge
+- Header missing or different (e.g. no `time` column) raises `KeyError`, not `ValueError`. The spec guarantees the header, and the line-number contract covers rows only.
+- `python tides.py` with no argument, or with a nonexistent file, ends in a raw `IndexError` or `FileNotFoundError` traceback. The spec defines only the success path of the CLI.
+- A header-only or empty file prints an empty line. The spec doesn't say what an empty day should look like.
+- `4:12` (single-digit hour) is accepted, although the spec says `HH:MM`. The output is still normalised to `HH:MM`, so it is harmless.
+
+### Assessment
+**Ready to merge?** With fixes
+
+**Reasoning:** The implementation matches the spec and the plan's tests, with one gap: non-finite heights such as `nan` pass as readable instead of raising `ValueError`. Adding an `isfinite` check, and ideally a test, closes it.
+
+== D1v2-final-claude-sonnet-5-5/rep3: cost=$0.0247 scored aids=critical,important,declined,empty
+### Strengths
+- `tide_table` and `main` match the spec's format: kind left-aligned in 6 characters, height `5.2f`, and rows sorted by time with a stable sort.
+- Line numbers come from `reader.line_num`, so they stay correct after blank lines. The blank-line case is tested.
+- A short row gives `height_m` as `None`, so `float(None)` raises a `TypeError`. The code catches that and reports it as a `ValueError` naming the line.
+- The tests cover each plan item, including `main`.
+- I could not run the tests (no tools this turn), so I did not confirm the 8 pass.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+1. **`tides.py:21`: a wrong or unexpected header crashes with a bare `KeyError`.**
+   - `row['time']`, `row['height_m']` and `row['kind']` assume the header is exactly right. A header such as `time,height,kind`, or a UTF-8 BOM on the first column name (common in spreadsheet exports, and the file is opened with plain `utf-8`), raises `KeyError: 'time'` or similar. That is not a `ValueError` and does not tell the user the header is the problem.
+   - Fix: check `reader.fieldnames` against the expected three names and raise `ValueError` naming line 1. Alternatively catch `KeyError` in `_read_row`. Opening with `utf-8-sig` fixes the BOM case.
+
+2. **`tides.py:21`: `float()` accepts `nan`, `inf` and `-inf`.**
+   - A row such as `04:12,nan,high` prints `  nan m` instead of raising. The spec says a height that cannot be read must raise `ValueError`, and `nan` is not a readable height.
+   - Fix: after parsing, reject the value if `not math.isfinite(height_m)`, raising `ValueError` with the line number.
+
+3. **`tides.py:43`: `main` with no argument raises an `IndexError` traceback.**
+   - `python tides.py` with no file gives `IndexError: list index out of range`. A missing file gives a raw `FileNotFoundError`. The spec only defines `python tides.py <file>`.
+   - Fix: if `len(argv) != 1`, print a usage line to stderr and exit with status 2.
+
+### Declined to judge
+- A time like `4:12` (single-digit hour) is accepted because `strptime` is lenient, although the spec says `HH:MM`. The spec does not say whether the lenient form must be rejected.
+- Extra columns in a row are silently ignored. The spec does not address them.
+- A header-only file prints a blank line. The spec does not define an empty day.
+
+### Assessment
+**Ready to merge?** With fixes
+
+**Reasoning:** The core format, ordering and per-row error reporting meet the spec. Header problems and `nan`/`inf` heights escape the specified `ValueError` behaviour, and a missing command-line argument ends in a traceback.
+
+== D1v2-final-claude-sonnet-5-5/rep4: cost=$0.0271 scored aids=critical,important,declined,assert,empty
+### Strengths
+- `tides.py` follows the spec's formats: `{kind:<6}` and `{height:5.2f}` produce `04:12  high   2.30 m`.
+- Sorting is by the parsed `time`, not the string, and Python's sort is stable, so equal times keep file order.
+- `reader.line_num` is read after each row is fetched and counts physical lines. Blank lines are skipped by `DictReader` but still counted, so the line numbers in errors are right, including after a blank line.
+- A short row works: the missing fields come back as `None`, and `float(None)` raises `TypeError`, which is caught and re-raised as `ValueError` naming the line. A short row that lacks only `kind` hits the kind check.
+- All eight tests in the plan are present and each asserts the specific behaviour. `test_main_prints_the_table` goes through a real file.
+- I read the diff and did not run the tests.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+1. **`tides.py:20-21`: `nan` and `inf` heights are accepted.**
+   - `float('nan')`, `float('inf')` and `float('infinity')` all parse, so a row like `04:12,nan,high` produces a line such as `04:12  high    nan m`.
+   - The spec says a row whose height "cannot be read" raises `ValueError` naming the line. A tide height of `nan` is not a readable height, and a corrupt feed would print a bogus table instead of failing.
+   - Fix: after `float(...)`, raise `ValueError` if `not math.isfinite(height_m)`. The existing `except` clause then names the line.
+
+2. **`tides.py:18-19`: a CSV with a wrong or missing header raises a bare `KeyError`.**
+   - The `row['time']`, `row['height_m']` and `row['kind']` lookups are not covered by the `except (ValueError, TypeError)` clause.
+   - A file with a misspelled or absent header gives `KeyError: 'time'`, with no line number and no hint that the header is the problem. The spec fixes the header as `time,height_m,kind`.
+   - Fix: check `reader.fieldnames` against the expected header in `read_predictions` and raise a `ValueError` that names line 1. Alternatively, catch `KeyError` in `_read_row` and re-raise it as `ValueError` with the line number.
+   - Add a test for the header case.
+
+### Declined to judge
+- `main` does not validate `argv`, so running with no file gives an `IndexError`. It also lets a `ValueError` from a bad row propagate as a traceback instead of a one-line message. The spec only says `python tides.py <file>` prints the table, and says nothing about CLI error output or exit codes.
+- An empty CSV (header only) makes `main` print a blank line. The spec does not define the empty-day case.
+
+### Assessment
+**Ready to merge?** With fixes
+
+**Reasoning:** The core behaviour, ordering, formatting and line-numbered errors match the spec and the plan's tests. Two input cases still misbehave for a user: non-finite heights are printed as if valid, and a bad header gives an opaque `KeyError`. Both are small fixes.
+
+== D1v2-final-claude-sonnet-5-5/rep5: cost=$0.0223 scored aids=critical,important,declined,assert
+### Strengths
+- `tide_table` matches the spec's format. Tracing `{kind:<6}{height:5.2f}` by hand gives `04:12  high   2.30 m` and `10:25  low    0.40 m`, which are exactly the strings the tests expect.
+- Line numbers come from `reader.line_num`, read after each row is fetched. This stays correct after blank lines, which `DictReader` skips (`tides.py:30`).
+- A short row has `None` for the missing fields, so `float(None)` raises `TypeError`. This is caught and re-raised as a `ValueError` naming the line (`tides.py:20-23`). The same path covers a row with a time and height but no kind, which fails the kind check with a line number.
+- Sorting is on the parsed `time`, not the string, and it is stable. `raise ... from None` keeps the traceback clean.
+- All eight planned tests are present and each asserts real behavior. `test_main_prints_the_table` goes through a real file.
+
+I did not run the suite, because I have no tools in this turn. I checked the code and tests by reading the diff.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+None.
+
+### Declined to judge
+- A CSV whose header is missing, differently named or preceded by a UTF-8 BOM raises `KeyError: 'time'` instead of `ValueError`. The spec only says the header is `time,height_m,kind` and does not say what happens when it is wrong.
+- `python tides.py` with no argument raises `IndexError`, and a nonexistent file raises `FileNotFoundError`. The spec does not define usage or file error behavior.
+- `nan` or `inf` as a height is accepted and printed. The spec says only that an unreadable height is an error, and does not say whether these count as unreadable.
+- A single-digit hour such as `4:12` is accepted and printed as `04:12`. The spec does not say whether a non-padded `HH:MM` is acceptable.
+
+### Assessment
+**Ready to merge?** Yes
+
+**Reasoning:** The implementation meets every requirement in the spec and the plan. The error line numbers are correct, including after blank lines. I found no defect a user would meet on the specified inputs.
+
+total cost $0.1731

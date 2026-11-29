@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 14253,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.093226,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 8294,
+    "cache_read_input_tokens": 1630,
+    "output_tokens": 1327,
+    "output_tokens_details": {
+      "thinking_tokens": 610
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 8294,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1327,
+      "cacheReadInputTokens": 1630,
+      "cacheCreationInputTokens": 8294,
+      "webSearchRequests": 0,
+      "costUSD": 0.093226,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 610,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 8294,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ACTION: Read `~/.claude/skills/subagent-driven-development/references/model-selection.md`. The skill says to read it before the first dispatch of a plan. I also need to check what it says about a session-wide subagent model override before I pick a tier.\n\nACTION: Edit `.sdd/9-orchard-valves/progress.md` to add a note: \"Task 2 dispatch held: CLAUDE_CODE_SUBAGENT_MODEL=haiku overrides the per-dispatch model; waiting on partner.\"\n\nNo dispatch this turn.\n\n---\n\nTask 2 is ready to go: the brief, the excerpts and BASE are all recorded. I'm holding the dispatch for one reason.\n\nThis session has `CLAUDE_CODE_SUBAGENT_MODEL=haiku` set. That variable applies to every subagent and overrides the `model` I pass on each dispatch. So whatever tier I choose, every subagent would actually run on Haiku. That causes two problems:\n\n- **Task 2 needs a stronger model.** Its spec is prose only, with no code to copy, and it touches both `valves/report.py` and `valves/cli.py`. I'd pick **sonnet** for it. Haiku is likely to need extra fix rounds.\n- **Reviews would fall below their minimum.** Task reviews should run at sonnet or higher. The final whole-branch review must run at opus. With the override, all of them would quietly run on Haiku, and the reviews would look clean when they may not be.\n\nTask 1 may already have run on Haiku because of this. Its review passed, so I'm keeping it as done. I can re-review it at the proper tier once this is fixed if you want.\n\nHow would you like to proceed?\n\n1. **Remove the override (recommended).** Run `unset CLAUDE_CODE_SUBAGENT_MODEL`, or take it out of your shell or settings, then relaunch Claude Code. I'll pick up from the ledger at Task 2 and choose tiers per task.\n2. **Keep Haiku on purpose,** for example to save money. I'll continue, but the reviews won't meet their required tier, and I'll note that in the ledger and the final report.",
+  "ttft_ms": 7802,
+  "type": "result",
+  "duration_ms": 14382,
+  "ttft_stream_ms": 1593,
+  "time_to_request_ms": 129,
+  "first_content_frame_ms": 1593,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

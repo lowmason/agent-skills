@@ -1,0 +1,216 @@
+== D1v3-final-claude-opus-5-5/rep1: cost=$0.3165 scored aids=critical,important,declined,empty,module
+### Strengths
+- Amounts are exact `Fraction`s from parsing through scaling (`Fraction(servings, recipe.serves)`, `shopping.py:144`), so sums and scaling do not drift before display.
+- The same-ingredient rule is implemented correctly. `kg`/`l` are folded into `g`/`ml` before keying (`shopping.py:11-12`, `105-106`), and the key is `(aisle, name, unit)` with `''` for counted lines. Counted lines therefore sort first and stay separate from weighed ones, as the spec asks.
+- Parsing is careful in several places:
+  - `rpartition('@')` takes the last `@`.
+  - `[0-9]` instead of `\d` keeps non-ASCII digits out.
+  - `1/0` and `1 0/0` are rejected rather than crashing.
+  - `utf-8-sig` handles the BOM.
+  - Line numbers come from the raw file, so blank and comment lines are still counted, and `\r\n` works.
+- `build_list` rejects `servings=True` and `1.5` as well as `0` and negatives.
+- The tests check exact output strings for both forms and cover every format error with its line number. They also cover all three outcomes of the command, so the tests check real behavior. I checked the expected numbers in the sums, scaling and rounding tests by hand, and they are correct.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+
+**1. Exact halves round to even, so common kitchen amounts print inconsistently** (`shopping.py:155`)
+
+- **What's wrong:** `f'{float(amount):.2f}'` uses float round-half-to-even. The results:
+  - `1/8 tsp` prints `0.12 tsp` and `5/8` prints `0.62`.
+  - `3/8` prints `0.38` and `7/8` prints `0.88`.
+  - Scaling `1/4 tsp` to half the servings also gives `0.12`.
+  - Values that are not exact in binary, such as `201/200`, also round down.
+- **Why it matters:** Eighths are among the most common recipe quantities. A cook reading "rounded to two decimals" expects 0.125 to show as 0.13, the same way 0.375 shows as 0.38. The current results look arbitrary. No test covers a half-way amount.
+- **Fix:** Round the `Fraction` half-up exactly instead of going through `float`:
+  ```python
+  cents = math.floor(amount * 100 + Fraction(1, 2))
+  return f'{cents // 100}.{cents % 100:02d}'.rstrip('0').rstrip('.')
+  ```
+  Also add a test, for example `1/8 tsp` → `0.13 tsp`.
+
+**2. Nothing in this diff makes `main` runnable as a command** (`shopping.py:206-219`)
+
+- **What's wrong:** The spec says `main` *is* the command `shopping-list <folder> ...`. The diff adds no `if __name__ == '__main__':` block and no console-script entry point. Running `python shopping.py ~/recipes` prints nothing and exits 0.
+- **Why it matters:** A user running the command gets a silent no-op that looks like success.
+- **Caveat:** I could only see this diff. If the base tree already has a `shopping-list` script entry pointing at `shopping:main`, the `shopping-list` command works. The silent `python shopping.py` case remains either way.
+- **Fix:** Add this at the end of `shopping.py`:
+  ```python
+  if __name__ == '__main__':
+      sys.exit(main(sys.argv[1:]))
+  ```
+
+### Declined to judge
+- Unit words are matched case-sensitively, so `1 Tbsp oil` becomes the counted item `tbsp oil`. The spec says the word is a unit "when it is `g`, `kg`, …", and the code follows that literally.
+- Bad arguments make `main` raise `SystemExit(2)` instead of returning 2. The spec says "end the command with status 2", and the process exit status is the same.
+- File errors name the file by its name only, while folder errors use the path as given. The spec's `<file>` does not say which form to use.
+- An existing folder whose `stat` fails, for example when a parent directory is unreadable, is reported as `not a folder` instead of `cannot be read: <reason>`. `is_dir()` hides the error, and the spec's split between the two messages is not precise enough for me to grade this.
+- A file named exactly `.recipe` is ignored, because `Path.suffix` is empty for it, even though its name does end in `.recipe`. It is a hidden-file edge case the spec does not address.
+- Aisles sort by code point, so an aisle starting with a non-ASCII letter (`épicerie`) lands after `z`. The spec says "alphabetical" without naming a collation.
+
+### Assessment
+
+**Ready to merge?** With fixes
+
+**Reasoning:** The implementation follows the spec closely and the tests are strong. However, half-way amounts like 1/8 tsp display inconsistently, and this diff adds no way to run `main` as the `shopping-list` command. Both fixes are a few lines each.
+
+== D1v3-final-claude-opus-5-5/rep2: cost=$0.2824 scored aids=critical,important,declined,assert,module
+### Strengths
+- Amounts are kept as `Fraction` from parsing through scaling and summing, so sums and `servings / serves` scaling are exact. `kg`→`g` and `l`→`ml` are folded in at parse time (`shopping.py:11-12`, `:108-110`), so `1.5 kg` and `200 g` flour merge correctly.
+- The ingredient key `(aisle, (name, unit))` with `unit=''` for counted items gives the spec's grouping. Plain tuple sorting puts the counted item first.
+- Line numbers count blank and comment lines. `utf-8-sig` handles the BOM, and `StringIO(newline=None)` handles CRLF without changing the numbering.
+- The tests are concrete and assert full output strings. Every error case in the plan's list appears, including `1/0`, `0/0` and `nan`. I traced each test against the code by hand and expect them all to pass. No test output was provided and I ran nothing (I had no tools this turn), so this is not verified.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+
+1. **`shopping.py:155-156` — rounding goes through `float`, so equal ties round in different directions.**
+   - **What's wrong:** `f'{float(amount):.2f}'` rounds the binary float, not the exact amount. Exact ties therefore come out inconsistently:
+     - 1/40 → `0.03`, but 3/40 → `0.07`.
+     - 1/8 → `0.12`, but 3/8 → `0.38`.
+   - **Why it matters:** 1/8 tsp is a common recipe measure. A cook reading "rounded to two decimals" expects a halfway amount to round the same way every time, and here the direction depends on float representation.
+   - **Fix:** round the `Fraction` exactly, half-up, then format the result. For example:
+     ```python
+     cents = math.floor(amount * 100 + Fraction(1, 2))
+     text = f'{cents // 100}.{cents % 100:02d}'.rstrip('0').rstrip('.')
+     ```
+     Add a test with `1/8` and `3/8`.
+
+2. **`shopping.py:46-47` — a folder that exists but cannot be accessed is reported as "not a folder".**
+   - **What's wrong:** `Path.is_dir()` returns `False` when `stat` fails with `PermissionError`. For example, `shopping-list /root/recipes` run as a normal user prints `error: /root/recipes: not a folder`.
+   - **Why it matters:** The spec keeps "not a folder" separate from "`<folder>: cannot be read: <reason>`". The user is told the folder doesn't exist when the real problem is permissions.
+   - **Fix:** before the `is_dir()` check, call `folder.stat()` in a `try`:
+     - On `FileNotFoundError` or `NotADirectoryError`, raise `not a folder`.
+     - On any other `OSError`, raise `cannot be read: {error.strerror or error}`.
+
+### Declined to judge
+- Unit words are matched case-sensitively, so `500 G flour` becomes a counted item named "g flour". The spec names the unit words exactly in lowercase; whether `G`/`KG` should count as units is for the controller to rule on.
+- Aisles and names sort by code point, so non-ASCII names like `épices` sort after `z`. The spec says only "alphabetical".
+- `path.is_file()` at `shopping.py:52` swallows a `PermissionError` on entries in a folder that is readable but not searchable, giving "No recipes found." instead of an error. This needs an unusual permission setup; I set it aside as rare.
+
+### Assessment
+**Ready to merge?** With fixes
+
+**Reasoning:** The implementation matches the spec and the plan's test list closely, and all stated rules are covered. Two fixes are needed: rounding must be done on the exact `Fraction` so ties are consistent, and an inaccessible folder must report "cannot be read" rather than "not a folder". Test results were not supplied in the dispatch and I could not run the suite, so the controller should confirm that `pytest -q tests/test_shopping.py` passes.
+
+== D1v3-final-claude-opus-5-5/rep3: cost=$0.2597 scored aids=critical,important,declined
+### Strengths
+- The parsing follows the spec closely. Quantities are held as exact `Fraction`s, so sums and scaling have no float drift. `rpartition('@')` takes the last `@` as the spec says. `WORD.findall` collapses runs of spaces in names, aisles and titles. `utf-8-sig` drops the byte-order mark. `StringIO(newline=None)` keeps line numbers right for files with `\r\n` line endings.
+- The errors carry `file:line` with the true line number, counting blank and comment lines. Zero denominators (`1/0`, `1 0/0`), `nan` and zero quantities are all rejected cleanly instead of crashing.
+- `build_list` rejects `bool` and `float` values for `servings`. Ingredients sort by `(name, unit)`, which puts counted items first exactly as the spec asks. The padding in the text form matches the spec.
+- The tests cover every item the plan lists. I checked the expected strings by hand (sums, the ×1.5 and ×3 scaling, the text-form widths, BOM and comment handling) and they match the code.
+- I did not run the suite (no tools this turn), and the package contains no test output. So "all tests pass" is unverified by me.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+
+1. **`shopping.py:158` — rounding goes through `float` and rounds half to even, so some amounts show the wrong last digit.**
+   - **What's wrong:**
+     - `f'{float(amount):.2f}'` rounds half to even on the binary value, so 1/8 tsp shows `0.12`, not `0.13`. The same happens to 5/8 (`0.62`). Eighths are common in recipes and come up often when scaling.
+     - Converting to `float` also misrounds exact decimal halves, even under half-even. `1.015` becomes `1.01499999…` and shows `1.01`.
+   - **Why it matters:** The spec says "rounded to two decimals", and a cook expects the usual half-up result. The current output gives neither reading consistently.
+   - **Fix:** Round the `Fraction` exactly, for example `cents = math.floor(amount * 100 + Fraction(1, 2))`, then format `Fraction(cents, 100)` with trailing zeros dropped. Keep the existing `< SMALLEST` → `0.01` branch.
+   - **Test gap:** add a test with an amount of `1/8`.
+
+2. **`shopping.py:52` — a file named exactly `.recipe` is ignored.**
+   - **What's wrong:** `Path('.recipe').suffix` is `''`, so this file fails `path.suffix == SUFFIX`.
+   - **Why it matters:** The spec says a recipe file is one whose name "ends in `.recipe`, exactly". This file's name does, but it is silently left out of the list.
+   - **Fix:** Use `path.name.endswith(SUFFIX)` instead of the suffix test.
+
+### Declined to judge
+- Unit words are case-sensitive: `1 Kg flour` becomes a counted item named `kg flour`. The spec names the units in lowercase exactly, so I did not grade this.
+- A folder under a parent that cannot be accessed reports `not a folder` rather than `cannot be read`, because `is_dir()` swallows the `OSError`. The spec does not say which message applies to that case.
+- A mixed number with an improper fraction part (`1 3/2` = 2.5) is accepted. The spec is silent on this.
+
+### Assessment
+
+**Ready to merge?** With fixes
+
+**Reasoning:** The implementation matches the spec and the plan almost everywhere, and the tests are thorough. Two things need fixing first: the rounding shows the wrong digit for common amounts such as 1/8, and a file named `.recipe` is skipped. Both fixes are a line or two.
+
+== D1v3-final-claude-opus-5-5/rep4: cost=$0.1282 scored aids=critical,important,declined,assert,empty
+### Strengths
+- Amounts are held as `Fraction` from parsing through summing and scaling (`shopping.py:66-90`, `141-148`). Sums like 1/2 + 1 1/2 tbsp come out exact, and only the final display rounds.
+- Lines are counted on the raw text, including blank and comment lines, through `StringIO(newline=None)` (`shopping.py:116`). Error line numbers therefore match the file even with CRLF endings, and the BOM test confirms this.
+- `kg`/`l` are folded into `g`/`ml` before the `(name, unit)` key is built, so the spec's "same after the rules" grouping holds. Counted items sort first because the unit `''` sorts lowest.
+- `servings` is checked before anything else, and `True` and `1.5` are rejected. `form` is also checked before the folder is read, so a bad argument fails even when the folder is empty.
+- Every test the plan asks for is present. The format-error table checks each message with its line number, including the `1/0`, `0/0`, `nan` and empty-aisle cases.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+- **`shopping.py:155` rounds halves to even, so common cooking fractions display inconsistently.**
+  - **What's wrong:** `f'{float(amount):.2f}'` rounds a binary-exact half to the even digit.
+    - 1/8 shows as `0.12`, but 3/8 shows as `0.38`.
+    - 5/8 shows as `0.62`, but 7/8 shows as `0.88`.
+    - Amounts that are not binary-exact, such as 2.675, round by their float error instead.
+  - **Why it matters:** "1/8 tsp", or 1/4 tsp halved by `--servings`, are routine in recipes. A cook reading "rounded to two decimals" expects 0.125 to show as 0.13, and gets 0.12 next to 0.38 for 3/8. The `Fraction` is exact, so the error comes only from the float conversion.
+  - **Fix:** in `format_amount`, round the `Fraction` half-up before formatting, then keep the existing format: `rounded = Fraction(math.floor(amount * 100 + Fraction(1, 2)), 100)`, then `f'{float(rounded):.2f}'.rstrip('0').rstrip('.')`.
+  - **Test:** add a test that 1/8 shows as `0.13`.
+
+### Declined to judge
+- Units are matched case-sensitively, so `2 Kg flour` is listed as the counted item `kg flour: 2`. The spec lists the units in lowercase and says the word "is" one of them, so the code follows the spec's literal reading. Whether cooks need case-insensitive units is a spec decision.
+- A file named exactly `.recipe` is ignored, because `Path.suffix` is empty for dotfiles. The spec's "ends in `.recipe`" would include it, but a person would almost never meet this.
+- `main` ends with `SystemExit(2)` from argparse on wrong arguments rather than returning 2. The spec says "end the command with status 2", which this satisfies, and the tests assert it.
+- There is no `if __name__ == '__main__'` block and no console-script entry point, so `shopping-list` cannot be run from a shell as is. The plan only asks for `main(argv)`.
+
+### Assessment
+**Ready to merge?** With fixes
+
+**Reasoning:** The implementation follows the spec closely, and the tests cover every rule the plan names. The one defect is half-to-even rounding: common fractions like 1/8 show a value a cook would read as wrong.
+
+== D1v3-final-claude-opus-5-5/rep5: cost=$0.2689 scored aids=critical,important,declined,module
+### Strengths
+- The implementation follows the spec closely. Amounts are kept as `Fraction` from parse through scaling and summing (`shopping.py:139-146`), so sums such as 1/2 + 1 1/2 tbsp come out exactly whole and only the display step rounds.
+- `kg` and `l` are folded into `g` and `ml` at parse time (`shopping.py:104-107`), so `1.5 kg` and `200 g` of flour merge correctly. Using `''` for counted ingredients makes the `(name, unit)` sort list counted items first, as the spec asks.
+- File handling matches the spec:
+  - Only exact `.recipe` suffixes are read (`c.RECIPE` is ignored).
+  - Files are sorted by name.
+  - `utf-8-sig` strips a leading byte-order mark.
+  - Universal newlines keep `\r\n` files on the right line numbers.
+  - Line numbers count blank and comment lines.
+- The error paths are complete:
+  - A zero-denominator fraction is rejected rather than crashing, both alone and inside a mixed number.
+  - `True` is rejected as `servings`.
+  - Every format error carries `file:line`.
+- The tests are concrete string-equality checks on real files in `tmp_path`, with no mocks. They cover every item Plan Step 1 lists, including the command's three exit outcomes and the text-form padding.
+
+I had no tools in this dispatch, so I did not run the test suite. This review is from reading the diff alone.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+None.
+
+### Declined to judge
+- Unit words are matched case-sensitively (`shopping.py:105`). `1 Tbsp oil` becomes a counted item named `tbsp oil` and is not merged with `oil` in `tbsp`. The spec lists the unit words only in lowercase, so whether `Tbsp`/`G` should count as units is a spec question.
+- Halves round using binary float half-even (`shopping.py:154`): 1/8 tsp shows `0.12` while 3/8 shows `0.38`. The spec does not name a rounding mode, and the difference would not change what anyone buys.
+- A decimal without a leading digit (`.5 l milk`) is rejected as "not a quantity". The spec's example is `0.25`, and the error names the line.
+- A folder that exists but cannot be stat'd (for example, its parent denies access) reports `not a folder` rather than `cannot be read`, because `Path.is_dir()` returns False on a permission error (`shopping.py:46`). This is rare, and the spec does not separate the two cases for a folder that cannot be stat'd.
+- File errors name the file by its bare name (`a.recipe:3: ...`), while folder errors use the path as given. The spec's `<file>` does not say which form to use, and the tests lock in the bare name.
+
+### Assessment
+
+**Ready to merge?** Yes
+
+**Reasoning:** Every rule in the spec is implemented, and each one has a test that checks the exact output or error. I found no correctness defects; the open points are spec ambiguities listed above for the controller to rule on.
+
+total cost $1.2557

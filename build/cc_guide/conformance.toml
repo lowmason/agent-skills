@@ -34,6 +34,7 @@ sections = [
     'commands.overview', 'mechanisms.overview', 'lean.ceremony',
     'lean.expensive-ops', 'lean.model-routing', 'context.overview',
     'lean.session-hygiene', 'lean.caching', 'subagents.worktrees',
+    'subagents.isolation',
 ]
 
 [kinds.agent]
@@ -735,6 +736,26 @@ evidence = '/cc-guide files settle, packet 20261013T205255-files (requesting-cod
 revisit = 'If a Haiku review of a mechanical diff is shown to catch what a Sonnet review does.'
 
 [[exception]]
+id = 'sdd-reviewer-scope-in-shared-block'
+type = 'deviation'
+sections = ['subagents.isolation']
+artifacts = ['skills/subagent-driven-development/SKILL.md']
+guide = 'A reviewer *asked* to find problems will always find some — instruct reviewers to flag only correctness and requirement gaps.'
+reason = 'The shared reviewer block already says "Report only correctness and requirement gaps", which is the instruction of the guide. The SKILL.md lines that bar the controller from telling a reviewer what not to flag, or from pre-judging findings, govern a different act: the controller suppressing a named finding, not the scope of the reviewer. Read narrowly, they agree with the guide.'
+evidence = 'Plan 120 D4 (SKILL.md:43, :53 and :227 at the plan 120 commit); the shared block from ## Review scope to ## Declined to judge in the four reviewer surfaces, checked by build/check_reviewer_block.py.'
+revisit = 'If a controller is seen to read these lines as leave to widen the reviewer past correctness and requirement gaps.'
+
+[[exception]]
+id = 'sdd-fix-subagent-for-behaviour-change'
+type = 'deviation'
+sections = ['subagents.isolation']
+artifacts = ['skills/subagent-driven-development/SKILL.md']
+guide = 'Delegation **burns tokens** on: trivial single-file edits'
+reason = 'A fix that changes behaviour, even by one character, goes to a fix subagent: it needs a test cycle and the context of the implementer. The existing exception already lets the controller make a single-file fix that changes no behaviour by hand.'
+evidence = 'Plan 120 D4 (SKILL.md:73, Fix dispatches; references/fix-loop.md, Fix dispatches).'
+revisit = 'If hand fixes of one-character behaviour changes are shown to pass review as often as fix-subagent rounds do.'
+
+[[exception]]
 id = 'verifier-on-sonnet'
 type = 'deviation'
 sections = ['subagents.models']
@@ -796,21 +817,6 @@ guide = 'Guidance for certain files belongs in a path-scoped rule, and sometimes
 reason = 'CLAUDE.md is the one file Codex and Gemini read, so its Python-style line and Commands block stay (conformance spec Decision 1, R4.3).'
 evidence = 'Audit rows C-33, C-34; owner gate 2026-10-04.'
 revisit = 'When Codex and Gemini can load that content from a rule or a skill.'
-
-# One skill, subagent-driven-development, runs past the compaction-window check once it counts
-# reserve_chars (plan 87, owner decisions D5, D6, D11, D14, 2026-11-10). The waiver is per
-# check and file, so it also hides a new late heading in that file; no heading starts past
-# the window today. The compaction_waiver_guard commit lint is the guard for the waiver.
-[[exception]]
-id = 'subagent-driven-development-compaction-window'
-type = 'gap'
-check = 'compaction-window'
-sections = ['skills.progressive-disclosure']
-artifacts = ['skills/subagent-driven-development/SKILL.md']
-guide = 'Put critical instructions near the top of a SKILL.md; compaction re-attaches only its first 5,000 tokens.'
-reason = 'The body is 19,914 characters, 214 over the register window of 19,700. The probe run kept 19,741 body characters at a 159-character header. The waiver is per check and file, so it also hides a new late heading.'
-evidence = 'plan 87 live run, build/cc_guide/PROBES.md row of 2026-11-10'
-tracked_in = 'backlog item written at plan 87 completion; nothing frees room in this file yet'
 
 # The findings the new skill checks reported on their first run, decided by the
 # owner at the /deferred pass (2026-10-05).

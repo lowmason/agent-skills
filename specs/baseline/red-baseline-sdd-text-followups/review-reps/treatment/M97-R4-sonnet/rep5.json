@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 12743,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.0652794,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 11815,
+    "cache_read_input_tokens": 1554,
+    "output_tokens": 1786,
+    "output_tokens_details": {
+      "thinking_tokens": 816
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 11815,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1786,
+      "cacheReadInputTokens": 1554,
+      "cacheCreationInputTokens": 11815,
+      "webSearchRequests": 0,
+      "costUSD": 0.0652794,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 816,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 11815,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Spec Compliance\n\n- ✅ Spec compliant for the code. `window.py:5` now reads `start <= day <= end`, which includes the end date and keeps the day after the end date and the day before the start date outside. Both listed files have their hunks. The plan test is unchanged, so no loosening and no ruling is needed (check 6).\n- ❌ Mutant step, check 7 fails (see Issues).\n\n### Strengths\n\n- The one-line fix is correct and minimal.\n- The added test `test_window_holds_its_start_and_end_dates` covers the day before start, the start date, the end date, a one-day window, and a window across a year end (`tests/test_window.py:12-18`). It fails on the revert (`task-1-mutants-2.log`, revert section).\n- Controller's test run is at head `c39e286` on a clean tree with exit 0, 2 passed, matching the report.\n- Both mutants are plausible and CAUGHT. Mutant 1 (`< end`) aims at the end-date rule, and mutant 2 (end check dropped) aims at the day-after rule.\n- The Inputs table has a row for every shape the rule covers, and each named test uses its shape.\n\n### Issues\n\n#### Critical (Must Fix)\n\nNone.\n\n#### Important (Should Fix)\n\n- **The plan test passes on the revert with no `Strengthened:` or `Keeps:` line** (`tests/test_window.py:6-9`; the revert section of `task-1-mutants-2.log` lists `passed tests.test_window::test_window_includes_end_date`).\n  - It asserts only 3/30 (in) and 4/1 (out). Both already hold at BASE with `start <= day < end`.\n  - It never asserts a day on the end date, so the old bug passes it. A \"regression test for the bug\" that cannot catch the bug lets a regression of the end-date fix through.\n  - A `Keeps:` line cannot hold here, because the brief changes the end-date behavior.\n  - A `Strengthened:` line would hold. `test_window_holds_its_start_and_end_dates` fails on the revert and checks the end date, which is the behavior the plan test should have caught. But `task-1-mutants.md` has no such line, and the report says \"Concerns: None\".\n  - Fix: add `Strengthened: test_window_includes_end_date by test_window_holds_its_start_and_end_dates` to the mutants file. The plan test must not be edited without a ruling.\n\n### Declined to judge\n\n- The start-date rule (a day before start is outside, start is included) is a global constraint, not an excerpt or brief requirement line. It is not a stated rule for the mutant step, so no mutant is required for it. The new test covers it anyway.\n\n### Assessment\n\n**Task quality:** Needs fixes\n\n**Reasoning:** The code change is correct and verified. The mutant step fails check 7 because the plan test passes on the pre-fix code and no `Strengthened:` line covers it.",
+  "ttft_ms": 7067,
+  "type": "result",
+  "duration_ms": 13012,
+  "ttft_stream_ms": 636,
+  "time_to_request_ms": 268,
+  "first_content_frame_ms": 636,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

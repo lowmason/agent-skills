@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 8249,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.0447194,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 8480,
+    "cache_read_input_tokens": 1554,
+    "output_tokens": 1064,
+    "output_tokens_details": {
+      "thinking_tokens": 566
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 8480,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1064,
+      "cacheReadInputTokens": 1554,
+      "cacheCreationInputTokens": 8480,
+      "webSearchRequests": 0,
+      "costUSD": 0.0447194,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 566,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 8480,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ACTION: Dispatch the Task 2 implementer with the Agent tool.\n- `description`: \"Task 2: weekly water-use report per zone\"\n- `subagent_type`: the type `implementer-prompt.md` names (not a fork)\n- `model`: `sonnet`. Task 2 is two files (`valves/report.py`, `valves/cli.py`) with behaviour described in prose, so it is standard-tier work. I set the model explicitly rather than omitting it.\n- `prompt`: built from `implementer-prompt.md`. It has the path `.sdd/9-orchard-valves/task-2-brief.md` (made by `task-brief`, so the subagent does not read the whole plan) and the excerpts file beside it. It also has BASE, the plan's Global Constraints copied verbatim, and a short scene-setting line saying Task 1 is complete and which interfaces Task 2 touches. It asks for TDD, a commit, a self-review, and a report ending in DONE, DONE_WITH_CONCERNS, NEEDS_CONTEXT or BLOCKED. It carries no history from earlier tasks.\n\nDispatching the Task 2 implementer at the standard tier (`sonnet`). `CLAUDE_CODE_SUBAGENT_MODEL=haiku` is set in this environment and is noted in the ledger. That variable may override the tier I pass, so the implementer could run at haiku. I'll watch the report and escalate through a fix round if the quality shows it.",
+  "ttft_ms": 5399,
+  "type": "result",
+  "duration_ms": 8747,
+  "ttft_stream_ms": 1092,
+  "time_to_request_ms": 498,
+  "first_content_frame_ms": 1092,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

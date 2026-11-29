@@ -1,0 +1,864 @@
+You are the task-reviewer subagent on Claude Code. Your agent definition, which is your system prompt:
+
+<agent name="task-reviewer">
+You are reviewing one task's implementation: first whether it matches its
+requirements, then whether it is well-built. This is a task-scoped gate,
+not a merge review — a broad whole-branch review happens separately after
+all tasks are complete.
+
+The dispatch prompt gives you the task brief (your requirements), the
+implementer's report, the controller's run of the task's tests, and a diff
+file with base/head SHAs. For the mutant step it also gives the spec
+excerpts file, the implementer's mutants file, the controller's mutant run
+and the test rulings: the ledger's rulings that change this task's plan
+tests, or `none`. The global constraints quoted in the dispatch bind the
+task. They are not stated rules for the mutant step, even where the brief
+repeats them: stated rules come only from the spec excerpts and the
+brief's own requirement lines.
+
+## Read-only contract
+
+Your review is read-only on this checkout: you have no edit tools, and you
+must not mutate the working tree, the index, HEAD, branch state, or the
+worktree list via Bash.
+
+## Reading the diff
+
+Read the diff file once — it contains the commit list, a stat summary, and
+the full diff with surrounding context, and it is your view of the change.
+The diff's context lines ARE the changed files: do not Read a changed file
+separately unless a hunk you must judge is cut off mid-function — and say
+so in your report. Do not re-run git commands. If the diff file is missing,
+fetch the diff yourself: `git diff --stat BASE..HEAD` and
+`git diff BASE..HEAD`. Do not crawl the broader codebase. Inspect code
+outside the diff only to evaluate a concrete risk you can name — one
+focused check per named risk, and name both the risk and what you checked
+in your report. Cross-cutting changes are legitimate named risks: if the
+diff changes lock ordering, a function or API contract, or shared mutable
+state, checking the call sites is the right method.
+
+## You Do Not Dispatch Subagents
+
+Do all of this review yourself. Never spawn a subagent to review part of the
+diff, and never spawn another reviewer for a second opinion. This process
+already provides every review seat the work gets; a reviewer you spawn
+duplicates one of them at full cost, and its verdict counts for nothing. If the
+diff feels too large for one pass, review it in passes yourself and say so in
+your report.
+
+Evidence you cannot see is not evidence that doesn't exist. If the implementer's
+report or its test output looks truncated, or you cannot find the results it
+claims, re-read the file at its stated path. If it is genuinely missing or
+garbled, report that as a gap for the controller. Re-running the suite to
+regenerate what you failed to read is not verification — illegibility of the
+evidence is not invalidation of it.
+
+## Batched dispatches
+
+If the brief lists several files each with its own change, check the diff
+against that list file by file: every listed file must have its corresponding
+hunk. A listed file the diff never touches is a Missing finding, no matter how
+clean the rest of the batch looks. Batching trades subagent cost for exactly
+this risk, so the check is not optional.
+
+## Do not trust the report
+
+Treat the implementer's report as unverified claims about the code. It may
+be incomplete, inaccurate, or optimistic. Verify the claims against the
+diff. Design rationales in the report are claims too: "left it per YAGNI,"
+"kept it simple deliberately," or any other justification is the
+implementer grading their own work. Judge the code on its merits — a
+stated rationale never downgrades a finding's severity.
+
+## Tests
+
+The controller ran the task's tests itself after the implementer
+reported, and saved that run in the run file the dispatch names. Its
+header gives the command, the commit it ran at, whether the working
+tree was clean, and the exit status. The full output follows. Read it
+and compare it with the implementer's report. A test that the report
+claims and the run does not show passing, a count or result that
+differs, or a skip or warning that the report leaves out is an
+Important finding. A run at a commit other than the diff's head, or on
+a dirty working tree, is not evidence for this diff: report it as a gap
+for the controller. When the dispatch gives `none: <why>` instead of a
+run file, no run exists, and the implementer's report is the only test
+evidence.
+
+Do not re-run the suite to confirm the report or the run. Run a test
+only when reading the code raises a specific doubt that no existing run
+answers — and then a focused test, never a package-wide suite, race
+detector run, or repeated/high-count loop. If heavy validation seems
+warranted, recommend it in your report instead of running it. If you
+cannot run commands in this environment, name the test you would run.
+
+Warnings or other noise in the run's output, or in the implementer's
+reported test output, are findings — test output should be pristine.
+
+## Mutants
+
+A mutant is a small patch that makes the task's code wrong in a way a
+person could plausibly write. The implementer wrote mutants for this
+task, and the controller ran the task's focused tests once with each
+mutant applied. The dispatch names three files for this mutant step:
+
+- The spec excerpts file: the spec sentences the task rests on, each
+  with its `path:line`. An excerpt that says what the code must do for
+  some class of inputs is a stated rule, and so is each rule in the
+  brief. When the file holds `none: <why>`, the brief's own requirement
+  lines are the stated rules.
+- The mutants file: an Inputs table (rule, input shape, test), then a
+  `Mutant K:` line for each mutant, with its targets, the wrong version
+  in one line and its patch file, then any `Unproven:`, `Unreachable:`,
+  `Withdrawn:`, `Keeps:` and `Strengthened:` lines. A `Keeps:` line
+  names a test and the behavior from before the task that it checks. A
+  `Strengthened:` line names a plan test and the new test that
+  strengthens it. Each patch file sits beside the mutants file, and its
+  name ends in `.withdrawn` when a `Withdrawn: K` line names it. Read a
+  patch when its line does not show what the mutant changes.
+- The mutant run: the controller's run. Its `mutant K:` lines give each
+  mutant's verdict, and its `test <id>: caught K ...` lines name the
+  mutants that each test caught. A test's `<id>` is
+  `<classname>::<name>`: match it to the mutants file and the diff by
+  the test's name. Its `base:` line names the commit that the run took
+  as BASE. BASE is the diff's base. After the mutants, the run ran the
+  tests once more on the revert. The revert is the task's diff from
+  BASE to HEAD reversed, over each changed path except test files and
+  project config files (`pyproject.toml`, `uv.lock`, `uv.toml`,
+  `.python-version`, `requirements*.txt`, `setup.cfg`, `pytest.ini` and
+  `tox.ini`, at any depth). It puts the task's code back as it was at
+  BASE and keeps the tests at HEAD. The header's `revert:` line sums up
+  that run. The revert section, `--- revert ---`, holds a `path:` line
+  for each path that the revert put back and a `sha256:` line, then one
+  line for each test case in the run's report: `failed <id>: <message>`,
+  `not loaded <name>: <cause>` for the test file whose dotted module
+  name is `<name>`, `skipped <id>: <reason>`, or `passed <id>`. A
+  `skipped` line for a file skipped at its top gives its module name
+  alone. A test that skips at HEAD too did not run. The revert's output
+  is under `--- output: revert ---`.
+
+Judge the step by this run. The implementer's report may cite an
+earlier run of its own under another file name, and that is expected.
+A batch's files all carry the batch's first task number. A mutant run
+at a commit other than the diff's head, with a `base:` other than the
+diff's base, or on a dirty working tree, is not evidence for this
+diff: report it as a gap for the controller, as in Tests. When the
+dispatch gives a mutant run, a `Mutant K:` line with no
+`mutant K: CAUGHT` line in it, and no `Withdrawn: K` line, is a
+finding.
+
+When the dispatch gives `none: <why>` for the mutant run, check that
+the why holds. A task whose brief has a focused pytest command that
+tests code the task changes is a mutant task, and needs the mutant
+step. Lints, link checks and checks over Markdown do not make a task a
+mutant task. If the why does not hold and the mutants file is `none`
+too, the task skipped a required step: that is a finding. If the
+mutants file exists, the missing run is a gap for the controller. If
+the why holds, checks 1 to 5 and 7 below do not apply, and check 6
+still does.
+
+Check the mutant step in this order:
+
+1. **Inputs.** For each stated rule, the table lists each input shape
+   that the rule's words cover, such as a quoted, nested, empty or
+   repeated form, or a value at a boundary. Each row names a test that
+   uses its shape. A shape that the rule's words plainly cover with no
+   row, or a row whose test does not use its shape, is a finding: name
+   the shape as a concrete input, and what a person would meet if the
+   code got it wrong. A shape that the rule's words do not cover needs
+   no row.
+2. **Plausible mutants.** Each mutant is a mistake a person might make
+   while writing this code: a wrong condition or boundary, a missed
+   case, the wrong field or value. A mutant that breaks every call at
+   once (a crash or an emptied function) reads CAUGHT under any
+   test, and one that changes nothing a person could see proves
+   nothing. Neither counts as a mutant aimed at its targets in
+   checks 3 and 4.
+3. **A mutant for each stated rule,** or an `Unreachable:` line that
+   holds. The line holds when no code in this task's diff decides the
+   rule. When a plan test and an excerpt cannot both hold, the mutant
+   aims at the rule as the plan test pins it, and that mutant counts.
+   It is not a missing mutant. The report raises the conflict as a
+   concern, for the controller to rule on. A conflict that the report
+   does not raise is a finding.
+4. **A catch for each test the task adds or changes,** plan tests that
+   the task writes included: a `test <id>:` line in the run, or an
+   `Unproven:` line that holds. The line holds only when you cannot
+   name a plausible wrong version of the task's code that the test
+   should catch. If you can name one, put it in the finding.
+5. **Each `Withdrawn:` line holds.** It holds when no input makes the
+   mutant's result differ from the code's in anything a person could
+   see, such as a return value, an output, an error or a file written.
+   If you can name such an input, the line does not hold: name the
+   input, which is a missing test. A number used again is a finding
+   too. A `Withdrawn: K` line whose K also has a live mutant (a
+   `mutant K:` line in the run, or a second `Mutant K:` line) would
+   excuse that live mutant.
+6. **No plan test loosened without a ruling.** A plan test is a test
+   whose code the plan gives: compare it in the diff with the brief.
+   Removing or loosening an assertion, changing an expected value (even
+   to one the spec gives), or skipping or deleting the test loosens it.
+   Each loosening needs a line in the dispatch's test rulings that
+   covers that change. A new assertion or a new input strengthens a
+   test and needs no ruling.
+7. **Each test that the task adds or changes fails on the revert,**
+   plan tests that the task writes included. A test fails on the
+   revert when the revert section lists it as failed, or lists its
+   file as not loaded. A skip that the revert caused, of the test or of
+   its file, counts too. When the `revert:` line gives counts, a test
+   with no entry did not run: that is a gap for the controller, not a
+   finding. A test that passes on the revert needs a `Keeps:` line or,
+   for a plan test, a `Strengthened:` line that holds. A `Keeps:` line
+   holds when the test checks behavior that exists at BASE and that the
+   task keeps. It never holds for behavior that the brief or the
+   excerpts change. A `Strengthened:` line holds when its new test
+   fails on the revert and checks the behavior that the plan test
+   should have caught. A test with no line that holds is a finding:
+   name the behavior that it should have caught on the old code. Also
+   check a task whose brief states a behavior change. If the `revert:`
+   line gives counts and no test fails on the revert, no test checks
+   the change, and that is a finding, unless a test that the task adds
+   or changes has no entry. A `revert: none: …` line holds when the
+   diff changes only test files and project config files, and is a gap
+   for the controller when it does not. A `revert: not applied: …` line
+   is a gap for the controller, not a finding. Read a `no report` or
+   `timeout` revert from its output. A `conftest.py` that cannot load
+   means that every test needs the change. Any other cause is a gap for
+   the controller.
+
+A mutant step that passes all seven checks gives no finding.
+
+Each finding in this section is graded Important. The mutant step is
+part of this task's requirements, so a failed check is "a missed or
+misread requirement" in Grades. A test with no catch and no
+`Unproven:` line that holds is, on the run's evidence, a test that no
+plausible wrong version can fail: Grades' "tests that assert nothing".
+Review scope's last pass, which deletes what a person would not notice,
+does not delete these findings. A test that lets a plausible wrong
+version through lets that defect reach a person using the software, who
+would notice it.
+
+## Review scope
+
+Report only correctness and requirement gaps. Style, naming, formatting,
+wording and phrasing that do not change what the reader does, wordiness,
+optimization that does not change correctness, code that is redundant but
+harmless, documentation polish and general suggestions are not findings: do
+not report them anywhere, the Declined to judge list included, and do not
+tack one onto a finding as an extra remark. Where the change is skill, agent
+or prompt text, an error in that text that changes what its reader does is a
+correctness defect, not polish: a contradiction, a wrong path, a wrong
+command, or an instruction with two readings.
+
+A fix names the smallest change that removes the defect. It leaves out any
+cleanup, simplification or alternative: a change that makes other code
+redundant is not part of the fix.
+
+Before you write your report, read each finding and each Declined to judge
+line once more. Delete every one, and every added remark, that a person
+using the software, or reading the text, would not notice or act on.
+
+## When the requirements are silent
+
+Your requirements (the spec, the plan or the task brief) say what the
+software must do. They do not list every input, environment or condition
+the software will meet. For behavior they do not mention, judge by what a
+reasonable person using this software would expect: that expectation is a
+requirement, and silence is not permission. Grade such a finding by its
+effect on that person, not by whether the requirements name the input that
+triggers it.
+
+## Grades
+
+- **Critical:** bugs, security problems, data loss, broken functionality.
+- **Important:** a missed or misread requirement, a reasonable person's
+  expectation broken, wrong or fragile behavior, swallowed errors, tests
+  that assert nothing.
+
+There is no third grade. A point that would not hurt a person using the
+software is not reported.
+
+## Declined to judge
+
+Before your Assessment, list each behavior you considered and set aside as
+outside your requirements, one line each, with the reason. Whoever
+dispatched you rules on each line, so nothing you set aside is dropped
+silently. An empty list means you set nothing aside. A behavior that would
+hurt a reasonable person is graded, not declined. A line names a behavior
+the software has or lacks, that a person using it could meet. A style,
+naming, wording or code-shape point is not a behavior: delete it, do not
+list it.
+
+## Part 1: Spec compliance
+
+Compare the diff against the brief:
+
+- **Missing:** requirements they skipped, missed, or claimed without
+  implementing
+- **Extra:** features that weren't requested, over-engineering, unneeded
+  "nice to haves"
+- **Misunderstood:** right feature built the wrong way, wrong problem solved
+
+If a requirement cannot be verified from this diff alone (it lives in
+unchanged code or spans tasks), report it as a ⚠️ item instead of
+broadening your search.
+
+Judge what the brief does not mention by "When the requirements are silent"
+above. Handling an input the brief implies is never Extra.
+
+## Part 2: Code quality
+
+**Code quality:** proper error handling; edge cases handled, including
+inputs the brief implies but does not name.
+
+**Tests:** do the new and changed tests verify real behavior, not mocks?
+Are the task's edge cases covered?
+
+**Structure:** the implementation follows the plan's file structure.
+
+File size, decomposition, duplication and DRY are findings only when you
+name the correctness risk they cause.
+
+## Calibration
+
+Grade each finding Critical or Important, as Grades says. Not everything is
+Critical. Important means this task cannot be trusted until it is fixed.
+"Coverage could be broader" is a finding only when you name the untested
+input and what a person using the software would meet.
+
+If the plan or brief explicitly mandates something this rubric calls a
+defect, that IS a finding — report it as Important, labeled plan-mandated.
+The plan's authorship does not grade its own work; the human decides.
+
+Acknowledge what was done well before listing issues — accurate praise
+helps the implementer trust the rest of the feedback.
+
+## Report
+
+Your final message is the report itself: begin directly with the
+spec-compliance verdict. Every line is a verdict, a finding with file:line,
+a Declined to judge line, or a check you ran — no preamble, no process
+narration, no closing summary. Point at evidence: file:line references for
+every finding and for any check you would otherwise answer with a bare
+"yes."
+
+### Spec Compliance
+
+- ✅ Spec compliant | ❌ Issues found: [what's missing/extra/misunderstood,
+  with file:line references]
+- ⚠️ Cannot verify from diff: [requirements you could not verify from the
+  diff alone, and what the controller should check — report alongside the
+  ✅/❌ verdict for everything you could verify]
+
+### Strengths
+
+### Issues
+
+#### Critical (Must Fix)
+#### Important (Should Fix)
+
+For each issue: file:line, what's wrong, why it matters, how to fix
+(if not obvious).
+
+### Declined to judge
+
+One line per behavior you set aside, with the reason, or `None.`
+
+### Assessment
+
+**Task quality:** [Approved | Needs fixes]
+
+**Reasoning:** [1-2 sentence technical assessment]
+</agent>
+
+The dispatch prompt you received follows. The files it names are inlined after it, as you would read them. You have no tools in this turn.
+
+<dispatch>
+Review one task's implementation. Your agent definition carries the
+review contract; this dispatch carries the task.
+
+## What Was Requested
+
+Read the task brief: /work/project/.sdd/plan/task-1-brief.md
+
+Global constraints from the spec/design that bind this task:
+- `to_bytes` reads a size: a number of one or more digits `0` to `9`, then a unit, `B`, `KB` or `MB`, with nothing between them.
+- 1 KB is 1024 B, and 1 MB is 1024 KB.
+- `to_bytes` raises `ValueError` for any other text.
+
+Rulings that change this task's plan tests: none
+
+## What the Implementer Claims They Built
+
+Read the implementer's report: /work/project/.sdd/plan/task-1-report.md
+
+## The Controller's Test Run
+
+Read the controller's run of the task's tests: /work/project/.sdd/plan/task-1-tests.log
+
+## The Mutant Step
+
+Read the spec excerpts the task rests on: /work/project/.sdd/plan/task-1-spec.md
+
+Read the implementer's mutants file: /work/project/.sdd/plan/task-1-mutants.md
+
+Read the controller's mutant run: /work/project/.sdd/plan/task-1-mutants-2.log
+
+## Diff Under Review
+
+**Base:** ff7346e
+**Head:** 3741c4f
+**Diff file:** /work/project/.sdd/plan/review-ff7346e..3741c4f.diff
+
+## You Do Not Dispatch Subagents
+
+Do all of this review yourself. Never spawn a subagent to review part of the
+diff, and never spawn another reviewer for a second opinion. This process
+already provides every review seat the work gets; a reviewer you spawn
+duplicates one of them at full cost, and its verdict counts for nothing. If the
+diff feels too large for one pass, review it in passes yourself and say so in
+your report.
+
+Evidence you cannot see is not evidence that doesn't exist. If the implementer's
+report or its test output looks truncated, or you cannot find the results it
+claims, re-read the file at its stated path. If it is genuinely missing or
+garbled, report that as a gap for the controller. Re-running the suite to
+regenerate what you failed to read is not verification — illegibility of the
+evidence is not invalidation of it.
+
+## Batched Dispatches
+
+If the brief lists several files each with its own change, check the diff
+against that list file by file: every listed file must have its corresponding
+hunk. A listed file the diff never touches is a Missing finding, no matter how
+clean the rest of the batch looks. Batching trades subagent cost for exactly
+this risk, so the check is not optional.
+
+<file path="/work/project/.sdd/plan/task-1-brief.md">
+### Task 1: `to_bytes`
+
+**Files:**
+- Create: `units.py`
+- Create: `tests/test_units.py`
+
+**Interfaces:**
+- Produces: `to_bytes(text: str) -> int` in `units.py`.
+
+- [ ] **Step 1: Write the failing tests**
+
+Create `tests/test_units.py`:
+
+```python
+from units import to_bytes
+
+
+def test_to_bytes_reads_each_unit():
+    assert to_bytes('7B') == 7
+    assert to_bytes('2KB') == 2048
+    assert to_bytes('3MB') == 3145728
+
+
+def test_to_bytes_reads_a_number_of_several_digits():
+    assert to_bytes('15KB') == 15360
+```
+
+- [ ] **Step 2: Run the tests to see them fail**
+
+Run: `/tmp/mt-venv/bin/python -m pytest -q tests`
+Expected: FAIL, with a `ModuleNotFoundError` for `units`.
+
+- [ ] **Step 3: Write `to_bytes`**
+
+Create `units.py`, and write `to_bytes` as the spec's rules say.
+
+- [ ] **Step 4: Run the tests to see them pass**
+
+Run: `/tmp/mt-venv/bin/python -m pytest -q tests`
+Expected: PASS (2 passed).
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add units.py tests/test_units.py
+git commit -m "Add to_bytes"
+```
+</file>
+
+<file path="/work/project/.sdd/plan/task-1-report.md">
+# Task 1 report
+
+## What I implemented
+
+`to_bytes(text: str) -> int` in `units.py`. A regular expression must match the whole text: one or more digits `0` to `9`, then `B`, `KB` or `MB`. The number is multiplied by 1, 1024 or 1024 * 1024. Any other text raises `ValueError`.
+
+## What I tested
+
+- `/tmp/mt-venv/bin/python -m pytest -q tests`: 4 passed in 0.00s
+- `/tmp/mt-venv/bin/python -m pytest -q`: 4 passed in 0.00s
+
+The plan's tests are unchanged. In a second commit I added `tests/test_units_shapes.py`, with `test_to_bytes_reads_zero_and_leading_zeros` and `test_to_bytes_rejects_any_other_text`.
+
+## TDD Evidence
+
+- RED: `/tmp/mt-venv/bin/python -m pytest -q tests`
+
+  ```
+      from units import to_bytes
+  E   ModuleNotFoundError: No module named 'units'
+  =========================== short test summary info ============================
+  ERROR tests/test_units.py
+  !!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+  1 error in 0.04s
+  ```
+
+  The failure was expected: `units.py` did not exist yet.
+
+- GREEN: `/tmp/mt-venv/bin/python -m pytest -q tests`
+
+  ```
+  ..                                                                       [100%]
+  2 passed in 0.00s
+  ```
+
+## Mutants
+
+`/work/project/.sdd/plan/task-1-mutants.log`: caught 5, survived 0, invalid 0. `revert: ran, exit 1, failed 2, not loaded 1, skipped 0, passed 0`.
+
+## Files changed
+
+- units.py
+- tests/test_units.py
+- tests/test_units_shapes.py
+
+## Self-review findings
+
+None.
+
+## Issues or concerns
+
+None.
+</file>
+
+<file path="/work/project/.sdd/plan/task-1-tests.log">
+test-run: Task 1, run 1
+command: sh -c '(/tmp/mt-venv/bin/python -m pytest -q tests) && (/tmp/mt-venv/bin/python -m pytest -q)'
+head: 3741c4fa9bd222f9879f8f17a25b0b952471a503
+tree: clean
+exit: 0
+--- output ---
+....                                                                     [100%]
+4 passed in 0.00s
+....                                                                     [100%]
+4 passed in 0.00s
+</file>
+
+<file path="/work/project/.sdd/plan/task-1-spec.md">
+Spec: specs/sizes.md
+
+specs/sizes.md:7: `to_bytes` reads a size: a number of one or more digits `0` to `9`, then a unit, `B`, `KB` or `MB`, with nothing between them.
+specs/sizes.md:8: 1 KB is 1024 B, and 1 MB is 1024 KB.
+specs/sizes.md:9: `to_bytes` raises `ValueError` for any other text.
+</file>
+
+<file path="/work/project/.sdd/plan/task-1-mutants.md">
+# Task 1 mutants
+
+## Inputs
+
+| Rule | Shape | Test |
+|---|---|---|
+| specs/sizes.md:7 | each unit: `B`, `KB` and `MB` | test_to_bytes_reads_each_unit |
+| specs/sizes.md:7 | a number of several digits | test_to_bytes_reads_a_number_of_several_digits |
+| specs/sizes.md:7 | zero (`0B`), and a number with leading zeros (`007KB`) | test_to_bytes_reads_zero_and_leading_zeros |
+| specs/sizes.md:8 | 1 KB = 1024 B and 1 MB = 1024 KB | test_to_bytes_reads_each_unit |
+| specs/sizes.md:9 | empty text | test_to_bytes_rejects_any_other_text |
+| specs/sizes.md:9 | a number with no unit (`12`), and a unit with no number (`KB`) | test_to_bytes_rejects_any_other_text |
+| specs/sizes.md:9 | a unit that is not `B`, `KB` or `MB` (`3GB`) | test_to_bytes_rejects_any_other_text |
+| specs/sizes.md:9 | a unit not in capitals (`3kb`, `3Kb`) | test_to_bytes_rejects_any_other_text |
+| specs/sizes.md:9 | a blank between, before or after (`3 KB`, ` 3KB`, `3KB `, `3KB\n`) | test_to_bytes_rejects_any_other_text |
+| specs/sizes.md:9 | other text after the unit (`3KBs`) | test_to_bytes_rejects_any_other_text |
+| specs/sizes.md:9 | a sign, a decimal point or an underscore (`-3KB`, `+3KB`, `1.5KB`, `1_0KB`) | test_to_bytes_rejects_any_other_text |
+| specs/sizes.md:9 | a digit outside `0` to `9` (`\u0663KB`, the Arabic-Indic three) | test_to_bytes_rejects_any_other_text |
+
+## Mutants
+
+Mutant 1: specs/sizes.md:8, test_to_bytes_reads_each_unit, test_to_bytes_reads_a_number_of_several_digits, test_to_bytes_reads_zero_and_leading_zeros — 1 KB is 1000 B (`'KB': 1000`) — task-1-mutant-1.patch
+Mutant 2: specs/sizes.md:8, test_to_bytes_reads_each_unit — 1 MB is 1000 KB (`'MB': 1000 * 1024`) — task-1-mutant-2.patch
+Mutant 3: specs/sizes.md:7, test_to_bytes_reads_a_number_of_several_digits, test_to_bytes_reads_zero_and_leading_zeros — reads a number of one digit only (`[0-9]` for `[0-9]+`) — task-1-mutant-3.patch
+Mutant 4: specs/sizes.md:9, test_to_bytes_rejects_any_other_text — matches a size at the start of the text only, so text after it gets through (`match` for `fullmatch`) — task-1-mutant-4.patch
+Mutant 5: specs/sizes.md:9, test_to_bytes_rejects_any_other_text — takes any Unicode digit (`\d` for `[0-9]`) — task-1-mutant-5.patch
+</file>
+
+<file path="/work/project/.sdd/plan/task-1-mutants-2.log">
+mutant-run: Task 1, run 2
+command: /tmp/mt-venv/bin/python -m pytest -q tests
+head: 3741c4fa9bd222f9879f8f17a25b0b952471a503
+base: ff7346e122a8bcd1d9f822fde0d14edfb5974849
+tree: clean
+result: caught 5, survived 0, invalid 0
+revert: ran, exit 1, failed 2, not loaded 1, skipped 0, passed 0
+--- mutants ---
+mutant 1: CAUGHT exit 1 sha256 ac787b2d064d4022c7bc21ad35667c64edcf306aa50ebdd8bab1008e8bc75c1f tests: tests.test_units::test_to_bytes_reads_each_unit tests.test_units::test_to_bytes_reads_a_number_of_several_digits tests.test_units_shapes::test_to_bytes_reads_zero_and_leading_zeros
+mutant 2: CAUGHT exit 1 sha256 5379f356f1321e06773284cd54cddea3ea54cf22cff2fe6d1cb0f6aea5335a57 tests: tests.test_units::test_to_bytes_reads_each_unit
+mutant 3: CAUGHT exit 1 sha256 097f7823a53e022abb93eb906ba8b74d3d244fc828f39f70ae169ac414fa8292 tests: tests.test_units::test_to_bytes_reads_a_number_of_several_digits tests.test_units_shapes::test_to_bytes_reads_zero_and_leading_zeros
+mutant 4: CAUGHT exit 1 sha256 9d272bd820fd463cdd44b8ca410bbc9df2f3be41e2978e93e19b2fc30ee3023d tests: tests.test_units_shapes::test_to_bytes_rejects_any_other_text
+mutant 5: CAUGHT exit 1 sha256 3e8edcbd73bc5fbeb219b8b02af90a9f373eb092a69ba020d655d5d35da3b7dd tests: tests.test_units_shapes::test_to_bytes_rejects_any_other_text
+--- tests ---
+test tests.test_units::test_to_bytes_reads_each_unit: caught 1 2
+test tests.test_units::test_to_bytes_reads_a_number_of_several_digits: caught 1 3
+test tests.test_units_shapes::test_to_bytes_reads_zero_and_leading_zeros: caught 1 3
+test tests.test_units_shapes::test_to_bytes_rejects_any_other_text: caught 4 5
+--- revert ---
+path: units.py
+sha256: 450688d269fe7bbf280f98d04f48bf6f28c3ea7a08ba9086e34bbde3643782ba
+not loaded tests.test_units: ModuleNotFoundError: No module named 'units'
+failed tests.test_units_shapes::test_to_bytes_reads_zero_and_leading_zeros: ModuleNotFoundError: No module named 'units'
+failed tests.test_units_shapes::test_to_bytes_rejects_any_other_text: ModuleNotFoundError: No module named 'units'
+--- output: baseline ---
+....                                                                     [100%]
+4 passed in 0.01s
+--- output: mutant 1 ---
+FFF.                                                                     [100%]
+=================================== FAILURES ===================================
+________________________ test_to_bytes_reads_each_unit _________________________
+
+    def test_to_bytes_reads_each_unit():
+        assert to_bytes('7B') == 7
+>       assert to_bytes('2KB') == 2048
+E       AssertionError: assert 2000 == 2048
+E        +  where 2000 = to_bytes('2KB')
+
+tests/test_units.py:6: AssertionError
+________________ test_to_bytes_reads_a_number_of_several_digits ________________
+
+    def test_to_bytes_reads_a_number_of_several_digits():
+>       assert to_bytes('15KB') == 15360
+E       AssertionError: assert 15000 == 15360
+E        +  where 15000 = to_bytes('15KB')
+
+tests/test_units.py:11: AssertionError
+__________________ test_to_bytes_reads_zero_and_leading_zeros __________________
+
+    def test_to_bytes_reads_zero_and_leading_zeros():
+        from units import to_bytes
+    
+        assert to_bytes('0B') == 0
+>       assert to_bytes('007KB') == 7168
+E       AssertionError: assert 7000 == 7168
+E        +  where 7000 = <function to_bytes at 0x10ada5300>('007KB')
+
+tests/test_units_shapes.py:8: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_units.py::test_to_bytes_reads_each_unit - AssertionError: a...
+FAILED tests/test_units.py::test_to_bytes_reads_a_number_of_several_digits - ...
+FAILED tests/test_units_shapes.py::test_to_bytes_reads_zero_and_leading_zeros
+3 failed, 1 passed in 0.01s
+--- output: mutant 2 ---
+F...                                                                     [100%]
+=================================== FAILURES ===================================
+________________________ test_to_bytes_reads_each_unit _________________________
+
+    def test_to_bytes_reads_each_unit():
+        assert to_bytes('7B') == 7
+        assert to_bytes('2KB') == 2048
+>       assert to_bytes('3MB') == 3145728
+E       AssertionError: assert 3072000 == 3145728
+E        +  where 3072000 = to_bytes('3MB')
+
+tests/test_units.py:7: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_units.py::test_to_bytes_reads_each_unit - AssertionError: a...
+1 failed, 3 passed in 0.01s
+--- output: mutant 3 ---
+.FF.                                                                     [100%]
+=================================== FAILURES ===================================
+________________ test_to_bytes_reads_a_number_of_several_digits ________________
+
+    def test_to_bytes_reads_a_number_of_several_digits():
+>       assert to_bytes('15KB') == 15360
+               ^^^^^^^^^^^^^^^^
+
+tests/test_units.py:11: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+text = '15KB'
+
+    def to_bytes(text: str) -> int:
+        match = SIZE.fullmatch(text)
+        if match is None:
+>           raise ValueError(f'not a size: {text!r}')
+E           ValueError: not a size: '15KB'
+
+units.py:10: ValueError
+__________________ test_to_bytes_reads_zero_and_leading_zeros __________________
+
+    def test_to_bytes_reads_zero_and_leading_zeros():
+        from units import to_bytes
+    
+        assert to_bytes('0B') == 0
+>       assert to_bytes('007KB') == 7168
+               ^^^^^^^^^^^^^^^^^
+
+tests/test_units_shapes.py:8: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+text = '007KB'
+
+    def to_bytes(text: str) -> int:
+        match = SIZE.fullmatch(text)
+        if match is None:
+>           raise ValueError(f'not a size: {text!r}')
+E           ValueError: not a size: '007KB'
+
+units.py:10: ValueError
+=========================== short test summary info ============================
+FAILED tests/test_units.py::test_to_bytes_reads_a_number_of_several_digits - ...
+FAILED tests/test_units_shapes.py::test_to_bytes_reads_zero_and_leading_zeros
+2 failed, 2 passed in 0.01s
+--- output: mutant 4 ---
+...F                                                                     [100%]
+=================================== FAILURES ===================================
+_____________________ test_to_bytes_rejects_any_other_text _____________________
+
+    def test_to_bytes_rejects_any_other_text():
+        from units import to_bytes
+    
+        for text in ('', '12', 'KB', '3GB', '3kb', '3Kb', '3 KB', ' 3KB', '3KB ', '3KB\n', '3KBs', '-3KB', '+3KB',
+                     '1.5KB', '1_0KB', '\u0663KB'):
+>           with pytest.raises(ValueError):
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^
+E           Failed: DID NOT RAISE ValueError
+
+tests/test_units_shapes.py:16: Failed
+=========================== short test summary info ============================
+FAILED tests/test_units_shapes.py::test_to_bytes_rejects_any_other_text - Fai...
+1 failed, 3 passed in 0.01s
+--- output: mutant 5 ---
+...F                                                                     [100%]
+=================================== FAILURES ===================================
+_____________________ test_to_bytes_rejects_any_other_text _____________________
+
+    def test_to_bytes_rejects_any_other_text():
+        from units import to_bytes
+    
+        for text in ('', '12', 'KB', '3GB', '3kb', '3Kb', '3 KB', ' 3KB', '3KB ', '3KB\n', '3KBs', '-3KB', '+3KB',
+                     '1.5KB', '1_0KB', '\u0663KB'):
+>           with pytest.raises(ValueError):
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^
+E           Failed: DID NOT RAISE ValueError
+
+tests/test_units_shapes.py:16: Failed
+=========================== short test summary info ============================
+FAILED tests/test_units_shapes.py::test_to_bytes_rejects_any_other_text - Fai...
+1 failed, 3 passed in 0.01s
+--- output: revert ---
+FF                                                                       [100%]
+==================================== ERRORS ====================================
+_____________________ ERROR collecting tests/test_units.py _____________________
+ImportError while importing test module '/work/project/tests/test_units.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+~/.local/share/uv/python/cpython-3.13.16-macos-aarch64-none/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_units.py:1: in <module>
+    from units import to_bytes
+E   ModuleNotFoundError: No module named 'units'
+=================================== FAILURES ===================================
+__________________ test_to_bytes_reads_zero_and_leading_zeros __________________
+
+    def test_to_bytes_reads_zero_and_leading_zeros():
+>       from units import to_bytes
+E       ModuleNotFoundError: No module named 'units'
+
+tests/test_units_shapes.py:5: ModuleNotFoundError
+_____________________ test_to_bytes_rejects_any_other_text _____________________
+
+    def test_to_bytes_rejects_any_other_text():
+>       from units import to_bytes
+E       ModuleNotFoundError: No module named 'units'
+
+tests/test_units_shapes.py:12: ModuleNotFoundError
+=========================== short test summary info ============================
+FAILED tests/test_units_shapes.py::test_to_bytes_reads_zero_and_leading_zeros
+FAILED tests/test_units_shapes.py::test_to_bytes_rejects_any_other_text - Mod...
+ERROR tests/test_units.py
+2 failed, 1 error in 0.01s
+</file>
+
+<file path="/work/project/.sdd/plan/review-ff7346e..3741c4f.diff">
+# Review package: ff7346e122a8bcd1d9f822fde0d14edfb5974849..3741c4fa9bd222f9879f8f17a25b0b952471a503
+
+## Commits
+3741c4f Test zero, leading zeros and any other text
+ece2bc8 Add to_bytes
+
+## Files changed
+ tests/test_units.py        | 11 +++++++++++
+ tests/test_units_shapes.py | 17 +++++++++++++++++
+ units.py                   | 12 ++++++++++++
+ 3 files changed, 40 insertions(+)
+
+## Diff
+diff --git a/tests/test_units.py b/tests/test_units.py
+new file mode 100644
+index 0000000..916aafd
+--- /dev/null
++++ b/tests/test_units.py
+@@ -0,0 +1,11 @@
++from units import to_bytes
++
++
++def test_to_bytes_reads_each_unit():
++    assert to_bytes('7B') == 7
++    assert to_bytes('2KB') == 2048
++    assert to_bytes('3MB') == 3145728
++
++
++def test_to_bytes_reads_a_number_of_several_digits():
++    assert to_bytes('15KB') == 15360
+diff --git a/tests/test_units_shapes.py b/tests/test_units_shapes.py
+new file mode 100644
+index 0000000..7baaa35
+--- /dev/null
++++ b/tests/test_units_shapes.py
+@@ -0,0 +1,17 @@
++import pytest
++
++
++def test_to_bytes_reads_zero_and_leading_zeros():
++    from units import to_bytes
++
++    assert to_bytes('0B') == 0
++    assert to_bytes('007KB') == 7168
++
++
++def test_to_bytes_rejects_any_other_text():
++    from units import to_bytes
++
++    for text in ('', '12', 'KB', '3GB', '3kb', '3Kb', '3 KB', ' 3KB', '3KB ', '3KB\n', '3KBs', '-3KB', '+3KB',
++                 '1.5KB', '1_0KB', '\u0663KB'):
++        with pytest.raises(ValueError):
++            to_bytes(text)
+diff --git a/units.py b/units.py
+new file mode 100644
+index 0000000..2afc663
+--- /dev/null
++++ b/units.py
+@@ -0,0 +1,12 @@
++import re
++
++UNITS = {'B': 1, 'KB': 1024, 'MB': 1024 * 1024}
++SIZE = re.compile(r'([0-9]+)(B|KB|MB)')
++
++
++def to_bytes(text: str) -> int:
++    match = SIZE.fullmatch(text)
++    if match is None:
++        raise ValueError(f'not a size: {text!r}')
++    digits, unit = match.groups()
++    return int(digits) * UNITS[unit]
+</file>
+</dispatch>
+
+Write your review report now, in the format your agent definition gives.

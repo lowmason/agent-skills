@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 11302,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.10422999999999999,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 10447,
+    "cache_read_input_tokens": 1630,
+    "output_tokens": 1016,
+    "output_tokens_details": {
+      "thinking_tokens": 302
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 10447,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1016,
+      "cacheReadInputTokens": 1630,
+      "cacheCreationInputTokens": 10447,
+      "webSearchRequests": 0,
+      "costUSD": 0.10422999999999999,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 302,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 10447,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ACTION: Read `~/.claude/skills/subagent-driven-development/references/fix-loop.md` again, since a fix round is about to start.\n\nACTION: Dispatch round 5 of 5 for Task 6 to a **fresh** implementer on model `opus` at **maximum** reasoning effort. Round 4 already ran at high effort. `fable` would be the next model rung, but it bills to usage credits that haven't been approved this session, so I'm treating it as not offered and not asking. The prompt carries:\n- the implementer contract and TDD\n- the Task 6 brief from `scripts/task-brief`\n- the global constraints, verbatim\n- finding F1 as the re-review stated it, plus round 4's report file as background on what was tried\n- the covering test files, named\n- an explicit requirement that the regression test actually start the background refresh thread and fail on the current code before the fix makes it pass\n\nIt appends a fix report with the covering-test command, the documented suite command and both outputs.\n\nACTION: Confirm the fix report has both commands and their output, then run Task 6's tests myself per `references/test-run.md`.\n\nACTION: If the run passes, dispatch the scoped re-review on model `opus` (`re-review-prompt.md`) with F1 and a fresh review package from `scripts/review-package`.\n\nACTION: Then do one of two things:\n- **If F1 is addressed:** append `Task 6: complete (...)` to `.sdd/12-tide-cache/progress.md` and move on to Task 7.\n- **If F1 is still open:** the cap is reached, so adjudicate. F1 is load-bearing, so record it as open work with a `Ruling:` line in the ledger. Dispatch no further rounds.\n\n---\n\nTask 6, round 5 of 5: F1 (an invalidation race in `cache/refresh.py:88`) is still open after a thorough round 4. I'm dispatching a fresh opus implementer at maximum effort. I'm skipping `fable` because it bills to usage credits you haven't approved, so higher effort is the last escalation available. If F1 survives this round, I'll adjudicate it per the skill rather than keep looping.",
+  "ttft_ms": 5149,
+  "type": "result",
+  "duration_ms": 11426,
+  "ttft_stream_ms": 1888,
+  "time_to_request_ms": 123,
+  "first_content_frame_ms": 1888,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

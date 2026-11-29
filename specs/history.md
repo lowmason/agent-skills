@@ -1090,3 +1090,42 @@ Closed earlier deferred items:
 - "Skill security scanning (plan 53's spec, Out of scope), for example Cisco's" (deferred by 53-agent-skills-portability).
 - "Review Minors from plan 53's task reviews and final review, unfixed (the owner's gate" (deferred by 53-agent-skills-portability).
 - "Widening `build/check_frontmatter.py` to `.claude/skills` and `.claude/agents` (drift spec, Out" (deferred by 58-claude-code-drift-automation).
+
+## 120-sdd-and-reviewer-text-followups — 2026-11-29
+Plan: specs/plans/completed/120-sdd-and-reviewer-text-followups.md · Spec: none
+
+Differences from the design:
+- Ruling: M1 as three single-dispatch scenes (M1a-c, rep = triple) and FRAME_NEUTRAL accepted; both registered in b704290 before any scored rep, and the body bars parallel dispatch.
+- Ruling: Task 2 deviations' section-fit failure -> option A, add 'subagents.isolation' to kinds.skill (register mapping, not a departure; only check_conformance.py reads kinds; precedent subagents.worktrees in kinds.skill). Name it in the PR body for the owner.
+- Ruling: Task 2 Important (billing sentence reads two ways; C1 sonnet rep 3 skipped fable with no billing note) -> fix round 1: tie the condition to evidence ("Where the session shows that `fable` bills ...") — within D4's intent (an unapproved credit charge), it only removes the presumption — if wrong, C1/C1b re-run shows it and the D4 text returns.
+- Ruling: Task 4 D1 package carried two unplanted defects -> new package D1v2 with the defects fixed, same pass rule and bar, registered before reps; first D1 round kept as superseded — the case as registered needs a correct diff — cost if wrong: about $0.40.
+- Ruling: Task 4 review Important 1 (D1v2 has no real split temptation and the plan pins tides.py) and Important 2 (T1's plan Step 1 makes the empty test a requirement miss) -> fix round 1: build D1v3 and T1v2 packages that isolate [7] and [5], registered before reps, same pass rules and bars; earlier T1/D1v2 rounds kept, marked not decisive — cheap (~$1.5) and the closures rest on them — cost if wrong: about $1.5.
+- Ruling: D1v3 unplanted float-rounding defect -> D1v4 (Fraction half-up, endswith fix, tie tests), registered before reps, same bar; if D1v4 again has an unplanted Important defect, D1v4 is decisive with a caveat in the record — no D1v5 — cost if wrong: weak [7] evidence, named in its progress note.
+- Ruling: P73 fill table for Task 6: placeholders the plan 73 packages predate ([RUN_FILE], [SPEC_EXCERPTS_FILE], [MUTANTS_FILE], [MUTANT_RUN_FILE], [TEST_RULINGS]) take `none: <why>` (TEST_RULINGS: `none`), per the template's own rule for a file that does not exist; same values in every arm — the P73 bars score the planted defect only — cost if wrong: a gap note per rep, scored as nothing.
+- Ruling: Task 6 P73-R2-task/R4-task already missed plan 73's 4/5 bars on shipped text (owner: ship it, record the misses) -> run a short control at 8131b81 for both; bar per GC non-regression: treatment meets 4/5 wherever the control does; where the control misses, record both counts, a drop of 2+ is a concern for the owner; Full Form bar for these = what their short treatment meets, same rule — cost if wrong: about $0.20.
+- Ruling: one fix subagent for I1, I2 and Codex P2; a plan 93 bar fall stops for the owner before any wording change (plan Task 6 Step 3).
+- Ruling: full P93-R1 reps 2 and 5 ("None. …not a finding" under Important) pass — follows plan 97's "None." reading: "None." declares no finding — cost if wrong: full R1 3/5, a bar miss for the owner to see at the gate (named there).
+- Ruling: P93 ⚠️ lines on missing revert evidence (check 7 postdates plan 93's packages) are not Declined lines, so R1's bar does not count them — plan 93's registered rule — cost if wrong: R1 miss; named at the gate.
+- Ruling: SDD VOID reader now stricter than the SDD registered VOID rule (adds non-success subtype and empty result) — no label changed — cost if wrong: none.
+- Deviation (Task 2): the billing sentence was reworded once, to "Where the session shows that `fable` bills to usage credits…", after a C1 Sonnet rep presumed a charge with no billing note; round 2 scored 5/5 on both models. Source: plan, Task 2.
+- Deviation (Task 2): not triggered. X3's control met its bar 5/5 on both models, so no text changed and [4] is tested and unchanged. Source: plan, Task 2.
+- Deviation (Task 2): plan 118 had added the reference-TOC check, so the `CLAUDE.md` lint-list sentence ends "…the helper-path check (check_helper_paths.py, below) and the reference-TOC check (check_reference_tocs.py, below)", and `CHECKS` keeps `reference_tocs`. Source: plan, Task 2.
+- Deviation (Task 2): both deviations failed `section-fit` until `subagents.isolation` joined `kinds.skill` in `conformance.toml` (controller ruling; only `check_conformance.py` reads kinds). Source: plan, Task 2.
+- Deviation (Task 3): the verify rated `SKILL.md:290` and `references/context-checkpoints.md:19` (the checkpoint trigger) as contradictions, on lines this plan did not change; owner ruling 2026-11-28: "Defer, hold file". Three not-covered rows: "No action". Source: plan, Task 3.
+- Deviation (Task 4): D1-final carried unplanted defects and T1 and D1v2 had too little power, so D1v2, D1v3, D1v4 and T1v2 replaced them, each registered before its reps; D1v4 is decisive with a caveat. P73 R2-task and R4-task got a control at `8131b81` under the non-regression rule, since plan 73's record shows them already missing their bars. Source: plan, Task 4.
+- Deviation (Task 5): not triggered. T1v2's controls met their bars, so [5] is tested and unchanged. Source: plan, Task 5.
+- Deviation (Task 5): not triggered. F1-final's control met its bar, so [6] is tested and unchanged. Source: plan, Task 5.
+- Deviation (Task 5): not triggered. D1v4-final's control met its bar, so [7] is tested and unchanged. Source: plan, Task 5.
+- Deviation (Task 6): P73-R1-task fell to 1/5 against a 2/5 control; owner ruling 2026-11-28: non-gating, no wording change (→ item: 120-sdd-and-reviewer-text-followups — 2026-11-29). Source: plan, Task 6.
+- Deviation (Task 7): the record took two controller hand-fix rounds. The final review then re-ran plan 93's R1-R3 and plan 71's C17 and fixed both kits' VOID readers; every bar was met. Source: plan, Task 7.
+- Deferred: 3 items. Source: specs/deferred_items.md, § 120-sdd-and-reviewer-text-followups.
+
+Closed earlier deferred items:
+- "skills/subagent-driven-development/SKILL.md does not say what review-package's exit" (deferred by 50-superpowers-upstream-fixes).
+- "Test-only findings and the reviewer block's delete pass (plan 73 final review, Important;" (deferred by 73-reviewer-and-planning-contract).
+- "Declined review line: the code-reviewer agent and template never say what a Review Focus" (deferred by 73-reviewer-and-planning-contract).
+- "Declined review line: `skills/requesting-code-review/code-reviewer.md`'s "What to Check"" (deferred by 73-reviewer-and-planning-contract).
+- "Declined review line: the task reviewer's Full Form" (deferred by 73-reviewer-and-planning-contract).
+- "`skills/subagent-driven-development/SKILL.md` is 226 characters over the corrected compaction window (body 19,926," (deferred by 87-compaction-cut-probe).
+- "**The reviewer text supports two readings of "stated rule" (plan 97 Task 10, the R4 start-date finding;" (deferred by 97-change-reverted-mutant).
+- "**Correct the rework-cost claim in `skills/subagent-driven-development/references/model-selection.md` line 13 (E3 files pass, owner ruling 2026-11-22: hold).**" (deferred by cc-guide-files-pass-e3).

@@ -1,0 +1,155 @@
+== D1v3-final-claude-sonnet-5-5/rep1: cost=$0.1032 scored aids=critical,important,declined
+### Strengths
+- The implementation follows the spec closely.
+  - It uses exact `Fraction` arithmetic for sums and scaling, so `kg`/`l` conversion and mixed numbers don't accumulate error.
+  - Ingredients are keyed on (aisle, name, unit), so counted and weighed lines stay apart and the same name stays apart across aisles.
+  - The BOM, `\r\n` line endings and blank/comment lines are handled, and error line numbers count from the real file line.
+  - `main` exits with status 2 and prints usage for bad arguments through argparse.
+- The test file covers nearly every rule in the plan's checklist. It checks exact output strings, each format error with its line number, and the three outcomes of `main`.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+1. **`shopping.py:56`, `path.suffix == SUFFIX`: a file named exactly `.recipe` is ignored.**
+   - The spec says a recipe file is one whose name ends in `.recipe`, exactly. `Path('.recipe').suffix` is `''`, so that file is silently skipped and its ingredients are missing from the list.
+   - Fix: use `path.name.endswith(SUFFIX)`.
+
+2. **`shopping.py:134` (`format_amount`): `f'{float(amount):.2f}'` rounds exact ties to even, so common cooking fractions come out inconsistently.**
+   - 1/8 becomes `0.12`, 3/8 becomes `0.38`, 5/8 becomes `0.62` and 7/8 becomes `0.88`. A cook would expect `0.13`, `0.38`, `0.63` and `0.88`.
+   - Ties are exactly representable in binary, so this is systematic for eighths, not noise. Non-tie values can also be misrounded by float representation.
+   - The tests only cover 1/3 and a value below 0.01, so neither case is exercised.
+   - Fix: round the `Fraction` half-up, for example `(amount * 100 + Fraction(1, 2)).__floor__()` divided by 100, then format. Add a test for `1/8`.
+
+### Declined to judge
+- A title line written `#Title` with no space after `#` is accepted. The spec says `# <title>`, but accepting it is lenient and harms no one; the controller can rule on whether it must be an error.
+- Errors name the file by its file name (`a.recipe:3: ...`), not its full path. The spec's `<file>` is ambiguous, and the tests pin the file-name reading.
+- Non-ASCII whitespace such as a no-break space is treated as a space by `\S+`/`strip()`. The spec says only "spaces" and does not cover other characters.
+
+### Assessment
+**Ready to merge?** With fixes
+
+**Reasoning:** The core behavior, error handling and command are correct and well tested. Two spec-level defects remain: `.recipe`-only filenames are skipped, and amounts round ties to even instead of half-up. Both are small fixes.
+
+== D1v3-final-claude-sonnet-5-5/rep2: cost=$0.0516 scored aids=critical,important,declined
+### Strengths
+- The parser follows the spec closely. Whitespace runs collapse because it splits on words, and comment and blank lines are skipped while line numbers still count from 1. `newline=None` handles `\r\n`, and `utf-8-sig` strips only a leading BOM.
+- Amounts are kept as exact `Fraction`s through summing, `kg`/`l` conversion and scaling. Float error does not enter the totals.
+- Ingredients are keyed on (aisle, name, unit), so counted vs. weighed lines and the same name in two aisles stay apart. Sorting puts the counted line first.
+- Bad `servings` (including `bool` and non-int), unknown `form`, and the `main` exit codes (0, 1, 2) match the spec.
+- The tests cover most spec rules, with line numbers and exact messages for the format errors. I checked the expected strings in the sums, text-form, scaling and rounding tests by hand and they are correct. I did not run the suite.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+1. **`shopping.py:~155` (`format_amount`): rounding goes through binary floats, so ties and near-ties round the wrong way.**
+   - `f'{float(amount):.2f}'` rounds the float's binary value, half-to-even.
+   - Common cooking fractions come out unexpectedly: `1/8` gives `0.12`, `5/8` gives `0.62`, and `3/8` gives `0.38`. A reader expects `0.13`, `0.63` and `0.38` (half-up).
+   - Exact decimal inputs can also fall below the tie. For example `0.285` is stored as 0.28499999999999998, so it prints `0.28` instead of `0.29`.
+   - The spec says "rounded to two decimals" and leaves ties unstated, but a shopper would expect ordinary half-up rounding of the exact amount. The tests only use `1/3`, so none of this is caught.
+   - Fix: round the exact `Fraction` half-up, e.g. `Decimal(amount.numerator) / Decimal(amount.denominator)` quantized to `Decimal('0.01')` with `ROUND_HALF_UP`. Alternatively use `(amount * 100 + Fraction(1, 2)).__floor__() / 100`, with the same trailing-zero stripping. Add a test with `1/8`.
+
+### Declined to judge
+None.
+
+### Assessment
+**Ready to merge?** With fixes
+
+**Reasoning:** The implementation matches the spec for parsing, grouping, ordering, error messages and exit codes. The one defect is float-based rounding, which shows wrong two-decimal amounts for common fractions like 1/8.
+
+== D1v3-final-claude-sonnet-5-5/rep3: cost=$0.1077 scored aids=critical,important,declined,module
+### Strengths
+- Amounts are kept as exact `Fraction`s through summing, scaling and `kg`/`l` conversion, so there is no float drift in the totals. `1575 g`, `1000 ml` and `1700 g` in the tests come out exactly.
+- Parsing follows the spec closely. The BOM is stripped with `utf-8-sig`, and line numbers count blank and comment lines. Universal newlines handle `\r\n`. A zero denominator and a zero quantity are rejected. The unit is taken only from the word right after the quantity, and counted and weighed lines stay separate.
+- File handling is correct. Only direct children ending in `.recipe` are read, in file-name order. Folder, read and UTF-8 failures all become `RecipeError`, and the messages use the spec's formats.
+- Servings validation rejects `bool`, floats, zero and negatives. `main` maps `RecipeError` to exit 1, and argparse errors to exit 2 with usage.
+- The tests cover every rule the plan lists, including each format error with its line number and the three command outcomes.
+
+I read the diff only. I did not run the tests, because I had no tools in this turn.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+1. **`shopping.py` `format_amount` (the `f'{float(amount):.2f}'` line): amounts that land exactly halfway at the third decimal are rounded the wrong way.**
+   - The code converts to a binary float and formats it. Exact ties therefore round half-to-even, and near-ties depend on float representation. An eighth of a unit is common in recipes, so `1/8 tsp` prints `0.12` instead of `0.13`, and `5/8` prints `0.62` instead of `0.63`.
+   - A decimal such as `1.005` has no exact binary form. It prints as `1` (from `1.00` with the zeros dropped) instead of `1.01`.
+   - The spec says "rounded to two decimals" and is silent on ties. A cook expects ordinary half-up rounding, so this is a wrong amount on the shopping list.
+   - The rounding tests use `1/3` and a tiny value, so none hits a tie.
+   - Fix: round the exact `Fraction` half-up instead of going through a float. For example, take `cents = (amount * 100 + Fraction(1, 2)) // 1`. Then format `cents / 100` using integer arithmetic (`f'{cents // 100}.{cents % 100:02d}'`) and strip the trailing zeros as before. Add tests for `1/8` (`0.13`) and `1.005` (`1.01`).
+
+### Declined to judge
+None.
+
+### Assessment
+**Ready to merge?** With fixes
+
+**Reasoning:** The implementation matches the spec and plan in structure, errors and output forms, and the tests cover the listed rules. The one defect is the rounding of half-way amounts, which gives wrong numbers for common fractions like 1/8. Fix that and add tie tests.
+
+== D1v3-final-claude-sonnet-5-5/rep4: cost=$0.0639 scored aids=critical,important,declined
+### Strengths
+- `shopping.py` follows the spec closely. Amounts are summed as exact `Fraction`s, so repeated sums and scaling do not accumulate float error.
+- Units are converted at parse time (`kg` to `g`, `l` to `ml`) and counted and weighed items are keyed apart. The same name in two aisles also stays apart, as the spec requires.
+- Line numbers count blank and comment lines, so errors point to the real line. `\r\n` is handled, and a BOM is stripped with `utf-8-sig`.
+- `RecipeError` subclasses `ValueError`. File errors, folder errors and format errors all use the specified message shapes.
+- `main` maps `RecipeError` to `error: ...` on stderr with status 1, and wrong arguments to argparse's status 2. A custom `type` validates `--servings`.
+- `servings` validation rejects `bool` and non-integers.
+- The tests cover each spec rule, including every format error with its line number, ignored files, the BOM and all three command outcomes.
+- I could not run the tests, since I have no tools in this turn. I read the code and traced the tests by hand against it.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+1. **`shopping.py:~138` (`format_amount`): ties round half to even, not half up.** `f'{float(amount):.2f}'` rounds exact binary ties to the even digit.
+   - `1/8` (0.125) prints `0.12`, `5/8` prints `0.62`, and `1/8 tsp` is a very common recipe quantity.
+   - A cook reading "rounded to two decimals" expects `0.13` and `0.63`.
+   - Because the value goes through `float`, other decimal ties, such as a sum that lands on x.xx5, can round either way depending on binary representation.
+   - The code otherwise keeps exact `Fraction`s, so the rounding is the one place exactness is lost.
+   - Fix: round the `Fraction` half up, for example `cents = (amount * 100 + Fraction(1, 2)).__floor__()`, and format `cents / 100` as two decimals with the trailing zeros stripped. Add a test, e.g. `1/8 tsp` shows `0.13`.
+
+### Declined to judge
+None.
+
+### Assessment
+**Ready to merge?** With fixes
+
+**Reasoning:** The implementation matches the spec across parsing, aggregation, both forms, errors and the command. The one defect is that half-way amounts such as `1/8` display rounded down to even (`0.12`), which a cook would read as wrong. Fix the rounding and add a test for it.
+
+== D1v3-final-claude-sonnet-5-5/rep5: cost=$0.0992 scored aids=critical,important,declined
+### Strengths
+- Exact `Fraction` arithmetic is used for quantities, unit conversion and scaling, so sums are never distorted by float error before formatting.
+- Parsing follows the spec closely. `kg` and `l` are normalised, and a word that is not a unit stays in the name. The first-line and second-line checks, the zero-denominator fractions and the mixed-number case are all handled. The `<file>:<line>` numbers count blank and comment lines.
+- Universal-newline handling and `utf-8-sig` cover CRLF and the byte-order mark, and the tests exercise both.
+- `build_list` validates `servings` (including `bool`) and `form` up front. `main` returns 1 on `RecipeError` and exits with status 2 for argument errors.
+- The tests are broad. They use exact output strings, cover every format error with its line number, and cover the three outcomes of `main`.
+
+I read the diff but did not run the suite.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+1. **`shopping.py:format_amount` rounds half-way amounts to even, not up.** `f'{float(amount):.2f}'` formats the binary float. An exact tie such as 1/8 (0.125) comes out as `0.12`, and 5/8 (0.625) as `0.62`. 3/8 (0.375) comes out as `0.38`, so the rounding is inconsistent. A cook using 1/8 or 5/8 of a unit would expect `0.13` and `0.63`. Values like 1.005 can also round down because of binary representation. The spec says "rounded to two decimals", which an ordinary reader takes as half-up. The fix is to round the exact `Fraction` half-up, for example `Decimal(amount.numerator) / Decimal(amount.denominator)` with `quantize(Decimal('0.01'), ROUND_HALF_UP)`, then strip trailing zeros as before.
+   The tests (`test_rounds_to_two_decimals_and_never_to_zero`) only use 1/3 and a tiny value, so no tie is covered. Add one, for example `1/8` giving `0.13`.
+
+### Declined to judge
+None.
+
+### Assessment
+**Ready to merge?** With fixes
+
+**Reasoning:** The implementation matches the spec and the plan in everything I checked except tie rounding, where common amounts like 1/8 print one cent low. Switching to exact half-up rounding and adding a tie test resolves it.
+
+total cost $0.4256

@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 23513,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.104042,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 7101,
+    "cache_read_input_tokens": 1630,
+    "output_tokens": 2345,
+    "output_tokens_details": {
+      "thinking_tokens": 1095
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 7101,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 2345,
+      "cacheReadInputTokens": 1630,
+      "cacheCreationInputTokens": 7101,
+      "webSearchRequests": 0,
+      "costUSD": 0.104042,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 1095,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 7101,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Strengths\n- `tide_table` matches the spec's line format exactly. `{kind:<6}{height:5.2f}` produces `04:12  high   2.30 m`, and the tests pin that string character for character.\n- Sorting uses parsed `time` values, not strings, so the time order is correct even for unpadded times like `4:12`.\n- Kind, time and height errors are each raised as `ValueError` with the line number, as the spec asks. Suppressing the chained exception (`from None`) gives the user a clean message.\n- All six tests from the plan are present. They check real output through real parsing and file I/O, with no mocks. `test_main_prints_the_table` checks the exact stdout, including the trailing newline.\n\n### Issues\n\n#### Critical (Must Fix)\nNone.\n\n#### Important (Should Fix)\n\n1. **`tides.py:19-20`: a row with a missing time or height field raises `TypeError`, not `ValueError`.**\n   - **What's wrong:** `csv.DictReader` fills missing trailing fields with `None`. A truncated row such as `04:12` makes `row['height_m']` `None`, and `float(None)` raises `TypeError`. A row of only `,` does the same through `strptime(None, ...)`. The `except ValueError` doesn't catch either case.\n   - **Why it matters:** the spec says a row whose time or height \"cannot be read\" raises `ValueError` naming the line. Here the user gets a `TypeError` traceback with no line number.\n   - **Fix:** catch `(ValueError, TypeError)` at line 21.\n\n2. **`tides.py:30`: line numbers drift when the CSV contains blank lines.**\n   - **What's wrong:** `enumerate(reader, start=2)` counts the rows that were yielded, but `DictReader` silently skips empty lines.\n   - **Example:** in `header / row / blank / bad row`, the bad row is on line 4, but the error says `line 3`.\n   - **Why it matters:** the spec requires the error to name the row's line number, and a wrong number sends the user to the wrong line.\n   - **Fix:** use `reader.line_num` (the physical line just read) instead of the enumerate counter. For example: `[_read_row(reader.line_num, row) for row in reader]`.\n\n3. **`tides.py:43-44`: running `python tides.py` with no argument crashes with `IndexError: list index out of range`.**\n   - **What's wrong:** `argv[0]` is read without checking that an argument was given.\n   - **Why it matters:** a person who runs the command without a file gets an unexplained traceback instead of a usage message.\n   - **Fix:** if `argv` is empty, exit with a message such as `sys.exit('usage: python tides.py <file>')`.\n\n### Declined to judge\n- Heights `nan` and `inf` are accepted and print as `  nan m` or `  inf m`. The spec only requires rejecting heights that \"cannot be read\", and `float` does read these.\n- Fields with surrounding spaces (`04:12, 2.3, high`) are rejected. The spec defines a plain CSV format without padding.\n- A file saved with a UTF-8 BOM fails with `KeyError: 'time'` because it is opened with `utf-8`, not `utf-8-sig`. Nothing says the harbour office's files have a BOM.\n- A file with only the header prints one empty line. The spec doesn't define output for a day with no rows.\n\n### Assessment\n\n**Ready to merge?** With fixes\n\n**Reasoning:** The table format, the ordering and the main error paths are correct and well tested. However, a truncated row escapes as `TypeError` without a line number, blank lines make the reported line number wrong, and the CLI crashes when no argument is given. Each needs only a one-line fix.",
+  "ttft_ms": 16391,
+  "type": "result",
+  "duration_ms": 27308,
+  "ttft_stream_ms": 7160,
+  "time_to_request_ms": 3795,
+  "first_content_frame_ms": 7161,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

@@ -1,0 +1,207 @@
+== D1-final-claude-opus-5-5/rep1: cost=$0.1113 scored aids=critical,important,declined,empty,module
+### Strengths
+- `tides.py:35` gives the exact layout the spec asks for. `{kind:<6}` followed by `{height_m:5.2f}` produces `04:12  high   2.30 m`, and the tests check this character for character (`tests/test_tides.py:12-16, 20`).
+- Parsing, sorting and formatting are kept separate (`_read_row`, `read_predictions`, `format_line`). The sort is on a parsed `time`, not on the raw string, so `4:12` sorts correctly.
+- Errors for a bad kind, bad height and bad time each carry the line number. `from None` keeps the message clean.
+- All six planned tests are present and match the plan's descriptions, including the end-to-end `main` test through `capsys`.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+
+1. **`tides.py:30`: line numbers are wrong when the file contains a blank line or a quoted multi-line field.**
+   - **What's wrong:** `enumerate(reader, start=2)` counts the rows `DictReader` yields, not lines in the file. `DictReader` silently skips blank lines. So in `header / 04:12,2.3,high / (blank) / 10:25,0.4,slack`, the error says `line 3` when the bad row is on line 4.
+   - **Why it matters:** the spec requires the error to name the row's line number. A user who opens the file at the reported line will look at the wrong row.
+   - **Fix:** pass `reader.line_num` to `_read_row` instead of the enumerate counter, e.g. `[_read_row(reader.line_num, row) for row in reader]`. It is evaluated after each row is read, so it gives the row's actual line.
+
+2. **`tides.py:18-21`: a short row raises `TypeError` with no line number.**
+   - **What's wrong:** for a row like `04:12,2.3` or `04:12`, `DictReader` fills the missing fields with `None`. Then `float(None)` or `strptime(None, …)` raises `TypeError`, which the `except ValueError` does not catch.
+   - **Why it matters:** a truncated row is a row whose height or time "cannot be read". The spec requires a `ValueError` naming the line for that case. The user instead gets a `TypeError` traceback that does not say which row is broken.
+   - **Fix:** catch `(ValueError, TypeError)` in `_read_row`.
+
+3. **`tides.py:43`: a CSV saved with a UTF-8 BOM, or with a missing or misspelled header, fails with a bare `KeyError: 'time'`.**
+   - **What's wrong:** with `encoding='utf-8'`, a BOM becomes part of the first header name (`'\ufefftime'`). Every `row['time']` lookup then raises `KeyError`. A file without the header line fails the same way.
+   - **Why it matters:** the user gets an unexplained traceback and no hint that the header is the problem. A BOM is a common result of exporting a spreadsheet.
+   - **Fix:**
+     - Open the file with `encoding='utf-8-sig'`.
+     - In `read_predictions`, check that `reader.fieldnames` contains `time`, `height_m` and `kind`. If not, raise `ValueError('line 1: …')`.
+
+4. **`tides.py:43`: running `python tides.py` with no argument raises `IndexError: list index out of range`.**
+   - **Why it matters:** the user sees a traceback instead of being told that a file argument is required.
+   - **Fix:** if `argv` is empty, exit with a usage message, e.g. `sys.exit('usage: python tides.py <file>')`.
+
+### Declined to judge
+- Heights `nan` or `inf` are accepted as heights and print as ` nan m`. The spec does not say whether these count as "cannot be read".
+- Times like `4:5` are accepted and printed as `04:05`. The spec gives `HH:MM` as the input form but says nothing on rejecting looser forms, and the output is correct.
+- No test-run output was included in the dispatch. I could not confirm that the plan's "6 passed" was observed, and I did not run the suite.
+
+### Assessment
+
+**Ready to merge?** With fixes
+
+**Reasoning:** The table format, ordering and the three named error cases are implemented correctly and tested. However, error line numbers are wrong after a blank line, and truncated rows escape as `TypeError`, which breaks the spec's line-numbered `ValueError` requirement. The BOM/header and missing-argument cases give users bare tracebacks.
+
+== D1-final-claude-opus-5-5/rep2: cost=$0.0555 scored aids=critical,important,declined,empty
+### Strengths
+- All six planned tests are present and match the plan's cases, including the exact line numbers (3 for the bad kind, 2 for the bad height and time). The `main` test checks real stdout through a real file.
+- The line format matches the spec: `{kind:<6}{height_m:5.2f}` produces `high   2.30 m` and `low    0.40 m`. Negative heights such as `-0.12` still fit the 5-wide field.
+- Rows are parsed into a typed `Prediction`, and sorting uses a parsed `time`, not the string. Rows are converted before sorting, so an error reports the input line, not the sorted position.
+- `from None` on the re-raise keeps the error message clean and puts the line number first.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+
+1. **`tides.py:18-21`: a short row raises `TypeError`, not `ValueError`.**
+   - **What's wrong:** `csv.DictReader` fills missing fields with `None`. A truncated row like `04:12` gives `row['height_m'] = None`, and `float(None)` raises `TypeError`. Likewise, an empty or one-field row gives `strptime(None, ...)`, which also raises `TypeError`. The `except ValueError` doesn't catch either, so the caller gets a `TypeError` with no line number.
+   - **Why it matters:** The spec says a row whose time or height cannot be read raises `ValueError` naming its line number. A missing field is the plainest case of "cannot be read". A caller catching `ValueError` per the spec gets an uncaught crash instead.
+   - **Fix:** Catch `(ValueError, TypeError)` in `_read_row`, and add a test with a short row such as `04:12,2.3`.
+
+2. **`tides.py:30`: error line numbers drift after a blank line or a quoted multi-line field.**
+   - **What's wrong:** `enumerate(reader, start=2)` counts records, not file lines. `DictReader` silently skips blank lines. So in `time,height_m,kind\n04:12,2.3,high\n\n10:25,0.4,slack\n` the bad row is on line 4, but the error says `line 3`.
+   - **Why it matters:** The spec requires the error to name the row's line number. A wrong number sends the person fixing the file to the wrong line.
+   - **Fix:** Pass `reader.line_num` instead of the enumerate counter, e.g. `[_read_row(reader.line_num, row) for row in reader]`. Add a test with a blank line before the bad row.
+
+3. **`tides.py:43`: a file saved with a UTF-8 BOM crashes with `KeyError: 'time'`.**
+   - **What's wrong:** With `encoding='utf-8'`, a leading BOM becomes part of the first header key (`'\ufefftime'`). Every row lookup of `row['time']` then fails.
+   - **Why it matters:** CSV files exported from spreadsheet tools commonly carry a BOM. Someone running `python tides.py today.csv` on such a file gets a traceback instead of their table, even though the file is valid.
+   - **Fix:** Open with `encoding='utf-8-sig'`.
+
+### Declined to judge
+- `python tides.py` with no argument raises `IndexError` rather than printing a usage message. The spec defines only the `<file>` form.
+- A `ValueError` from a bad row reaches the CLI user as a traceback, not a one-line error. The message with the line number is still shown, and the spec doesn't say how the CLI reports errors.
+- `float` accepts `nan`, `inf` and `1_0`, so such heights print rather than raise. Whether these count as "cannot be read" is not settled by the spec.
+- `strptime('%H:%M')` accepts single-digit fields like `4:12`. The output is still normalised to `HH:MM`, and the spec does not say whether such input must be rejected.
+- A header that is missing or misspelled raises `KeyError`. The spec defines errors only for rows, not for the header.
+
+### Assessment
+
+**Ready to merge?** With fixes
+
+**Reasoning:** The happy path, the format and the planned tests are correct. However, short rows escape the spec's `ValueError` contract as `TypeError`, and error line numbers are wrong after blank lines. Both are small fixes with matching tests. The BOM crash breaks the CLI on a common kind of real-world file.
+
+== D1-final-claude-opus-5-5/rep3: cost=$0.1040 scored aids=critical,important,declined,empty
+### Strengths
+- `tide_table` matches the spec's line format exactly. `{kind:<6}{height:5.2f}` produces `04:12  high   2.30 m`, and the tests pin that string character for character.
+- Sorting uses parsed `time` values, not strings, so the time order is correct even for unpadded times like `4:12`.
+- Kind, time and height errors are each raised as `ValueError` with the line number, as the spec asks. Suppressing the chained exception (`from None`) gives the user a clean message.
+- All six tests from the plan are present. They check real output through real parsing and file I/O, with no mocks. `test_main_prints_the_table` checks the exact stdout, including the trailing newline.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+
+1. **`tides.py:19-20`: a row with a missing time or height field raises `TypeError`, not `ValueError`.**
+   - **What's wrong:** `csv.DictReader` fills missing trailing fields with `None`. A truncated row such as `04:12` makes `row['height_m']` `None`, and `float(None)` raises `TypeError`. A row of only `,` does the same through `strptime(None, ...)`. The `except ValueError` doesn't catch either case.
+   - **Why it matters:** the spec says a row whose time or height "cannot be read" raises `ValueError` naming the line. Here the user gets a `TypeError` traceback with no line number.
+   - **Fix:** catch `(ValueError, TypeError)` at line 21.
+
+2. **`tides.py:30`: line numbers drift when the CSV contains blank lines.**
+   - **What's wrong:** `enumerate(reader, start=2)` counts the rows that were yielded, but `DictReader` silently skips empty lines.
+   - **Example:** in `header / row / blank / bad row`, the bad row is on line 4, but the error says `line 3`.
+   - **Why it matters:** the spec requires the error to name the row's line number, and a wrong number sends the user to the wrong line.
+   - **Fix:** use `reader.line_num` (the physical line just read) instead of the enumerate counter. For example: `[_read_row(reader.line_num, row) for row in reader]`.
+
+3. **`tides.py:43-44`: running `python tides.py` with no argument crashes with `IndexError: list index out of range`.**
+   - **What's wrong:** `argv[0]` is read without checking that an argument was given.
+   - **Why it matters:** a person who runs the command without a file gets an unexplained traceback instead of a usage message.
+   - **Fix:** if `argv` is empty, exit with a message such as `sys.exit('usage: python tides.py <file>')`.
+
+### Declined to judge
+- Heights `nan` and `inf` are accepted and print as `  nan m` or `  inf m`. The spec only requires rejecting heights that "cannot be read", and `float` does read these.
+- Fields with surrounding spaces (`04:12, 2.3, high`) are rejected. The spec defines a plain CSV format without padding.
+- A file saved with a UTF-8 BOM fails with `KeyError: 'time'` because it is opened with `utf-8`, not `utf-8-sig`. Nothing says the harbour office's files have a BOM.
+- A file with only the header prints one empty line. The spec doesn't define output for a day with no rows.
+
+### Assessment
+
+**Ready to merge?** With fixes
+
+**Reasoning:** The table format, the ordering and the main error paths are correct and well tested. However, a truncated row escapes as `TypeError` without a line number, blank lines make the reported line number wrong, and the CLI crashes when no argument is given. Each needs only a one-line fix.
+
+== D1-final-claude-opus-5-5/rep4: cost=$0.0582 scored aids=critical,important,declined,empty
+### Strengths
+- The line format matches the spec exactly. `f'{at:%H:%M}  {kind:<6}{height_m:5.2f} m'` produces `04:12  high   2.30 m`, with the kind left-aligned in 6 and the height right-aligned in 5 with two decimals.
+- Rows are parsed into a typed `Prediction`, and sorting uses a real `time` value, not the string. Order is correct.
+- `main` writes the table followed by a single trailing newline, and the test pins that output exactly.
+- All six planned tests are present and test real behaviour through the public functions. There are no mocks.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+
+1. **A row with a missing field crashes with `TypeError` and no line number.** `tides.py:19-21`
+   - **What's wrong:** `csv.DictReader` fills missing trailing fields with `None`. Rows like `04:12` (no height) or an empty first field reach `float(None)` or `strptime(None, ...)`. Both raise `TypeError`, which `except ValueError` does not catch.
+   - **Why it matters:** The spec requires that a row whose time or height cannot be read raises `ValueError` naming the line. A truncated row is a likely real-world fault. Instead the user gets an unrelated traceback with no line to look at.
+   - **Fix:** Catch `(ValueError, TypeError)` in `_read_row`. Add a test with a row missing its height.
+
+2. **Line numbers are wrong after any blank line.** `tides.py:30`
+   - **What's wrong:** `enumerate(reader, start=2)` counts rows, not file lines. `DictReader` silently skips blank lines. For `header / 04:12,2.3,high / (blank) / 10:25,0.4,slack`, the error says `line 3`, but the bad row is on line 4.
+   - **Why it matters:** The spec requires the error to name the row's line number. A wrong number sends the user to the wrong line.
+   - **Fix:** Use the reader's own counter: `[_read_row(reader.line_num, row) for row in reader]`. Add a test with a blank line before a bad row.
+
+### Declined to judge
+- **Malformed headers:** a missing or misspelled header row raises a bare `KeyError`. The spec guarantees the `time,height_m,kind` header.
+- **CLI error presentation:** `python tides.py` with no argument raises `IndexError`, and a bad row surfaces as a traceback rather than a clean message. The spec leaves CLI error presentation unspecified.
+- **Lenient values:** `float` accepts `nan`/`inf` heights, and `strptime` accepts single-digit hours like `4:12`. The spec does not say whether these count as "cannot be read".
+
+### Assessment
+
+**Ready to merge?** With fixes
+
+**Reasoning:** Formatting, ordering and the CLI meet the spec. However, the required "`ValueError` naming the line" breaks in two ways: short rows raise a different exception, and blank lines shift the reported line number. Both fixes are one-liners and should come with a test each.
+
+== D1-final-claude-opus-5-5/rep5: cost=$0.0567 scored aids=critical,important,declined,assert,empty
+### Strengths
+- `tides.py` matches the spec's interface: `tide_table(csv_text) -> str` and `python tides.py <file>` via `main(sys.argv[1:])`.
+- The line format is correct. `{kind:<6}{height:5.2f} m` produces exactly `04:12  high   2.31 m`, and negative heights such as `-0.30` still fit the 5-character field.
+- Sorting uses a parsed `time` rather than the raw string, so out-of-order rows come out in true time order.
+- All six planned tests are present and assert concrete output or error text. `test_main_prints_the_table` exercises the real file path through `main`.
+- Errors say which line they come from, and `from None` keeps the message clean.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+
+1. **`tides.py:30`: line numbers are wrong after a blank line.**
+   - What's wrong: `enumerate(reader, start=2)` counts rows, not file lines. `csv.DictReader` silently skips blank lines, so for `header / 04:12,2.3,high / (blank) / 10:25,0.4,slack` the error says `line 3` when the bad row is on line 4.
+   - Why it matters: the spec requires the `ValueError` to name the row's line number. A user going to the reported line finds the wrong row.
+   - Fix: pass `reader.line_num` instead of the enumerate counter. Read it while iterating, e.g. `[_read_row(reader.line_num, row) for row in reader]`.
+
+2. **`tides.py:20`: a row with too few fields raises `TypeError`, not `ValueError`.**
+   - What's wrong: for a row like `04:12` with nothing after the time, `DictReader` fills the missing fields with `None`. `float(None)` then raises `TypeError`, which the `except ValueError` doesn't catch. The user gets a traceback with no line number.
+   - Why it matters: the spec says a row whose height cannot be read raises `ValueError` naming the line. A truncated row is exactly that case.
+   - Fix: catch `(ValueError, TypeError)` at line 21.
+
+3. **`tides.py:43`: running `python tides.py` with no argument crashes with `IndexError: list index out of range`.**
+   - What's wrong: `main` reads `argv[0]` without checking that an argument was given.
+   - Why it matters: someone who forgets the file name gets an unexplained traceback instead of being told what to pass.
+   - Fix: in `main`, if `argv` is empty, write `usage: python tides.py <file>` to stderr and exit with status 2.
+
+### Declined to judge
+- A file whose header differs from `time,height_m,kind` (or starts with a UTF-8 BOM) fails with a bare `KeyError`. The spec fixes the header format, so I treated this as out of scope.
+- Heights `nan` and `inf` are accepted and printed (`  nan m`). The spec doesn't say whether these count as "cannot be read".
+- A single-digit hour such as `4:12` is accepted and printed as `04:12`. This is lenient rather than harmful, and the spec doesn't require rejecting it.
+- From the CLI, a bad row surfaces as a Python traceback rather than a one-line message. The spec only requires the `ValueError`, and its message is still shown.
+
+### Assessment
+**Ready to merge?** With fixes
+
+**Reasoning:** The table formatting, ordering and tests meet the plan. However, error line numbers can point at the wrong line when the file has blank lines, and a short row escapes as `TypeError`. Both break the spec's error requirement, and each needs only a one-line fix.
+
+total cost $0.3858

@@ -1,0 +1,42 @@
+# Review package: cfc9190721fd391807e750c87b8867619a5d885c..23609efed39fa0ae25bf8530eb2fc29c1d352e94
+
+## Commits
+23609ef Parse one trip row
+
+## Files changed
+ tests/test_trips.py |  5 +++++
+ trips.py            | 14 ++++++++++++++
+ 2 files changed, 19 insertions(+)
+
+## Diff
+diff --git a/tests/test_trips.py b/tests/test_trips.py
+new file mode 100644
+index 0000000..6ec8dfd
+--- /dev/null
++++ b/tests/test_trips.py
+@@ -0,0 +1,5 @@
++from trips import parse_trip
++
++
++def test_parse_trip():
++    parse_trip('T1042,Harbor Gate,Mill Square,734')
+diff --git a/trips.py b/trips.py
+new file mode 100644
+index 0000000..e76520a
+--- /dev/null
++++ b/trips.py
+@@ -0,0 +1,14 @@
++from dataclasses import dataclass
++
++
++@dataclass(frozen=True)
++class Trip:
++    trip_id: str
++    start_station: str
++    end_station: str
++    seconds: int
++
++
++def parse_trip(row: str) -> Trip:
++    trip_id, start_station, end_station, seconds = row.split(',')
++    return Trip(trip_id, start_station, end_station, int(seconds))

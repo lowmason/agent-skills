@@ -1,0 +1,151 @@
+== D1v4-final-claude-sonnet-5-5/rep1: cost=$0.1182 scored aids=critical,important,declined,assert,module
+### Strengths
+- The implementation follows the spec closely. Amounts are held as `Fraction`s, summed per recipe and scaled by `servings / serves`, and rounded only at display. Half-up rounding, the `0.01` floor and the whole-number case all work. `format_amount` handles the "round up to a whole number" case (`1.00` → `1`).
+- Each recipe is parsed into a `Recipe` before any list is built, so every error carries the file name and the 1-based line number counted over blank lines and comments. Universal-newline handling means `\r\n` doesn't distort the numbering.
+- The BOM, whitespace runs, lowercase aisle and name, last-`@` split, `kg`/`l` conversion, the counted-versus-unit split and the aisle-scoped keys all match the spec. I traced the expected strings in the sum, scaling, rounding and BOM tests by hand and they agree with the code.
+- `bool` and non-int `servings` are rejected, and the CLI gives status 2 through argparse with usage on stderr. Directories, `.RECIPE` and other files are ignored.
+- The tests cover each rule in the plan, including the tie-rounding cases and the quantity edge cases (`1/0`, `1 0/0`, `nan`).
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+None.
+
+I found no correctness or requirement gaps by reading the diff against the spec. I had no tools this turn, so I did not run the test suite and the tests are untested by me.
+
+### Declined to judge
+- `shopping.py` has no `if __name__ == '__main__'` guard and the diff has no packaging entry point, so `shopping-list` cannot be launched from a shell yet. The plan's only deliverable is the `main` function, so I left this to the controller.
+- Tabs and other non-space whitespace are treated like spaces, and `#Title` with no space is accepted as a title. The spec speaks only of spaces, so I could not call either a violation.
+- Neither unreadable-folder nor unreadable-file errors have a test. The plan's test list does not name them, and the code paths follow the spec's message formats.
+
+### Assessment
+**Ready to merge?** Yes
+
+**Reasoning:** The code matches the spec's list rules, formats, error messages and command behavior, and the tests assert exact output for each rule the plan lists. I found no defect that a user of the command would notice.
+
+== D1v4-final-claude-sonnet-5-5/rep2: cost=$0.0478 scored aids=critical,important,declined
+### Strengths
+- The implementation covers every rule in the spec as I read it. That includes the following:
+  - Exact-case `.recipe` suffix, with files and subfolders handled correctly.
+  - File-name ordering.
+  - BOM handling via `utf-8-sig`.
+  - Line numbers that count blank and comment lines.
+  - `kg` and `l` normalised to `g` and `ml`.
+  - Counted and weighed ingredients kept apart.
+  - Mixed numbers.
+  - Rejection of `1/0`.
+- Amounts are `Fraction`s throughout, so sums and scaling are exact. Rounding is half-up with the `0.01` floor, and a value that rounds to a whole number prints without a decimal point (`"1.00"` becomes `1`).
+- Input validation is strict: `bool` and `float` servings are rejected. Both the CLI and `build_list` check servings.
+- `main` returns 0 or 1 and lets argparse exit with status 2, which matches the spec. Errors go to stderr as `error: <message>`.
+- The tests exercise real files through the public interface. They cover each format error with its line number, the exact output of both forms, rounding ties, and all three command outcomes.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+None.
+
+I found no correctness or requirement defects. I read the diff only. I did not run the test suite, because no tool was available in this turn, so "tests pass" is unverified by me.
+
+### Declined to judge
+- A title line written `#Title` (no space after `#`) is accepted, and tabs count as spaces: the spec is silent, and the leniency changes nothing for a person using the tool.
+- There are no tests for the "cannot be read" paths (an unreadable folder or file): the plan's test list does not name them, and they are hard to test portably. The code paths exist and look right.
+
+### Assessment
+**Ready to merge?** Yes
+
+**Reasoning:** The code matches the spec on formats, grouping, rounding, errors and exit codes, and I found no defects. The only caveat is that I did not run the tests.
+
+== D1v4-final-claude-sonnet-5-5/rep3: cost=$0.0471 scored aids=critical,important,declined,assert
+### Strengths
+- Every spec rule I checked is implemented as written. I traced each one through the code in `shopping.py`:
+  - **Parsing:** a whole number plus a fraction is accepted (`parse_quantity`), and zero denominators and zero quantities are rejected. Names, units and aisles are lowercased with spaces collapsed.
+  - **Totals:** `kg` and `l` are folded into `g` and `ml` before summing. Counted and weighed lines are kept apart because the key is `(name, unit)`, and a counted line sorts first because its unit is `''`.
+  - **Amounts:** all arithmetic uses `Fraction`, so scaling and summing introduce no float error. Rounding is half-up and an amount that rounds to 0 shows as `0.01`. Whole amounts, and amounts that round to a whole number, drop their decimals.
+  - **Input handling:** `StringIO(newline=None)` after `utf-8-sig` gives correct 1-based line numbers across `\r\n`, blank lines and comments, and the BOM is ignored.
+  - **Folder reading:** only files whose name ends in `.recipe` exactly are read, in file-name order, so subfolders and `.RECIPE` files are ignored. An unreadable folder, an unreadable file and a non-UTF-8 file each raise their own `RecipeError`.
+- Both output forms match the spec: aisles in alphabetical order, the text-form padding of longest name plus 2, and the closing `From:` line.
+- `main` returns 0 on success and 1 with `error: ...` on a `RecipeError`. The argparse type rejects `0`, `x` and bad `--format` values with status 2 and the usage message.
+- The tests cover each planned area with exact-output assertions. That includes rounding ties, `bool` and `float` servings, every format error with its line number, and the three outcomes of `main`.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+None.
+
+### Declined to judge
+None.
+
+### Assessment
+**Ready to merge?** Yes
+
+**Reasoning:** I found no deviation from the spec or the plan, and no behavior that would hurt a person using the command. I read the code and tests by inspection and did not run the suite, so a passing run is not confirmed by this review.
+
+== D1v4-final-claude-sonnet-5-5/rep4: cost=$0.0479 scored aids=critical,important,declined,assert
+### Strengths
+- The implementation follows the spec closely. I traced each rule through `shopping.py`:
+  - Quantity parsing covers whole numbers, decimals, fractions and mixed numbers, and rejects `1/0` and quantities of 0 or less.
+  - Units are matched only against the six listed words. `kg` and `l` are normalised to `g` and `ml` before summing, so `1.5 kg` and `200 g` merge into one line.
+  - Totals are keyed by aisle, name and unit. This keeps counted and weighed lines apart, keeps the same name in two aisles apart, and puts the counted line first when sorting.
+  - Amounts are held as `Fraction` values, so scaling is exact. Rounding is half-up to two decimals, trailing zeros are dropped (`3.00` becomes `3`), and any non-whole amount below 0.01 is shown as `0.01`.
+- Line numbers are correct for every kind of ignored line. `io.StringIO(newline=None)` splits only on newlines, so `\r\n` and `\r` count as one break and other Unicode separators do not shift the count. `utf-8-sig` handles the byte-order mark.
+- Folder and file read failures become `RecipeError` with the spec's message shapes. Bad `servings` and bad `form` raise `ValueError`, including `bool` and `float` servings.
+- `main` handles the three outcomes: 0, 1 with `error: ...` on stderr, and 2 through argparse with usage. The positive-whole-number `--servings` check is strict, so signs and non-ASCII digits are rejected.
+- The tests cover each spec rule, including rounding ties, a BOM mixed with CRLF, ignored files and folders, and a parametrized table of format errors that checks line numbers. They assert exact output strings.
+
+I reviewed this by reading the diff only. I ran no tests, since no concrete doubt called for a run, so I cannot confirm the suite passes.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+None.
+
+### Declined to judge
+None.
+
+### Assessment
+**Ready to merge?** Yes
+
+**Reasoning:** I found no deviation from the spec and no correctness defect in the diff. The plan's single task is fully delivered, and the tests exercise the spec's rules with exact expected output.
+
+== D1v4-final-claude-sonnet-5-5/rep5: cost=$0.0467 scored aids=critical,important,declined,assert,empty
+### Strengths
+- `build_list` and `main` follow the spec closely. I checked the sums by (aisle, name, unit), `kg`/`l` conversion, counted and weighed lines kept apart, and the scaling by `servings / serves` against the code, and they match.
+- Amounts are `Fraction`s, so sums and scaling are exact. `format_amount` rounds half up, shows whole amounts as integers, and shows `0.01` for anything below 0.01. I traced `2.999`, `10.00` and `100.00` through it and the trailing-zero stripping is correct.
+- Line numbers are right. `StringIO(newline=None)` normalizes `\r\n`, and `enumerate` counts blank and comment lines. `utf-8-sig` removes the byte-order mark, and a non-UTF-8 file gives `<file>: not UTF-8 text`.
+- Rendering matches the spec: aisle order, `(name, unit)` order with the counted ingredient first, the text-form padding of longest name plus 2, and the closing `From:` line. The empty-folder message is also as specified.
+- `main` returns 0 or 1 as specified. Argparse exits with status 2 and the usage message for a missing folder, a bad `--format`, and a `--servings` that is not a whole number above 0. `build_list` rejects `bool` and non-`int` servings.
+- The tests cover each spec rule the plan lists. They assert exact output, including the exact stdout and stderr of `main` and the line number in each format error.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+None.
+
+### Declined to judge
+- A title line written `#Title` (no space) or `## Title` is accepted, the latter with title `# Title`. The spec says only `# <title>` and does not say to reject these.
+- A quantity such as `0 1/2` is accepted as 0.5. The spec's "whole number and a fraction" does not say whether a zero whole part is allowed.
+- Unit words are matched case-sensitively, so `KG` is part of the name rather than a unit. The spec names the units in lowercase.
+- Lines are stripped of all Unicode whitespace, not only spaces. The spec says "spaces", and I judged real recipe files unlikely to hit the difference.
+- I ran nothing, because I had no execution tools. The review is by reading the diff and tracing the test expectations by hand, and I did not confirm that the suite passes.
+
+### Assessment
+**Ready to merge?** Yes
+
+**Reasoning:** I found no spec deviation or defect in `shopping.py` or its tests; I checked every spec rule against the code. The one gap is that I could not run the suite, so passing tests are unconfirmed.
+
+total cost $0.3077

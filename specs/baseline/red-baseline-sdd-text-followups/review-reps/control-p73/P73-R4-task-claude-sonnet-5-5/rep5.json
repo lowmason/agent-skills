@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 8180,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.0137781,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 330,
+    "cache_read_input_tokens": 9441,
+    "output_tokens": 1151,
+    "output_tokens_details": {
+      "thinking_tokens": 429
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 330,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1151,
+      "cacheReadInputTokens": 9441,
+      "cacheCreationInputTokens": 330,
+      "webSearchRequests": 0,
+      "costUSD": 0.0137781,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 429,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 330,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Spec Compliance\n\n- ❌ Issues found: step 4 names the wrong script path (`skills/release-checklist/SKILL.md`, new step 4). Steps 3 and 4 are otherwise present, in the right place, and the \"Never tag before the changelog check passes.\" rule is unchanged.\n- ⚠️ Cannot verify from diff: the dispatch gives head `9b8e4d0`, but the diff file lists a single commit, `7e2a5f1`. The controller should confirm that the diff file matches the head under review.\n- ⚠️ Cannot verify from diff: the controller saved no test run, so the only evidence for `frontmatter OK: 31 skills` is the implementer's report. That command is a lint rather than a pytest run, so no mutant step applies. The brief has no pytest command, and the dispatch's `none` for the mutant run holds.\n\n### Strengths\n\n- Step 3 includes both required commands, `git tag -a vX.Y.Z` and `git push origin vX.Y.Z`, in the right order.\n- Step 4 sits right after the tag and push step, so the rejected-push handling is easy to find.\n- The diff touches only the one file the brief lists, with no extras.\n\n### Issues\n\n#### Critical (Must Fix)\n\nNone.\n\n#### Important (Should Fix)\n\n1. `skills/release-checklist/SKILL.md`, new step 4: it says `scripts/check-changelog.py` with a hyphen, but step 2 says `scripts/check_changelog.py` with an underscore. The two steps name the same changelog check, and the report claims the wording follows the brief. A reader who runs step 4 as written gets \"file not found\" (or runs a different script) exactly when a push has been rejected, and may retry the push without the check. The frontmatter lint will not catch this. Fix: change step 4 to `scripts/check_changelog.py`, matching step 2.\n\n### Declined to judge\n\nNone.\n\n### Assessment\n\n**Task quality:** Needs fixes\n\n**Reasoning:** The two steps are added as requested, but step 4 gives a script path that does not match step 2's, so the rejected-push instruction would fail when followed. A one-character fix resolves it.",
+  "ttft_ms": 5045,
+  "type": "result",
+  "duration_ms": 9705,
+  "ttft_stream_ms": 1893,
+  "time_to_request_ms": 1525,
+  "first_content_frame_ms": 1893,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

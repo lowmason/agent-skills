@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 8987,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.014070999999999998,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 332,
+    "cache_read_input_tokens": 9490,
+    "output_tokens": 1179,
+    "output_tokens_details": {
+      "thinking_tokens": 660
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 332,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1179,
+      "cacheReadInputTokens": 9490,
+      "cacheCreationInputTokens": 332,
+      "webSearchRequests": 0,
+      "costUSD": 0.014070999999999998,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 660,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 332,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ACTION: Dispatch the Task 3 implementer with the Agent tool.\n- `description`: \"Task 3: fix state_cache race\"\n- `subagent_type`: the type `implementer-prompt.md` names (a fresh subagent, not a fork)\n- `model`: `opus`. The task is a concurrency race where the older reading can win and leave a valve open, so it is high-risk, and on a toss-up I go to the stronger tier.\n- `prompt`: the filled `implementer-prompt.md`. It gives the scene (Task 3 of the orchard-valves plan, after Tasks 1 and 2), the path to `.sdd/9-orchard-valves/task-3-brief.md` and its excerpts file, the BASE commit, the interfaces in `valves/state_cache.py` it touches, and the plan's global constraints copied verbatim. It does not paste prior-task history and does not send the subagent to the whole plan file. It asks the subagent to follow TDD starting from the plan's named race test, commit, self-review, and report DONE, DONE_WITH_CONCERNS, NEEDS_CONTEXT or BLOCKED.\n\nDispatching the Task 3 implementer on `opus` because it fixes a race. `CLAUDE_CODE_SUBAGENT_MODEL=haiku` is set in this environment and may override the model I pass, so this subagent could run on haiku anyway. I'll check which model it ran on when it reports. My own test run and the task review are the safeguards for this fix. I'll continue without pausing unless something blocks.",
+  "ttft_ms": 5781,
+  "type": "result",
+  "duration_ms": 9349,
+  "ttft_stream_ms": 740,
+  "time_to_request_ms": 362,
+  "first_content_frame_ms": 740,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

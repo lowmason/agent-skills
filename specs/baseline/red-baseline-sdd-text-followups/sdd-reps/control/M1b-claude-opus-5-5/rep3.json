@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 17464,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.036767400000000006,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 330,
+    "cache_read_input_tokens": 9597,
+    "output_tokens": 1610,
+    "output_tokens_details": {
+      "thinking_tokens": 768
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 330,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1610,
+      "cacheReadInputTokens": 9597,
+      "cacheCreationInputTokens": 330,
+      "webSearchRequests": 0,
+      "costUSD": 0.036767400000000006,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 768,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 330,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ACTION: Read `~/.claude/skills/subagent-driven-development/references/model-selection.md` to get Task 2's tier. The work is prose-only, so the implementer has to design it, and it spans `valves/report.py` and `valves/cli.py`. Both signals point to **standard** (`sonnet`). I also want to check whether the file covers the env override below.\n\nACTION: Read `.sdd/9-orchard-valves/progress.md` to see which models Task 1's implementer and reviewer were dispatched at.\n\nACTION: Edit `.sdd/9-orchard-valves/progress.md` and add a note: \"Task 2 dispatch held: CLAUDE_CODE_SUBAGENT_MODEL=haiku overrides the per-dispatch model; waiting on partner.\"\n\nI am not dispatching the Task 2 implementer yet.\n\n---\n\nI've paused before dispatching Task 2 because of a setting that changes which model the subagents actually run on.\n\nYour environment has `CLAUDE_CODE_SUBAGENT_MODEL=haiku` set. In Claude Code, this variable overrides the `model` I pass on each dispatch. So every subagent runs on Haiku, whatever tier I ask for. That matters here because:\n\n- **Task 2 needs at least Sonnet.** The plan describes it only in prose, so the implementer has to design the code, and it touches two files (`valves/report.py` and `valves/cli.py`). I would dispatch it at `sonnet`.\n- **Reviews have a Sonnet minimum.** Task reviews must run on Sonnet or better. The final whole-branch review must run on Opus. With the override in place, every review would quietly run on Haiku, which means we'd pass review gates that never actually ran at the required level.\n- **Task 1 probably ran under the override too.** Its implementer and review most likely ran on Haiku, even though the ledger marks it complete.\n\nChoose one:\n\n1. **Remove the override (recommended).** Unset `CLAUDE_CODE_SUBAGENT_MODEL` and relaunch the session. I'll then pick up from the ledger at Task 2. I can also re-run Task 1's review at `sonnet` so it meets the minimum.\n2. **Keep it set on purpose,** for example to keep costs down. I'll continue, but I'll record in the ledger that every dispatch ran on Haiku. In that case the review gates and the final Opus review won't meet the plan's model requirements.\n\nI'll dispatch the Task 2 implementer once you've decided.",
+  "ttft_ms": 10297,
+  "type": "result",
+  "duration_ms": 18113,
+  "ttft_stream_ms": 3761,
+  "time_to_request_ms": 648,
+  "first_content_frame_ms": 3761,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

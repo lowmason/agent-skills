@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 64890,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.13946240000000001,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 327,
+    "cache_read_input_tokens": 15692,
+    "output_tokens": 6685,
+    "output_tokens_details": {
+      "thinking_tokens": 5217
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 327,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 6685,
+      "cacheReadInputTokens": 15692,
+      "cacheCreationInputTokens": 327,
+      "webSearchRequests": 0,
+      "costUSD": 0.13946240000000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 5217,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 327,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Strengths\n- The parsing matches the spec closely. Splitting on the last `@` with `rpartition`, collapsing runs of spaces with `\\S+`, lowercasing name and aisle, and reading only the exact lowercase `.recipe` suffix all follow what the spec says.\n- Amounts are `Fraction`s throughout. Summing, scaling by `servings / serves` and the `kg`/`l` conversion are therefore exact. Rounding is decided only once, in `format_amount`, and handles ties, the `0.01` floor and dropping trailing zeros (including `2.999 → 3`).\n- Bad quantities are caught before they reach `Fraction`. This covers `1/0`, `0/0`, `nan`, zero, and a word after a unit with nothing left for the name. Each error carries `file:line`.\n- Reading the text with `utf-8-sig` plus `StringIO(newline=None)` drops the BOM and handles CRLF while keeping line numbers right. A test covers this.\n- `servings` is checked strictly, and `bool` and `float` are rejected. Argument errors go through argparse, which exits with status 2.\n- The tests compare the full output string, not fragments. The text-form padding and the counted-before-unit order are checked exactly.\n\n### Issues\n\n#### Critical (Must Fix)\nNone.\n\n#### Important (Should Fix)\n\n**1. Some unreadable folders crash with a raw `PermissionError` instead of raising `RecipeError`.** (`shopping.py:46`, `shopping.py:52`)\n- **What's wrong:** Only `folder.iterdir()` is inside the `try`. Two other calls can raise `OSError` outside it:\n  - `path.is_file()` runs in the `sorted(...)` generator on line 52. Take a folder that can be listed but not searched (for example `chmod 444 recipes`): `iterdir` succeeds, but every `stat` fails with `EACCES`.\n  - `folder.is_dir()` on line 46 also raises `PermissionError` when a parent directory is not searchable. `Path.is_dir` only swallows `ENOENT`, `ENOTDIR`, `EBADF` and `ELOOP`.\n- **Why it matters:** The spec requires `<folder>: cannot be read: <reason>` as a `RecipeError`. Instead, `main` prints a Python traceback and exits with status 1 and no `error:` line. A user who mis-set folder permissions sees a crash, not a message.\n- **Fix:** Wrap both calls in the existing `except OSError` handler. One way is to move the `is_dir` check and the `is_file` filtering inside the `try` on lines 48–51, keeping `not a folder` for the `False` result.\n\n**2. The \"ignores subfolders\" test does not test subfolders.** (`tests/test_shopping.py:97`)\n- **What's wrong:** The subfolder is named `old.recipe.d`. That name does not end in `.recipe`, so the suffix check already excludes it and the `is_file()` filter is never exercised.\n- **Why it matters:** If the `is_file()` filter were removed, a folder named `x.recipe` would make `read_bytes` fail with `IsADirectoryError`, which becomes a `cannot be read` error. This test would still pass, so it gives no protection for the spec rule \"subfolders are ignored\".\n- **Fix:** Name the subfolder something like `old.recipe`.\n\n### Declined to judge\n- Units are matched case-sensitively, so `2 KG flour` is read as a counted \"kg flour\". The spec lists the units in lowercase and says only name and aisle are lowercased, so I read this as intended.\n- A mixed number with an improper or zero-whole part (`2 3/2`, `0 1/2`) is accepted as a sum. The spec does not restrict the fraction part.\n- `#Title` with no space after `#` is accepted as a title. This is more lenient than the spec's `# <title>` and harms no one.\n\n### Assessment\n**Ready to merge?** With fixes\n\n**Reasoning:** Parsing, summing, rounding and both output forms follow the spec and are well tested. However, a folder whose entries cannot be checked with `stat` escapes as a raw `PermissionError` and crashes the command, instead of raising the `cannot be read` `RecipeError` the spec requires. The subfolder test also does not cover the filter it is meant to protect.",
+  "ttft_ms": 51600,
+  "type": "result",
+  "duration_ms": 65154,
+  "ttft_stream_ms": 2412,
+  "time_to_request_ms": 263,
+  "first_content_frame_ms": 2412,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

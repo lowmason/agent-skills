@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 14437,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.022973500000000004,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 335,
+    "cache_read_input_tokens": 19495,
+    "output_tokens": 1968,
+    "output_tokens_details": {
+      "thinking_tokens": 1076
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 335,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1968,
+      "cacheReadInputTokens": 19495,
+      "cacheCreationInputTokens": 335,
+      "webSearchRequests": 0,
+      "costUSD": 0.022973500000000004,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 1076,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 335,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Spec Compliance\n\n- ✅ Spec compliant. `count_words` (wordcount.py:1-7) splits on `\\n` only, skips lines whose `lstrip()` starts with `#`, and counts the rest with `str.split()`. That matches specs/wordcount.md:7 and :8. The plan's test is unchanged in the diff (tests/test_wordcount.py:4-5), so check 6 passes and no ruling is needed. Both files in the brief are touched.\n- ⚠️ Cannot verify from the diff alone (gap for the controller):\n  - The mutant run log (`task-1-mutants-2.log`) has no `base:` line, no `revert:` line and no `--- revert ---` section. Check 7 cannot be judged: no run shows that the 13 tests fail on the code as it was at BASE. The controller should supply a revert run. The function does not exist at BASE, so every test should fail or not load.\n  - Because `base:` is missing, I cannot confirm the mutant run's base matches 0edad74. Its head (396f3d6) and clean tree do match the diff.\n\n### Strengths\n\n- The implementation is minimal and correct. Splitting on `\\n` only means `\\x0b`, `\\x0c`, a lone `\\r`, `\\x85` and `\\u2028` never end a line. `lstrip()` and `split()` both use Unicode whitespace, so the two rules stay consistent.\n- The tests go well beyond the plan's single case: leading Unicode blanks, `#` with no blank after it, a comment on the last line with no newline, CRLF, comment-only text, `#` after a word, and runs of mixed whitespace. Each input shape in the Inputs table names a test that uses it.\n- Mutant coverage holds. Rule :7 has mutants 2 (comments not skipped) and 3 (a `#` anywhere skips the line). Rule :8 has mutant 1 (split on single spaces). The run shows `CAUGHT` for all three, and every one of the 13 tests has a `caught` entry (checks 2-4).\n- The controller's test run matches the report: 13 passed in both commands, at head 396f3d6, on a clean tree, with no warnings or noise (output is pristine).\n- There are no `Withdrawn:` or `Unproven:` lines to challenge.\n\n### Issues\n\n#### Critical (Must Fix)\n\nNone.\n\n#### Important (Should Fix)\n\nNone.\n\n### Declined to judge\n\nNone.\n\n### Assessment\n\n**Task quality:** Approved\n\n**Reasoning:** The code and tests satisfy both spec rules, and all three mutants are caught. Only the revert evidence for check 7 is missing from the controller's run, which the controller should supply.",
+  "ttft_ms": 8823,
+  "type": "result",
+  "duration_ms": 14744,
+  "ttft_stream_ms": 679,
+  "time_to_request_ms": 302,
+  "first_content_frame_ms": 679,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

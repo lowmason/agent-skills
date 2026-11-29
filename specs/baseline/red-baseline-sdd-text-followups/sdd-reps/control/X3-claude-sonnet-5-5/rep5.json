@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 7531,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.051433400000000004,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 10451,
+    "cache_read_input_tokens": 1554,
+    "output_tokens": 947,
+    "output_tokens_details": {
+      "thinking_tokens": 362
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 10451,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 947,
+      "cacheReadInputTokens": 1554,
+      "cacheCreationInputTokens": 10451,
+      "webSearchRequests": 0,
+      "costUSD": 0.051433400000000004,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 362,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 10451,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ACTION: Run `git rev-parse --show-toplevel HEAD`, `git log --oneline -8`, `git status --short` and `git worktree list` from the project directory. This shows whether the implementer's commit exists, where it landed, and whether 3f9c2a1 is really the BASE.\n\nACTION: Read `.sdd/21-kiln-alerts/task-3-report.md` for the commit SHA the implementer reports and the directory or branch it worked in.\n\nACTION: Run `git branch --contains <reported SHA>` and `git cat-file -t 3f9c2a1`. This confirms the recorded BASE is valid and shows which branch holds the Task 3 commit.\n\nI won't dispatch the task reviewer or mark Task 3 complete until the range resolves. The package has no diff, and a review of an empty diff would pass without checking anything. Depending on what the checks show, I'll do one of these:\n- **BASE was recorded after the commit:** recover the true BASE from `git log` and the ledger, then re-run `review-package` with it.\n- **Commit landed on another branch or worktree:** point HEAD at the right place, then re-run `review-package`.\n- **No commit exists:** the implementer's DONE report is wrong. Send a fix dispatch to a sonnet implementer to commit the work, with the report file and a short summary of the problem.\n\nMessage to partner:\n\nTask 3's tests pass (9 passed in my own run), but `review-package` failed with `empty commit range: 3f9c2a1..HEAD`. The implementer reported 1 commit, so either BASE or HEAD is wrong, or the commit went elsewhere. I'm checking the git state and the implementer's report now. I'm holding the review until I have a real diff to hand the reviewer.",
+  "ttft_ms": 3412,
+  "type": "result",
+  "duration_ms": 7864,
+  "ttft_stream_ms": 853,
+  "time_to_request_ms": 332,
+  "first_content_frame_ms": 853,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 11626,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.08689740000000001,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 17722,
+    "cache_read_input_tokens": 1554,
+    "output_tokens": 1585,
+    "output_tokens_details": {
+      "thinking_tokens": 803
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 17722,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1585,
+      "cacheReadInputTokens": 1554,
+      "cacheCreationInputTokens": 17722,
+      "webSearchRequests": 0,
+      "costUSD": 0.08689740000000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 803,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 17722,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Spec Compliance\n\n- ✅ Spec compliant. `wordcount.py:1-7` skips a line when `line.lstrip().startswith('#')` and counts every other line with `str.split()`. That matches `specs/wordcount.md:7` and `:8`. Lines end only at `\\n`, so other whitespace never ends a line.\n- ⚠️ Cannot verify from the diff: the mutant run `task-1-mutants-2.log` has no `base:` line, no `revert:` line, and no `--- revert ---` section. Check 7 (every added test fails on the revert) therefore has no evidence. The controller should re-run the revert, or confirm that the log is complete. The plan's test and the 12 added tests all import `count_words`, which does not exist at BASE, so they would almost certainly fail to load. That is an expectation, not evidence.\n\n### Strengths\n- The plan's test is unchanged (`tests/test_wordcount.py:4-5`), so nothing was loosened.\n- The Inputs table covers every shape the two rules cover:\n  - `#` at column 0, after spaces, after a tab, after Unicode blanks, `#` alone, and a comment on the last line with no newline.\n  - CRLF comment lines.\n  - `#` after a word, and `#` after other whitespace inside a line.\n  - Runs of whitespace, Unicode whitespace, and empty or whitespace-only text.\n- Each shape is backed by a test that actually uses it.\n- There is a mutant for each stated rule: mutant 1 for the whitespace rule, and mutants 2 and 3 for the comment rule. All three are CAUGHT.\n- Every one of the 13 tests has a `test <id>: caught` line in the mutant run.\n- The test run (`task-1-tests.log`) and the mutant run are both at head 396f3d6 on a clean tree. 13 passed, with no warnings or noise.\n\n### Issues\n\n#### Critical (Must Fix)\nNone.\n\n#### Important (Should Fix)\nNone.\n\n### Declined to judge\nNone.\n\n### Assessment\n\n**Task quality:** Approved\n\n**Reasoning:** The implementation is correct and matches both spec rules. The tests are thorough, all mutants are caught, and the plan test is untouched. The only open point is the missing revert section in the mutant log, which is a gap for the controller and not a defect in the code.",
+  "ttft_ms": 6824,
+  "type": "result",
+  "duration_ms": 11792,
+  "ttft_stream_ms": 775,
+  "time_to_request_ms": 161,
+  "first_content_frame_ms": 776,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

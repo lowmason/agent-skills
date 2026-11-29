@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 17445,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.0246714,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 332,
+    "cache_read_input_tokens": 8394,
+    "output_tokens": 2250,
+    "output_tokens_details": {
+      "thinking_tokens": 1252
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 332,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 2250,
+      "cacheReadInputTokens": 8394,
+      "cacheCreationInputTokens": 332,
+      "webSearchRequests": 0,
+      "costUSD": 0.0246714,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 1252,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 332,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Strengths\n- `tide_table` and `main` match the spec's format: kind left-aligned in 6 characters, height `5.2f`, and rows sorted by time with a stable sort.\n- Line numbers come from `reader.line_num`, so they stay correct after blank lines. The blank-line case is tested.\n- A short row gives `height_m` as `None`, so `float(None)` raises a `TypeError`. The code catches that and reports it as a `ValueError` naming the line.\n- The tests cover each plan item, including `main`.\n- I could not run the tests (no tools this turn), so I did not confirm the 8 pass.\n\n### Issues\n\n#### Critical (Must Fix)\nNone.\n\n#### Important (Should Fix)\n1. **`tides.py:21`: a wrong or unexpected header crashes with a bare `KeyError`.**\n   - `row['time']`, `row['height_m']` and `row['kind']` assume the header is exactly right. A header such as `time,height,kind`, or a UTF-8 BOM on the first column name (common in spreadsheet exports, and the file is opened with plain `utf-8`), raises `KeyError: 'time'` or similar. That is not a `ValueError` and does not tell the user the header is the problem.\n   - Fix: check `reader.fieldnames` against the expected three names and raise `ValueError` naming line 1. Alternatively catch `KeyError` in `_read_row`. Opening with `utf-8-sig` fixes the BOM case.\n\n2. **`tides.py:21`: `float()` accepts `nan`, `inf` and `-inf`.**\n   - A row such as `04:12,nan,high` prints `  nan m` instead of raising. The spec says a height that cannot be read must raise `ValueError`, and `nan` is not a readable height.\n   - Fix: after parsing, reject the value if `not math.isfinite(height_m)`, raising `ValueError` with the line number.\n\n3. **`tides.py:43`: `main` with no argument raises an `IndexError` traceback.**\n   - `python tides.py` with no file gives `IndexError: list index out of range`. A missing file gives a raw `FileNotFoundError`. The spec only defines `python tides.py <file>`.\n   - Fix: if `len(argv) != 1`, print a usage line to stderr and exit with status 2.\n\n### Declined to judge\n- A time like `4:12` (single-digit hour) is accepted because `strptime` is lenient, although the spec says `HH:MM`. The spec does not say whether the lenient form must be rejected.\n- Extra columns in a row are silently ignored. The spec does not address them.\n- A header-only file prints a blank line. The spec does not define an empty day.\n\n### Assessment\n**Ready to merge?** With fixes\n\n**Reasoning:** The core format, ordering and per-row error reporting meet the spec. Header problems and `nan`/`inf` heights escape the specified `ValueError` behaviour, and a missing command-line argument ends in a traceback.",
+  "ttft_ms": 13059,
+  "type": "result",
+  "duration_ms": 19925,
+  "ttft_stream_ms": 3146,
+  "time_to_request_ms": 2476,
+  "first_content_frame_ms": 3146,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

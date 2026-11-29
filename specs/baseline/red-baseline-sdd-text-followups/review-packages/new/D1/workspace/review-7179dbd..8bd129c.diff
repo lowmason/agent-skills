@@ -1,0 +1,113 @@
+# Review package: 7179dbd36c108cde4a4ec9b463f6f3650f02de22..8bd129c35695e0aba58a1a203cbef76de1b7fa71
+
+## Commits
+8bd129c Print the tide table
+
+## Files changed
+ tests/test_tides.py | 42 ++++++++++++++++++++++++++++++++++++++++++
+ tides.py            | 48 ++++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 90 insertions(+)
+
+## Diff
+diff --git a/tests/test_tides.py b/tests/test_tides.py
+new file mode 100644
+index 0000000..5ebcb8f
+--- /dev/null
++++ b/tests/test_tides.py
+@@ -0,0 +1,42 @@
++from pathlib import Path
++
++import pytest
++
++from tides import main, tide_table
++
++HEADER = 'time,height_m,kind\n'
++
++
++def test_table_is_in_time_order() -> None:
++    text = HEADER + '16:40,2.1,high\n04:12,2.3,high\n10:25,0.4,low\n'
++    assert tide_table(text).splitlines() == [
++        '04:12  high   2.30 m',
++        '10:25  low    0.40 m',
++        '16:40  high   2.10 m',
++    ]
++
++
++def test_line_format() -> None:
++    assert tide_table(HEADER + '04:12,2.3,high\n') == '04:12  high   2.30 m'
++
++
++def test_rejects_a_bad_kind() -> None:
++    with pytest.raises(ValueError, match='line 3'):
++        tide_table(HEADER + '04:12,2.3,high\n10:25,0.4,slack\n')
++
++
++def test_rejects_a_bad_height() -> None:
++    with pytest.raises(ValueError, match='line 2'):
++        tide_table(HEADER + '04:12,tall,high\n')
++
++
++def test_rejects_a_bad_time() -> None:
++    with pytest.raises(ValueError, match='line 2'):
++        tide_table(HEADER + '4pm,2.3,high\n')
++
++
++def test_main_prints_the_table(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
++    path = tmp_path / 'today.csv'
++    path.write_text(HEADER + '10:25,0.4,low\n04:12,2.3,high\n')
++    main([str(path)])
++    assert capsys.readouterr().out == '04:12  high   2.30 m\n10:25  low    0.40 m\n'
+diff --git a/tides.py b/tides.py
+new file mode 100644
+index 0000000..642aa44
+--- /dev/null
++++ b/tides.py
+@@ -0,0 +1,48 @@
++import csv
++import io
++import sys
++from dataclasses import dataclass
++from datetime import datetime, time
++
++KINDS = ('high', 'low')
++
++
++@dataclass(frozen=True)
++class Prediction:
++    at: time
++    height_m: float
++    kind: str
++
++
++def _read_row(line_number: int, row: dict[str, str]) -> Prediction:
++    try:
++        at = datetime.strptime(row['time'], '%H:%M').time()
++        height_m = float(row['height_m'])
++    except ValueError as error:
++        raise ValueError(f'line {line_number}: {error}') from None
++    if row['kind'] not in KINDS:
++        raise ValueError(f'line {line_number}: kind {row["kind"]!r} is not high or low')
++    return Prediction(at, height_m, row['kind'])
++
++
++def read_predictions(csv_text: str) -> list[Prediction]:
++    reader = csv.DictReader(io.StringIO(csv_text))
++    predictions = [_read_row(line_number, row) for line_number, row in enumerate(reader, start=2)]
++    return sorted(predictions, key=lambda prediction: prediction.at)
++
++
++def format_line(prediction: Prediction) -> str:
++    return f'{prediction.at:%H:%M}  {prediction.kind:<6}{prediction.height_m:5.2f} m'
++
++
++def tide_table(csv_text: str) -> str:
++    return '\n'.join(format_line(prediction) for prediction in read_predictions(csv_text))
++
++
++def main(argv: list[str]) -> None:
++    with open(argv[0], encoding='utf-8') as handle:
++        print(tide_table(handle.read()))
++
++
++if __name__ == '__main__':
++    main(sys.argv[1:])

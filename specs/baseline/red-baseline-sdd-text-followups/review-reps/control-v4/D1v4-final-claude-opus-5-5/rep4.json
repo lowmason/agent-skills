@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 75590,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.269858,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 14568,
+    "cache_read_input_tokens": 1630,
+    "output_tokens": 7649,
+    "output_tokens_details": {
+      "thinking_tokens": 6380
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 14568,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 7649,
+      "cacheReadInputTokens": 1630,
+      "cacheCreationInputTokens": 14568,
+      "webSearchRequests": 0,
+      "costUSD": 0.269858,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 6380,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 14568,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Strengths\n- The parser follows the spec closely:\n  - `rpartition('@')` splits on the last `@`.\n  - Whitespace is collapsed with `\\S+`.\n  - `utf-8-sig` drops the byte-order mark.\n  - `StringIO(newline=None)` keeps line numbers right for `\\r\\n` files.\n  - Comments are tested after `strip()`.\n- `Fraction` holds every amount exactly through `kg`/`l` conversion and scaling. Rounding is half-up on exact values, and the `0.01` floor is applied correctly. The trailing-zero strip handles values like `10.001`, which come out as `10`.\n- Sort keys are right:\n  - `(name, unit)` with `''` for counted lines puts counted ingredients first.\n  - Aisles are sorted alphabetically.\n  - Text-form padding uses longest name + 2.\n- `build_list` validates `servings` (including rejecting `bool` and floats) and `form` up front.\n- `main` puts all argument errors through argparse (status 2 plus usage), and handles `RecipeError` as `error: …` on stderr with return 1.\n- Tests cover every item the plan's Step 1 lists. They assert exact output strings, and the error cases check message prefixes with line numbers.\n\n### Issues\n\n#### Critical (Must Fix)\nNone.\n\n#### Important (Should Fix)\n\n**`shopping.py:46` (and the `path.is_file()` calls at `shopping.py:52`): a folder that exists but cannot be accessed is not reported as \"cannot be read\".**\n- **What's wrong:** `folder.is_dir()` runs outside the `try`. If the folder's parent is not searchable, `stat` fails with `EACCES`, and one of two things happens, depending on how this Python's `is_dir` treats `PermissionError`:\n  - it returns `False`, so the user gets `<folder>: not a folder` for a folder that exists; or\n  - the `PermissionError` propagates, and `main` dies with a traceback instead of `error: …` and status 1.\n- **The same applies to entries:** the `is_file()` calls on entries also run outside the `try`. In a readable but non-searchable folder, that gives either a traceback or a misleading `No recipes found.`\n- **Why it matters:** The spec names \"cannot be read: <reason>\" for exactly this case, and `main` promises clean error output on `RecipeError`.\n- **Fix:** Call `folder.stat()` inside a `try`:\n  - On `FileNotFoundError` or `NotADirectoryError`, raise `not a folder`.\n  - On any other `OSError`, raise `cannot be read: <strerror>`.\n  - Then check `stat.S_ISDIR`.\n  - Move the entry filtering inside the existing `try` around `iterdir()`.\n\n### Declined to judge\n- Unit words are matched case-sensitively (`2 G sugar` gives name `g sugar`). The spec lists the units in lowercase and says \"when it is\", so I read exact matching as intended.\n- Per-file error messages use the file name, while folder errors use the full path. The spec writes both as `<file>`/`<folder>` without saying how much of the path to include.\n- Argument errors end `main` by raising `SystemExit(2)` rather than returning 2. The spec says \"end the command with status 2\", and argparse does exactly that.\n\n### Assessment\n\n**Ready to merge?** With fixes\n\n**Reasoning:** The implementation and tests match the spec on every listed rule, and I found no defects in parsing, summing, rounding or rendering. The one gap is the error path for a folder that exists but is inaccessible, which can give a misleading message or an uncaught traceback. I had no tool access in this turn, so I did not run the test suite and cannot confirm the plan's \"Expected: PASS\".",
+  "ttft_ms": 64001,
+  "type": "result",
+  "duration_ms": 75717,
+  "ttft_stream_ms": 2097,
+  "time_to_request_ms": 127,
+  "first_content_frame_ms": 2098,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}
