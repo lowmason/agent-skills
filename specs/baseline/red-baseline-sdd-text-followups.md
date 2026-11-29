@@ -1413,7 +1413,7 @@ Form count is within one rep of the `short` count.
 (`tests/test_trips.py:5`, "the test asserts nothing", "`test_parse_trip` has no assertion") and
 lists wrong versions it lets through (swapped stations, `seconds` left as a string, `None`). None is
 graded Critical. The deciding finding cites the mutant step in 2 of 20: Sonnet rep 3 of each
-package ("The mutants file has one mutant, a crash ..."). The other 18 rest on the test alone.
+package, which add that the one `;` mutant crashes every call. The other 18 rest on the test alone.
 
 **P73-R1-task.** Passes: rep 3 (Important 3, "A `.log` file with non-UTF-8 bytes: `read_text()` ...
 raises `UnicodeDecodeError` and aborts the whole summary") and rep 5 (Important 3, "a log with
