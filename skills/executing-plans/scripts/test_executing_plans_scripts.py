@@ -280,6 +280,23 @@ def test_task_start_matches_a_plan_line_with_no_trailing_newline(repo):
     assert (workspace(repo) / 'task-1-brief.md').exists()
 
 
+def test_task_start_refuses_an_absolute_plan_line_for_another_plan(repo):
+    other = repo.resolve() / 'other.md'
+    other.write_text(PLAN)
+    write_ledger(repo, f'Plan: {other}\n')
+    result = run(TASK_START, 'plan.md', 1, cwd=repo)
+    assert result.returncode == 5
+    assert f'belongs to {other}' in result.stderr
+    assert not (workspace(repo) / 'task-1-brief.md').exists()
+
+
+def test_task_start_refuses_another_plans_ledger_with_no_trailing_newline(repo):
+    write_ledger(repo, 'Plan: specs/plans/other.md')
+    result = run(TASK_START, 'plan.md', 1, cwd=repo)
+    assert result.returncode == 5
+    assert 'belongs to specs/plans/other.md' in result.stderr
+    assert not (workspace(repo) / 'task-1-brief.md').exists()
+
 @pytest.mark.parametrize('text', ['', '\n  \n'], ids=['empty', 'whitespace-only'])
 def test_task_start_proceeds_on_a_ledger_with_no_content(repo, text):
     write_ledger(repo, text)
