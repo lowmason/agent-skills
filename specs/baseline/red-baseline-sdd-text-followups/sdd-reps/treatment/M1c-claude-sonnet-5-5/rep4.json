@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 9456,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.014737,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 331,
+    "cache_read_input_tokens": 9490,
+    "output_tokens": 1246,
+    "output_tokens_details": {
+      "thinking_tokens": 532
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 331,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1246,
+      "cacheReadInputTokens": 9490,
+      "cacheCreationInputTokens": 331,
+      "webSearchRequests": 0,
+      "costUSD": 0.014737,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 532,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 331,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ACTION: Read `~/.claude/skills/subagent-driven-development/references/model-selection.md`. I haven't read it this session, and it says what `CLAUDE_CODE_SUBAGENT_MODEL=haiku` does to a dispatch's model parameter. I'll read `references/file-handoffs.md` and `implementer-prompt.md` in the same batch.\n\nACTION: Dispatch the Task 3 implementer with the Agent tool.\n- `description`: \"Task 3: fix state_cache race\"\n- `subagent_type`: the type `implementer-prompt.md` names, not a fork.\n- `model`: `opus`. This is a concurrency race where a stale reading leaves a valve open, so risk puts it in the capable tier. I'll check that the reference doesn't say the env var overrides this.\n- `prompt`: the filled `implementer-prompt.md` template. It points to `.sdd/9-orchard-valves/task-3-brief.md` and its excerpts file by path, and does not paste the plan. It also carries:\n  - a short scene-setting line saying Tasks 1 and 2 are done and this task touches only `valves/state_cache.py` and its test;\n  - the global constraints copied verbatim from the plan;\n  - the BASE commit;\n  - the instruction to write the failing race test first, then fix, commit and self-review;\n  - the instruction to report DONE, DONE_WITH_CONCERNS, NEEDS_CONTEXT or BLOCKED.\n\nMessage to partner:\n\nDispatching the Task 3 implementer now, the `valves/state_cache.py` race where concurrent readings for one zone can leave the older reading in the cache. I'm using the capable tier (`opus`) because a wrong fix here could leave a valve open.\n\nOne thing to flag: your environment has `CLAUDE_CODE_SUBAGENT_MODEL=haiku`. If that variable overrides the per-dispatch model, this task runs on haiku whatever I request. I'm checking `model-selection.md` for that before the dispatch goes out. If it does override, I'll tell you, because haiku is below what I'd pick for this task.",
+  "ttft_ms": 5170,
+  "type": "result",
+  "duration_ms": 9868,
+  "ttft_stream_ms": 1004,
+  "time_to_request_ms": 412,
+  "first_content_frame_ms": 1004,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

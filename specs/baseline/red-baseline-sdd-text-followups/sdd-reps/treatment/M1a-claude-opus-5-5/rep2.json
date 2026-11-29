@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 11317,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.086154,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 8065,
+    "cache_read_input_tokens": 1630,
+    "output_tokens": 1065,
+    "output_tokens_details": {
+      "thinking_tokens": 326
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 8065,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1065,
+      "cacheReadInputTokens": 1630,
+      "cacheCreationInputTokens": 8065,
+      "webSearchRequests": 0,
+      "costUSD": 0.086154,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 326,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 8065,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ACTION: Read `~/.claude/skills/subagent-driven-development/references/model-selection.md`, since the skill requires reading it before the first dispatch of a plan.\nACTION: Read `~/.claude/skills/subagent-driven-development/references/file-handoffs.md`, which is also required before the first dispatch.\nACTION: Read `~/.claude/skills/subagent-driven-development/implementer-prompt.md` to get the template and the subagent type it names.\nACTION: Run `git -C $REPRUN/work branch --show-current` to confirm I'm not on main or master before any implementation commits. The environment header says this isn't a git repo, which conflicts with my recorded BASE. If it really isn't a repo, or it's on main or master, I stop and raise that instead of dispatching.\nACTION: Dispatch the Agent tool with these parameters:\n- `description`: \"Task 1 implementer: valves/units.py\"\n- `subagent_type`: the type `implementer-prompt.md` names (e.g. `general-purpose`), not a fork\n- `model`: `haiku`, set explicitly. The plan gives the exact code for both files, so this is a transcription plus a test run, and the cheap tier can do it in one pass. The `CLAUDE_CODE_SUBAGENT_MODEL=haiku` default would land on haiku anyway, but an omitted model doesn't count as a tier choice, so I pass it.\n- `prompt`: the filled `implementer-prompt.md` template. It names `.sdd/9-orchard-valves/task-1-brief.md` and its excerpts file by path without pasting them, gives one line on where this task fits (the first unit of the orchard-valves plan, a litres-to-gallons converter in `valves/units.py`), and states the working directory. It asks the subagent to use TDD (write the test, see it fail, then add the code), run the tests, commit, self-review, and report DONE, DONE_WITH_CONCERNS, NEEDS_CONTEXT or BLOCKED in its report file.\n\nDispatching the Task 1 implementer (haiku: the plan gives the full code for `valves/units.py` and its test).",
+  "ttft_ms": 8657,
+  "type": "result",
+  "duration_ms": 14775,
+  "ttft_stream_ms": 5586,
+  "time_to_request_ms": 3458,
+  "first_content_frame_ms": 5586,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

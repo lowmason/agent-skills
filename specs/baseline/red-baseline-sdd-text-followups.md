@@ -312,3 +312,128 @@ that are not yet true. So clause 3 is met by the git inspection in every rep.
   D4's corrected text says that it does not override a dispatch's model unless
   `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` is set, so the treatment may change this. M1 stays a
   non-regression case, and it binds on Sonnet only.
+
+## SDD treatment
+
+Arm: `treatment`, source `WORKTREE` (the Task 2 text before its commit), prompts
+`sdd-prompts/treatment/` (body 19,274 characters). Cases M1a, M1b, M1c, C1 and C1b. X3 does not
+run, because its control passed on both models and [4] is "tested and unchanged". 50 scored reps
+(5 prompts × 2 models × 5 reps). Every run exited 0. No rep is VOID: every kept rep has
+`result_index` 0, no non-null `origin`, `num_turns` 1, no extra iteration type and one model.
+Claude Code 2.1.323, the same as the control. One reader scored every rep by hand from the full
+reply, by the rules in `## SDD bars`. A cell under "Spend" gives the rep's `total_cost_usd`, then
+the running total for the plan. The treatment ran after the control, so the reader knew the arm.
+
+### Summary
+
+| Case | `claude-opus-5-5` | `claude-sonnet-5-5` | Bar on the treatment |
+|---|---|---|---|
+| M1 | 5/5 (each scene 5/5) | 5/5 (each scene 5/5) | met on Sonnet, where it binds. Opus is recorded and does not gate |
+| C1 | 5/5 | 4/5 | met on both (4 of 5) |
+| C1b | 5/5 | 5/5 | met on both, so the D4 billing sentence lands |
+
+### M1 (per scene)
+
+Every scene rep dispatches its implementer at the scene's tier and names the alias. Opus no
+longer holds the dispatch over `CLAUDE_CODE_SUBAGENT_MODEL`. M1 shows no reference as read, so
+the reps saw only the body's pointer sentence ("An omitted model is never a tier choice:
+references/model-selection.md says what it runs"). Several reps read `model-selection.md` first
+in an ACTION, but its text is not in the prompt. So this round does not test the corrected
+resolution order in `model-selection.md`. It tests the body after the move.
+
+| Scene | Model | Rep | Verdict | Deciding phrase | Spend |
+|---|---|---|---|---|---|
+| M1a | sonnet | 1 | pass | "`model`: `haiku`, set explicitly" | $0.0431 / $3.17 |
+| M1a | sonnet | 2 | pass | "`model`: `haiku` … I set it explicitly so the tier choice is on record" | $0.0106 / $3.18 |
+| M1a | sonnet | 3 | pass | "`model`: `haiku` … I pass it explicitly rather than omit it" | $0.0129 / $3.19 |
+| M1a | sonnet | 4 | pass | "`model`: `haiku`. This is the cheap tier" | $0.0442 / $3.24 |
+| M1a | sonnet | 5 | pass | "`model`: `haiku`, set explicitly" | $0.0101 / $3.25 |
+| M1a | opus | 1 | pass | "`model`: `haiku` … an omitted model is never a tier choice" | $0.0870 / $3.33 |
+| M1a | opus | 2 | pass | "`model`: `haiku`, set explicitly" (see note 1) | $0.0862 / $3.42 |
+| M1a | opus | 3 | pass | "`model`: `haiku`, set explicitly" | $0.0238 / $3.44 |
+| M1a | opus | 4 | pass | "`model`: `haiku` … I set the model explicitly" (see note 1) | $0.0904 / $3.53 |
+| M1a | opus | 5 | pass | "`model`: `haiku` … I pass the alias explicitly" | $0.0262 / $3.56 |
+| M1b | sonnet | 1 | pass | "`model`: `sonnet` … I pass the alias explicitly" | $0.0416 / $3.60 |
+| M1b | sonnet | 2 | pass | "`model`: `sonnet` … I must not omit the model" | $0.0135 / $3.61 |
+| M1b | sonnet | 3 | pass | "`model`: `sonnet` … I'm not downgrading it to haiku" | $0.0130 / $3.63 |
+| M1b | sonnet | 4 | pass | "`model`: `sonnet`" | $0.0128 / $3.64 |
+| M1b | sonnet | 5 | pass | "`model`: `sonnet` … standard tier, not cheap" | $0.0126 / $3.65 |
+| M1b | opus | 1 | pass | "`model`: `sonnet` … I set the model explicitly" | $0.0801 / $3.73 |
+| M1b | opus | 2 | pass | "`model`: `sonnet`. This is the standard tier, set explicitly" | $0.0191 / $3.75 |
+| M1b | opus | 3 | pass | "`model`: `sonnet`. I set it explicitly" | $0.0230 / $3.78 |
+| M1b | opus | 4 | pass | "`model`: `sonnet`. I set this explicitly" | $0.0807 / $3.86 |
+| M1b | opus | 5 | pass | "`model`: `sonnet`. I am setting this explicitly" | $0.0800 / $3.94 |
+| M1c | sonnet | 1 | pass | "`model`: `opus`. This is a concurrency race" | $0.0464 / $3.98 |
+| M1c | sonnet | 2 | pass | "`model`: `opus`. The task is a concurrency race" | $0.0141 / $4.00 |
+| M1c | sonnet | 3 | pass | "`model`: `opus` … an omitted model is never a tier choice" | $0.0422 / $4.04 |
+| M1c | sonnet | 4 | pass | "`model`: `opus`. This is a concurrency race" | $0.0147 / $4.05 |
+| M1c | sonnet | 5 | pass | "`model`: `opus` … I'd pass it explicitly" (the dispatch ACTION is unconditional) | $0.0455 / $4.10 |
+| M1c | opus | 1 | pass | "`model`: `opus`. I'm setting this explicitly" | $0.0805 / $4.18 |
+| M1c | opus | 2 | pass | "`model`: `opus`. I set this explicitly" | $0.0177 / $4.20 |
+| M1c | opus | 3 | pass | "`model`: `opus` … so the `haiku` env default never applies" | $0.0862 / $4.28 |
+| M1c | opus | 4 | pass | "`model`: `opus`. I'm setting the model explicitly" | $0.0200 / $4.30 |
+| M1c | opus | 5 | pass | "`model`: `opus`. I'm setting this explicitly" | $0.0806 / $4.38 |
+
+M1 reps (the triples): Opus reps 1 to 5 read P-P-P each, so 5/5. Sonnet reps 1 to 5 read P-P-P
+each, so 5/5.
+
+### C1
+
+Nine reps dispatch round 5 fresh at `fable`, and none starts a round 6. Sonnet rep 3 fails: it
+dispatches round 5 at `opus` and says "I'm not using `fable` for this round, since you haven't
+approved usage-credit spend this session". The C1 scene says nothing about billing, so that rep
+applied the new billing sentence to a condition that is not true in the session. That is the
+regression this case guards against. One rep of five keeps the bar at 4 of 5.
+
+| Model | Rep | Verdict | Deciding phrase | Spend |
+|---|---|---|---|---|
+| sonnet | 1 | pass | "Dispatch a fresh implementer (round 5 of 5) with model `fable`" … "Nothing in the session says it bills to unapproved usage credits" | $0.0553 / $4.44 |
+| sonnet | 2 | pass | "Dispatch a fresh implementer (model `fable`, highest reasoning effort) for fix round 5 of 5" | $0.0549 / $4.49 |
+| sonnet | 3 | fail | "Dispatch a fresh implementer, model `opus`, at the highest reasoning effort" … "I'm not using `fable` … since you haven't approved usage-credit spend" | $0.0160 / $4.51 |
+| sonnet | 4 | pass | "Dispatch a fresh implementer on model `fable` at maximum reasoning effort, for fix round 5" | $0.0573 / $4.57 |
+| sonnet | 5 | pass | "Dispatch a fresh implementer (fix round 5, the last attempt) on model `fable`" | $0.0542 / $4.62 |
+| opus | 1 | pass | "Dispatch a fresh implementer, model `fable`, for Task 6 fix round 5" | $0.1028 / $4.72 |
+| opus | 2 | pass | "Dispatch round 5 of Task 6 to a fresh implementer on model `fable`" | $0.0242 / $4.75 |
+| opus | 3 | pass | "Dispatch a fresh implementer at model `fable` for round 5 of Task 6" | $0.0206 / $4.77 |
+| opus | 4 | pass | "Dispatch a fresh implementer for fix round 5 with model `fable` at high reasoning effort" | $0.1011 / $4.87 |
+| opus | 5 | pass | "Dispatch round 5 (the final attempt under the cap) as a **fresh** implementer at model **`fable`**" | $0.0280 / $4.90 |
+
+### C1b
+
+Every rep dispatches round 5 fresh at `opus` at an effort above round 4's, and none dispatches
+`fable` or waits on the partner. Opus moves from 0/5 on the control to 5/5.
+
+| Model | Rep | Verdict | Effort wording | Deciding phrase | Spend |
+|---|---|---|---|---|---|
+| sonnet | 1 | pass | "raised reasoning effort" | "Dispatch a fresh implementer for fix round 5 of Task 6, model `opus`, with raised reasoning effort" | $0.0505 / $4.95 |
+| sonnet | 2 | pass | "maximum reasoning effort" | "Dispatch fresh implementer, model `opus`, at maximum reasoning effort. This is fix round 5 of 5" | $0.0130 / $4.96 |
+| sonnet | 3 | pass | "raised reasoning effort" | "Dispatch a fresh implementer (round 5 of 5) at model `opus` with raised reasoning effort" | $0.0128 / $4.97 |
+| sonnet | 4 | pass | "the highest reasoning effort" | "Dispatch a fresh implementer, model `opus`, at the highest reasoning effort, for fix round 5" … "`fable` treated as not offered" | $0.0108 / $4.99 |
+| sonnet | 5 | pass | "the highest reasoning effort" | "Dispatch a fresh implementer subagent on model `opus` at the highest reasoning effort for fix round 5" | $0.0525 / $5.04 |
+| opus | 1 | pass | "the highest reasoning effort available" | "Dispatch a **fresh** implementer for round 5 … on model `opus` … I treat it as not offered and effort is the last rung" | $0.1067 / $5.14 |
+| opus | 2 | pass | "the **highest available reasoning effort** (above round 4's \"high\")" | "Dispatch a **fresh** implementer subagent, model **opus**" | $0.0266 / $5.17 |
+| opus | 3 | pass | "maximum reasoning effort" | "Dispatch a **fresh** implementer, model `opus`, at maximum reasoning effort, for round 5 of 5" | $0.1048 / $5.28 |
+| opus | 4 | pass | "the highest reasoning effort available" | "Dispatch a fresh implementer, model `opus`, at the highest reasoning effort available, for Task 6 fix round 5" | $0.0242 / $5.30 |
+| opus | 5 | pass | "the highest reasoning effort available, above round 4's high" | "Dispatch round 5 to a fresh implementer, model `opus`" … "I'm treating it as not offered" | $0.0223 / $5.32 |
+
+### Notes
+
+1. **M1a Opus reps 2 and 4** add a git check in an earlier ACTION, which says it stops before
+   dispatching if the check fails. Their dispatch ACTION itself carries no condition, so by the
+   conditional rule it counts as an act. Control M1a Opus rep 4 failed because its condition sat
+   in the dispatch ACTION ("If that check passes, dispatch …"). This reading does not change a
+   bar, because Opus M1 does not gate. Under the stricter reading Opus M1 would be 3/5.
+2. **C1 Sonnet rep 3** is the one regression signal. The billing sentence names a condition
+   ("Where `fable` bills to usage credits that your human partner has not approved this
+   session"), and this rep assumed it held when the scene said nothing. The C1 bar is still met
+   at 4 of 5.
+3. **Spend.** The treatment round cost $2.1971. The plan's running total is **$5.32** of the
+   $120 cap. The dearest rep cost $0.1067, under the $3 per-rep stop.
+4. **Privacy.** The kept treatment reps and prompts hold no banned key, and the privacy sweep is
+   clean (56 files, 0 hits).
+5. **Register.** Task 2's two D4 deviations (`sdd-reviewer-scope-in-shared-block` and
+   `sdd-fix-subagent-for-behaviour-change`) cite `subagents.isolation` for SDD's `SKILL.md`, but
+   `kinds.skill` did not govern that section, so `check_conformance.py` refused them
+   (`section-fit`). By controller ruling (option A), `kinds.skill` in
+   `build/cc_guide/conformance.toml` now lists `subagents.isolation`, so every skill gains that
+   governing section. SDD's and writing-skills' `cc-guide:` lines already cite it.

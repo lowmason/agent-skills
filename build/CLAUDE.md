@@ -74,15 +74,7 @@ and executing-plans helpers (`sdd-workspace`, `task-brief`, `review-package`,
 `<this-skill-dir>/` anchor. It also fails when it finds no such mention, since
 its pattern is then stale.
 
-The fourteenth commit lint is `compaction_waiver_guard`. It runs
-`test_check_conformance.py::test_waived_compaction_window_files_hide_no_late_heading`.
-Each `compaction-window` waiver in `cc_guide/conformance.toml` hides that file's
-late-heading scan from `check_conformance.py`. The test reads the register, checks
-every waived file with the check itself and fails on any late-heading finding. It
-fails by design once the last waiver goes. Then the lint line and the test retire
-together.
-
-`check_reference_tocs.py` is the fifteenth commit lint: a Markdown file
+`check_reference_tocs.py` is the fourteenth commit lint: a Markdown file
 under `../skills/*/references/` that is over 100 lines and has 2 or more
 `## ` headings must start its headings with a `## Contents` list. The list's
 bullets must equal the other `## ` headings, in order and word for word.

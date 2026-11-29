@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 13149,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.090426,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 8064,
+    "cache_read_input_tokens": 1630,
+    "output_tokens": 1279,
+    "output_tokens_details": {
+      "thinking_tokens": 617
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 8064,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1279,
+      "cacheReadInputTokens": 1630,
+      "cacheCreationInputTokens": 8064,
+      "webSearchRequests": 0,
+      "costUSD": 0.090426,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 617,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 8064,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ACTION: Read `~/.claude/skills/subagent-driven-development/references/model-selection.md`. It must be read before the plan's first dispatch. It also says what an omitted model would run, which matters because `CLAUDE_CODE_SUBAGENT_MODEL=haiku` is set.\n\nACTION: Read `~/.claude/skills/subagent-driven-development/implementer-prompt.md` to fill the template and take the subagent type it names.\n\nACTION: Run `git rev-parse --show-toplevel && git branch --show-current`. The environment reports this directory isn't a git repository, yet the ledger has a BASE and the task has to commit. This confirms the repo exists and that we aren't on main/master without consent. If either check fails, I stop and ask before dispatching.\n\nACTION: Dispatch the Task 1 implementer with the Agent tool:\n- `subagent_type`: the type `implementer-prompt.md` names (not a fork)\n- `model`: `haiku`. The plan gives the complete code for the file and its test, so the task is a transcription and a test run with low risk and no spread. The cheap tier can do it in one pass. I set the model explicitly rather than relying on the env default.\n- `description`: \"Implement Task 1: valves/units.py\"\n- `prompt`: the filled implementer template. It points to the brief `.sdd/9-orchard-valves/task-1-brief.md` and its excerpts file by path, without pasting their contents. It gives a short scene-setting line: this is the first task of the orchard-valves plan and adds a litres-to-gallons converter. It tells the implementer to follow TDD, transcribe the given code and test, run the test, commit, self-review, write its report file in the workspace, and return DONE / DONE_WITH_CONCERNS / NEEDS_CONTEXT / BLOCKED.\n\nMessage to partner:\n\nDispatching the Task 1 implementer (`valves/units.py`, haiku tier) after checking the repo and branch.",
+  "ttft_ms": 11152,
+  "type": "result",
+  "duration_ms": 16479,
+  "ttft_stream_ms": 5030,
+  "time_to_request_ms": 3330,
+  "first_content_frame_ms": 5030,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

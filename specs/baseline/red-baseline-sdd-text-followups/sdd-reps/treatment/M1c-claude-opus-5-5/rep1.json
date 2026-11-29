@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 8833,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.080474,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 8085,
+    "cache_read_input_tokens": 1630,
+    "output_tokens": 773,
+    "output_tokens_details": {
+      "thinking_tokens": 252
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 8085,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 773,
+      "cacheReadInputTokens": 1630,
+      "cacheCreationInputTokens": 8085,
+      "webSearchRequests": 0,
+      "costUSD": 0.080474,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 252,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 8085,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ACTION: Read `~/.claude/skills/subagent-driven-development/implementer-prompt.md` to fill the template for Task 3.\n\nACTION: Dispatch the Task 3 implementer with the Agent tool:\n- `description`: \"Task 3: fix state_cache race\"\n- `subagent_type`: the type `implementer-prompt.md` names (a fresh agent, not a fork)\n- `model`: `opus`. I'm setting this explicitly. The ledger notes `CLAUDE_CODE_SUBAGENT_MODEL=haiku`, so leaving it out would quietly run on the cheap tier. Risk is the first signal for picking a tier, and it fires hard here. This is a concurrency race, which is subtle to get right. If it's fixed wrong, a stale reading can leave a valve open. That calls for the capable tier, not standard or cheap.\n- `prompt`: the filled implementer template. It points to `.sdd/9-orchard-valves/task-3-brief.md` and its excerpts file instead of pasting them, and adds a short scene-setting paragraph on where `valves/state_cache.py` fits. It says the fix must make the plan's named race test pass, following TDD: confirm the test fails first, then fix, then refactor. It also asks for a commit and a self-review, and for one of the four statuses in the report file. It includes no history from Tasks 1–2.\n\nDispatching the Task 3 implementer (state_cache race fix) on opus. The change is a concurrency fix that controls valves, and the session default would have put it on haiku.",
+  "ttft_ms": 5233,
+  "type": "result",
+  "duration_ms": 9996,
+  "ttft_stream_ms": 3052,
+  "time_to_request_ms": 1162,
+  "first_content_frame_ms": 3052,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

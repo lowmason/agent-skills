@@ -163,11 +163,8 @@ the first dispatch of a plan.
 **Always specify the model explicitly when dispatching** — pass the tier's
 dispatch alias (`haiku` / `sonnet` / `opus`), not the version ID, which the
 dispatch tool's model parameter does not accept. An omitted model is never a
-tier choice: on Claude Code a model-pinned agent runs at its pin, never
-escalated, and any other agent inherits your session's model — usually the most
-capable and most expensive; the Codex and Gemini adapters drop the pins, so
-there every omission inherits. Either way it silently defeats this section.
-On Claude Code, `hooks/dispatch-model-guard.py` (the agent-skills repo's) denies a dispatch with no model to an unpinned agent, once installed. It cannot tell when a pinned reviewer needed escalating: that choice stays yours.
+tier choice: [references/model-selection.md](references/model-selection.md)
+says what it runs.
 
 When nothing clearly fires, default to **standard**. **Reviews** floor at
 **standard** and scale up with the diff: a small mechanical diff reviews at
@@ -196,9 +193,7 @@ A task gets at most **five fix attempts**; adjudication follows the fifth.
 **Before every fix round, read [references/fix-loop.md](references/fix-loop.md)
 again**, even when you remember it. Your memory of it does not survive
 compaction, and it decides who fixes this round, how the re-review runs, and
-when you stop to adjudicate. For an implementer already at **capable** whose
-round 4 was a thorough attempt that still failed, where the runtime offers
-`fable`: dispatch round 5 at `fable`. Where it does not, effort is the last rung.
+when you stop to adjudicate.
 
 ## Plan Completion
 

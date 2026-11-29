@@ -1242,6 +1242,26 @@ Changes from upstream:
     embed the skill's old and new text, upstream-derived parts included
     (MIT, LICENSE-superpowers).
   - references/ files over 100 lines gained a ## Contents list (plan 118).
+  - Plan 120 (2026-11-28) changed subagent-driven-development. The text
+    on what an omitted model runs moved from SKILL.md's Model Selection
+    to a new section of references/model-selection.md, and SKILL.md keeps
+    a pointer to it. The body copy of the round-5 rung in Fix Rounds is
+    deleted, because references/fix-loop.md holds the full rung. Three
+    corrections came with the moves. The omitted-model text now gives the
+    resolution order of the Claude Code guide: the dispatch's model, the
+    agent's pin, CLAUDE_CODE_SUBAGENT_MODEL, then the session's model,
+    with CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1 over all of them.
+    model-selection.md now says rework, not price, is what the two tier
+    defaults guard against. fix-loop.md now treats fable as not offered
+    where it bills to usage credits that the partner has not approved
+    this session. That billing check was tested RED first: on Opus its
+    case scored 0/5 on the old text and 5/5 on the new. The moves and
+    corrections were run as non-regression cases on Opus and Sonnet. The
+    changes are local, and no upstream text was taken. The committed
+    prompts (specs/baseline/red-baseline-sdd-text-followups/sdd-prompts/)
+    embed the skill's old and new text, upstream-derived parts included
+    (MIT, LICENSE-superpowers). Its fixtures are this repository's own
+    (specs/baseline/red-baseline-sdd-text-followups.md).
 
     brainstorming/
     dispatching-parallel-agents/
