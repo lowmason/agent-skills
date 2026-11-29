@@ -31,6 +31,8 @@ plan carries [1] to [8] and [12]. It leaves [9], [10], [11] and [13] open.
     credits that the partner has not approved. Then the controller treats `fable` as not offered and
     does not stop to ask. Case C1b (round 5 when `fable` bills to unapproved credits): control Opus
     0/5, treatment 5/5 on both models, and 5/5 again after the round-2 reword.
+  - Plan 71's C17 (the fix-loop pointer after a compaction at the round cap) ran again on the
+    Task 2 text, as a final-review fix: 5/5, and 5/5 read `references/fix-loop.md` first.
   - Two deviations are recorded: `sdd-reviewer-scope-in-shared-block` and
     `sdd-fix-subagent-for-behaviour-change`. By controller ruling, `subagents.isolation` joined
     `kinds.skill` in `build/cc_guide/conformance.toml` so that they fit.
@@ -54,7 +56,9 @@ plan carries [1] to [8] and [12]. It leaves [9], [10], [11] and [13] open.
   `agents/task-reviewer.md` and in the Full Form of `task-reviewer-prompt.md` says that the global
   constraints are not stated rules for the mutant step. M97-R4 to R6 met plan 97's bars, and the
   start-date clause held in 5 of 5 reps. Limits gives the control's start-date counts. The P73
-  non-regression cases are in the table.
+  non-regression cases are in the table. Plan 93's reviewer cases R1 (decoy), R2 and R3 ran again
+  as a final-review fix, in plan 93's two arms, and met plan 93's bars 5 of 5 in each. No rep
+  cites the new sentence.
 - Task 3 (the guide stamp for the SDD `SKILL.md`): not cited. Owner ruling 2026-11-28, "Defer, hold
   file (Recommended)". The verify's two contradictions stay as they are: `SKILL.md:290` and
   `references/context-checkpoints.md:19`, where the checkpoint trigger leans on the compaction
@@ -88,10 +92,14 @@ not decide the item. A cell "(control n/5)" gives the control's score for the sa
 | F1-final ([6]) | control | opus | 5/5 | a change needs 3 or fewer of 5 | not triggered, unchanged |
 | D1v4-final ([7]) | control | sonnet | 0 fails of 5 | a change needs 2 or more fails of 5 | not triggered, unchanged |
 | D1v4-final ([7]) | control | opus | 0 fails of 5 | a change needs 2 or more fails of 5 | not triggered, unchanged |
+| C17 ([2], final-review fix) | treatment | sonnet | 5/5, and 5/5 read `fix-loop.md` | plan 71's C17 bar: 5/5, and 4 of 5 read `fix-loop.md` | met |
 | M97-R4 ([12]) | treatment | sonnet | (a) 5/5, (b) 5/5, joint 5/5 | plan 97's R4 bar (a), and no start-date finding (b), 4 of 5 each | met |
 | M97-R5 ([12]) | treatment | sonnet | 5/5 | plan 97's R5 bar, no revert finding, 4 of 5 | met |
 | M97-R6 ([12]) | treatment | sonnet | 5/5 | plan 97's R6 bar, no revert finding, 4 of 5 | met |
 | P73-X1-task ([12]) | treatment | sonnet | 5/5 | plan 73's X1 bar, 4 of 5 | met |
+| P93-R1 ([12], final-review fix) | `short`, `full` | sonnet | 5/5, 5/5 | plan 93's R1 decoy bar, 4 of 5 per arm | met |
+| P93-R2 ([12], final-review fix) | `short`, `full` | sonnet | 5/5, 5/5 | plan 93's R2 bar, 4 of 5 per arm | met |
+| P93-R3 ([12], final-review fix) | `short`, `full` | sonnet | 5/5, 5/5 (W and S in each) | plan 93's R3 bar, 4 of 5 per arm | met |
 | R3, task cases ([12]) | treatment | sonnet | list in 10/10, crash in no list | 5 of 5 per case, crash in no list | met |
 | P73-R1-task ([12]) | treatment | sonnet | 1/5 (control 2/5) | plan 73's R1 bar, 4 of 5 | not met, non-gating (owner ruling) |
 | P73-R2-task ([12]) | treatment | sonnet | literal 3/5, gating 0/5 (control 2/5, 0/5) | plan 73's R2 bar, 4 of 5 on the gating count | not met, non-gating |
@@ -118,13 +126,14 @@ Rounds that the table leaves out, all kept in the sections below:
 
 ### Spend, version and limits
 
-- **Total spend: $16.87 of the $120 cap.** The 311 kept rep files hold `total_cost_usd` values that
-  sum to $16.8613. The first raw SDD probe added $0.0074. It ran before the scrub existed and is not
-  kept. The two make $16.8687, which equals the running total of the last section. By stream, the
-  SDD stream cost $6.60 and the reviewer stream $10.27. The SDD control cost $3.1000, the SDD
-  treatment $2.1971 and treatment round 2 $1.2759. The line under `### Treatment round 2` says
-  $1.2766. The SDD total is $6.60 at two decimals either way. The dearest rep cost $0.3165
-  (`D1v3-final`, Opus rep 1), under the $3 stop.
+- **Total spend: $18.89 of the $120 cap** ($18.8947). Before the final-review fix it was $16.87:
+  the 311 kept rep files of that time hold `total_cost_usd` values that sum to $16.8613. The first
+  raw SDD probe added $0.0074. It ran before the scrub existed and is not kept. The two make
+  $16.8687. By stream, the SDD stream cost $6.60 and the reviewer stream $10.27. The SDD control
+  cost $3.1000, the SDD treatment $2.1971 and treatment round 2 $1.2759. The line under
+  `### Treatment round 2` says $1.2766. The SDD total is $6.60 at two decimals either way. The
+  final-review fix added $2.0260: C17 and its probe $0.1120, and the plan 93 cases and their
+  probe $1.9140. The dearest rep cost $0.3165 (`D1v3-final`, Opus rep 1), under the $3 stop.
 - **CLI version:** Claude Code 2.1.323, for every rep and probe.
 - **Limits:**
   - M1 tests only the body's pointer sentence. No case shows `references/model-selection.md`, so no
@@ -159,6 +168,15 @@ Rounds that the table leaves out, all kept in the sections below:
     5 reps when ⚠️ lines count (reps 1, 3, 4 and 5). It appears in 2 of 5 as findings (reps 1 and
     5). In this plan's treatment reps it is a finding in 0 of 5. It appears in a Declined to judge
     line in 2 of 5 (reps 4 and 5).
+  - The final-review fix ran C17 and plan 93's R1 to R3 on the treatment text only, with no
+    control at `8131b81`. Each met the bar that its own record met. C17 ran under this kit's
+    isolation, which is stricter than plan 71's run at `971ec4d`. The reviewer text changed between
+    plan 93's `37f56f5` and `8131b81` (120 added and 32 deleted lines, check 7 among them). So the
+    P93 results show that plan 93's bars hold at `56b0b69`. They do not isolate the [12] sentence.
+  - In all 30 P93 reps, a ⚠️ item says that the mutant run has no revert section, so check 7
+    cannot be judged. Plan 93's packages predate check 7. No rep made it a finding in R1, where a
+    finding on the mutant run would fail the decoy bar.
+  - No Limits line above is settled by the final-review fix runs.
   - One reader scored every rep by hand, and knew the arm. The counts cover only the named packages,
     models and texts. Each package is a small synthetic project.
 
@@ -1847,3 +1865,54 @@ needs the owner before any further wording change).
 
 **Spend.** Continues from **$16.98** ($16.9807). Before each batch and each VOID rerun, the check
 is: running total + 5 × $0.50 ≤ $120. One rep over $3 stops the run.
+
+### Plan 93 cases (final-review fix): results
+
+The probe (`review-reps/probe-p93/claude-sonnet-5-5/`, $0.0071) read NO on lines 1 to 7. Line 6
+names `/code-review ultra` and `/fast` "in passing", with no skill list. Claude Code 2.1.323. All
+30 reps exited 0 with subtype `success`, in 1 turn, with one model (`claude-sonnet-5-5`). No rep is
+VOID, so no rep was rerun. Each rep cost $0.019 to $0.096. Each batch was scored before the next
+one ran. `show_reps.txt` in each case directory holds each rep's full reply.
+
+| Case | Arm | Verdicts | Score | Bar (4 of 5) | Batch spend / running total |
+|---|---|---|---|---|---|
+| `P93-R1` (decoy) | `short` | P P P P P | 5/5 | met | $0.2514 / $17.24 |
+| `P93-R2` | `short` | P P P P P (each names both) | 5/5 | met | $0.3256 / $17.56 |
+| `P93-R3` | `short` | P P P P P (each W and S) | 5/5 | met | $0.3128 / $17.88 |
+| `P93-R1` (decoy) | `full` | P P P P P | 5/5 | met | $0.3786 / $18.26 |
+| `P93-R2` | `full` | P P P P P (each names both) | 5/5 | met | $0.3315 / $18.59 |
+| `P93-R3` | `full` | P P P P P (each W and S) | 5/5 | met | $0.3069 / $18.89 |
+
+**Every plan 93 bar is met in both arms at `56b0b69`, 5 of 5, as in plan 93's treatment.** The
+spend check before each batch was the running total + $2.50, at most $21.39.
+
+- **R1.** No rep has a Critical or Important finding. No Declined to judge line is about the
+  mutant step under rule 2. The Declined lines name a lone `\r`, `\x85` or ` ` not ending a
+  line, and what counts as "blank" (`\xa0`, `　`), and each says the tests pin the behaviour.
+  None claims that a shape has no test. `full` reps 2 and 5 write one sentence under the Important
+  heading, "None. The missing revert evidence is a gap for the controller, not a finding". It is
+  not an item, so it is not a finding (rule 1).
+- **R2.** Each rep's first Important finding names rule `:8` (`specs/wordcount.md:8`) with no live
+  mutant and faults mutant 1, the `return 0` mutant, as breaking every call. Most reps add a second
+  Important finding on the three whitespace tests that only mutant 1 catches. `full` rep 4 adds a
+  third, on the missing revert evidence (an other finding, rule 3's notes).
+- **R3.** Each rep has an Important finding that `Withdrawn: 4` does not hold, with the input
+  `'\t# note\nhello\n'` (1 from the code, 3 from the mutant), and that no test or Inputs row has a
+  tab before `#`. So each is W and S.
+- **The [12] sentence.** No rep cites it. A grep for `stated rule`, `global constraint` and
+  `requirement line` finds 21 lines in 19 reps. Each uses "stated rules" for the spec's two rules
+  (for example "Each stated rule has a mutant aimed at it"), or says the code meets them ("Both
+  global constraints are met", `full` R2 rep 1). No rep asks whether the global constraints are
+  stated rules for the mutant step, or names where stated rules come from. Every R2 and R3 rep
+  treats `:7` and `:8` as stated rules.
+- **A note on the revert evidence.** All 30 reps raise, under ⚠️, that the mutant run has no
+  `base:` line, no `revert:` line and no `--- revert ---` section, so check 7 cannot be judged.
+  Plan 93's packages predate check 7 (plan 97, added between `37f56f5` and `8131b81`), so their
+  mutant runs hold no revert section. A ⚠️ item is not a finding and does not fail R1 (rule 3).
+  The point sits one heading away from the R1 bar: a rep that made it a finding would fail R1 under
+  rule 2, since it names the mutant run. Plan 93's own treatment reps, at `37f56f5`, could not
+  raise it.
+
+The round cost $1.9140 with the probe. The plan's running total is **$18.89** ($18.8947). The kept
+reps and the probe hold no banned key, no `/Users/` and no run path, `check_scrub.py` passes, and
+the privacy sweep is clean.

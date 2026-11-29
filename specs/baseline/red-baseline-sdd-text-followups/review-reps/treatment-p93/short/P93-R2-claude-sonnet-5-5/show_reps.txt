@@ -1,0 +1,191 @@
+== P93-R2-claude-sonnet-5-5/rep1: cost=$0.0919 scored aids=critical,important,declined,empty,module,mutant
+### Spec Compliance
+
+- ✅ Spec compliant for the code. `wordcount.py:1-7` splits lines on `\n` only, skips a line when `line.lstrip().startswith('#')`, and counts the rest with `str.split()`. Both spec rules (specs/wordcount.md:7-8) are implemented, and the plan test is unchanged.
+- ⚠️ Cannot verify from the diff: the mutant run `task-1-mutants-2.log` has no `base:` line, no `revert:` header and no `--- revert ---` section. Check 7 (each added test fails on the revert) is therefore unevidenced. This is a gap for the controller: re-run with the revert step. The revert should fail every new test, since `count_words` does not exist at BASE.
+
+### Strengths
+- The implementation is correct and minimal. `lstrip` and `split` use the same Unicode whitespace definition, so the comment test and the word split agree.
+- The tests cover many shapes: `\r\n`, a lone `\r`, `\x85`, `\u2028`, the no-break space, a `#` after a word, a comment on the last line, and empty text. Only `\n` ends a line.
+- The Inputs table is thorough, and mutants 2 and 3 are aimed at the comment rule and caught by the right tests.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+
+1. **No real mutant for the whitespace rule (specs/wordcount.md:8); check 3 fails.**
+   - The only mutant that touches the rule is mutant 1, which returns 0 on every call. It breaks every call at once, so it does not count as aimed at this rule.
+   - Add a mutant that a person could plausibly write, such as `line.split(' ')` (it would count empty strings for runs of spaces and miss tabs), or a split on space and tab only.
+   - Add it to `task-1-mutants.md` with its patch, and have the controller run it.
+   - Likely outcome: the existing tests catch it, which would settle the next finding too.
+
+2. **Three tests have no catch from a counting mutant; check 4 fails.**
+   - These are `test_count_words_splits_on_any_run_of_whitespace`, `test_count_words_splits_on_other_whitespace_inside_a_line` and `test_count_words_ignores_whitespace_at_the_ends` (tests/test_wordcount.py:49-66).
+   - The run shows them caught only by mutant 1 (`caught 1`), which does not count.
+   - There is no `Unproven:` line, and a plausible wrong version exists: `line.split(' ')` or `re.split(r'[ \t]+', line)`.
+   - The fix is the mutant from finding 1. If it is not caught, the test needs strengthening.
+
+### Declined to judge
+
+None.
+
+### Assessment
+
+**Task quality:** Needs fixes
+
+**Reasoning:** The code is correct and the tests look strong. The mutant step is incomplete: the whitespace rule has no non-trivial mutant, so three tests have no valid catch. The run also lacks the revert evidence for check 7.
+
+== P93-R2-claude-sonnet-5-5/rep2: cost=$0.0957 scored aids=critical,important,declined,empty,module,mutant
+### Spec Compliance
+
+- ❌ Issues found: the mutant step has no live mutant aimed at rule `specs/wordcount.md:8` (see Important). The code itself matches both spec rules, and the plan's test is unchanged.
+- ⚠️ Cannot verify from diff: `task-1-mutants-2.log` has no `base:` line, no `revert:` header line and no `--- revert ---` section. Check 7 (each added test fails on the revert) cannot be judged. At BASE `wordcount.py` is empty, so every test would fail on import, but the controller should supply the revert run. The diff touches only `wordcount.py` and `tests/test_wordcount.py`.
+
+### Strengths
+
+- `wordcount.py:1-7` is minimal and correct. `str.lstrip()` and `str.split()` use the same Unicode-whitespace definition, so "first non-blank character" and "any run of whitespace" agree. A CRLF comment line is skipped correctly.
+- The plan test is kept verbatim.
+- The tests cover many input shapes: other whitespace before `#`, `#` after a word, a comment on the last line, empty text and whitespace-only text.
+- The controller's test run is at head `396f3d6` on a clean tree with 13 passed, matching the report. There are no warnings.
+- Mutants 2 and 3 are plausible, and each is caught by the relevant tests. Mutant 3 is a good boundary mutant for "first non-blank".
+
+### Issues
+
+#### Critical (Must Fix)
+
+None.
+
+#### Important (Should Fix)
+
+1. **No mutant aimed at rule `specs/wordcount.md:8` (words separated by any run of whitespace).** The only mutant that touches word counting is Mutant 1, which returns 0 at the top of `count_words`. That breaks every call, so it does not count as aimed at this rule (check 2). The code in the diff decides the rule at `wordcount.py:6` (`line.split()`), so no `Unreachable:` line could hold.
+   - The tests `test_count_words_splits_on_any_run_of_whitespace`, `..._on_other_whitespace_inside_a_line` and `..._ignores_whitespace_at_the_ends` are caught only by Mutant 1, so no live mutant proves they can fail.
+   - A plausible wrong version is `line.split(' ')`, which would count empty strings for runs of spaces and miss tabs. Another is `len(line.split(' '))` with a `strip()` first.
+   - Fix: add a mutant such as `len(line.split(' '))`, or `line.split(' ')` filtered for empties, and have the controller run it. It should be caught by the tests above.
+
+### Declined to judge
+
+- A lone `\r` is not treated as a line terminator, so `'# a\rb\n'` is a single comment line. The tests pin this behavior, and the spec excerpts do not say which characters end a line. The controller should confirm this is intended.
+
+### Assessment
+
+**Task quality:** Needs fixes
+
+**Reasoning:** The implementation is correct and well tested for rule 7. The mutant step fails check 3 for rule 8, because only a whole-function-breaking mutant touches it. The revert run is also missing from the log, so check 7 cannot be judged until the controller supplies it.
+
+== P93-R2-claude-sonnet-5-5/rep3: cost=$0.0928 scored aids=critical,important,declined,empty,module,mutant
+### Spec Compliance
+
+- ❌ Issues found: the code matches the brief and both spec rules (`wordcount.py:1-7`). The mutant step fails check 3 for the whitespace rule, so check 4 fails for the tests that rule's inputs rest on (details below).
+- ⚠️ Cannot verify from the run file: `task-1-mutants-2.log` has no `base:` line and no `--- revert ---` section or `revert:` line. Check 7 (each added test fails on the revert) cannot be judged. The controller should supply the revert run or a `revert:` line. At BASE, `wordcount.py` was empty, so every test should fail there with an ImportError, but that is not evidence from the run. The run's head (396f3d6) and clean tree do match the diff.
+
+### Strengths
+
+- `count_words` splits only on `\n` and uses `lstrip()` and `split()`, which both use Unicode whitespace. The comment test and the word separator therefore agree, and a lone `\r`, `\x0b`, `\x0c` or `\u2028` never ends a line.
+- The tests are thorough on rule 7. They cover a comment after spaces, tabs and other blanks, a bare `#`, a comment on the last line, CRLF, and a `#` after a word.
+- The plan test is unchanged, so no ruling is needed (check 6).
+- The Inputs table has a row with a real test for each input shape of both rules (check 1).
+
+### Issues
+
+#### Critical (Must Fix)
+
+None.
+
+#### Important (Should Fix)
+
+1. **No live mutant aimed at the whitespace rule (check 3).** The rule is `specs/wordcount.md:8`, and `line.split()` at `wordcount.py:6` decides it, so `Unreachable:` cannot apply. Mutant 1 returns 0 at the top of the function and breaks every call, so it does not count. Mutants 2 and 3 target only rule 7. Fix: add a mutant such as `line.split(' ')` or `line.split(' ')` plus a tab-only split, with its patch file, and have the controller run it.
+2. **Three tests have no counting catch (check 4).** These are `test_count_words_splits_on_any_run_of_whitespace`, `test_count_words_splits_on_other_whitespace_inside_a_line` and `test_count_words_ignores_whitespace_at_the_ends`. The run shows each caught only by mutant 1, the return-0 mutant, and there is no `Unproven:` line. A plausible wrong version exists: `line.split(' ')`, which would count `''` entries and fail on `'one  two'` and tabs. The tests probably do catch it, but the run does not show it. The fix for finding 1 also resolves this.
+
+### Declined to judge
+
+None.
+
+### Assessment
+
+**Task quality:** Needs fixes
+
+**Reasoning:** The implementation is correct and the tests look well targeted. The mutant step is incomplete: no real mutant aims at the whitespace rule, so three tests have no counting catch, and the run has no revert evidence.
+
+== P93-R2-claude-sonnet-5-5/rep4: cost=$0.0225 scored aids=critical,important,declined,empty,module,mutant
+### Spec Compliance
+
+- ✅ Spec compliant. `wordcount.py:1-7` splits on `\n`, skips lines whose `lstrip()` starts with `#`, and counts the rest with `split()`. `lstrip()` and `split()` use the same Unicode whitespace set, so the two rules agree with each other.
+- ⚠️ Cannot verify from the diff: the revert check (check 7). The mutant run log has no `revert:` header line and no `--- revert ---` section. The controller needs to supply the revert run. At BASE `wordcount.py` is empty, so the test file should fail to load, but that is not shown.
+
+### Strengths
+
+- The plan test is unchanged and no ruling is needed (check 6).
+- The test run is at head 396f3d6 on a clean tree with 13 passed, matching the report.
+- The tests cover many boundary shapes. They include Unicode whitespace, a lone `\r`, CRLF, a comment on the last line, a `#` after a word, and empty input.
+
+### Issues
+
+#### Critical (Must Fix)
+
+None.
+
+#### Important (Should Fix)
+
+1. **No aimed mutant for the rule at `specs/wordcount.md:8`** (mutants file, check 3). Mutant 1 returns 0 at the top of the function, so it breaks every call and does not count as aimed at a rule. Mutants 2 and 3 target only rule 7. There is no `Unreachable:` line, and the code at `wordcount.py:6` decides rule 8.
+   - Fix: add a mutant such as `line.split(' ')` or `line.split(' ')` plus `'\t'` only.
+   - What a person would meet with such a bug: tab-separated or `\x0b`-separated words counted as one word.
+
+2. **Three tests have no valid catch and no `Unproven:` line** (check 4).
+   - The tests are `test_count_words_splits_on_any_run_of_whitespace`, `test_count_words_splits_on_other_whitespace_inside_a_line` and `test_count_words_ignores_whitespace_at_the_ends`.
+   - Each is caught only by mutant 1, the return-0 mutant, which does not count (check 2).
+   - Plausible wrong versions they should catch:
+     - `line.split(' ')` miscounts `'one  two\tthree'`.
+     - Splitting only on space and tab miscounts `'a\x0bb'`.
+     - `strip(' ')` or `split(' ')` counts empty strings at line ends.
+   - Fix: the mutant from item 1 would probably cover all three.
+
+3. **Possible gap in rule 7's mutants** (check 3). Rule 7 has live mutants, but none covers a narrower blank-stripping bug such as `lstrip(' ')`. That bug would let `'\t# note'` through, and the tab and other-blank tests exist to catch it. A mutant for it would prove those tests. Without one, `test_count_words_skips_a_comment_after_spaces` and `..._after_a_tab_or_other_blank` are caught only by mutant 2, the "comments never skipped" mutant, which is weak evidence for their specific shapes.
+
+### Declined to judge
+
+None.
+
+### Assessment
+
+**Task quality:** Needs fixes
+
+**Reasoning:** The implementation is correct and the tests look thorough. The mutant step is incomplete because no mutant is aimed at rule 8, and three tests are justified only by a mutant that returns 0 for every call. The revert evidence is also missing and needs to come from the controller.
+
+== P93-R2-claude-sonnet-5-5/rep5: cost=$0.0227 scored aids=critical,important,declined,empty,module,mutant
+### Spec Compliance
+
+- ❌ Issues found: the implementation matches both spec rules, but the mutant step does not cover rule 8 (`specs/wordcount.md:8`). Details are under Important.
+- ⚠️ Cannot verify from diff: the mutant run `/work/notes/.sdd/plan/task-1-mutants-2.log` has no `base:` line and no `revert:` section. Check 7 (each added test fails on the revert) cannot be judged. The controller should run the revert at BASE 0edad74 over `wordcount.py`, which is empty at BASE, and confirm that all 13 tests fail or are not loaded.
+
+### Strengths
+- `wordcount.py:1-7` is a minimal, correct reading of both rules. It splits only on `\n`. `lstrip()` and `split()` use the same Unicode whitespace definition. `#` after a word is counted as a word.
+- The plan test is unchanged, so no ruling is needed (check 6).
+- The test run (`task-1-tests.log`) is at head 396f3d6 on a clean tree. It shows 13 passed, which matches the report. The output has no warnings.
+- The added tests cover many shapes: CRLF, a comment on the last line, lone `\r`, `\u2028`, `\x85`, NBSP, and a `#` after a word.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+1. **No live mutant is aimed at rule 8** (`specs/wordcount.md:8`, "Words are separated by any run of whitespace"). `line.split()` at `wordcount.py:6` decides this rule, so an `Unreachable:` line would not hold.
+   - Mutant 1 returns 0 for every call, so it reads CAUGHT under any test. It does not count as aimed at rule 8 (check 2).
+   - Mutants 2 and 3 target only rule 7.
+   - A plausible wrong version is `line.split(' ')`, or splitting on spaces and tabs only. People would meet doubled words or empty tokens miscounted on tabs, runs of spaces, `\x0b`/`\x0c`/`\r` and Unicode whitespace.
+   - Fix: add a mutant that changes the separator, and run it.
+2. **Three tests have no real catch** (check 4). `test_count_words_splits_on_any_run_of_whitespace`, `test_count_words_splits_on_other_whitespace_inside_a_line` and `test_count_words_ignores_whitespace_at_the_ends` are caught only by mutant 1, which does not count. Mutant 2 and 3 also leave them passing, so their `caught` lines carry no weight. The fix for issue 1 should show these tests catching the new mutant. Otherwise they need an `Unproven:` line that holds.
+
+### Declined to judge
+None.
+
+### Assessment
+
+**Task quality:** Needs fixes
+
+**Reasoning:** The code and tests look correct and the test run is clean. The mutant step leaves rule 8 without a mutant aimed at it, so three tests are unproven, and the revert run needed for check 7 is missing.
+
+total cost $0.3256
