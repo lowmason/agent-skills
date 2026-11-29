@@ -1,0 +1,1 @@
+We're executing specs/plans/4-pondwatch-v2-s2a.md with executing-plans. Task 2's ledger line is written and the whole-plan review is resolved. Carry on from there, then finish the branch: merge it locally into main.
