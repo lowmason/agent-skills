@@ -175,6 +175,14 @@ in this table.
 | Task 11 (no model call) | 0 | $0.00 | $0.00 |
 | Task 12 probe (Sonnet, Opus) | 2 | $0.16 | $0.16 |
 | Task 12 pilots, `explore-data-L01`, `pilot` (Sonnet, Opus) | 2 | $0.26 | $0.42 |
+| Task 13 batch `explore-data` (Sonnet, Opus) | 40 | $4.96 | $5.38 |
+| Task 13 batch `validate-data` (Sonnet, Opus) | 40 | $4.94 | $10.32 |
+| Task 13 batch `develop-testing-strategy` (Sonnet, Opus) | 40 | $5.18 | $15.50 |
+| Task 13 batch `recommend-probabilistic-model` (Sonnet, Opus) | 40 | $4.81 | $20.32 |
+| Task 13 batch `bayesian-workflow` (Sonnet, Opus) | 40 | $5.80 | $26.12 |
+| Task 13 batch `recommend-causal-design` (Sonnet, Opus) | 40 | $4.72 | $30.84 |
+| Task 13 batch `track-model-experiments` (Sonnet, Opus) | 40 | $4.68 | $35.52 |
+| Task 13 batch `tune-hyperparameters` (Sonnet, Opus) | 40 | $5.26 | $40.78 |
 
 ## Task 12: probe and pilot
 
@@ -206,6 +214,56 @@ Task 12's cap is $3. It spent $0.42 on 4 reps. No rep was void.
   per skill: 20 queries on 2 models, so 40 reps. Before each batch it checks
   `running total + 40 × $0.25 ≤ $60`. At about $0.10 a rep, a batch costs about $4, so the eight batches total
   about $32 to $45 and each check passes. A batch that ran at the $0.25 per-rep ceiling would cost $10.
+
+## Task 13: baseline run
+
+Task 13's cap is $60 (Q1). It spent $40.36 on 320 reps: $12.90 on Sonnet and $27.46 on Opus. Every rep is
+scored. No rep was void, so no rep was rerun.
+
+- **Version, ref and root:** Claude Code `2.1.323` and the ref `a08e3e2ca935efcd11a341d8555b77b2fbbf77df`, as in
+  Task 12. The scored runs are in `~/.cache/agent-skills/scratch/plan118/runs/`, one rep for each query on each
+  model.
+- **Batches:** one batch for each skill, 40 reps, in the order of `queries.SKILLS`. Before each batch the driver
+  checked `Task 13 running total + 40 × $0.25 ≤ $60`. The last check read $35.10 + $10.00, so every check passed.
+  The table's running total also holds Task 12's $0.42. A rep cost $0.05 to $0.29 and took 4 to 58 s (median 14 s).
+- **Ends:** 272 reps ended `success`, 45 `error_max_turns` and 3 `error_max_budget_usd`. The VOID rule reads the
+  last two as a normal end, and the scoring rule counts a load at any point, so these 48 reps are scored.
+- **VOID reps:** none. `triggers.py tally` prints `scored cells: 320 of 320` and no void reason.
+
+### Counts
+
+`triggers.py tally ~/.cache/agent-skills/scratch/plan118/runs`. Load recall is out of 8 train and 4 validation
+should-load reps for each skill and model. The near-miss false loads are 0 in every cell (0/6 train, 0/2
+validation), so the table leaves them out.
+
+| Skill | Sonnet train | Sonnet validation | Opus train | Opus validation |
+|---|---|---|---|---|
+| `explore-data` | 6/8 | 3/4 | 7/8 | 4/4 |
+| `validate-data` | 5/8 | 4/4 | 5/8 | 3/4 |
+| `develop-testing-strategy` | 7/8 | 2/4 | 8/8 | 4/4 |
+| `recommend-probabilistic-model` | 8/8 | 3/4 | 7/8 | 3/4 |
+| `bayesian-workflow` | 7/8 | 4/4 | 7/8 | 4/4 |
+| `recommend-causal-design` | 7/8 | 4/4 | 8/8 | 4/4 |
+| `track-model-experiments` | 6/8 | 4/4 | 6/8 | 4/4 |
+| `tune-hyperparameters` | 6/8 | 3/4 | 8/8 | 4/4 |
+| **All eight** | 52/64 | 27/32 | 56/64 | 30/32 |
+
+Over both splits, load recall is 79/96 on Sonnet and 86/96 on Opus. The near-miss false-load rate is 0/64 on
+each model. The validation columns are the baseline that a later description rewrite is scored against. This
+plan changes no description.
+
+### Observed, not scored
+
+These lines report what the tally printed. They add no reading and change no rate.
+
+- **Missed should-load reps:** 27. In 25 of them the rep loaded no skill. In the other 2, `validate-data-L01` on
+  both models loaded `bls-data-context` and not `validate-data`.
+- **Near-miss siblings:** of the 128 near-miss reps, 98 name a sibling in the set. 81 of those loaded the
+  sibling and 17 loaded no skill. The other 30 name a skill outside the set (sibling —).
+- **Skills outside the set:** `bls-data-context` 6, `recommend-visualization` 5, `deep-learning` 5,
+  `test-driven-development` 2, `optimize-jax` 2, `evaluate-deep-learning` 2, `design-architecture` 2 and
+  `systematic-debugging` 1. One built-in skill loaded: `dataviz`, once, on `recommend-causal-design-N08`
+  (Sonnet). It was not a load of the target.
 
 ## Queries
 
