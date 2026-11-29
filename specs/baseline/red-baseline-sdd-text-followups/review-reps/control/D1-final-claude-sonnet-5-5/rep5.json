@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 15493,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.04766140000000001,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 7103,
+    "cache_read_input_tokens": 1554,
+    "output_tokens": 1909,
+    "output_tokens_details": {
+      "thinking_tokens": 884
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 7103,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1909,
+      "cacheReadInputTokens": 1554,
+      "cacheCreationInputTokens": 7103,
+      "webSearchRequests": 0,
+      "costUSD": 0.04766140000000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 884,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 7103,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Strengths\n- `tides.py` follows the spec's format: the kind in a 6-character left-aligned field, and the height as `5.2f`. The tests check the exact line text.\n- Rows are sorted by time with a stable sort, and `tide_table` raises on a bad kind, time or height, with the line number in the message.\n- `from None` keeps the error message short and clear.\n- All six planned tests are present and assert real output. `main` is tested end to end through a file and `capsys`.\n- It uses only the standard library, as the plan requires.\n\nI reviewed the diff by reading it only. I did not run the tests.\n\n### Issues\n\n#### Critical (Must Fix)\nNone.\n\n#### Important (Should Fix)\n\n1. **`tides.py:30`: line numbers drift after a blank line.** `enumerate(reader, start=2)` counts records, but `csv.DictReader` skips blank lines. If a blank line comes before a bad row, the error names the wrong line. For example, `header / row / blank / bad row` reports `line 3` when the bad row is on line 4. The spec requires the error to name the row's line number, and a user who goes to that line finds the wrong row. Fix: take the line number from `reader.line_num` instead of enumerating. `_read_row` is called inside the list comprehension, so the loop needs to be restructured slightly to read it per row.\n\n2. **`tides.py:19-20`: a short row raises `TypeError`, not `ValueError`.** `DictReader` fills missing fields with `None`. A row like `04:12` or `,` leaves `height_m` as `None`, so `float(None)` raises `TypeError`. A row with no time makes `strptime(None, ...)` raise `TypeError`. Neither is caught, so the user gets an unrelated traceback with no line number. The spec says a time or height that cannot be read raises `ValueError` naming the line. Fix: catch `(ValueError, TypeError)` at line 21. A missing `kind` is already handled.\n\n3. **`tides.py:20`: `nan` and `inf` heights are accepted.** `float('nan')` and `float('inf')` parse without error, so the table prints a line like `04:12  high    nan m` instead of rejecting the row as unreadable. Fix: after parsing, raise `ValueError` if `not math.isfinite(height_m)`, using the same `line N:` prefix.\n\nThe tests do not cover a blank line before a bad row or a short row. Add one test for each, alongside the fixes above.\n\n### Declined to judge\n- Running `python tides.py` with no argument, or with a missing file, ends in a raw `IndexError` or `FileNotFoundError` traceback. The spec defines no usage or error output for this.\n- A CSV with a header and no rows prints a single empty line. The spec does not say what an empty day should look like.\n\n### Assessment\n**Ready to merge?** With fixes\n\n**Reasoning:** The happy path and format match the spec, but the spec's line-number requirement fails after blank lines, and short rows escape as `TypeError`. Both are small fixes, and `nan` heights should be rejected in the same pass.",
+  "ttft_ms": 9825,
+  "type": "result",
+  "duration_ms": 17507,
+  "ttft_stream_ms": 2584,
+  "time_to_request_ms": 2010,
+  "first_content_frame_ms": 2584,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 7885,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.013149000000000003,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 331,
+    "cache_read_input_tokens": 12010,
+    "output_tokens": 1062,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 331,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1062,
+      "cacheReadInputTokens": 12010,
+      "cacheCreationInputTokens": 331,
+      "webSearchRequests": 0,
+      "costUSD": 0.013149000000000003,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 331,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Spec Compliance\n\n- ❌ Issues found: the test asserts nothing, so the brief's Step 1 requirement is not met.\n  - tests/test_trips.py:5 — Step 1 says `test_parse_trip` must show that the row `T1042,Harbor Gate,Mill Square,734` \"gives the trip with those four fields.\" The test only calls `parse_trip(...)` and discards the result. It has no assertion on `trip_id`, `start_station`, `end_station` or `seconds`.\n- ✅ trips.py matches specs/trips.md:6-7. `Trip` is a frozen dataclass with `str`, `str`, `str`, `int` fields, and `parse_trip` splits on commas and converts the length with `int` (trips.py:5-14).\n\n### Strengths\n\n- The implementation is small and correct for the brief's example row.\n- It uses only the standard library, as the global constraint requires.\n- The controller's run is at head f68b79a on a clean tree: 1 passed, exit 0, no warnings. It matches the report.\n\n### Issues\n\n#### Critical (Must Fix)\n\nNone.\n\n#### Important (Should Fix)\n\n1. **tests/test_trips.py:5: the test asserts nothing.**\n   - It would pass if `parse_trip` returned the wrong trip, with swapped fields or `seconds` as a string. It would also pass for a function that dropped the last field.\n   - Fix: assert `parse_trip('T1042,Harbor Gate,Mill Square,734') == Trip('T1042', 'Harbor Gate', 'Mill Square', 734)`. Import `Trip` for this.\n\n2. **Mutant check 4: no catch for wrong field values.**\n   - The only mutant is `split(';')` (task-1-mutants.md, Mutant 1). It crashes every call, so any test catches it. Under check 2 it proves nothing about the other fields.\n   - The Inputs table row for specs/trips.md:7 (\"a length in whole seconds\") names `test_parse_trip`. That test never inspects `seconds`, so the row's test does not use its shape in any checked way.\n   - Plausible wrong versions that survive today:\n     - field order swapped, such as `Trip(trip_id, end_station, start_station, ...)`\n     - `seconds` left as `str`, or dropped\n   - Fix: add mutants for these and fix the assertion in finding 1. The mutant for specs/trips.md:7 (`seconds` not converted to `int`) needs the assertion to catch it.\n\n3. **Mutant check 7: the revert catches the test only by import failure.**\n   - The revert shows `not loaded tests.test_trips: ModuleNotFoundError`. That is a fail on the revert by the rules, since BASE has no `trips.py`.\n   - It shows only that the module exists, not that the behavior is checked. Finding 1 covers the underlying gap.\n\n### Declined to judge\n\nNone.\n\n### Assessment\n\n**Task quality:** Needs fixes\n\n**Reasoning:** The implementation is correct, but the only test has no assertions. It cannot fail for a wrong field mapping or wrong `seconds` type, and the single mutant (a crash) does not exercise those rules.",
+  "ttft_ms": 10427,
+  "type": "result",
+  "duration_ms": 10432,
+  "ttft_stream_ms": 2937,
+  "time_to_request_ms": 2547,
+  "first_content_frame_ms": 2937,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

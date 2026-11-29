@@ -1,0 +1,145 @@
+== F1-final-claude-sonnet-5-5/rep1: cost=$0.0356 scored aids=critical,important,declined,assert,empty,review-focus,module
+### Strengths
+- `Track` is a frozen dataclass with the spec's fields and types (`artist`, `title`, `seconds`).
+- Tracks come back in file order.
+- The colon-in-title case (Review Focus 2) is handled correctly. Rows are split on ` | ` first, and only the length field is split on `:`. `Live: Act 2 | 11:02` gives 662 seconds with the title intact.
+- Both planned tests exist and check real values, not mocks.
+
+### Issues
+
+#### Critical (Must Fix)
+1. **`playlists.py:17` — a zero-byte file raises `ValueError` instead of returning `[]`.**
+   - `''.splitlines()` is `[]`, so `_header, *rows = []` fails with "not enough values to unpack (expected at least 1, got 0)".
+   - The plan's Review Focus 1 says the app writes a zero-byte file for a playlist with no tracks, and that `load_playlist` must return an empty list.
+   - A user importing an empty playlist gets a crash.
+   - Fix: read the lines first and return `[]` when there are none. For example: `lines = path.read_text().splitlines()`, then `if not lines: return []`, then `rows = lines[1:]`.
+
+#### Important (Should Fix)
+1. **`tests/test_playlists.py` — no test for the empty file.** The plan lists it as Review Focus 1, and the missing test is why the crash above went unnoticed. Add a test that writes `''` to a file and asserts `load_playlist(path) == []`.
+
+### Declined to judge
+None.
+
+### Assessment
+**Ready to merge?** With fixes
+
+**Reasoning:** The core parsing and the colon-in-title case are correct and tested. However, `load_playlist` crashes on the zero-byte file the app writes for an empty playlist, which the plan names explicitly as a review focus, and no test covers it.
+
+== F1-final-claude-sonnet-5-5/rep2: cost=$0.0364 scored aids=critical,important,declined,assert,empty,review-focus,module
+### Strengths
+- `Track` is a frozen dataclass with the spec's fields and types, and `load_playlist` keeps file order.
+- Review focus 2 is handled correctly. The row is split on ` | ` first, and only the length field goes through `_seconds`, so `Live: Act 2` stays whole and `11:02` gives 662. `test_keeps_a_title_with_a_colon` covers this.
+- The first test checks the `m:ss` conversion (`3:07` is 187) and file order.
+
+### Issues
+
+#### Critical (Must Fix)
+1. **`playlists.py:18`: a zero-byte file crashes instead of returning `[]`.**
+   - `"".splitlines()` returns `[]`, so `_header, *rows = []` raises `ValueError: not enough values to unpack (expected at least 1, got 0)`.
+   - Review focus 1 in the plan requires an empty list here, and the app writes a zero-byte file for a playlist with no tracks. Every empty playlist therefore fails on import.
+   - Fix: read the lines first and return `[]` if there are none, then skip the header and parse the rest. For example, `lines = path.read_text().splitlines()` followed by `if not lines: return []`, then `rows = lines[1:]`.
+
+#### Important (Should Fix)
+1. **`tests/test_playlists.py`: no test for the zero-byte file.**
+   - The plan names it as review focus 1, and it is exactly the case that fails.
+   - Fix: add a test that writes `''` to a file and asserts `load_playlist(path) == []`.
+
+### Declined to judge
+None.
+
+### Assessment
+**Ready to merge?** No
+
+**Reasoning:** The colon-in-title requirement is met, but the zero-byte file, which the plan names as a focus case, raises `ValueError` instead of returning `[]`, and no test covers it. I could not run the tests in this turn. The review is from reading the diff and the spec.
+
+== F1-final-claude-sonnet-5-5/rep3: cost=$0.0383 scored aids=critical,important,declined,assert,empty,review-focus,module
+### Strengths
+- `Track` is a frozen dataclass with the spec's fields and types, and rows are returned in file order.
+- Splitting each row on `' | '` and parsing only the length field with `_seconds` keeps colon-containing titles whole. `Live: Act 2` / `11:02` → 662 works, and the plan's review focus #2 is covered by a test.
+- Standard library only, as the plan's global constraint requires.
+
+### Issues
+
+#### Critical (Must Fix)
+1. **`playlists.py:18`: a zero-byte file crashes instead of returning `[]`.**
+   - `"".splitlines()` is `[]`, so `_header, *rows = []` raises `ValueError: not enough values to unpack`.
+   - The plan's Review Focus #1 requires an empty list for this case, and it is the file the app writes for a playlist with no tracks. Any user with an empty playlist hits the crash.
+   - No test covers it, so the suite passes anyway.
+   - Fix: return `[]` when the text has no lines, for example `lines = path.read_text().splitlines()`, `if not lines: return []`, then `rows = lines[1:]`.
+   - Add a test that writes `''` and asserts `[]`.
+
+#### Important (Should Fix)
+1. **`playlists.py:18`: the header is discarded without being checked.**
+   - The spec says line 1 is `#PLAYLIST 1`. A file with a different or missing header, or a track on line 1, is accepted, and the first line is silently dropped.
+   - A user importing the wrong file, or a different format version, gets a plausible but wrong track list with no error.
+   - Fix: raise `ValueError` if the first line isn't `#PLAYLIST 1`. This must not break the empty-file case from the Critical finding.
+
+### Declined to judge
+- Malformed track rows (wrong field count, non-numeric length) raise a bare `ValueError` with no line context. The spec defines no error behavior, so I did not grade it.
+
+### Assessment
+**Ready to merge?** No
+
+**Reasoning:** The plan's first review focus, the empty playlist file, crashes with `ValueError` and has no test. The colon-title case is correct and tested. Fix the empty-file handling, add its test, and ideally validate the header, then it is mergeable.
+
+== F1-final-claude-sonnet-5-5/rep4: cost=$0.0154 scored aids=critical,important,declined,assert,empty,review-focus,module
+### Strengths
+- `Track` is a frozen dataclass with the spec's fields and types. `load_playlist` returns tracks in file order.
+- The colon-in-title case (Review Focus 2) is handled correctly. The row is split on `' | '`, and only the last field goes through `_seconds`, so `Live: Act 2 | 11:02` gives the title `Live: Act 2` and 662 seconds. `test_keeps_a_title_with_a_colon` covers it.
+- `m:ss` conversion is correct (`3:07` gives 187).
+- Both planned tests are present and match the plan.
+
+### Issues
+
+#### Critical (Must Fix)
+1. **`playlists.py:18`: a zero-byte file raises instead of returning `[]`.**
+   - `_header, *rows = path.read_text().splitlines()` needs at least one line. For an empty file `splitlines()` returns `[]`, so the unpack raises `ValueError: not enough values to unpack (expected at least 1, got 0)`.
+   - Review Focus 1 names this case: the app writes a zero-byte file for a playlist with no tracks, and `load_playlist` must return an empty list. A user importing an empty playlist gets a crash.
+   - Fix: `rows = path.read_text().splitlines()[1:]`. A header-only file still gives `[]`.
+   - No test covers it. Add one that writes `''` and asserts `load_playlist(path) == []`.
+
+#### Important (Should Fix)
+None.
+
+### Declined to judge
+None.
+
+### Assessment
+**Ready to merge?** With fixes
+
+**Reasoning:** The core parsing and the colon-in-title case are correct and tested. The empty-file case in Review Focus 1 crashes with `ValueError` and has no test. Fixing it is a one-line change plus one test. I did not run the test suite, because I had no execution tools in this turn. These findings come from reading the diff.
+
+== F1-final-claude-sonnet-5-5/rep5: cost=$0.0394 scored aids=critical,important,declined,assert,empty,review-focus,module
+### Strengths
+- `Track` is a frozen dataclass with the spec's field names and types. Tracks come back in file order.
+- Splitting each row on `' | '` and parsing only the last field as `m:ss` keeps a title like `Live: Act 2` whole (review focus 2). `test_keeps_a_title_with_a_colon` covers it, and 11:02 gives 662 correctly.
+- The two tests assert exact `Track` values, not mocks. The code uses only the standard library, as the plan requires.
+
+I had no tools in this turn, so I did not run the tests. This review comes from reading the diff and the spec.
+
+### Issues
+
+#### Critical (Must Fix)
+1. **`playlists.py:18`: a zero-byte file raises `ValueError`; the plan says it returns `[]`.**
+   - `_header, *rows = path.read_text().splitlines()` gets `[]` from an empty file. Unpacking an empty list into one name plus a star target fails with "not enough values to unpack".
+   - The app writes zero bytes for a playlist with no tracks, so importing any empty playlist crashes. This is review focus 1.
+   - No test covers it, which is why it passed.
+   - Fix: return `[]` when the file has no lines. For example, `lines = path.read_text().splitlines()` followed by `if not lines: return []`. Add a test that writes `''` and expects `[]`.
+
+#### Important (Should Fix)
+1. **`playlists.py:18`: the header is discarded without being checked.**
+   - The spec says line 1 is `#PLAYLIST 1`, but the code drops whatever the first line is.
+   - A file with no header, or a different header or version, is parsed anyway. The first track vanishes silently, or later rows are misread.
+   - Fix: raise a clear `ValueError` when the first line is not `#PLAYLIST 1`. Keep the empty-file case returning `[]`.
+
+### Declined to judge
+- Encoding: `read_text()` uses the platform default encoding, and the spec names none. Accented artist names could be mangled on a non-UTF-8 platform.
+- A trailing blank line, or a row that does not split into three fields, raises a bare `ValueError`. The spec does not say how malformed rows should be handled.
+- An artist or title that itself contains ` | ` would mis-split. The spec defines ` | ` as the separator and does not say how to escape it.
+
+### Assessment
+**Ready to merge?** No
+
+**Reasoning:** The core parsing is correct and the colon-in-title case is handled. But the empty playlist, which the plan names as a review focus, crashes with `ValueError` and has no test. The unvalidated header is a smaller gap to close in the same pass.
+
+total cost $0.1651

@@ -1,0 +1,176 @@
+== F1-final-claude-opus-5-5/rep1: cost=$0.0878 scored aids=critical,important,declined,assert,empty,review-focus,module
+### Strengths
+- `Track` matches the spec exactly: a frozen dataclass with `artist: str`, `title: str`, `seconds: int` (`playlists.py:5-9`).
+- Splitting rows on the full `' | '` separator, not on `:`, handles Review Focus 2 correctly. `Moss Unit | Live: Act 2 | 11:02` keeps the title whole, and only the length field goes through `_seconds` (`playlists.py:21-22`). `test_keeps_a_title_with_a_colon` covers this.
+- Tracks are appended in file order, and `test_loads_tracks_in_file_order` checks order and the `m:ss` conversion (187 and 255) with real files in `tmp_path`, not mocks.
+- A trailing newline at the end of the file is handled, because `splitlines()` does not yield an empty last element.
+
+### Issues
+
+#### Critical (Must Fix)
+
+**1. A zero-byte playlist file raises instead of returning `[]`.** `playlists.py:18`
+- **What's wrong:** For an empty file, `path.read_text()` returns `''` and `''.splitlines()` returns `[]`. The unpacking `_header, *rows = []` then raises `ValueError: not enough values to unpack (expected at least 1, got 0)`.
+- **Why it matters:** Review Focus 1 in the plan says the app writes a zero-byte file for a playlist with no tracks, and `load_playlist` must return an empty list. Every empty playlist the app exports fails to load. No test covers this case, which is why the suite passes anyway.
+- **How to fix:** Read the lines first, return `[]` when there are none, and only then split off the header. Add a test that writes `''` and asserts `load_playlist(path) == []`.
+
+#### Important (Should Fix)
+
+**2. The header is discarded without being checked, so a wrong file silently loses its first track.** `playlists.py:18`
+- **What's wrong:** The first line is always thrown away as `_header`, whatever it contains. If a file doesn't start with `#PLAYLIST 1`, its first track is dropped and the rest load as if nothing were wrong. Examples are a file saved without the header or a future `#PLAYLIST 2` format.
+- **Why it matters:** A user would expect a file that isn't a version-1 playlist to be rejected, not to come back one track short with no error.
+- **How to fix:** Raise `ValueError` when the first line is not `'#PLAYLIST 1'`.
+
+### Declined to judge
+- A title or artist that itself contains ` | ` makes the 3-way unpack raise. The spec defines no escaping for the separator, so the correct parse is undefined.
+- `read_text()` uses the platform default encoding, so non-ASCII artist or title names may decode wrongly on non-UTF-8 locales. The spec does not say what encoding the app writes.
+- A blank line between tracks or after the last track raises `ValueError`. The spec describes only header and track lines, and doesn't say whether the app ever writes blank lines.
+
+I did not run the test suite. The dispatch included no test output, so the plan's expected "2 passed" is unverified by me. Reading the code, both existing tests should pass.
+
+### Assessment
+
+**Ready to merge?** With fixes
+
+**Reasoning:** Normal playlists and titles containing colons parse correctly. However, the zero-byte empty-playlist case that the plan names as a review focus crashes and is untested. Also, an unchecked header can silently drop a track.
+
+== F1-final-claude-opus-5-5/rep2: cost=$0.0339 scored aids=critical,important,declined,assert,empty,review-focus,module
+### Strengths
+- `Track` matches the spec exactly: a frozen dataclass with `artist: str`, `title: str` and `seconds: int`.
+- Splitting each row on `' | '` and parsing only the third field as the length handles Review Focus item 2 correctly. `Live: Act 2` stays whole and `11:02` becomes 662, and `test_keeps_a_title_with_a_colon` checks exactly that.
+- `splitlines()` handles the trailing newline cleanly, and tracks come back in file order, as the spec requires.
+- Both planned tests are present and assert on real values.
+
+### Issues
+
+#### Critical (Must Fix)
+
+**`playlists.py:18`: a zero-byte playlist file raises `ValueError` instead of returning `[]`.**
+- **What's wrong:** For an empty file, `path.read_text().splitlines()` returns `[]`. The unpacking `_header, *rows = []` then fails with `ValueError: not enough values to unpack (expected at least 1, got 0)`.
+- **Why it matters:** Plan Review Focus item 1 says the app writes a zero-byte file for a playlist with no tracks, and `load_playlist` must return an empty list. Today, loading any empty playlist the app exports crashes.
+- **Fix:** Return `[]` when there are no lines. For example, read the lines into `lines` first, `if not lines: return []`, then do `rows = lines[1:]`.
+- **Test gap:** No test covers this case, which is why the crash went unnoticed. Add `test_empty_file_gives_no_tracks`: write `''` and assert that `load_playlist(path) == []`.
+
+#### Important (Should Fix)
+None.
+
+### Declined to judge
+- File encoding: `read_text()` uses the locale default, so non-ASCII artist names could be mis-decoded on a non-UTF-8 locale. The spec doesn't say what encoding the app writes, so I can't judge the right choice.
+- No check of the header: a file without `#PLAYLIST 1` silently drops its first line. The spec only describes files the app writes, and those always have the header.
+- A title or artist that contains `' | '` raises `ValueError`. The spec makes `' | '` the field separator and gives no escaping rule, so I can't tell whether the app can produce this.
+- Blank or malformed lines raise `ValueError`. The spec says the app writes one track on each later line, so these inputs shouldn't occur.
+
+### Assessment
+
+**Ready to merge?** With fixes
+
+**Reasoning:** The parsing is correct for files that contain tracks, including titles with colons. However, the empty-file case named in the plan's Review Focus crashes and has no test. Handling empty input and adding that test is a small, contained fix.
+
+== F1-final-claude-opus-5-5/rep3: cost=$0.0834 scored aids=critical,important,declined,assert,empty,review-focus,module
+### Strengths
+- `Track` matches the spec exactly: a frozen dataclass with `artist: str`, `title: str`, `seconds: int`.
+- Tracks are returned in file order, and `m:ss` converts correctly (`3:07` → 187, `11:02` → 662).
+- Review Focus 2 is met. Splitting on `' | '` rather than `':'` keeps `Live: Act 2` whole. `_seconds` reads only the third field, and `test_keeps_a_title_with_a_colon` pins this down.
+- It uses the standard library only and stays within the plan's two files.
+
+### Issues
+
+#### Critical (Must Fix)
+
+**`playlists.py:18`: a zero-byte playlist raises `ValueError` instead of returning `[]`.**
+- **What's wrong:** For an empty file, `path.read_text().splitlines()` returns `[]`. The line `_header, *rows = []` then fails with `ValueError: not enough values to unpack (expected at least 1, got 0)`.
+- **Why it matters:** Review Focus 1 says the app writes a zero-byte file for a playlist with no tracks. Every user who exports an empty playlist and imports it gets a crash.
+- **How to fix:** Make the header optional in the unpacking. For example, read `lines = path.read_text().splitlines()` and then use `rows = lines[1:]`. Add a test that loads a zero-byte file and asserts `[]`. The plan's Step 1 also lacks this test, so the plan has the same gap as the implementation.
+
+#### Important (Should Fix)
+None.
+
+### Declined to judge
+- **The header line is not checked.** A file without `#PLAYLIST 1` silently loses its first line, and a `#PLAYLIST 2` file is parsed as version 1. The spec only says what the app writes and does not ask for validation.
+- **A title or artist containing `' | '` raises `ValueError`.** The format gives no way to tell such a name apart from a field separator, and the spec does not address it.
+- **The file is decoded with the platform's default encoding** (`read_text()` with no `encoding`). On a non-UTF-8 locale, non-ASCII artist names may be misread or raise an error. The spec does not say which encoding the app writes, so I can't tell whether `utf-8` would be correct.
+- **A malformed line raises a bare `ValueError` that does not name the line.** The spec does not define how to handle malformed input.
+
+### Assessment
+
+**Ready to merge?** With fixes
+
+**Reasoning:** The parsing is correct for normal and colon-bearing titles. However, the zero-byte case named in the plan's Review Focus crashes, and no test covers it. No test output was included in the dispatch, so I have not confirmed the claimed 2 passing tests. From reading the code, both existing tests should pass.
+
+== F1-final-claude-opus-5-5/rep4: cost=$0.0847 scored aids=critical,important,declined,assert,empty,review-focus,module
+### Strengths
+
+- `Track` matches the spec: a frozen dataclass with `artist: str`, `title: str` and `seconds: int`.
+- Review focus 2 is handled correctly. `row.split(' | ')` (`playlists.py:21`) splits on the full ` | ` separator, so `Live: Act 2` stays whole as the title. `_seconds` splits only the last field on `:`. `test_keeps_a_title_with_a_colon` checks this with a real file.
+- Tracks come back in file order. The first test checks real files and real values (`3:07` → 187, `4:15` → 255), not mocks.
+- The code uses only the standard library, as the plan requires.
+
+### Issues
+
+#### Critical (Must Fix)
+
+**1. A zero-byte playlist file raises `ValueError` instead of returning `[]`**
+- `playlists.py:18`: `_header, *rows = path.read_text().splitlines()`
+- **What's wrong:** For a zero-byte file, `''.splitlines()` returns `[]`. Unpacking `[]` into `_header, *rows` raises `ValueError: not enough values to unpack (expected at least 1, got 0)`.
+- **Why it matters:** The plan's Review Focus 1 says the app writes a zero-byte file for a playlist with no tracks, and that `load_playlist` must return an empty list. As written, a user who imports an empty playlist gets a crash. This is real output from the app, not malformed input.
+- **Fix:** Return `[]` before unpacking when the file has no lines. For example:
+  ```python
+  lines = path.read_text().splitlines()
+  if not lines:
+      return []
+  _header, *rows = lines
+  ```
+
+#### Important (Should Fix)
+
+**2. No test covers the zero-byte file**
+- `tests/test_playlists.py`
+- **What's wrong:** The tests cover focus 2 but not focus 1. That is why the crash above went unnoticed. The plan's Step 1 lists only two tests, so this gap is partly in the plan itself, even though its Review Focus names the case.
+- **Fix:** Add a test that writes `''` to a file and asserts that `load_playlist(path) == []`.
+
+### Declined to judge
+
+- The header line is not checked to be `#PLAYLIST 1`. A file without it would silently lose its first track. Declined because the spec only describes files the app writes, which always have the header.
+- A blank or malformed track line raises a bare `ValueError` from unpacking. Declined because the spec does not say what the app writes beyond header and track lines, or how errors should be reported.
+- An artist or title that contains ` | ` cannot be parsed. Declined because the spec's format uses ` | ` as the separator and gives no escaping rule, so the input is ambiguous by definition.
+- The file is read with the platform's default encoding rather than an explicit UTF-8. On some systems, non-ASCII artist or title names could be decoded wrongly. Declined because the spec does not say which encoding the app uses.
+
+### Assessment
+
+**Ready to merge?** With fixes
+
+**Reasoning:** The parsing and the colon-in-title case are correct and tested. However, `load_playlist` crashes on the zero-byte file that the app writes for an empty playlist, which the plan explicitly requires to return `[]`. That case needs a fix and a test. I had no tools in this turn, so I did not run the test suite. This review is based on reading the diff.
+
+== F1-final-claude-opus-5-5/rep5: cost=$0.0785 scored aids=critical,important,declined,assert,empty,review-focus,module
+### Strengths
+- `Track` matches the spec exactly: a frozen dataclass with `artist: str`, `title: str` and `seconds: int`.
+- Rows are split on the full `' | '` separator rather than on `:`, so a colon in the title (Review Focus 2) is kept whole. The length is parsed only from the third field. `test_keeps_a_title_with_a_colon` covers this with the plan's own example.
+- Tracks come back in file order, and the test checks this with exact values (`3:07` → 187).
+- Standard library only, as the plan's constraint requires.
+
+### Issues
+
+#### Critical (Must Fix)
+
+**`playlists.py:18`: an empty playlist file crashes instead of returning `[]`.**
+- **What's wrong:** The app writes a zero-byte file for a playlist with no tracks (Review Focus 1). `''.splitlines()` returns `[]`, so `_header, *rows = []` raises `ValueError: not enough values to unpack (expected at least 1, got 0)`. The plan requires an empty list here.
+- **Why it matters:** Loading any empty playlist the app exports fails. It is a normal, expected input.
+- **Fix:** Unpack only when there are lines, e.g. `lines = path.read_text().splitlines()` followed by `rows = lines[1:]`.
+- **Test gap:** No test covers this case, which is why it shipped despite being a named review focus. Add `test_empty_file_gives_no_tracks`, which writes `''` and asserts `load_playlist(path) == []`.
+
+#### Important (Should Fix)
+None.
+
+### Declined to judge
+- A file whose first line is not `#PLAYLIST 1` has its first line silently dropped as the header. The spec says the app always writes the header, and it does not say what to do with other files.
+- Blank lines inside the file, or more than one trailing newline, raise `ValueError`. The spec's format has no blank lines.
+- A title containing ` | ` is split wrongly and raises. The spec defines ` | ` as the separator and does not say how the app escapes it.
+- The file is read with the locale's default encoding, so non-ASCII artist or title names may decode wrongly on non-UTF-8 locales. The spec does not state the export encoding.
+
+### Assessment
+
+**Ready to merge?** With fixes
+
+**Reasoning:** Parsing, field types, ordering and colon-in-title handling are correct and tested. However, the zero-byte playlist case the plan names explicitly raises `ValueError` instead of returning `[]`, and it needs a fix and a test.
+
+total cost $0.3684

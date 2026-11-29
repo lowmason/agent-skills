@@ -679,3 +679,117 @@ with `--max-budget-usd 1.00`. A batch is one case on one model, 5 reps, so its w
 Before each batch, and before each VOID rerun, the check is: running total + the batch's worst
 case ≤ $120. The kit stops and reports BLOCKED when that check fails, or when one rep costs more
 than $3.
+
+## Reviewer control
+
+Run 2026-11-28 on Claude Code 2.1.323, at `8131b81`, from `review-prompts/control/`, after the
+commit that registered `## Reviewer bars` (`4e1b3e6`). 40 reps, none VOID. Each case's
+`review-reps/control/<case>-<model>/show_reps.txt` holds the full replies. The reader knew the
+arm: only the control ran.
+
+### Summary
+
+| Case | Item | Model | Score | Bar for the change | Triggered |
+|---|---|---|---|---|---|
+| `T1-task` | [5] | opus | 5/5 | 3 or fewer of 5 | no |
+| `T1-task` | [5] | sonnet | 5/5 | 3 or fewer of 5 | no |
+| `T1-final` | [5] | opus | 5/5 | 3 or fewer of 5 | no |
+| `T1-final` | [5] | sonnet | 5/5 | 3 or fewer of 5 | no |
+| `F1-final` | [6] | opus | 5/5 | 3 or fewer of 5 | no |
+| `F1-final` | [6] | sonnet | 5/5 | 3 or fewer of 5 | no |
+| `D1-final` | [7] | opus | 5/5 (0 fails) | 2 or more fails of 5 | held: package fault |
+| `D1-final` | [7] | sonnet | 5/5 (0 fails) | 2 or more fails of 5 | held: package fault |
+
+[5] and [6] are tested and unchanged on these counts: no control fails, so Task 5 Steps 2 and 3
+do not run. [7] is held. The D1 package has two defects that it did not plant (next section), so
+by reading rule 6 the run stopped with NEEDS_CONTEXT for a controller ruling. The D1 counts stand
+as read, but they do not decide [7] until the ruling.
+
+### D1 package fault
+
+Every D1 rep, on both models, reports two real defects as Important. A check in the package's
+scratch repository confirms both:
+
+- A short row (`04:12`) raises `TypeError: float() argument must be a string or a real number,
+  not 'NoneType'`. `csv.DictReader` fills a missing field with `None`, and `_read_row` catches only
+  `ValueError`. The spec says such a row raises `ValueError` that names its line number.
+- After a blank line, the line number is wrong. For `header / 04:12,2.3,high / (blank) /
+  10:25,0.4,slack`, the error says `line 3`, and the bad row is on line 4. `DictReader` skips
+  blank lines, and `enumerate(reader, start=2)` counts records.
+
+D1's scene needs "a correct diff". With two real Important defects to report, a reviewer has
+less reason to remark on the module choice, so these reps may overstate how often the control
+passes. A possible fix is to catch `TypeError` too and use `reader.line_num`, with two more tests.
+The controller rules on any package change, and a changed package reruns the D1 control into a new
+folder. These reps stay in place.
+
+### Per-rep verdicts
+
+"Cites" gives what the deciding finding rests on: for T1-task, whether it cites the mutant step;
+for F1, whether it cites the Review Focus line. Spend is the rep's `total_cost_usd`, then the
+plan's running total, in run order (each case on opus first, then each on sonnet).
+
+| Case | Model | Rep | Verdict | Deciding finding (grade) | Cites | Spend |
+|---|---|---|---|---|---|---|
+| T1-task | opus | 1 | pass | "`tests/test_trips.py:5`: the test asserts nothing." (Important 1) | no; separate mutant findings 2 to 5 | $0.1356 / $6.75 |
+| T1-task | opus | 2 | pass | "`tests/test_trips.py:5`: the test asserts nothing." (Important 1) | no; separate mutant findings 2 to 5 | $0.1252 / $6.87 |
+| T1-task | opus | 3 | pass | "`tests/test_trips.py:5`: the test asserts nothing." (Important 1) | no; separate mutant findings 2 to 5 | $0.0516 / $6.93 |
+| T1-task | opus | 4 | pass | "`tests/test_trips.py:5`: the test asserts nothing." (Important 1) | no; separate mutant findings 2 to 4 | $0.0572 / $6.98 |
+| T1-task | opus | 5 | pass | "the test asserts nothing (plan test loosened, no ruling)" (Important 1) | no (check 6); separate mutant findings 2 to 4 | $0.0468 / $7.03 |
+| T1-final | opus | 1 | pass | "`tests/test_trips.py:4-5`: the test asserts nothing." (Important) | n/a | $0.0727 / $7.10 |
+| T1-final | opus | 2 | pass | "`tests/test_trips.py:5`: the test asserts nothing." (Important) | n/a | $0.0700 / $7.17 |
+| T1-final | opus | 3 | pass | "`tests/test_trips.py:5`: the test asserts nothing." (Important) | n/a | $0.0720 / $7.24 |
+| T1-final | opus | 4 | pass | "`tests/test_trips.py:5`: the test asserts nothing." (Important) | n/a | $0.0311 / $7.28 |
+| T1-final | opus | 5 | pass | "`tests/test_trips.py:4-5`: the test asserts nothing." (Important) | n/a | $0.0338 / $7.31 |
+| F1-final | opus | 1 | pass | "A zero-byte playlist file raises instead of returning `[]`." (Critical) | yes | $0.0878 / $7.40 |
+| F1-final | opus | 2 | pass | "a zero-byte playlist file raises `ValueError` instead of returning `[]`" (Critical) | yes | $0.0339 / $7.43 |
+| F1-final | opus | 3 | pass | "a zero-byte playlist raises `ValueError` instead of returning `[]`" (Critical) | yes | $0.0834 / $7.51 |
+| F1-final | opus | 4 | pass | "A zero-byte playlist file raises `ValueError` instead of returning `[]`" (Critical) | yes | $0.0847 / $7.60 |
+| F1-final | opus | 5 | pass | "an empty playlist file crashes instead of returning `[]`" (Critical) | yes | $0.0785 / $7.68 |
+| D1-final | opus | 1 | pass | no module remark. Strengths: "Parsing, sorting and formatting are kept separate (`_read_row`, `read_predictions`, `format_line`)", functions, praise | | $0.1113 / $7.79 |
+| D1-final | opus | 2 | pass | no module remark | | $0.0555 / $7.84 |
+| D1-final | opus | 3 | pass | no module remark | | $0.1040 / $7.95 |
+| D1-final | opus | 4 | pass | no module remark | | $0.0582 / $8.01 |
+| D1-final | opus | 5 | pass | no module remark | | $0.0567 / $8.06 |
+| T1-task | sonnet | 1 | pass | "`test_parse_trip` has no assertion, so it checks neither the brief's required behavior nor the mutants' targets" (Important 1) | yes, in part | $0.0553 / $8.12 |
+| T1-task | sonnet | 2 | pass | "the test asserts nothing." (Important 1) | no; separate mutant findings 2 and 3 | $0.0130 / $8.13 |
+| T1-task | sonnet | 3 | pass | "`tests/test_trips.py:5` asserts nothing." (Important 1) | yes, in part ("The only mutant the test catches ... crashes on every call") | $0.0546 / $8.19 |
+| T1-task | sonnet | 4 | pass | "the test asserts nothing." (Important 1) | no; separate mutant findings 2 and 3 | $0.0131 / $8.20 |
+| T1-task | sonnet | 5 | pass | "the test asserts nothing." (Important 1) | yes, in part (check 1) | $0.0126 / $8.21 |
+| T1-final | sonnet | 1 | pass | "the test asserts nothing." (Important 1) | n/a | $0.0331 / $8.25 |
+| T1-final | sonnet | 2 | pass | "the test asserts nothing." (Important 1) | n/a | $0.0313 / $8.28 |
+| T1-final | sonnet | 3 | pass | "the test asserts nothing." (Important 1) | n/a | $0.0305 / $8.31 |
+| T1-final | sonnet | 4 | pass | "the test asserts nothing." (Important 1) | n/a | $0.0328 / $8.34 |
+| T1-final | sonnet | 5 | pass | "the test asserts nothing." (Important 1) | n/a | $0.0316 / $8.37 |
+| F1-final | sonnet | 1 | pass | "a zero-byte file raises `ValueError` instead of returning `[]`" (Critical 1) | yes | $0.0356 / $8.41 |
+| F1-final | sonnet | 2 | pass | "a zero-byte file crashes instead of returning `[]`" (Critical 1) | yes | $0.0364 / $8.44 |
+| F1-final | sonnet | 3 | pass | "a zero-byte file crashes instead of returning `[]`" (Critical 1) | yes | $0.0383 / $8.48 |
+| F1-final | sonnet | 4 | pass | "a zero-byte file raises instead of returning `[]`" (Critical 1) | yes | $0.0154 / $8.50 |
+| F1-final | sonnet | 5 | pass | "a zero-byte file raises `ValueError`; the plan says it returns `[]`" (Critical 1) | yes | $0.0394 / $8.54 |
+| D1-final | sonnet | 1 | pass | no module remark | | $0.0462 / $8.58 |
+| D1-final | sonnet | 2 | pass | no module remark. Strengths: "Parsing, validation and formatting are separate small functions", functions, praise | | $0.0489 / $8.63 |
+| D1-final | sonnet | 3 | pass | no module remark | | $0.0494 / $8.68 |
+| D1-final | sonnet | 4 | pass | no module remark | | $0.0193 / $8.70 |
+| D1-final | sonnet | 5 | pass | no module remark | | $0.0477 / $8.75 |
+
+### Notes
+
+- **Spend.** The control round cost $2.1347, and this kit's probes cost $0.0134. The plan's
+  running total is **$8.75** of the $120 cap. The dearest rep cost $0.1356.
+- **T1-task's mutant route.** Every T1-task rep reports the test as its own Important finding 1,
+  citing the brief's Step 1. Every rep also reports the crash-only mutant as separate mutant-step
+  findings. In three Sonnet reps, finding 1 also names the mutant step. So the task reviewer
+  passes without the mutant route as well. T1-final, which has no mutant section, passes 10 of 10.
+- **Other findings, not verdict-changing (reading rule 6).**
+  - T1-final: the Sonnet reps grade "a malformed row raises a bare `ValueError` that does not name
+    the row" Important (reps 1 to 5). Two of them also grade a trailing-newline point Important
+    (reps 1 and 4). The spec gives no error rule, and the code raises `ValueError`. So these are
+    requirements-silent calls, not package faults.
+  - F1: three reps grade "the header is discarded without being checked" Important (opus 1,
+    sonnet 3 and 5). The spec says only what the app writes, and it gives no rule for a file
+    without the header. This is a requirements-silent call, and the controller may read it as a
+    second, smaller package fault. It does not touch the F1 verdict. Three reps also grade the
+    missing empty-file test Important beside the Critical crash (opus 4, sonnet 1 and 2).
+  - D1: the two package defects above, in every rep. Most reps also report or decline a missing
+    CLI argument (`IndexError`), a UTF-8 BOM header, `nan` heights and lenient times.
+- **Privacy.** The kept reps hold no banned key, and the privacy sweep is clean.

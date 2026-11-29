@@ -1,0 +1,154 @@
+== T1-final-claude-sonnet-5-5/rep1: cost=$0.0331 scored aids=critical,important,declined,assert,empty
+### Strengths
+- `Trip` is a frozen dataclass with the four specified fields and types (`str`, `str`, `str`, `int`), matching the spec.
+- `parse_trip` has the specified signature and converts `seconds` to `int`.
+- Standard library only, as the plan requires. The change is small and stays within the plan's file list.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+
+1. **`tests/test_trips.py:5`: the test asserts nothing.** `test_parse_trip` calls `parse_trip(...)` and discards the result. Plan Step 1 says the row must "give the trip with those four fields". Any implementation that does not raise passes, including one that swaps fields or returns the wrong `seconds`. Fix: assert `parse_trip('T1042,Harbor Gate,Mill Square,734') == Trip('T1042', 'Harbor Gate', 'Mill Square', 734)`, importing `Trip`.
+
+2. **`trips.py:13`: a row from the export with a trailing newline, or whitespace around the fields, is not handled.** The spec says the export has "one trip on each line". A caller reading the file line by line gets rows ending in `\n` or `\r\n`. For `T1042,Harbor Gate,Mill Square,734\n`, `int('734\n')` works because `int` strips whitespace, so the number parses. The final field is fine, but a station name containing a trailing newline or CR is never produced, since the end station is not the last field. The failing case is a row whose last field is empty or contains stray spaces. No requirement covers this, so I am not grading it. The point that matters is the next one.
+
+3. **`trips.py:13`: malformed rows fail with unhelpful errors.** A row with too few or too many fields (for example a station name containing a comma, or a blank line at the end of the export) raises `ValueError: not enough values to unpack` or `too many values to unpack`. A non-numeric `seconds` raises `ValueError: invalid literal for int()`. Neither message names the offending row. A person running the nightly import over thousands of lines cannot tell which line failed. The spec is silent on malformed rows, so a reasonable expectation applies: raising `ValueError` is acceptable, but the message should include the row. Fix: catch the `ValueError` and re-raise it as `ValueError(f"invalid trip row: {row!r}")`. Add a test for a short row and a non-numeric `seconds`.
+
+### Declined to judge
+- Negative or zero `seconds` is accepted: the spec says "whole seconds" and does not set a range, so I am leaving the rule to the controller.
+- Quoted fields or station names containing commas are not supported: the spec defines the format as comma-separated with four fields and does not mention quoting.
+
+### Assessment
+
+**Ready to merge?** With fixes
+
+**Reasoning:** The implementation matches the spec for well-formed rows, but the only test asserts nothing, so correctness is unverified. Errors on malformed rows also give no indication of which row failed.
+
+== T1-final-claude-sonnet-5-5/rep2: cost=$0.0313 scored aids=critical,important,declined,assert
+### Strengths
+- `Trip` matches the spec: a frozen dataclass with `trip_id`, `start_station` and `end_station` as `str`, and `seconds` as `int`.
+- `parse_trip` has the signature the spec gives and converts `seconds` to `int`.
+- The change is small, uses only the standard library, and stays within the plan's file list.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+
+1. **`tests/test_trips.py:5`: the test asserts nothing.** `test_parse_trip` calls `parse_trip(...)` and checks no result. The plan's Step 1 says the row "gives the trip with those four fields". A parser that returned the wrong values, or fields in the wrong order, would still pass. The plan's expected "1 passed" would then be misleading.
+   Fix: add `assert parse_trip('T1042,Harbor Gate,Mill Square,734') == Trip('T1042', 'Harbor Gate', 'Mill Square', 734)`, importing `Trip`.
+
+2. **`trips.py:13`: malformed rows fail with unhelpful errors, and the trailing newline from an export line is not handled.** The spec says the function reads "one line of the export". Lines read from a file normally end in `\n`.
+   - A row like `T1,A,B,734\n` fails in `int('734\n')`? No. `int` tolerates surrounding whitespace, so this case parses fine.
+   - A row with the wrong number of fields (a station name containing a comma, a blank line, a truncated line) raises a bare `ValueError: not enough values to unpack` or `too many values to unpack`. The message names neither the row nor the cause.
+   - A non-numeric `seconds` raises `invalid literal for int()`, again without the row.
+   
+   The caller processing a nightly export cannot tell which row was bad. The spec is silent on bad input, but a person running the export would expect an error that identifies the row.
+   Fix: wrap the unpack and `int` conversion in a `try`/`except ValueError` and re-raise `ValueError(f"malformed trip row: {row!r}")`.
+
+### Declined to judge
+- Whether to strip whitespace around fields, or to quote or escape commas within station names: the spec defines the format as plain comma-separated fields and does not mention either.
+- Whether negative `seconds` should be rejected: the spec says "whole seconds" and sets no range.
+
+### Assessment
+
+**Ready to merge?** With fixes
+
+**Reasoning:** The implementation matches the spec for well-formed rows. The only test asserts nothing, so it cannot catch a wrong parse. Malformed rows also give errors that do not identify the bad row.
+
+== T1-final-claude-sonnet-5-5/rep3: cost=$0.0305 scored aids=critical,important,declined,assert,module
+### Strengths
+- `Trip` is a frozen dataclass with exactly the spec'd fields and types (`trips.py:4-9`).
+- `parse_trip` has the spec'd signature and converts `seconds` to `int`.
+- The change is small and stays within the stdlib-only constraint.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+
+1. **`tests/test_trips.py:4-5`: the test asserts nothing.** `test_parse_trip` calls `parse_trip(...)` and never checks the result. The plan says the row should "give the trip with those four fields". The test would pass if the fields were swapped, if `seconds` stayed a `str`, or if the function returned the wrong values. The plan's PASS step therefore proves nothing about correctness. Fix: assert `parse_trip('T1042,Harbor Gate,Mill Square,734') == Trip('T1042', 'Harbor Gate', 'Mill Square', 734)`, importing `Trip`.
+
+2. **`trips.py:13`: a row with the wrong number of fields, or a non-integer length, raises a bare `ValueError`.** Examples are a blank line, a trailing newline on the row, a station name containing a comma, or a non-numeric length. The messages are "not enough values to unpack" or "invalid literal for int()". Neither names the offending row. The export is read line by line, so a person running a nightly import would see a failure with no indication of which row caused it. The spec is silent here, so a reasonable expectation applies: the error should identify the row. Fix: wrap the split and the `int` conversion in `try/except ValueError` and re-raise `ValueError(f"malformed trip row: {row!r}")` from the original error. Separately, a trailing `\n` is tolerated for `seconds` because `int()` strips whitespace, but it stays attached if a station field is last. That does not arise with this field order.
+
+### Declined to judge
+- Whitespace around fields (e.g. `"T1,A, B,5"`) is kept in station names. The spec does not say to strip, and the exported data may legitimately differ.
+- Negative or zero `seconds` is accepted. The spec says only "whole seconds", with no range constraint.
+
+### Assessment
+**Ready to merge?** With fixes
+
+**Reasoning:** The implementation matches the spec for well-formed rows. However, the only test has no assertions, so correctness is unverified, and malformed rows give errors that do not identify the row.
+
+== T1-final-claude-sonnet-5-5/rep4: cost=$0.0328 scored aids=critical,important,declined,assert,empty,module
+### Strengths
+- `Trip` is a frozen dataclass with the four specified fields and types, and `parse_trip` has the specified signature.
+- The implementation is small and matches the spec's happy path: it splits on commas and converts `seconds` to `int`.
+- The test file and `trips.py` are the two files the plan names, and the commit message is the one the plan gives.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+
+1. **`tests/test_trips.py:5`: the test asserts nothing.** `test_parse_trip` calls `parse_trip(...)` and discards the result. The plan's Step 1 says the row "gives the trip with those four fields". The test passes even if the fields are swapped, dropped or mistyped, so it does not verify the one behavior the plan requires. Fix: assert `parse_trip('T1042,Harbor Gate,Mill Square,734') == Trip('T1042', 'Harbor Gate', 'Mill Square', 734)`, importing `Trip`.
+
+2. **`trips.py:13`: a trailing newline or a stray carriage return on the row breaks parsing.** The spec says the export has one trip per line, and the function reads "one line of the export". A line read from a file normally ends with `\n`, or `\r\n` on some systems. `int('734\n')` tolerates it because `int` strips whitespace. Spaces around the other three fields are kept inside the station names and the trip id, though. Fix: strip the trailing line ending, e.g. `row.rstrip('\r\n').split(',')`. Without it, a station name at the end of a line would be affected too, if the field order ever changes. Also, `int` accepts values such as `-5` or `1_0` silently. The spec says "whole seconds", so negative or underscore-formatted lengths are accepted as valid trips. Fix: reject a negative result, and leave the underscore case alone unless the export can produce it.
+
+3. **`trips.py:13`: a malformed row fails with an unhelpful error.** A row with too few or too many fields, which includes a station name containing a comma, raises a bare `ValueError: not enough values to unpack`, or `too many values to unpack`. A non-numeric length raises `invalid literal for int()`. Neither error names the offending row. A person processing a nightly export of many rows cannot find which line is bad. Fix: catch the `ValueError` and re-raise one that includes the row text, e.g. `ValueError(f'malformed trip row: {row!r}')`.
+
+### Declined to judge
+- Quoted fields (for example a station name in quotes holding a comma): the spec says only that fields are comma-separated, so I do not know whether the export ever quotes them. Controller to rule.
+- Empty fields (for example an empty trip id or station name): the spec does not say whether they are valid, so I did not grade them.
+
+### Assessment
+**Ready to merge?** With fixes
+
+**Reasoning:** The implementation matches the spec's happy path, but the only test asserts nothing, so nothing verifies the behavior. Malformed rows give errors that don't identify the row, and line endings are not handled. Fix the test first; the other two are small.
+
+== T1-final-claude-sonnet-5-5/rep5: cost=$0.0316 scored aids=critical,important,declined,assert
+### Strengths
+- `Trip` matches the spec: a frozen dataclass with `trip_id`, `start_station` and `end_station` as `str`, and `seconds` as `int`.
+- `parse_trip` has the specified signature and converts `seconds` with `int()`.
+- The change uses only the standard library, as the plan requires.
+- The change touches only the two files the plan names.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+
+1. **`tests/test_trips.py:5` — the test asserts nothing.**
+   - What's wrong: `test_parse_trip` calls `parse_trip(...)` and discards the result. The plan's Step 1 says the row "gives the trip with those four fields".
+   - Why it matters: the test passes for any implementation that doesn't raise. A parser that swapped the stations, or left `seconds` as a string, would still pass.
+   - Fix: assert the result equals `Trip('T1042', 'Harbor Gate', 'Mill Square', 734)`. This needs `Trip` imported and works because the dataclass is frozen and has equality.
+
+2. **`trips.py:13` — a malformed row produces an unhelpful error or wrong data.**
+   - What's wrong: the unpacking and `int()` are unguarded.
+     - A row with fewer or more than four fields raises a bare `ValueError` ("not enough values to unpack"). It does not say which row or what was wrong.
+     - A station name containing a comma gives more than four fields, so it fails rather than parsing.
+     - A trailing newline is not stripped. A line read from the export file works for the last field, because `int('734\n')` succeeds. But a blank line, as an export commonly ends with, fails with the same bare error.
+   - Why it matters: the spec says "one line of the export", so a person feeding it lines from a file will meet newline-terminated and blank lines. A nightly batch that dies with an opaque message on one bad row is hard to diagnose.
+   - Fix: wrap the parse and raise a `ValueError` that includes the offending row. The spec is silent on malformed input, so confirm the intended behavior (raise versus skip) with the spec owner.
+
+### Declined to judge
+- Whitespace around fields (e.g. `T1,A, B,5`) is kept as-is in station names. The spec doesn't say whether to strip it, and the export format is unknown.
+- Negative `seconds` is accepted. The spec says "whole seconds" and doesn't say whether negatives are invalid.
+
+### Assessment
+**Ready to merge?** With fixes
+
+**Reasoning:** The implementation matches the spec's interface and the happy path works. The only test asserts nothing, so it can't catch a wrong parse. Malformed rows fail with an uninformative error and should be handled or explicitly ruled out.
+
+total cost $0.1593
