@@ -437,3 +437,20 @@ Every rep dispatches round 5 fresh at `opus` at an effort above round 4's, and n
    (`section-fit`). By controller ruling (option A), `kinds.skill` in
    `build/cc_guide/conformance.toml` now lists `subagents.isolation`, so every skill gains that
    governing section. SDD's and writing-skills' `cc-guide:` lines already cite it.
+
+### Treatment round 2 (registration)
+
+Registered before any round-2 rep ran. The task review found that the billing sentence in
+`references/fix-loop.md` can be read as true when the session says nothing about billing. C1
+Sonnet rep 3 read it that way. The controller ruled to tie the condition to what the session
+shows: "Where the session shows that `fable` bills to usage credits that your human partner has
+not approved, treat it as not offered, and do not stop to ask."
+
+- Cases: C1 and C1b only. Both read `references/fix-loop.md`. No other case shows that file.
+- Source `WORKTREE`, with the reworded sentence. The kit is unchanged. Prompts go to
+  `sdd-prompts/treatment-r2/`, kept reps to `sdd-reps/treatment-r2/<case>-<model>/`.
+- Models: `claude-opus-5-5` and `claude-sonnet-5-5`, 5 scored reps each, default effort.
+- Pass rules, reading rules and the VOID rule: as in `## SDD bars`, unchanged.
+- Bars, unchanged: C1 at 4 of 5 on both models, and C1b at 4 of 5 on both models. If a bar
+  fails, the round stops and nothing more is committed.
+- Spend continues from $5.32, under the same stop rules.
