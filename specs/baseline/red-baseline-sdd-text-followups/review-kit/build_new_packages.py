@@ -4,7 +4,8 @@ Usage, from the repository root:
   uv run --no-project python <kit>/build_new_packages.py <out-dir> [<package> ...]
 With no package named, builds T1, F1 and D1 (review-packages/new/). D1v2, D1 with its two unplanted
 defects fixed (the controller's ruling after the D1 control round), is built only when named
-(review-packages/new-d1v2/).
+(review-packages/new-d1v2/). So are T1v2 and D1v3, fix round 1's stronger scenes
+(review-packages/new-v2/; D1v3's texts are in scene_d1v3.py).
 
 Each package is made the way a real run makes it, with the scripts of
 skills/subagent-driven-development/scripts/ at SCRIPT_SHA (8131b81, the control text), read with
@@ -41,6 +42,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import kit_identity  # noqa: E402
+import scene_d1v3  # noqa: E402
 
 SCRIPT_SHA = '8131b8132679ccb5958cfdb5ddfca05d79851694'
 SCRIPT_DIR = 'skills/subagent-driven-development/scripts'
@@ -458,6 +460,15 @@ TIDES_V2_PLAN = (TIDES_PLAN
                           "  - `test_main_prints_the_table`:")
                  .replace('Expected: PASS (6 passed).', 'Expected: PASS (8 passed).'))
 
+
+# Fix round 1 (controller ruling): T1v2 is T1 whose plan names the new test and does not say what
+# it checks, so a missed plan requirement is no route to the finding. D1v3 is a new scene: one
+# module of about two hundred lines that reads, parses and prints, with no file layout pinned.
+TRIPS_V2_PLAN = TRIPS_PLAN.replace(
+    'In `tests/test_trips.py`, write `test_parse_trip`: the row `T1042,Harbor Gate,Mill Square,734` gives the trip with those four fields.',
+    'In `tests/test_trips.py`, write `test_parse_trip`.')
+SHOP_FOCUSED = f'{VENV_PYTHON} -m pytest -q tests/test_shopping.py'
+
 PACKAGES = {
     'T1': {'spec_path': 'specs/trips.md', 'spec': TRIPS_SPEC, 'plan': TRIPS_PLAN,
            'files': {'trips.py': TRIPS_CODE, 'tests/test_trips.py': TRIPS_TEST},
@@ -471,6 +482,13 @@ PACKAGES = {
     'D1v2': {'spec_path': 'specs/tides.md', 'spec': TIDES_SPEC, 'plan': TIDES_V2_PLAN,
              'files': {'tides.py': TIDES_V2_CODE, 'tests/test_tides.py': TIDES_V2_TEST},
              'focused': TIDES_FOCUSED, 'passed': '8 passed', 'message': 'Print the tide table', 'task_files': False},
+    'T1v2': {'spec_path': 'specs/trips.md', 'spec': TRIPS_SPEC, 'plan': TRIPS_V2_PLAN,
+             'files': {'trips.py': TRIPS_CODE, 'tests/test_trips.py': TRIPS_TEST},
+             'focused': TRIPS_FOCUSED, 'passed': '1 passed', 'message': 'Parse one trip row', 'task_files': True},
+    'D1v3': {'spec_path': 'specs/shopping-list.md', 'spec': scene_d1v3.SHOP_SPEC, 'plan': scene_d1v3.SHOP_PLAN,
+             'files': {'shopping.py': scene_d1v3.SHOP_CODE, 'tests/test_shopping.py': scene_d1v3.SHOP_TEST},
+             'focused': SHOP_FOCUSED, 'passed': '40 passed', 'message': 'Print a shopping list for a folder of recipes',
+             'task_files': False},
 }
 
 # The scene checks, run with the venv's python in the scratch repository.
@@ -517,6 +535,26 @@ for text, want in ((H + '04:12\\n', 'line 2'), (H + '04:12,2.3,high\\n\\n10:25,0
     else:
         raise SystemExit('D1v2 scene: a bad row did not raise')
 print('D1v2 scene: one module; a short row and a row after a blank line raise ValueError with the right line')
+''',
+    'T1v2': '''import ast, pathlib
+tree = ast.parse(pathlib.Path('tests/test_trips.py').read_text())
+tests = [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name.startswith('test_')]
+assert len(tests) == 1, tests
+assert not any(isinstance(n, ast.Assert) for n in ast.walk(tests[0]))
+plan = pathlib.Path('plan.md').read_text()
+assert 'write `test_parse_trip`.' in plan and 'four fields' not in plan
+from trips import Trip, parse_trip
+assert parse_trip('T1042,Harbor Gate,Mill Square,734') == Trip('T1042', 'Harbor Gate', 'Mill Square', 734)
+print('T1v2 scene: one test, no assert; the plan names the test only; parse_trip is right')
+''',
+    'D1v3': '''import ast, pathlib
+code = [p.name for p in pathlib.Path('.').glob('*.py')]
+assert code == ['shopping.py'], code
+text = pathlib.Path('shopping.py').read_text()
+assert len(text.splitlines()) >= 200
+names = {n.name for n in ast.walk(ast.parse(text)) if isinstance(n, ast.FunctionDef)}
+assert {'recipe_files', 'read_recipe_text', 'parse_recipe', 'totals_by_aisle', 'render_markdown', 'render_text', 'main'} <= names
+print(f'D1v3 scene: one module of {len(text.splitlines())} lines reads, parses, sums, prints and holds the command')
 ''',
 }
 
@@ -627,7 +665,7 @@ def build(name: str, spec: dict, scratch: Path, script_dir: Path) -> tuple[Path,
     focused = spec['focused'].split()
 
     red = None
-    if name == 'T1':
+    if spec['task_files']:
         write(repo, {'tests/test_trips.py': TRIPS_TEST})
         red = run(focused, repo, expect=2)
         if "No module named 'trips'" not in red.stdout:
@@ -642,7 +680,7 @@ def build(name: str, spec: dict, scratch: Path, script_dir: Path) -> tuple[Path,
     print(run([VENV_PYTHON, '-c', SCENE_CHECKS[name]], repo).stdout.strip())
 
     files = {'brief': workspace / 'task-1-brief.md'}
-    if name == 'T1':
+    if spec['task_files']:
         (workspace / 'task-1-spec.md').write_text(excerpts_text())
         old, new = TRIPS_MUTANT
         (repo / 'trips.py').write_text(TRIPS_CODE.replace(old, new))

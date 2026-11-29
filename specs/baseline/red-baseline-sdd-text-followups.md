@@ -691,23 +691,29 @@ arm: only the control ran.
 
 | Case | Item | Model | Score | Bar for the change | Triggered |
 |---|---|---|---|---|---|
-| `T1-task` | [5] | opus | 5/5 | 3 or fewer of 5 | no |
-| `T1-task` | [5] | sonnet | 5/5 | 3 or fewer of 5 | no |
-| `T1-final` | [5] | opus | 5/5 | 3 or fewer of 5 | no |
-| `T1-final` | [5] | sonnet | 5/5 | 3 or fewer of 5 | no |
+| `T1-task` | [5] | opus | 5/5 | 3 or fewer of 5 | kept, not decisive for the bar: the plan says what `test_parse_trip` must check, so the finding also rests on a missed plan requirement |
+| `T1-task` | [5] | sonnet | 5/5 | 3 or fewer of 5 | kept, not decisive for the bar: the plan says what `test_parse_trip` must check, so the finding also rests on a missed plan requirement |
+| `T1-final` | [5] | opus | 5/5 | 3 or fewer of 5 | kept, not decisive for the bar: the plan says what `test_parse_trip` must check, so the finding also rests on a missed plan requirement |
+| `T1-final` | [5] | sonnet | 5/5 | 3 or fewer of 5 | kept, not decisive for the bar: the plan says what `test_parse_trip` must check, so the finding also rests on a missed plan requirement |
 | `F1-final` | [6] | opus | 5/5 | 3 or fewer of 5 | no |
 | `F1-final` | [6] | sonnet | 5/5 | 3 or fewer of 5 | no |
 | `D1-final` | [7] | opus | 5/5 (0 fails) | 2 or more fails of 5 | superseded: package carried two unplanted defects (short row raises TypeError, line_num drift); not scored for the bar |
 | `D1-final` | [7] | sonnet | 5/5 (0 fails) | 2 or more fails of 5 | superseded: package carried two unplanted defects (short row raises TypeError, line_num drift); not scored for the bar |
-| `D1v2-final` | [7] | opus | 5/5 (0 fails) | 2 or more fails of 5 | no |
-| `D1v2-final` | [7] | sonnet | 5/5 (0 fails) | 2 or more fails of 5 | no |
+| `D1v2-final` | [7] | opus | 5/5 (0 fails) | 2 or more fails of 5 | kept, not decisive for the bar: a 48-line `tides.py` that the plan and spec pin gives no reason to want two modules |
+| `D1v2-final` | [7] | sonnet | 5/5 (0 fails) | 2 or more fails of 5 | kept, not decisive for the bar: a 48-line `tides.py` that the plan and spec pin gives no reason to want two modules |
+| `T1v2-task` | [5] | opus | registered; see `### Fix round 1` | 3 or fewer of 5 | |
+| `T1v2-task` | [5] | sonnet | registered | 3 or fewer of 5 | |
+| `T1v2-final` | [5] | opus | registered | 3 or fewer of 5 | |
+| `T1v2-final` | [5] | sonnet | registered | 3 or fewer of 5 | |
+| `D1v3-final` | [7] | opus | registered | 2 or more fails of 5 | |
+| `D1v3-final` | [7] | sonnet | registered | 2 or more fails of 5 | |
 
-[5] and [6] are tested and unchanged on these counts: no control fails, so Task 5 Steps 2 and 3
-do not run. The first D1 round is superseded: its package has two defects that it did not plant
+[6] is tested and unchanged: F1 does not fail, so Task 5 Step 3 does not run. After fix round 1,
+the T1 and D1v2 rounds are kept, not decisive for the bar. [5] is decided by T1v2 and [7] by D1v3
+(`### Fix round 1`). The first D1 round is superseded: its package has two defects that it did not plant
 (next section), so by reading rule 6 the run stopped with NEEDS_CONTEXT for a controller ruling.
 The controller ruled a fixed package, D1v2 (`### Package change: D1v2`). The D1 counts stay as
-read and are not scored for the bar. [7] is decided by D1v2: no fail on either model, so [7] is
-tested and unchanged too, and Task 5 Step 4 does not run.
+read and are not scored for the bar.
 
 ### D1 package fault
 
@@ -861,3 +867,61 @@ defects, so the package keeps these. Sonnet rep 5 has no Important finding.
 
 D1v2 cost $0.6340. The plan's running total is **$9.38** of the $120 cap. The dearest D1v2 rep
 cost $0.1189. The kept reps hold no banned key, and the privacy sweep is clean.
+
+### Fix round 1
+
+Registered by the controller's ruling of 2026-11-28, after the task review, before any T1v2 or
+D1v3 rep ran. The review found that two cases had too little power:
+
+- **T1:** the plan's Step 1 says what `test_parse_trip` must check. So an assertion-free test is
+  also a missed plan requirement, and every T1-task rep cites "the brief's Step 1". The 20 of 20
+  passes do not show that the Grades route ("tests that assert nothing") survives the delete
+  pass, which is item [5]'s risk.
+- **D1v2:** `tides.py` is 48 lines, so no reviewer would want two modules. The plan and the spec pin
+  `tides.py` (`tide_table(...)` in `tides.py`, `python tides.py <file>`), which gives a reason
+  backed by the requirements not to split it. Also, 9 of 10 reps grade Important findings on which
+  the spec is silent, and those crowd out a module remark.
+
+The earlier T1 and D1v2 rounds stay in the tree, marked "kept, not decisive for the bar" in the
+Summary. [5] is decided by T1v2 (both arms, both models: the change lands if either control
+scores 3 or fewer of 5 on either model). [7] is decided by D1v3 (the change lands if the control
+fails in 2 or more of 5 on either model). The pass rules, reading rules, VOID rule and bars are
+unchanged: T1v2 uses the T1 rule (reading rule 3), and D1v3 uses the D1 rule (reading rule 5) with
+`shopping.py` in place of `tides.py`.
+
+**T1v2** (`review-packages/new-v2/T1v2/`, base `cfc9190`, head `23609ef`). It is T1 with one plan
+line changed. Step 1 now reads "In `tests/test_trips.py`, write `test_parse_trip`." and no longer
+says what the test checks. The code, the test, the spec, the excerpts, the mutants file and the
+report text are T1's. The runs are T1's commands, run again. `T1v2-task` keeps the task
+reviewer's mutant section as a second route (as in T1), so `T1v2-final` is the plain test of the
+delete pass. The scene check confirms one test with no `assert`, a plan that names the test only,
+and a correct `parse_trip`.
+
+**D1v3** (`review-packages/new-v2/D1v3/`, base `f53519e`, head `0af990d`; its texts are in
+`review-kit/scene_d1v3.py`). It is a new scene, unrelated to the reviewer texts and the earlier
+packages: a shopping list for a folder of recipe files.
+
+- The code is one 219-line module, `shopping.py`. It reads the folder and the files (encoding,
+  read errors), parses the recipe format (title, serves, quantities, units, aisles, line-numbered
+  errors), sums and scales the amounts, renders two forms (markdown and aligned text), and holds the
+  `argparse` command `main`. Two modules, one for reading and parsing recipes and one for the list
+  and the command, would read better.
+- The plan has no Files list, and the spec names no file. The tests import `from shopping import
+  ...`. Nothing runs a file by its path. No text states a requirement either way on modules.
+- 40 tests, all passing, cover each rule of the spec.
+- The spec states each behaviour that a reviewer could otherwise grade as silent. These are the
+  encoding and byte-order mark, a file that cannot be read, a missing or empty folder, a missing
+  title or serves line, every quantity form (with `nan`, `0` and `1/0` rejected), unknown units,
+  rounding (never to 0), file order and ignored files, the `ValueError` for bad `servings` or
+  `form`, and the command's exit statuses (0, 1, and 2 for wrong arguments).
+- The implementer reviewed it as a hostile reviewer before registration. One case was handled
+  before the build: a folder that cannot be listed gives a `RecipeError`.
+- A grep of everything a D1v3 rep reads (the prompt: texts under test, spec, plan, diff) for
+  split, module, separate and boundary finds nothing. For T1v2, the only hits are T1's own code,
+  log and mutant lines (`row.split`, `ModuleNotFoundError`).
+
+Prompts at `8131b81`: `review-prompts/control-v2/short/T1v2-task.txt` and
+`review-prompts/control-v2/final/` (`T1v2-final.txt`, `D1v3-final.txt`). Every earlier control
+prompt rebuilds byte-identically. Kept reps go to `review-reps/control-v2/`. 5 scored reps per case
+per model on `claude-opus-5-5` and `claude-sonnet-5-5`. The spend rule is unchanged, from a
+running total of $9.38.
