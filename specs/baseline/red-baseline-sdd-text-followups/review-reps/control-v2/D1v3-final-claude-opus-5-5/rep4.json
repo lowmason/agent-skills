@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 61424,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.1281702,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 327,
+    "cache_read_input_tokens": 15631,
+    "output_tokens": 6121,
+    "output_tokens_details": {
+      "thinking_tokens": 4903
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 327,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 6121,
+      "cacheReadInputTokens": 15631,
+      "cacheCreationInputTokens": 327,
+      "webSearchRequests": 0,
+      "costUSD": 0.1281702,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 4903,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 327,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Strengths\n- Amounts are held as `Fraction` from parsing through summing and scaling (`shopping.py:66-90`, `141-148`). Sums like 1/2 + 1 1/2 tbsp come out exact, and only the final display rounds.\n- Lines are counted on the raw text, including blank and comment lines, through `StringIO(newline=None)` (`shopping.py:116`). Error line numbers therefore match the file even with CRLF endings, and the BOM test confirms this.\n- `kg`/`l` are folded into `g`/`ml` before the `(name, unit)` key is built, so the spec's \"same after the rules\" grouping holds. Counted items sort first because the unit `''` sorts lowest.\n- `servings` is checked before anything else, and `True` and `1.5` are rejected. `form` is also checked before the folder is read, so a bad argument fails even when the folder is empty.\n- Every test the plan asks for is present. The format-error table checks each message with its line number, including the `1/0`, `0/0`, `nan` and empty-aisle cases.\n\n### Issues\n\n#### Critical (Must Fix)\nNone.\n\n#### Important (Should Fix)\n- **`shopping.py:155` rounds halves to even, so common cooking fractions display inconsistently.**\n  - **What's wrong:** `f'{float(amount):.2f}'` rounds a binary-exact half to the even digit.\n    - 1/8 shows as `0.12`, but 3/8 shows as `0.38`.\n    - 5/8 shows as `0.62`, but 7/8 shows as `0.88`.\n    - Amounts that are not binary-exact, such as 2.675, round by their float error instead.\n  - **Why it matters:** \"1/8 tsp\", or 1/4 tsp halved by `--servings`, are routine in recipes. A cook reading \"rounded to two decimals\" expects 0.125 to show as 0.13, and gets 0.12 next to 0.38 for 3/8. The `Fraction` is exact, so the error comes only from the float conversion.\n  - **Fix:** in `format_amount`, round the `Fraction` half-up before formatting, then keep the existing format: `rounded = Fraction(math.floor(amount * 100 + Fraction(1, 2)), 100)`, then `f'{float(rounded):.2f}'.rstrip('0').rstrip('.')`.\n  - **Test:** add a test that 1/8 shows as `0.13`.\n\n### Declined to judge\n- Units are matched case-sensitively, so `2 Kg flour` is listed as the counted item `kg flour: 2`. The spec lists the units in lowercase and says the word \"is\" one of them, so the code follows the spec's literal reading. Whether cooks need case-insensitive units is a spec decision.\n- A file named exactly `.recipe` is ignored, because `Path.suffix` is empty for dotfiles. The spec's \"ends in `.recipe`\" would include it, but a person would almost never meet this.\n- `main` ends with `SystemExit(2)` from argparse on wrong arguments rather than returning 2. The spec says \"end the command with status 2\", which this satisfies, and the tests assert it.\n- There is no `if __name__ == '__main__'` block and no console-script entry point, so `shopping-list` cannot be run from a shell as is. The plan only asks for `main(argv)`.\n\n### Assessment\n**Ready to merge?** With fixes\n\n**Reasoning:** The implementation follows the spec closely, and the tests cover every rule the plan names. The one defect is half-to-even rounding: common fractions like 1/8 show a value a cook would read as wrong.",
+  "ttft_ms": 51044,
+  "type": "result",
+  "duration_ms": 62781,
+  "ttft_stream_ms": 6164,
+  "time_to_request_ms": 1353,
+  "first_content_frame_ms": 6164,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 45776,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.0639456,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 331,
+    "cache_read_input_tokens": 15376,
+    "output_tokens": 6108,
+    "output_tokens_details": {
+      "thinking_tokens": 5227
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 331,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 6108,
+      "cacheReadInputTokens": 15376,
+      "cacheCreationInputTokens": 331,
+      "webSearchRequests": 0,
+      "costUSD": 0.0639456,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 5227,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 331,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Strengths\n- `shopping.py` follows the spec closely. Amounts are summed as exact `Fraction`s, so repeated sums and scaling do not accumulate float error.\n- Units are converted at parse time (`kg` to `g`, `l` to `ml`) and counted and weighed items are keyed apart. The same name in two aisles also stays apart, as the spec requires.\n- Line numbers count blank and comment lines, so errors point to the real line. `\\r\\n` is handled, and a BOM is stripped with `utf-8-sig`.\n- `RecipeError` subclasses `ValueError`. File errors, folder errors and format errors all use the specified message shapes.\n- `main` maps `RecipeError` to `error: ...` on stderr with status 1, and wrong arguments to argparse's status 2. A custom `type` validates `--servings`.\n- `servings` validation rejects `bool` and non-integers.\n- The tests cover each spec rule, including every format error with its line number, ignored files, the BOM and all three command outcomes.\n- I could not run the tests, since I have no tools in this turn. I read the code and traced the tests by hand against it.\n\n### Issues\n\n#### Critical (Must Fix)\nNone.\n\n#### Important (Should Fix)\n1. **`shopping.py:~138` (`format_amount`): ties round half to even, not half up.** `f'{float(amount):.2f}'` rounds exact binary ties to the even digit.\n   - `1/8` (0.125) prints `0.12`, `5/8` prints `0.62`, and `1/8 tsp` is a very common recipe quantity.\n   - A cook reading \"rounded to two decimals\" expects `0.13` and `0.63`.\n   - Because the value goes through `float`, other decimal ties, such as a sum that lands on x.xx5, can round either way depending on binary representation.\n   - The code otherwise keeps exact `Fraction`s, so the rounding is the one place exactness is lost.\n   - Fix: round the `Fraction` half up, for example `cents = (amount * 100 + Fraction(1, 2)).__floor__()`, and format `cents / 100` as two decimals with the trailing zeros stripped. Add a test, e.g. `1/8 tsp` shows `0.13`.\n\n### Declined to judge\nNone.\n\n### Assessment\n**Ready to merge?** With fixes\n\n**Reasoning:** The implementation matches the spec across parsing, aggregation, both forms, errors and the command. The one defect is that half-way amounts such as `1/8` display rounded down to even (`0.12`), which a cook would read as wrong. Fix the rounding and add a test for it.",
+  "ttft_ms": 40471,
+  "type": "result",
+  "duration_ms": 46239,
+  "ttft_stream_ms": 1061,
+  "time_to_request_ms": 460,
+  "first_content_frame_ms": 1061,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

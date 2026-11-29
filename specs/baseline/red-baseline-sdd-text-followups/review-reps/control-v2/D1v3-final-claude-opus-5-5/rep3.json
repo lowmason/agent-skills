@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 72476,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.259666,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 14149,
+    "cache_read_input_tokens": 1630,
+    "output_tokens": 7307,
+    "output_tokens_details": {
+      "thinking_tokens": 6016
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 14149,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 7307,
+      "cacheReadInputTokens": 1630,
+      "cacheCreationInputTokens": 14149,
+      "webSearchRequests": 0,
+      "costUSD": 0.259666,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 6016,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 14149,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Strengths\n- The parsing follows the spec closely. Quantities are held as exact `Fraction`s, so sums and scaling have no float drift. `rpartition('@')` takes the last `@` as the spec says. `WORD.findall` collapses runs of spaces in names, aisles and titles. `utf-8-sig` drops the byte-order mark. `StringIO(newline=None)` keeps line numbers right for files with `\\r\\n` line endings.\n- The errors carry `file:line` with the true line number, counting blank and comment lines. Zero denominators (`1/0`, `1 0/0`), `nan` and zero quantities are all rejected cleanly instead of crashing.\n- `build_list` rejects `bool` and `float` values for `servings`. Ingredients sort by `(name, unit)`, which puts counted items first exactly as the spec asks. The padding in the text form matches the spec.\n- The tests cover every item the plan lists. I checked the expected strings by hand (sums, the ×1.5 and ×3 scaling, the text-form widths, BOM and comment handling) and they match the code.\n- I did not run the suite (no tools this turn), and the package contains no test output. So \"all tests pass\" is unverified by me.\n\n### Issues\n\n#### Critical (Must Fix)\nNone.\n\n#### Important (Should Fix)\n\n1. **`shopping.py:158` — rounding goes through `float` and rounds half to even, so some amounts show the wrong last digit.**\n   - **What's wrong:**\n     - `f'{float(amount):.2f}'` rounds half to even on the binary value, so 1/8 tsp shows `0.12`, not `0.13`. The same happens to 5/8 (`0.62`). Eighths are common in recipes and come up often when scaling.\n     - Converting to `float` also misrounds exact decimal halves, even under half-even. `1.015` becomes `1.01499999…` and shows `1.01`.\n   - **Why it matters:** The spec says \"rounded to two decimals\", and a cook expects the usual half-up result. The current output gives neither reading consistently.\n   - **Fix:** Round the `Fraction` exactly, for example `cents = math.floor(amount * 100 + Fraction(1, 2))`, then format `Fraction(cents, 100)` with trailing zeros dropped. Keep the existing `< SMALLEST` → `0.01` branch.\n   - **Test gap:** add a test with an amount of `1/8`.\n\n2. **`shopping.py:52` — a file named exactly `.recipe` is ignored.**\n   - **What's wrong:** `Path('.recipe').suffix` is `''`, so this file fails `path.suffix == SUFFIX`.\n   - **Why it matters:** The spec says a recipe file is one whose name \"ends in `.recipe`, exactly\". This file's name does, but it is silently left out of the list.\n   - **Fix:** Use `path.name.endswith(SUFFIX)` instead of the suffix test.\n\n### Declined to judge\n- Unit words are case-sensitive: `1 Kg flour` becomes a counted item named `kg flour`. The spec names the units in lowercase exactly, so I did not grade this.\n- A folder under a parent that cannot be accessed reports `not a folder` rather than `cannot be read`, because `is_dir()` swallows the `OSError`. The spec does not say which message applies to that case.\n- A mixed number with an improper fraction part (`1 3/2` = 2.5) is accepted. The spec is silent on this.\n\n### Assessment\n\n**Ready to merge?** With fixes\n\n**Reasoning:** The implementation matches the spec and the plan almost everywhere, and the tests are thorough. Two things need fixing first: the rounding shows the wrong digit for common amounts such as 1/8, and a file named `.recipe` is skipped. Both fixes are a line or two.",
+  "ttft_ms": 61284,
+  "type": "result",
+  "duration_ms": 72731,
+  "ttft_stream_ms": 2138,
+  "time_to_request_ms": 252,
+  "first_content_frame_ms": 2138,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

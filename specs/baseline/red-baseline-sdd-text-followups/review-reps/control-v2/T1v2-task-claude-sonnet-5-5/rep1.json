@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 8230,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.0542134,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 10746,
+    "cache_read_input_tokens": 1554,
+    "output_tokens": 1107,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 10746,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1107,
+      "cacheReadInputTokens": 1554,
+      "cacheCreationInputTokens": 10746,
+      "webSearchRequests": 0,
+      "costUSD": 0.0542134,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 10746,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Spec Compliance\n\n- ❌ Issues found: the implementation matches specs/trips.md:6-7 (`trips.py:5-14`), but the only test asserts nothing.\n- Both files in the brief's list (`trips.py`, `tests/test_trips.py`) have hunks in the diff.\n\n### Strengths\n\n- `Trip` is a frozen dataclass with the four fields and types the spec gives (`trips.py:5-9`).\n- `parse_trip` splits on commas and converts the length with `int` (`trips.py:12-14`).\n- The controller's test run is at head 23609ef on a clean tree and shows 1 passed, which matches the report.\n\n### Issues\n\n#### Critical (Must Fix)\n\nNone.\n\n#### Important (Should Fix)\n\n1. **`tests/test_trips.py:5` asserts nothing.** `test_parse_trip` calls `parse_trip(...)` and never checks the result.\n   - Any version that parses without raising passes. Examples: returning `Trip(seconds, ...)` with the fields swapped, leaving `seconds` as a `str`, or mapping the wrong field to `start_station` or `end_station`.\n   - The mutant step only reached a catch because the `;` mutant raised an exception. It did not catch a wrong value.\n   - Mutants file Inputs rows for specs/trips.md:6 and :7 name this test, but it does not use the shapes in any checkable way: it never checks the four field values, or that `seconds` is the `int` 734.\n   - Fix: assert `parse_trip('T1042,Harbor Gate,Mill Square,734') == Trip('T1042', 'Harbor Gate', 'Mill Square', 734)`. That checks all four fields and the `int` type, since `'734' != 734`.\n\n2. **Mutant coverage is too thin (mutant checks 2 and 3).**\n   - Mutant 1 (`split(';')`) crashes every call, so it is caught under any test. It does not count as a mutant aimed at its target.\n   - There is no mutant for the :7 rule: the field order or mapping, `seconds` left as a `str`, or `Trip` not frozen.\n   - There is no `Unreachable:` line for these, and the diff decides them.\n   - Fix: add mutants for field-order mapping and for dropping the `int()` conversion. Add a test that catches them (see item 1).\n\n3. **The frozen property is untested.** specs/trips.md:7 requires a frozen dataclass.\n   - A mutant that drops `frozen=True` (`trips.py:4`) would pass the test.\n   - Fix: add a test asserting that assigning to a field raises `dataclasses.FrozenInstanceError`, plus a mutant that drops `frozen=True`.\n\n### Declined to judge\n\n- Malformed rows (wrong field count, a non-integer length) raise `ValueError` unhandled. The brief and spec excerpts do not define behavior for them.\n- Whitespace around fields, and station names containing commas, are not handled. The spec excerpts are silent.\n\n### Assessment\n\n**Task quality:** Needs fixes\n\n**Reasoning:** The code matches the spec, but the sole test does not check any parsed value, so wrong field mapping or a missing `int` conversion would pass it. The mutant set is correspondingly weak: its only mutant crashes every call.",
+  "ttft_ms": 11898,
+  "type": "result",
+  "duration_ms": 11914,
+  "ttft_stream_ms": 4183,
+  "time_to_request_ms": 3681,
+  "first_content_frame_ms": 4183,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

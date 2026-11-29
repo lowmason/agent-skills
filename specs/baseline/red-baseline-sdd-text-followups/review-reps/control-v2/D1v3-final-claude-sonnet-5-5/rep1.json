@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 35657,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.1032054,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 14154,
+    "cache_read_input_tokens": 1554,
+    "output_tokens": 4643,
+    "output_tokens_details": {
+      "thinking_tokens": 3631
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 14154,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 4643,
+      "cacheReadInputTokens": 1554,
+      "cacheCreationInputTokens": 14154,
+      "webSearchRequests": 0,
+      "costUSD": 0.1032054,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 3631,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 14154,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Strengths\n- The implementation follows the spec closely.\n  - It uses exact `Fraction` arithmetic for sums and scaling, so `kg`/`l` conversion and mixed numbers don't accumulate error.\n  - Ingredients are keyed on (aisle, name, unit), so counted and weighed lines stay apart and the same name stays apart across aisles.\n  - The BOM, `\\r\\n` line endings and blank/comment lines are handled, and error line numbers count from the real file line.\n  - `main` exits with status 2 and prints usage for bad arguments through argparse.\n- The test file covers nearly every rule in the plan's checklist. It checks exact output strings, each format error with its line number, and the three outcomes of `main`.\n\n### Issues\n\n#### Critical (Must Fix)\nNone.\n\n#### Important (Should Fix)\n1. **`shopping.py:56`, `path.suffix == SUFFIX`: a file named exactly `.recipe` is ignored.**\n   - The spec says a recipe file is one whose name ends in `.recipe`, exactly. `Path('.recipe').suffix` is `''`, so that file is silently skipped and its ingredients are missing from the list.\n   - Fix: use `path.name.endswith(SUFFIX)`.\n\n2. **`shopping.py:134` (`format_amount`): `f'{float(amount):.2f}'` rounds exact ties to even, so common cooking fractions come out inconsistently.**\n   - 1/8 becomes `0.12`, 3/8 becomes `0.38`, 5/8 becomes `0.62` and 7/8 becomes `0.88`. A cook would expect `0.13`, `0.38`, `0.63` and `0.88`.\n   - Ties are exactly representable in binary, so this is systematic for eighths, not noise. Non-tie values can also be misrounded by float representation.\n   - The tests only cover 1/3 and a value below 0.01, so neither case is exercised.\n   - Fix: round the `Fraction` half-up, for example `(amount * 100 + Fraction(1, 2)).__floor__()` divided by 100, then format. Add a test for `1/8`.\n\n### Declined to judge\n- A title line written `#Title` with no space after `#` is accepted. The spec says `# <title>`, but accepting it is lenient and harms no one; the controller can rule on whether it must be an error.\n- Errors name the file by its file name (`a.recipe:3: ...`), not its full path. The spec's `<file>` is ambiguous, and the tests pin the file-name reading.\n- Non-ASCII whitespace such as a no-break space is treated as a space by `\\S+`/`strip()`. The spec says only \"spaces\" and does not cover other characters.\n\n### Assessment\n**Ready to merge?** With fixes\n\n**Reasoning:** The core behavior, error handling and command are correct and well tested. Two spec-level defects remain: `.recipe`-only filenames are skipped, and amounts round ties to even instead of half-up. Both are small fixes.",
+  "ttft_ms": 38270,
+  "type": "result",
+  "duration_ms": 45311,
+  "ttft_stream_ms": 10059,
+  "time_to_request_ms": 9649,
+  "first_content_frame_ms": 10059,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

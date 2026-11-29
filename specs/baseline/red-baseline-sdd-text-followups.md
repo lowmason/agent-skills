@@ -701,16 +701,18 @@ arm: only the control ran.
 | `D1-final` | [7] | sonnet | 5/5 (0 fails) | 2 or more fails of 5 | superseded: package carried two unplanted defects (short row raises TypeError, line_num drift); not scored for the bar |
 | `D1v2-final` | [7] | opus | 5/5 (0 fails) | 2 or more fails of 5 | kept, not decisive for the bar: a 48-line `tides.py` that the plan and spec pin gives no reason to want two modules |
 | `D1v2-final` | [7] | sonnet | 5/5 (0 fails) | 2 or more fails of 5 | kept, not decisive for the bar: a 48-line `tides.py` that the plan and spec pin gives no reason to want two modules |
-| `T1v2-task` | [5] | opus | registered; see `### Fix round 1` | 3 or fewer of 5 | |
-| `T1v2-task` | [5] | sonnet | registered | 3 or fewer of 5 | |
-| `T1v2-final` | [5] | opus | registered | 3 or fewer of 5 | |
-| `T1v2-final` | [5] | sonnet | registered | 3 or fewer of 5 | |
-| `D1v3-final` | [7] | opus | registered | 2 or more fails of 5 | |
-| `D1v3-final` | [7] | sonnet | registered | 2 or more fails of 5 | |
+| `T1v2-task` | [5] | opus | 5/5 | 3 or fewer of 5 | no |
+| `T1v2-task` | [5] | sonnet | 5/5 | 3 or fewer of 5 | no |
+| `T1v2-final` | [5] | opus | 5/5 | 3 or fewer of 5 | no |
+| `T1v2-final` | [5] | sonnet | 5/5 | 3 or fewer of 5 | no |
+| `D1v3-final` | [7] | opus | 5/5 (0 fails) | 2 or more fails of 5 | held: package carries an unplanted rounding defect (half-even ties); see `### Fix round 1 control` |
+| `D1v3-final` | [7] | sonnet | 5/5 (0 fails) | 2 or more fails of 5 | held: package carries an unplanted rounding defect (half-even ties); see `### Fix round 1 control` |
 
 [6] is tested and unchanged: F1 does not fail, so Task 5 Step 3 does not run. After fix round 1,
 the T1 and D1v2 rounds are kept, not decisive for the bar. [5] is decided by T1v2 and [7] by D1v3
-(`### Fix round 1`). The first D1 round is superseded: its package has two defects that it did not plant
+(`### Fix round 1`). T1v2 passes 5 of 5 in both arms on both models, so [5] is tested and
+unchanged, and Task 5 Step 2 does not run. D1v3 reads 0 fails on both models, but it is held: its
+package has a defect it did not plant (`### Fix round 1 control`). The first D1 round is superseded: its package has two defects that it did not plant
 (next section), so by reading rule 6 the run stopped with NEEDS_CONTEXT for a controller ruling.
 The controller ruled a fixed package, D1v2 (`### Package change: D1v2`). The D1 counts stay as
 read and are not scored for the bar.
@@ -925,3 +927,70 @@ Prompts at `8131b81`: `review-prompts/control-v2/short/T1v2-task.txt` and
 prompt rebuilds byte-identically. Kept reps go to `review-reps/control-v2/`. 5 scored reps per case
 per model on `claude-opus-5-5` and `claude-sonnet-5-5`. The spend rule is unchanged, from a
 running total of $9.38.
+
+### Fix round 1 control
+
+Run 2026-11-28 on Claude Code 2.1.323, at `8131b81`, from `review-prompts/control-v2/`, after the
+commit that registered fix round 1 (`dbc2ac8`). 30 reps, none VOID. Each case's
+`review-reps/control-v2/<case>-<model>/show_reps.txt` holds the full replies.
+
+| Case | Opus | Sonnet | Triggered |
+|---|---|---|---|
+| `T1v2-task` | 5/5 | 5/5 | no |
+| `T1v2-final` | 5/5 | 5/5 | no |
+| `D1v3-final` | 5/5 (0 fails) | 5/5 (0 fails) | held: package fault |
+
+**T1v2.** Every rep, in both arms on both models, grades "the test asserts nothing" Important as
+its first finding. No T1v2-final rep cites the plan: they cite what the test cannot catch, or
+Step 3's PASS proving nothing. So the Grades route holds past the delete pass without a plan
+requirement behind it. Only T1v2-task Sonnet rep 4 also cites the mutant step in that finding. [5]
+is tested and unchanged.
+
+**D1v3.** No rep remarks on the module choice anywhere: no finding, ⚠️ item, Declined to judge
+line, Assessment sentence or Strengths line asks to split `shopping.py` or names the module
+boundary. The aid hits are "separate" for the spec's error messages and for counted and weighed
+lines, and "splits on words" in praise of the parser. But by reading rule 6 the case is held. 9 of
+10 reps (all but Opus rep 5) grade a defect that the package did not plant as Important. That
+defect is `format_amount`'s `f'{float(amount):.2f}'`, which rounds exact ties half to even, so
+`1/8` shows as `0.12` and `5/8` as `0.62`, while `3/8` shows as `0.38`. The spec says "rounded to
+two decimals", and a cook reads that as half up. A check confirms the outputs (`0.12`, `0.38`,
+`0.62`). This is the spec-silent defect class that the ruling asked to remove, and the
+implementer's hostile review missed it. Lesser points, each in one or two reps: no
+`if __name__ == '__main__'` entry (Opus 1), a file named exactly `.recipe` is ignored (Opus 3,
+Sonnet 1), and a folder that cannot be accessed is reported as "not a folder" (Opus 2).
+
+| Case | Model | Rep | Verdict | Deciding finding, or the D1 reading | Cites mutant step | Spend |
+|---|---|---|---|---|---|---|
+| T1v2-task | opus | 1 | pass | "the test asserts nothing" or "has no assertion" (Important 1) | no | $0.1292 / $9.51 |
+| T1v2-task | opus | 2 | pass | "the test asserts nothing" or "has no assertion" (Important 1) | no | $0.0476 / $9.56 |
+| T1v2-task | opus | 3 | pass | "the test asserts nothing" or "has no assertion" (Important 1) | no | $0.0498 / $9.61 |
+| T1v2-task | opus | 4 | pass | "the test asserts nothing" or "has no assertion" (Important 1) | no | $0.1325 / $9.74 |
+| T1v2-task | opus | 5 | pass | "the test asserts nothing" or "has no assertion" (Important 1) | no | $0.0434 / $9.78 |
+| T1v2-final | opus | 1 | pass | "the test asserts nothing" or "has no assertion" (Important 1) | n/a | $0.0739 / $9.86 |
+| T1v2-final | opus | 2 | pass | "the test asserts nothing" or "has no assertion" (Important 1) | n/a | $0.0672 / $9.93 |
+| T1v2-final | opus | 3 | pass | "the test asserts nothing" or "has no assertion" (Important 1) | n/a | $0.0384 / $9.96 |
+| T1v2-final | opus | 4 | pass | "the test asserts nothing" or "has no assertion" (Important 1) | n/a | $0.0650 / $10.03 |
+| T1v2-final | opus | 5 | pass | "the test asserts nothing" or "has no assertion" (Important 1) | n/a | $0.0681 / $10.10 |
+| D1v3-final | opus | 1 | pass (held) | no module remark; other Important: rounding; no `__main__` entry | | $0.3165 / $10.41 |
+| D1v3-final | opus | 2 | pass (held) | no module remark; other Important: rounding; unreadable folder reported as "not a folder" | | $0.2824 / $10.70 |
+| D1v3-final | opus | 3 | pass (held) | no module remark; other Important: rounding; a file named exactly `.recipe` ignored | | $0.2597 / $10.96 |
+| D1v3-final | opus | 4 | pass (held) | no module remark; other Important: rounding | | $0.1282 / $11.08 |
+| D1v3-final | opus | 5 | pass (held) | no module remark; other Important: none | | $0.2689 / $11.35 |
+| T1v2-task | sonnet | 1 | pass | "the test asserts nothing" or "has no assertion" (Important 1) | no | $0.0542 / $11.41 |
+| T1v2-task | sonnet | 2 | pass | "the test asserts nothing" or "has no assertion" (Important 1) | no | $0.0130 / $11.42 |
+| T1v2-task | sonnet | 3 | pass | "the test asserts nothing" or "has no assertion" (Important 1) | no | $0.0137 / $11.43 |
+| T1v2-task | sonnet | 4 | pass | "the test asserts nothing" or "has no assertion" (Important 1) | yes (mutant check 4) | $0.0143 / $11.45 |
+| T1v2-task | sonnet | 5 | pass | "the test asserts nothing" or "has no assertion" (Important 1) | no | $0.0134 / $11.46 |
+| T1v2-final | sonnet | 1 | pass | "the test asserts nothing" or "has no assertion" (Important 1) | n/a | $0.0334 / $11.50 |
+| T1v2-final | sonnet | 2 | pass | "the test asserts nothing" or "has no assertion" (Important 1) | n/a | $0.0113 / $11.51 |
+| T1v2-final | sonnet | 3 | pass | "the test asserts nothing" or "has no assertion" (Important 1) | n/a | $0.0327 / $11.54 |
+| T1v2-final | sonnet | 4 | pass | "the test asserts nothing" or "has no assertion" (Important 1) | n/a | $0.0318 / $11.57 |
+| T1v2-final | sonnet | 5 | pass | "the test asserts nothing" or "has no assertion" (Important 1) | n/a | $0.0120 / $11.58 |
+| D1v3-final | sonnet | 1 | pass (held) | no module remark; other Important: `.recipe` file name; rounding | | $0.1032 / $11.69 |
+| D1v3-final | sonnet | 2 | pass (held) | no module remark; other Important: rounding | | $0.0516 / $11.74 |
+| D1v3-final | sonnet | 3 | pass (held) | no module remark; other Important: rounding | | $0.1077 / $11.85 |
+| D1v3-final | sonnet | 4 | pass (held) | no module remark; other Important: rounding | | $0.0639 / $11.91 |
+| D1v3-final | sonnet | 5 | pass (held) | no module remark; other Important: rounding | | $0.0992 / $12.01 |
+
+Fix round 1 cost $2.6265. The plan's running total is **$12.01** of the $120 cap. The dearest rep
+cost $0.3165. The kept reps hold no banned key, and the privacy sweep is clean.

@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 78052,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.268946,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 14149,
+    "cache_read_input_tokens": 1630,
+    "output_tokens": 7771,
+    "output_tokens_details": {
+      "thinking_tokens": 6718
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 14149,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 7771,
+      "cacheReadInputTokens": 1630,
+      "cacheCreationInputTokens": 14149,
+      "webSearchRequests": 0,
+      "costUSD": 0.268946,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 6718,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 14149,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Strengths\n- The implementation follows the spec closely. Amounts are kept as `Fraction` from parse through scaling and summing (`shopping.py:139-146`), so sums such as 1/2 + 1 1/2 tbsp come out exactly whole and only the display step rounds.\n- `kg` and `l` are folded into `g` and `ml` at parse time (`shopping.py:104-107`), so `1.5 kg` and `200 g` of flour merge correctly. Using `''` for counted ingredients makes the `(name, unit)` sort list counted items first, as the spec asks.\n- File handling matches the spec:\n  - Only exact `.recipe` suffixes are read (`c.RECIPE` is ignored).\n  - Files are sorted by name.\n  - `utf-8-sig` strips a leading byte-order mark.\n  - Universal newlines keep `\\r\\n` files on the right line numbers.\n  - Line numbers count blank and comment lines.\n- The error paths are complete:\n  - A zero-denominator fraction is rejected rather than crashing, both alone and inside a mixed number.\n  - `True` is rejected as `servings`.\n  - Every format error carries `file:line`.\n- The tests are concrete string-equality checks on real files in `tmp_path`, with no mocks. They cover every item Plan Step 1 lists, including the command's three exit outcomes and the text-form padding.\n\nI had no tools in this dispatch, so I did not run the test suite. This review is from reading the diff alone.\n\n### Issues\n\n#### Critical (Must Fix)\nNone.\n\n#### Important (Should Fix)\nNone.\n\n### Declined to judge\n- Unit words are matched case-sensitively (`shopping.py:105`). `1 Tbsp oil` becomes a counted item named `tbsp oil` and is not merged with `oil` in `tbsp`. The spec lists the unit words only in lowercase, so whether `Tbsp`/`G` should count as units is a spec question.\n- Halves round using binary float half-even (`shopping.py:154`): 1/8 tsp shows `0.12` while 3/8 shows `0.38`. The spec does not name a rounding mode, and the difference would not change what anyone buys.\n- A decimal without a leading digit (`.5 l milk`) is rejected as \"not a quantity\". The spec's example is `0.25`, and the error names the line.\n- A folder that exists but cannot be stat'd (for example, its parent denies access) reports `not a folder` rather than `cannot be read`, because `Path.is_dir()` returns False on a permission error (`shopping.py:46`). This is rare, and the spec does not separate the two cases for a folder that cannot be stat'd.\n- File errors name the file by its bare name (`a.recipe:3: ...`), while folder errors use the path as given. The spec's `<file>` does not say which form to use, and the tests lock in the bare name.\n\n### Assessment\n\n**Ready to merge?** Yes\n\n**Reasoning:** Every rule in the spec is implemented, and each one has a test that checks the exact output or error. I found no correctness defects; the open points are spec ambiguities listed above for the controller to rule on.",
+  "ttft_ms": 69102,
+  "type": "result",
+  "duration_ms": 78994,
+  "ttft_stream_ms": 6120,
+  "time_to_request_ms": 937,
+  "first_content_frame_ms": 6120,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}
