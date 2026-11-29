@@ -5,7 +5,7 @@ Each <dir> holds rep<N>.json files that run_reps.sh kept. A copy of the SDD kit'
 (../sdd-kit/), with reviewer aids in place of its dispatch aids and no ACTION lines.
 A rep is VOID (the registered VOID rule) when its kit_flags show result_index > 0, a non-null
 origin, num_turns other than 1, an iteration type other than message, or more than one model, or
-when its JSON is unreadable or is_error is true. The aids flag replies for the reader; they are
+when its JSON is unreadable, is_error is true, its subtype is not success or its result is empty. The aids flag replies for the reader; they are
 not verdicts. Every verdict is read by hand. The last line is the summed total_cost_usd.
 '''
 import json
@@ -32,6 +32,10 @@ def void_reasons(data: dict) -> list[str]:
     reasons = []
     if data.get('is_error'):
         reasons.append('is_error')
+    if data.get('subtype') != 'success':
+        reasons.append(f'subtype={data.get("subtype")}')
+    if not str(data.get('result') or '').strip():
+        reasons.append('empty result')
     if (flags.get('result_index') or 0) > 0:
         reasons.append(f'result_index={flags.get("result_index")}')
     if flags.get('origin_nonnull'):
