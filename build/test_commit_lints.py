@@ -467,8 +467,9 @@ def run_skill_scan(tmp_path, *args, python_version='3.99\n', stub_exit=0, uv_tom
 def test_skill_scan_workflow_triggers_and_permissions():
     wf = drift_workflow(SCAN_WORKFLOW)
     on = wf.get('on', wf.get(True))
-    assert set(on) == {'pull_request', 'schedule', 'workflow_dispatch'}
-    assert on['pull_request'] == {'paths': ['skills/**', 'build/skill_scan.sh', '.github/workflows/skill-scan.yml']}
+    # D6: a pull_request trigger would fail every PR that touches skills/, so the scan runs weekly and on dispatch.
+    assert set(on) == {'schedule', 'workflow_dispatch'}
+    assert 'pull_request' not in on and 'pull_request_target' not in on
     assert len(on['schedule']) == 1 and on['schedule'][0]['cron']
     assert wf['permissions'] == {'contents': 'read'}
 

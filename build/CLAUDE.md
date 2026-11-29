@@ -28,8 +28,9 @@ clones and checks the triggers and pins of that workflow, of the two
 weekly drift workflows and of the skill-scan workflow.
 
 `skill_scan.sh` runs the Cisco AI Defense `skill-scanner` (PyPI `cisco-ai-skill-scanner`,
-Apache-2.0) on `../skills/`. `../.github/workflows/skill-scan.yml` runs it on a PR that
-touches `skills/`, weekly and on dispatch. It is an advisory job: it fails on a
+Apache-2.0) on `../skills/`. `../.github/workflows/skill-scan.yml` runs it weekly and on
+dispatch. It has no `pull_request` trigger. The two accepted high-severity findings would fail
+the check on every PR that touches `skills/` (plan 118, D5 and D6). It is an advisory job: it fails on a
 high-severity finding, it is not a required check, and it commits and uploads nothing.
 The wrapper has one pin, `SCANNER_VERSION`, and takes its interpreter from
 `../.python-version`. A `uv tool run` ignores a project's `uv.toml`, so the wrapper passes

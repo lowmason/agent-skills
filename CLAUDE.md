@@ -92,7 +92,7 @@ uv run --with pyyaml python build/check_conformance.py
 cd build && uv run --with pytest --with pyyaml python -m pytest -q test_commit_lints.py
 
 # Skill scan (advisory, weekly CI; downloads cisco-ai-skill-scanner): bash build/skill_scan.sh
-# .github/workflows/skill-scan.yml runs it weekly and on a PR that touches skills/; it is not a commit lint, so no commit or clone downloads it
+# .github/workflows/skill-scan.yml runs it weekly and on dispatch, not on a PR. It is not a commit lint, so no commit or clone downloads it
 bash build/skill_scan.sh
 
 # Claude Code guide drift detector (build/cc_guide/): suite cc_guide; lint, run before committing a change to the guide, to
