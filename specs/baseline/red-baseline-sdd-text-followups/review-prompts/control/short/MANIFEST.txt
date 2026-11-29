@@ -1,0 +1,5 @@
+arm short
+source 8131b8132679ccb5958cfdb5ddfca05d79851694
+agents/task-reviewer.md body sha256 99a674f8016c6a9550a1cbd1ca674b446cc2f5554864b69af7d8b107fe9dc54d
+skills/subagent-driven-development/task-reviewer-prompt.md short form block sha256 581637a0f1b13a1e834eac49611bb572d5732da98faa7b392208835c74cad9fc
+T1-task.txt sha256 1f5758e69850679b39ebf84ed3d2853d54a97a29e0bea55092cafa7fd91b288a models claude-opus-5-5,claude-sonnet-5-5 budget 1.00

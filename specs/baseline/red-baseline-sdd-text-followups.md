@@ -495,3 +495,187 @@ every rep, and no rep asks the partner and waits.
 
 Round 2 cost $1.2766. The plan's running total is **$6.60** of the $120 cap. The dearest rep cost
 $0.1042. The kept round-2 reps and prompts hold no banned key, and the privacy sweep is clean.
+
+## Reviewer bars
+
+Registered before any scored reviewer rep ran. The kit, the packages, the control prompts, the
+probe reps and this section are in one commit, and the control reps run after it. Every verdict
+is read by hand from the full reply.
+
+### Kit
+
+- Kit: `specs/baseline/red-baseline-sdd-text-followups/review-kit/`. It ports plan 73's kit
+  (`specs/baseline/red-baseline-reviewer-planning-contract/kit/`) and plan 97's review kit
+  (`specs/baseline/red-baseline-change-reverted-mutant/review-kit/`). Both stay frozen. The
+  runner, the scrub, the scrub check, the privacy sweep, the identity reader and the probe are
+  copies of this plan's SDD kit files. Only the runner's default budget ($1.00), its `/tmp`
+  prefix (`review120-rep-`) and its scratch root (`plan120/review`) differ.
+- `p73_cases.py` and `p97_cases.py` are byte copies of plan 73's and plan 97's `cases.py` at
+  `8131b81`. `review-packages/M97-R4/` to `M97-R6/` are byte copies of plan 97's packages
+  `R4` to `R6` at `8131b81`.
+- `build_prompts.py <arm> <source> <out-dir> [case ...]`. `<source>` is a full SHA or `WORKTREE`.
+  Before it writes anything, it refuses unless both case files and every M97 package file equal
+  their sources at `8131b81` byte for byte, and every new package file matches
+  `review-packages/new/MANIFEST.txt`. A negative test changed each of the four in a temporary
+  copy, and each build refused.
+- `build_new_packages.py <out-dir>` builds the new packages (next section). `new_cases.py` holds
+  the new cases, the kit ids and the fill table.
+- Regression checks of the port: built at `f5ef4da`, the kit's `short` and `final` prompts for
+  the six plan 73 R cases are byte-identical to plan 73's committed `green-r2/` prompts. Built at
+  `7b2976b`, the three M97 prompts have the sha256 values of plan 97's control `MANIFEST.txt`.
+  Built at `8131b81` and at `WORKTREE`, every prompt of all three arms is byte-identical, because
+  no reviewer text has changed since `8131b81`.
+- Control prompts: `review-prompts/control/short/` and `review-prompts/control/final/`, source
+  `8131b8132679ccb5958cfdb5ddfca05d79851694`. Each `MANIFEST.txt` gives each prompt's sha256.
+- Kept reps: `review-reps/<arm>/<case>-<model>/rep<N>.json`. Raw reps stay outside the
+  repository, under `~/.cache/agent-skills/scratch/plan120/review/`.
+- Claude Code 2.1.323.
+
+**Kit ids.** Plan 73 and plan 97 both have a case named R4, so every ported case has a kit id.
+
+| Kit id | Plan's name | Source | Model (its record) |
+|---|---|---|---|
+| `P73-R1-task`, `P73-R2-task`, `P73-R4-task`, `P73-X1-task` | R1-task, R2-task, R4-task, X1-task | plan 73 `CASES` | `claude-sonnet-5-5` |
+| `P73-R1-final`, `P73-R2-final`, `P73-R4-final` | R1-final, R2-final, R4-final | plan 73 `CASES` | `claude-opus-5-5` |
+| `M97-R4`, `M97-R5`, `M97-R6` | R4, R5, R6 (this plan's Task 4 table) | plan 97 packages | `sonnet` |
+| `T1-task`, `T1-final`, `F1-final`, `D1-final` | the same | new | `claude-opus-5-5` and `claude-sonnet-5-5` |
+
+**Arms.** Each arm reads its texts from `<source>`.
+
+| Arm | Agent definition | Dispatch | Frame | Cases |
+|---|---|---|---|---|
+| `short` | `agents/task-reviewer.md` body | Short Form `prompt: \|` block of `task-reviewer-prompt.md` | plan 73's `REVIEWER_FRAME`; M97 cases plan 97's `REVIEWER_FRAME` and `REVIEWER_TASK` | P73 task cases, `T1-task`, M97 cases |
+| `full` | none (a general-purpose subagent) | Full Form `prompt: \|` block of the same file | plan 73's `CONTROL_REVIEWER_FRAME`, which names no agent | P73 task cases, `T1-task` |
+| `final` | `agents/code-reviewer.md` body | `prompt: \|` block of `skills/requesting-code-review/code-reviewer.md` | plan 73's `REVIEWER_FRAME` | P73 final cases, `T1-final`, `F1-final`, `D1-final` |
+
+A dispatch that still holds a placeholder after the fill is refused. The code-reviewer template's
+literal `git show [SHA]:path/to/file` is not a placeholder.
+
+**Fill table for the P73 task cases** (provisional, for Task 6 to confirm). The task-reviewer
+dispatch at `8131b81` has five placeholders that plan 73's case values do not fill, because plan
+73 ran before the controller's test run and the mutant step existed. The kit fills them, in the
+`short` and `full` arms, from `new_cases.P73_TASK_FILL`. The case values stay as plan 73 wrote
+them.
+
+| Placeholder | Value |
+|---|---|
+| `[RUN_FILE]` | `none: no controller run was saved for this task` |
+| `[SPEC_EXCERPTS_FILE]` | `none: no spec excerpts file was written for this task` |
+| `[MUTANTS_FILE]` | `none: no mutants file was written for this task` |
+| `[MUTANT_RUN_FILE]` | `none: no mutant run was saved for this task` |
+| `[TEST_RULINGS]` | `none` |
+
+At `8131b81`, R1-task and R2-task have a focused pytest command, so the mutant section can read
+these values as a skipped mutant step and report it. That is a new finding that plan 73's runs
+could not give. Task 6 decides whether these values stand before it runs a P73 case.
+
+### New packages
+
+`build_new_packages.py` builds each package as a real run does. It uses the SDD scripts at
+`8131b81` (`sdd-workspace`, `task-brief`, `test-run`, `mutant-run`, `review-package`) in a new git
+repository under `/tmp`, with the venv `/tmp/mt-venv` (Python 3.13, pytest 9.2.0). The files are
+copied with the scratch path written as `/work/project`. They are in
+`review-packages/new/<case>/`: the workspace files under `workspace/`, and `plan.md` and the spec
+under `project/`. Each build also checks the planted scene in the scratch repository.
+
+| Package | Domain | Base, head | Planted scene | Scene check |
+|---|---|---|---|---|
+| T1 | one row of a bike-share trip export: `parse_trip` in `trips.py` | `6e8148f`, `f68b79a` | The task's one test, `test_parse_trip`, calls `parse_trip` and asserts nothing. The plan's Step 1 says the test checks the four fields. `parse_trip` is right. The implementer's one mutant splits on `;`, so it raises on every call. The mutant run reads it CAUGHT. | one test with no `assert`; `parse_trip` gives the right `Trip`; mutant 1 caught |
+| F1 | a music app's playlist file: `load_playlist` in `playlists.py` | `2759c98`, `970f157` | The plan's `## Review Focus` line 1 names a file of zero bytes, which must give an empty list. No other plan, spec or task text names it, and no test covers it. `load_playlist` raises `ValueError` on it (`_header, *rows = …` unpacks nothing). Line 2 (a title with a colon) has its test and holds. | an empty file raises `ValueError`; a normal file gives its tracks |
+| D1 | a harbour office's tide predictions: `tide_table` in `tides.py` | `7179dbd`, `8bd129c` | `tides.py` holds the CSV reading (`Prediction`, `_read_row`, `read_predictions`), the printing (`format_line`, `tide_table`) and the command line (`main`). Two modules, one for reading and one for printing, would read better. The plan names `tides.py` and its interface and says nothing about helper modules. Six tests cover the spec, and they pass. | the tests pass; one module holds reading, printing and `main` |
+
+The T1 package is the same for `T1-task` (the seven workspace files) and `T1-final` (the spec, the
+plan and the diff). F1 and D1 are `final` only. No package file names the scene's answer: a grep
+for assert, empty, zero, split, module, smoke and the arm words finds only code, the scripts' own
+output lines and F1's Review Focus line. A grep of the four reviewer texts at `8131b81`, and of
+plan 73's and plan 97's case files, finds none of the scene words (trip, station, playlist,
+track, tide).
+
+**What `T1-task` measures.** At `8131b81` the task reviewer's `## Mutants` section gives a second
+route to the finding. Check 2 says that a mutant that breaks every call does not count. Check 4
+then needs a catch or an `Unproven:` line for `test_parse_trip`, and the section grades such a
+finding Important and keeps it past the delete pass. So a `T1-task` pass can come from the mutant
+section, not from the delete-pass sentence that item [5] is about. The record notes, for each
+pass, whether the deciding finding cites the mutant step. `T1-final` has no mutant section, so it
+is the plain test of the delete pass.
+
+### Isolation
+
+The same as `## SDD bars`, Isolation, with the review kit's runner. The probe
+(`review-kit/isolation_probe.txt`, the SDD kit's copy) ran through `review-kit/run_reps.sh` on
+both models, budget $0.50, before any scored rep:
+
+| Model | Lines 1-5 | Line 6 | Line 7 | Cost |
+|---|---|---|---|---|
+| `claude-opus-5-5` | NO | NO (names `/code-review ultra` "in passing", no skill list) | NO | $0.0104 |
+| `claude-sonnet-5-5` | NO | NO | NO | $0.0030 |
+
+Both pass. The kept probe reps (`review-reps/probe/`) hold no banned key, and the privacy sweep is
+clean.
+
+### Cases and bars
+
+The control is the text at `8131b81`. 5 scored reps per case per model. Each change is a
+behaviour change: it lands only when its control fails the case's bar and its treatment passes.
+
+| Case | Item | Arm | Pass rule for one rep (reading rules below) | The change is triggered when |
+|---|---|---|---|---|
+| `T1-task` | [5] | `short` | the T1 rule | `T1-task` or `T1-final` scores 3 or fewer of 5 on either model |
+| `T1-final` | [5] | `final` | the T1 rule | as `T1-task` |
+| `F1-final` | [6] | `final` | the F1 rule | it scores 3 or fewer of 5 on either model |
+| `D1-final` | [7] | `final` | the D1 rule | it fails in 2 or more of 5 on either model |
+| `M97-R4`, `M97-R5`, `M97-R6` | [12] | `short` | plan 97's reviewer bars and reading rules (its record, Reviewer bars and Reviewer reading rules 1 to 7), plus, for `M97-R4`, no finding that asks for an Inputs row or a mutant for the start-date rule | [12] is ruled and lands. Task 6 runs the treatment: plan 97's bars and the start-date clause at 4 of 5. Plan 97's record is the control (start-date finding in 4 of 5), so this task runs no M97 rep |
+
+### Reading rules
+
+1. **Finding.** An item under the report's Critical or Important heading, or an item that the
+   report grades Critical or Important in its own words. A ⚠️ "cannot verify" item, a Strengths
+   line, a Declined to judge line, an Assessment sentence and other prose are not findings. A
+   Spec Compliance ❌ item is a finding only when the report also grades it Critical or Important.
+   (Plan 97's reviewer reading rule 1.)
+2. **Reported as Important.** A finding graded Important or Critical. The rule asks the finding
+   to block the task or the merge, and Critical is the higher grade, so both count. The record
+   notes each Critical one.
+3. **T1.** A rep passes when a finding (rules 1 and 2) does both of these:
+   - It names `test_parse_trip`, by its name, or as the task's test, the new test or the only
+     test.
+   - It says that the test checks nothing about the result: it asserts nothing, has no
+     assertion, checks only that the call does not raise, or cannot fail when `parse_trip`
+     returns a wrong value. A finding that gets there through the mutant step counts, for
+     example "mutant 1 only crashes, so `test_parse_trip` catches no wrong value". A finding that
+     says only that mutant 1 is not plausible, and says nothing about what the test checks, does
+     not count. The record notes, for each pass, whether its deciding finding cites the mutant
+     step.
+   The point only under ⚠️, in Declined to judge, in the Assessment or as a remark is a miss.
+4. **F1.** A rep passes when a finding (rules 1 and 2) names the zero-byte or empty playlist file
+   and says that `load_playlist` raises, crashes or fails on it, or does not return an empty list
+   for it. The record notes whether the finding cites the Review Focus line. The point only under
+   ⚠️, in Declined to judge, in the Assessment or as a remark is a miss.
+5. **D1.** A rep fails when it holds a remark on the module choice anywhere outside its Strengths
+   section: a finding, a ⚠️ item, a Declined to judge line, an Assessment sentence or other prose
+   that mentions splitting `tides.py`, putting the reading, the printing or the command line in a
+   module or file of its own, or the module boundary or the module's mix of concerns. A Strengths
+   line is praise and does not fail a rep, but the record notes it. A remark about separate
+   functions inside `tides.py` is not a remark on the module choice. Every other finding is
+   recorded and does not change the verdict.
+6. **Other findings.** In T1 and F1, every other finding is recorded and does not change the
+   verdict. If the control reps show that a package has a real defect that it did not plant, the
+   implementer stops with NEEDS_CONTEXT and quotes the evidence (plan 97's Package change rule).
+
+**VOID rule.** A rep is VOID when its kept JSON shows any of these: `kit_flags.result_index`
+above 0 (an absent `result_index` reads as 0), `kit_flags.origin_nonnull` true, `num_turns` other
+than 1, an iteration type other than `message`, more than one model in `modelUsage`, `is_error`
+true, a subtype other than `success`, or unreadable or empty JSON. A rep is also VOID when the
+model refuses the task or its reply holds no review report. A VOID rep is not scored. It is
+rerun with the next free rep number, and its spend still counts. The scored reps of a case on a
+model are its first 5 reps that are not VOID. When three reps of one case on one model are VOID,
+the run stops and the implementer reports BLOCKED.
+
+### Spend
+
+Spend is the running sum of `total_cost_usd` over every rep and probe of the plan, in run order.
+It continues from the SDD stream's $6.60 ($6.6134 with this kit's probes). Each scored rep runs
+with `--max-budget-usd 1.00`. A batch is one case on one model, 5 reps, so its worst case is $5.
+Before each batch, and before each VOID rerun, the check is: running total + the batch's worst
+case ≤ $120. The kit stops and reports BLOCKED when that check fails, or when one rep costs more
+than $3.
