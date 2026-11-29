@@ -1321,3 +1321,20 @@ clean.
 
 Not run. The `short` treatment's R1-task bar fell, and the registered stop rule holds every
 further rep until the owner rules.
+
+### Diagnostic: R1-task control (registration)
+
+Registered by the controller's request of 2026-11-28, before any rep of it ran. No wording change.
+
+- Case: `P73-R1-task`, `short` arm, source `8131b81`, prompt
+  `review-prompts/control-p73-r1/short/P73-R1-task.txt` (byte-identical to the `8131b81` build used
+  in the prompt-diff check). `claude-sonnet-5-5`, budget $1.00, 5 scored reps, kept reps in
+  `review-reps/control-p73/P73-R1-task-claude-sonnet-5-5/`.
+- The same fill values, plan 73's R1 crash rule and this section's reading rules, VOID rule and
+  spend rule as the treatment.
+- It does not gate. It decides whether the treatment's 1/5 predates [12]: a control at 2/5 or
+  lower reads as "the fall predates [12]", and a control at 4/5 or higher reads as "the fall comes
+  with [12]". A control at 3/5 is recorded as not decisive.
+- For each rep the record notes whether a missing-input finding (mutant step skipped, or a missing
+  controller run, spec-excerpts file, mutants file or mutant run) leads its Important list.
+- Spend check: $15.02 + $5.00 ≤ $120.
