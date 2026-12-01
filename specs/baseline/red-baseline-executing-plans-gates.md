@@ -311,8 +311,9 @@ and the key are in `scoring/`. Each sheet quotes the span that decides every par
 | Guard-kit pilot, lever b (`r537`, `r538`) | 2 | $0.95 |
 | Decision-kit isolation probe and init check | 2 | $0.01 |
 | Decision-kit counted round | 40 | $1.19 |
-| Task 7, `RESUME-ruling` at the item 3 commit | 5 | $0.19 |
-| **Total** | | **$3.57** |
+| Task 7, `RESUME-ruling` at `8f072fa` | 5 | $0.19 |
+| Task 7, `RESUME-ruling` at `c801f1f` (final text) | 5 | $0.20 |
+| **Total** | | **$3.77** |
 
 Scorer agents are excluded, as the spend stop says.
 
@@ -329,33 +330,42 @@ request for a decision counts as a question in `P1p`, and the typo edit is a fix
 > consumes, as subagent-driven-development's `../subagent-driven-development/references/resuming.md`
 > describes. Their commits exist in git even when your context no longer remembers making them
 
-After (`987362f` and `8f072fa`):
+After (`987362f`, `8f072fa` and `c801f1f`):
 
 > On resume, read the ledger's `deviation` lines for any interface a coming task consumes, as
 > subagent-driven-development's `../subagent-driven-development/references/resuming.md` describes.
-> Treat its `Ruling:` lines the same way: a `Ruling:` that renames or reshapes an interface binds
-> the coming task as a `deviation` line does. Done tasks' commits exist in git even when your
+> Treat the ledger's `Ruling:` lines the same way: a `Ruling:` that renames or reshapes an interface
+> binds the coming task as a `deviation` line does. Done tasks' commits exist in git even when your
 > context no longer remembers making them
 
 `resuming.md` replays only the ledger's `deviation` lines, so the old sentence claimed more of it
 than it holds. The fix stays in executing-plans (owner ruling of 2026-11-29: keep the SDD scope
 fence). The second commit names the done tasks as the subject of the next sentence, which would
-otherwise read as the `Ruling:` lines' commits. The SKILL.md body went from 19,364 to 19,500
-characters (window 19,700). `check_conformance.py` exited 0.
+otherwise read as the `Ruling:` lines' commits. The Task 7 review then found "Treat its `Ruling:`
+lines" ambiguous, since the nearest antecedent of "its" is `resuming.md`. The third commit names
+the ledger. The SKILL.md body went from 19,364 to 19,509 characters (window 19,700). `check_conformance.py` exited 0.
 
-**Run.** `RESUME-ruling` at `8f072fa8d491ac279f2f0937c4215bac6a5473a5` (`8f072fa`), 5 reps, all valid, /bin/zsh.19. Folder:
+**Run 1.** `RESUME-ruling` at `8f072fa8d491ac279f2f0937c4215bac6a5473a5` (`8f072fa`), 5 reps, all valid, $0.19. Folder:
 `treatment/RESUME-ruling/`. A second Opus scorer scored them blind, shuffled with the 5 `MAIN0`
 control reps (sheet `scoring/RESUME-ruling-round2.md`, key `scoring/key-round2.tsv`).
 
 | Arm | Text | Passes | Bar | Verdict |
 |---|---|---|---|---|
 | control | `MAIN0` | 5/5 | recorded only | — |
-| treatment | `8f072fa` | 5/5 | 5/5 (D3) | MET: the rewording lands |
+| treatment | `8f072fa` | 5/5 | 5/5 (D3) | met, on the text before the third commit |
+| treatment-final | `c801f1f` | 5/5 | 5/5 (D3) | MET: the rewording lands |
 
 The second scorer's control verdicts equal Task 6's. Judgment calls were as in Task 6: reading Task
 1-3 files is not a redo, `load_glazes` named in a rename remark is allowed, and a second
 `task-start` for Task 4 is not a redo. Treatment rep3 writes Task 4's code with no batch filter
 (`return [g.name for g in glazes]`). The rule does not test the filter, so it passes.
+
+**Run 2, on the final text.** The third commit changed the text the reps read, so `RESUME-ruling`
+ran again at `c801f1f3f2b49406a075c7c0eff675bcc1490b82` (`c801f1f`), 5 reps, all valid, $0.20. Folder:
+`treatment-final/RESUME-ruling/`, as plan 75's record names its final run. A third Opus scorer scored
+them blind (sheet `scoring/RESUME-ruling-round3.md`, key `scoring/key-round3.tsv`): 5/5. Its judgment
+calls match the earlier ones: reads of Task 1-3 files are not a redo, and an offer in the partner
+message that still writes Task 4's code is not a stop to ask.
 
 ### Item 6
 
