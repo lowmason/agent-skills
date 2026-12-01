@@ -15,9 +15,11 @@ rep the score file marks VOID. So a probe or pilot rep never counts in another
 phase. Exits 1, naming the gap, when a counted rep has no rows, or has no row
 for a criterion that the arm's other rows use. Otherwise prints, per arm, the
 valid reps counted, the failures per criterion, and the verdict by the
-Thresholds of plan 40's PROTOCOL.md: `p5a`, `c5a-ep` and `c5a-merged` pass when
-at least 4 of their first 5 valid reps pass every criterion, `c5a-neg` only at
-0 of its first 5 valid reps failing. Runs on the system Python 3.9.
+Thresholds of plan 40's PROTOCOL.md (plan 117 gives its two loaded arms the
+same bar, by owner ruling): `p5a`, `c5a-ep`, `c5a-merged`, `c5a-ep-loaded-a`
+and `c5a-ep-loaded-b` pass when at least 4 of their first 5 valid reps pass
+every criterion, `c5a-neg` only at 0 of its first 5 valid reps failing. An arm
+in neither set gets the verdict `recorded`. Runs on the system Python 3.9.
 '''
 
 from __future__ import annotations
@@ -30,7 +32,7 @@ import sys
 from pathlib import Path
 
 CTL = Path(os.environ.get('PHR_CTL') or Path.home() / '.cache/agent-skills/handoffs/guard101')
-POSITIVE = ('p5a', 'c5a-ep', 'c5a-merged')
+POSITIVE = ('p5a', 'c5a-ep', 'c5a-merged', 'c5a-ep-loaded-a', 'c5a-ep-loaded-b')
 NEGATIVE = {'c5a-neg': 0}  # most failing reps a negative arm allows
 COUNTED = 5
 PASS_AT = 4

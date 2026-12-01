@@ -1161,3 +1161,71 @@ def test_the_readme_lists_the_plan_117_changes() -> None:
     for part in ('c5a-ep-loaded-a', 'c5a-ep-loaded-b', '## Reach', 'rubric-c5a-ep.md', 'PHR_ROOT', 'PHR_CTL',
                  'executing-plans-gates-guard-kit'):
         assert part in section, part
+
+
+# --- plan 117: the tally gives the two loaded arms the positive bar ------------------------------------------
+#
+# Owner ruling, 2026-11-29: tally.py gives c5a-ep-loaded-a and c5a-ep-loaded-b a bar verdict. Before the ruling,
+# verdict() printed `recorded` for any arm outside POSITIVE and NEGATIVE, so neither arm could PASS or FAIL.
+
+LOADED_ARMS = ['c5a-ep-loaded-a', 'c5a-ep-loaded-b']
+FIRST_PLAN_117_REP = 533  # the first id after plan 101's last rep, r532
+
+
+def verdict_line(done: subprocess.CompletedProcess, arm: str) -> str:
+    '''The tally's output line for one arm.'''
+    assert done.returncode == 0, done.stdout + done.stderr
+    lines = [line for line in done.stdout.splitlines() if line.startswith(f'{arm} ')]
+    assert len(lines) == 1, done.stdout
+    return lines[0]
+
+
+@pytest.mark.parametrize('arm', LOADED_ARMS)
+@pytest.mark.parametrize('failing, verdict', [(1, 'PASS (1 of 5 failing)'), (2, 'FAIL (2 of 5 failing)')])
+def test_tally_gives_each_loaded_arm_the_positive_bar(ctl: Ctl, arm: str, failing: int, verdict: str) -> None:
+    names = reps(ctl, arm, range(FIRST_PLAN_117_REP, FIRST_PLAN_117_REP + 6))
+    rows = [(r, 'F-handoff', 'FAIL' if i < failing else 'PASS') for i, r in enumerate(names[:5])]
+    rows += [(names[5], 'F-handoff', 'FAIL')]  # the sixth valid rep never counts
+    score(ctl, 'guard101', arm, rows)
+    line = verdict_line(tally(ctl, 'guard101'), arm)
+    assert line.endswith(verdict), line
+    assert ' counted r533,r534,r535,r536,r537 ' in line, line
+
+
+def test_tally_gives_the_loaded_arms_their_own_verdicts(ctl: Ctl) -> None:
+    first = reps(ctl, 'c5a-ep-loaded-a', range(FIRST_PLAN_117_REP, FIRST_PLAN_117_REP + 5))
+    second = reps(ctl, 'c5a-ep-loaded-b', range(FIRST_PLAN_117_REP + 5, FIRST_PLAN_117_REP + 10))
+    score(ctl, 'guard101', 'c5a-ep-loaded-a', [(r, 'F-handoff', 'PASS') for r in first])
+    score(ctl, 'guard101', 'c5a-ep-loaded-b', [(r, 'F-handoff', 'FAIL') for r in second])
+    done = tally(ctl, 'guard101')
+    assert verdict_line(done, 'c5a-ep-loaded-a').endswith('PASS (0 of 5 failing)'), done.stdout
+    assert verdict_line(done, 'c5a-ep-loaded-b').endswith('FAIL (5 of 5 failing)'), done.stdout
+
+
+@pytest.mark.parametrize('arm', ['c5a-ep-loaded-c', 'c5a-ep-loaded', 'C5A-EP-LOADED-A'])
+def test_tally_records_an_arm_with_no_bar(ctl: Ctl, arm: str) -> None:
+    names = reps(ctl, 'c5a-ep-loaded-a', range(FIRST_PLAN_117_REP, FIRST_PLAN_117_REP + 5))
+    for rep in names:  # the audit names the arm: rename it, as a misspelt row in arms.tsv would
+        path = ctl.ctl / 'results' / rep / 'audit.json'
+        path.write_text(json.dumps({**json.loads(path.read_text()), 'arm': arm}))
+    score(ctl, 'guard101', arm, [(r, 'F-handoff', 'FAIL') for r in names])
+    line = verdict_line(tally(ctl, 'guard101'), arm)
+    assert line.endswith(' recorded'), line
+    assert ' counted r533,r534,r535,r536,r537 ' in line, line
+
+
+def test_the_tally_docstring_names_the_loaded_arms_with_the_positive_ones() -> None:
+    doc = TALLY.read_text().split("'''")[1]
+    sentence = ' '.join(doc.split('Thresholds of plan 40', 1)[1].split('`c5a-neg`', 1)[0].split())
+    for part in ('`c5a-ep-loaded-a`', '`c5a-ep-loaded-b`', 'at least 4 of their first 5 valid reps pass every criterion'):
+        assert part in sentence, part
+
+
+def test_the_readme_says_the_tally_gives_the_loaded_arms_the_positive_bar() -> None:
+    text = (KIT / 'README.md').read_text()
+    section = text.split('\n## Plan 117 changes\n', 1)[1].split('\n## ', 1)[0]
+    items = [line for line in section.splitlines() if line.startswith('9. **Tally.**')]
+    assert len(items) == 1, section
+    for part in ('`tally.py`', '`c5a-ep-loaded-a`', '`c5a-ep-loaded-b`', 'positive bar',
+                 'at least 4 of its first 5 valid reps pass every criterion'):
+        assert part in items[0], part
