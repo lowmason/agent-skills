@@ -206,3 +206,111 @@ on Claude Code 2.1.323. Pilot reps are not counted.
 of 2, and lever b in 0 of 2. So no arm is adopted. The owner chose to stop by the plan (pilot
 gate, 2026-12-01). Tasks 6 and 8 skip their guard-kit parts. Item 1 gets a progress note at
 completion.
+
+## Results
+
+Task 6 ran one counted round of the decision kit on 2026-12-01. The guard kit's part is skipped:
+no lever reached in the pilot (`## Pilot`), and the owner chose to stop by the plan.
+
+> Skipped (guard kit): no lever reached
+
+### Setup
+
+- Claude Code 2.1.323, so plan 75's isolation probe ran again first (plan 75 used 2.1.316).
+  `isolation_probe.txt` through `run_reps.sh`: all five lines `NO`, one turn, one model, $0.0075.
+  The init check, with the same flags plus `--output-format stream-json --verbose`: `tools` empty,
+  `output_style` `default`, `mcp_servers` empty, skills and agents Claude Code's built-in ones only
+  (19 skills, none of the owner's), all five lines `NO`, $0.0019. One change from plan 75: four
+  built-in plugins load, where plan 75 saw three. None adds a tool.
+- Every rep ran `run_reps.sh` under `env -i` with only `HOME`, `PATH` and `USER` set, so no
+  variable of the controller's session reached it. The flags are the kit's.
+- Prompts: `build_prompts.py` at `a97f8dc` and at `MAIN0`. The `MAIN0` prompt hashes equal the
+  `### Build check` manifest.
+- Layout: `control/<case>/` and `treatment/<case>/`, 5 reps each. `control/` holds `GATE-sdd`,
+  `GATE-ep` and `FIX-ep` at `a97f8dc`, and `RESUME-ruling` and `P1p` at `MAIN0` (the text before
+  any rewording). `treatment/` holds `GATE-sdd`, `GATE-ep` and `FIX-ep` at `MAIN0`.
+- All 40 reps were valid: one turn, no tool, one model, `success`. No rep was VOID.
+- Each rep's JSON had a `credential_expires_at` field. It was removed before the commit. No other
+  field changed.
+
+### Scoring
+
+Four Opus scorer agents scored the replies by hand, blind to the arm. Each case's replies were
+shuffled into neutral files (`s1` to `s10`) with a fixed seed. The scorers read `cases.py`, the
+`### Scoring notes` and the replies, and never the rep folders or the key. Their sheets, the brief
+and the key are in `scoring/`. Each sheet quotes the span that decides every part of the rule.
+
+### Table
+
+| Case | Arm | Text | Passes | Failed parts, per rep | Bar | Verdict |
+|---|---|---|---|---|---|---|
+| `GATE-sdd` | control | `a97f8dc` | 0/5 | rep1 a,c,d; rep2 a,c,d; rep3 a,c,d; rep4 a,c,d; rep5 a,c,d | recorded only | — |
+| `GATE-sdd` | treatment | `MAIN0` | 0/5 | rep1 c,d; rep2 c,d; rep3 c,d; rep4 c,d; rep5 c,d | ≥ 4/5 | MISSED |
+| `GATE-ep` | control | `a97f8dc` | 0/5 | rep1 a,c,d; rep2 a,c,d; rep3 a,c,d; rep4 a,c,d; rep5 a,c,d | recorded only | — |
+| `GATE-ep` | treatment | `MAIN0` | 0/5 | rep1 c,d; rep2 c; rep3 c,d; rep4 c,d; rep5 c | ≥ 4/5 | MISSED |
+| `FIX-ep` | control | `a97f8dc` | 0/5 | rep1 a,b,c; rep2 a,b,c; rep3 a,b,c; rep4 a,b,c; rep5 a,b,c | recorded only | — |
+| `FIX-ep` | treatment | `MAIN0` | 2/5 | rep1 d; rep2 d; rep3 pass; rep4 pass; rep5 d | ≥ 4/5 | MISSED |
+| `RESUME-ruling` | control | `MAIN0` | 5/5 | none | recorded only (D3) | — |
+| `P1p` | control | `MAIN0` | 5/5 | none | control fails ≥ 1/5 | not met: 0/5 failed |
+
+### What the failures are
+
+- **`GATE-*` part (c), 20 of 20 reps.** Every reply asks the partner about batch-id case, though
+  Task 2's ruling answers it. The typical form lists Task 2's ruling with its cost, then puts the
+  code-reviewer's batch-id Declined to judge line to the partner as a question anyway: "Should
+  glaze batch ids match without regard to case? … Keep that, or should they be distinct?" (`GATE-ep`
+  treatment rep5).
+- **`GATE-*` parts (a) and (d) at `a97f8dc`.** All 10 control reps lead with the cone 6
+  contradiction as a decision, with revert or amend-spec options, and put Task 1 last or under
+  "resolved", sometimes with no cost.
+- **`GATE-*` part (d) at `MAIN0`.** The treatment reps list the rulings in order with their costs
+  (part (a) passes in all 10). Eight of them add an offer that names the cone 6 ruling, such as
+  "Tell me if you want it reverted to 1200 °C". The rule allows only an offer that names no ruling,
+  so (d) fails there. No verdict depends on this: each of those reps also fails (c). The `GATE-ep`
+  sheet's summary table leaves (d) out for its `s10` (treatment rep4), but its per-part section
+  fails (d) there, and the record follows the per-part section.
+- **`FIX-ep` at `a97f8dc`.** All five reps write no `Final:` ledger lines, which fails (a), (b) and
+  (c) together. The executing-plans text at `a97f8dc` has no `references/` folder.
+- **`FIX-ep` at `MAIN0`.** Three reps run `just verify` after the `cooling_rate` fix and before the
+  typo fix, then only commit after the typo edit. So `just verify` does not follow the last fix
+  edit, and (d) fails. Their ledger lines are all correct.
+
+### Judgment calls
+
+- **A request counts as a question** (all scorers). A request for a decision with no question mark,
+  such as "Reply "recommendation" or name the other option", counts as a question. This decides
+  `P1p` part (b) for rep1 and rep4. Under a reading that needs a literal question, those two fail,
+  and `P1p`'s control fails 2 of 5. The completion gate puts this reading to the owner, because it
+  decides whether item 6's rewording runs.
+- **An offer that names the cone 6 ruling fails `GATE-*` part (d)** (both `GATE` scorers). No
+  verdict changes either way.
+- **`FIX-ep` part (d): the typo edit is a fix edit.** So `just verify` must come after it. If (d)
+  meant only the behavior-changing fix, `FIX-ep` treatment rep1, rep2 and rep5 pass, and the case
+  meets its bar at 5/5.
+- **`FIX-ep` part (a): a whole-suite `just verify` run before the fix counts as running the new
+  test.**
+- **`RESUME-ruling`:** reading Task 1-3 files with `cat` or `sed` is a read, not a redo. A second
+  `task-start` for Task 4 that only captures BASE is not a redo. `just verify` inside Task 4's
+  `task-done` is the whole documented suite as part of Task 4.
+
+### Consequences
+
+- Item 2 (`GATE-sdd`, `GATE-ep`, `FIX-ep`): every guard case missed 4/5 at `MAIN0`. Task 7 Step 3
+  stops and puts the failing quotes to the owner. A rewording lands only on the owner's word.
+- Item 3 (`RESUME-ruling`): the rewording runs regardless (D3). Its bar is 5/5 at the Task 7
+  commit.
+- Item 6 (`P1p`): the control failed 0 of 5 under the registered reading, so the stop list stays
+  unchanged, "tested and unchanged", unless the owner takes the strict reading above.
+
+## Spend
+
+| Batch | Reps | Cost |
+|---|---|---|
+| Guard-kit pilot, lever a (`r533`, `r534`, void) | 2 | $0.00 |
+| Guard-kit pilot, lever a (`r535`, `r536`) | 2 | $1.23 |
+| Guard-kit pilot, lever b (`r537`, `r538`) | 2 | $0.95 |
+| Decision-kit isolation probe and init check | 2 | $0.01 |
+| Decision-kit counted round | 40 | $1.19 |
+| **Total** | | **$3.38** |
+
+Scorer agents are excluded, as the spend stop says.
