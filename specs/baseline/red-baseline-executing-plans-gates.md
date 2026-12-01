@@ -376,3 +376,28 @@ message that still writes Task 4's code is not a stop to ask.
 > Skipped: guards missed, no rewording by the owner's word (Task 7 gate, 2026-12-01)
 
 `GATE-sdd` 0/5, `GATE-ep` 0/5 and `FIX-ep` 2/5 at `MAIN0`. The quotes are in `## Results`.
+
+## Guard rewording
+
+> Skipped: no lever reached
+
+Task 8 rewords executing-plans' guard only when an adopted `c5a-ep-loaded` arm fails its bar at
+`T8`. The pilot adopted no arm (`## Pilot`), so Steps 1 to 4 did not run, and
+`skills/executing-plans/references/final-review.md` is unchanged. Spend stayed at $3.77, under the
+$12 checkpoint, so the checkpoint did not stop the run.
+
+## Conclusion
+
+| Item | What plan 117 did | Verdict | Done? |
+|---|---|---|---|
+| 1. Roadmap-stage guard: a `c5a-ep` run that reaches executing-plans | Piloted two levers in a copy of plan 101's guard kit, and taught `tally.py` both arms (Tasks 4 and 5) | No lever reached in both pilot reps by the registered rule: lever a 1 of 2, lever b 0 of 2. Two misses read `final-review.md` through Bash `sed`, not Read | No. `Done when:` needs `c5a-ep` to meet its bar on a run that reaches the skill. The owner chose to stop by the plan, so item 1 gets a progress note |
+| 2. No micro-test reaches the reworded gates | Registered `GATE-sdd`, `GATE-ep` and `FIX-ep`, and ran them at `a97f8dc` and `MAIN0` (Tasks 3 and 6) | The tests now reach the gates. At `MAIN0` all three guard cases missed 4/5: 0/5, 0/5 and 2/5. The owner chose no rewording (Task 7 gate) | The gap the item names is closed: a micro-test now reaches the gates. Their results are new open findings. The completion gate asks whether to tick the item and file the findings, or keep it open with a progress note |
+| 3. `SKILL.md` resume sentence overstates `resuming.md` | Reworded the sentence in executing-plans only (Task 7, `987362f`, `8f072fa`, `c801f1f`) | `RESUME-ruling` passed 5/5 on the final text (D3 bar 5/5) | Yes |
+| 4. `task-start` writes into a shared workspace, and `task-done` refuses an empty ledger | `ledger-owner`, `task-start`'s ownership check, and `task-done`'s adoption of an empty ledger (Task 1) | Reviewed clean, with 26 mutants caught | Yes |
+| 5. Bash 3.2 checked by reading, not by the default run | A Bash 3.x fixture and two tests in the default run (Task 2) | Reviewed clean, with 6 mutants caught. The tests skip with a reason where no Bash 3.x exists | Yes |
+| 6. Stop list not scoped to the run after pre-flight | Registered `P1p` and ran its control at `MAIN0` (Tasks 3 and 6) | The control failed 0/5 under the owner's reading (a request counts as a question), so the Stop rule kept the text: tested and unchanged | For the completion gate's tick question |
+
+The completion gate gets three questions from this record:
+- Item 1: the progress note. It names the `sed` reads, so a later plan can register a reach rule that counts them before any rep runs.
+- Item 2: tick it and file the three guard results as new items, or keep it open.
+- Item 6: tick it as tested and unchanged, or keep it open.
