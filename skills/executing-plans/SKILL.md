@@ -146,9 +146,11 @@ and the new one resumes from the same ledger.
   number: alone (`Task 4:`), in a range (`Tasks 4-7:`) or in a list
   (`Tasks 2, 5, 9:`), as a batched dispatch of
   subagent-driven-development writes. Do not redo done tasks. Resume at
-  the first task without one. On resume, read the ledger's `Ruling:` and `deviation` lines for any
-  interface a coming task consumes, as subagent-driven-development's
-  `../subagent-driven-development/references/resuming.md` describes. Their
+  the first task without one. On resume, read the ledger's `deviation` lines
+  for any interface a coming task consumes, as subagent-driven-development's
+  `../subagent-driven-development/references/resuming.md` describes. Treat
+  its `Ruling:` lines the same way: a `Ruling:` that renames or reshapes an
+  interface binds the coming task as a `deviation` line does. Their
   commits exist in git even when your context no longer remembers making
   them: after compaction, trust the ledger and `git log` over your own
   recollection. A ledger whose first line names a different plan file is
