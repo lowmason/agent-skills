@@ -1202,6 +1202,17 @@ def test_tally_gives_the_loaded_arms_their_own_verdicts(ctl: Ctl) -> None:
     assert verdict_line(done, 'c5a-ep-loaded-b').endswith('FAIL (5 of 5 failing)'), done.stdout
 
 
+def test_tally_ignores_another_arms_row_for_a_rep_the_arm_does_not_count(ctl: Ctl) -> None:
+    first = reps(ctl, 'c5a-ep-loaded-a', range(FIRST_PLAN_117_REP, FIRST_PLAN_117_REP + 5))
+    second = reps(ctl, 'c5a-ep-loaded-b', range(FIRST_PLAN_117_REP + 5, FIRST_PLAN_117_REP + 10))
+    score(ctl, 'guard101', 'c5a-ep-loaded-a', [(r, 'F-handoff', 'PASS') for r in first])
+    strays = [(r, 'F-handoff', 'FAIL') for r in first[:2]]  # b's file holds FAIL rows for two of a's counted reps
+    score(ctl, 'guard101', 'c5a-ep-loaded-b', [(r, 'F-handoff', 'PASS') for r in second] + strays)
+    done = tally(ctl, 'guard101')
+    assert verdict_line(done, 'c5a-ep-loaded-a').endswith('PASS (0 of 5 failing)'), done.stdout
+    assert verdict_line(done, 'c5a-ep-loaded-b').endswith('PASS (0 of 5 failing)'), done.stdout
+
+
 @pytest.mark.parametrize('arm', ['c5a-ep-loaded-c', 'c5a-ep-loaded', 'C5A-EP-LOADED-A'])
 def test_tally_records_an_arm_with_no_bar(ctl: Ctl, arm: str) -> None:
     names = reps(ctl, 'c5a-ep-loaded-a', range(FIRST_PLAN_117_REP, FIRST_PLAN_117_REP + 5))
