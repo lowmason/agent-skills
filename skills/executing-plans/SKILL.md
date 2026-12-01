@@ -150,7 +150,7 @@ and the new one resumes from the same ledger.
   for any interface a coming task consumes, as subagent-driven-development's
   `../subagent-driven-development/references/resuming.md` describes. Treat
   its `Ruling:` lines the same way: a `Ruling:` that renames or reshapes an
-  interface binds the coming task as a `deviation` line does. Their
+  interface binds the coming task as a `deviation` line does. Done tasks'
   commits exist in git even when your context no longer remembers making
   them: after compaction, trust the ledger and `git log` over your own
   recollection. A ledger whose first line names a different plan file is
