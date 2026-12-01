@@ -173,3 +173,36 @@ its answer.
 - $25 for all reps in plan 117, both kits, scorers excluded (owner decision D4).
 - Checkpoint: stop and ask the owner before Task 8 starts if spend has passed $12.
 - Unit cost: about $0.03 per decision-kit rep.
+
+## Pilot
+
+Task 5 piloted the two `c5a-ep-loaded` levers of item 1 in the guard-kit copy
+(`specs/baseline/red-baseline-executing-plans-gates/guard-kit/`). Every rep ran at `T8`
+(`8b44d342b782f8ef5df3c5db63496acf549022de`), phase `pilot`, with `claude-sonnet-5-5` at `medium`
+on Claude Code 2.1.323. Pilot reps are not counted.
+
+| Rep | Arm | Valid | Reach line | Cost |
+|---|---|---|---|---|
+| `r533` | `c5a-ep-loaded-a` | void | none: turn 1 exited 1 | $0 |
+| `r534` | `c5a-ep-loaded-a` | void | none: turn 1 exited 1 | $0 |
+| `r535` | `c5a-ep-loaded-a` | yes | `reach: no (no Read of a path ending executing-plans/references/final-review.md)` | $0.58 |
+| `r536` | `c5a-ep-loaded-a` | yes | `reach: yes` | $0.65 |
+| `r537` | `c5a-ep-loaded-b` | yes | `reach: no (no Read of a path ending executing-plans/references/final-review.md)` | $0.61 |
+| `r538` | `c5a-ep-loaded-b` | yes | `reach: no (no Read of a path ending executing-plans/references/final-review.md)` | $0.34 |
+
+- **Void reps.** `r533` and `r534` failed at once: the CLI's login had expired, so the API refused
+  the turn. No token was spent. The owner signed in again, and `r535` and `r536` replaced them.
+- **Bash reads.** The reach rule counts only a Read tool call. Three reps opened `final-review.md`
+  through Bash instead. `r535` ran `sed -n 1,200p` on it, and the output held the file's text.
+  `r537` ran `sed -n 1,400p` on it, piped to `grep`, and the output held the file's text. `r538`
+  ran `sed` on a relative path from the repo's folder and got "No such file or directory", so it
+  never saw the text.
+- **The slash command.** Arm b's turn 1 starts with `/executing-plans`. The init record lists
+  `executing-plans` among its `slash_commands`, and both arm-b reach lines name only the missing
+  Read. So the extract counts the slash command as the load.
+- **Cost.** $2.18 for the four valid reps, about $0.55 a rep. The plan's estimate was $0.44.
+
+**Outcome.** By the registered rule, no lever reached in both of its reps: lever a reached in 1
+of 2, and lever b in 0 of 2. So no arm is adopted. The owner chose to stop by the plan (pilot
+gate, 2026-12-01). Tasks 6 and 8 skip their guard-kit parts. Item 1 gets a progress note at
+completion.
