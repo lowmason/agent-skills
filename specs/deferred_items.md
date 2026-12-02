@@ -3631,6 +3631,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       `specs/completed/package-versions.md` and the exit handling in `build/versions.py`.
       Size: design. Revisit if: the job is red from the 3.15 pass alone for a month, or both
       wheels ship and the failure clears.
+      → triggered 2026-12-02: every `versions-drift` run from 2026-10-27 to 2026-11-30 failed, and the latest (run 46367678019, schedule, 2026-11-30) reports only `suite runs failed: track-model-experiments (3.15)`, so the job has been red from the 3.15 pass alone for more than a month.
 - [x] Run `.github/workflows/versions-drift.yml` once by hand after the branch merges (plan 66,
       Task 15; owner step, because it needs the merged workflow on the default branch). Only
       unit tests have exercised the workflow so far. Dispatch it from the Actions tab. Size:
