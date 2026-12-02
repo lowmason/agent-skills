@@ -1276,6 +1276,14 @@ Changes from upstream:
     the owner's ruling of 2026-11-17 on the two readings of "stated
     rule". The sentence is local, and no upstream text was taken. The
     shared reviewer block is unchanged, and runtimes/ was regenerated.
+  - Plan 123 (2026-12-02) corrected the omitted-model rule in
+    requesting-code-review/code-reviewer.md and in
+    dispatching-parallel-agents/SKILL.md, both adapted from superpowers.
+    Each said that an omitted model inherits the session model. Each now
+    points to subagent-driven-development's references/model-selection.md,
+    which gives the order: the dispatch's model, the agent's pin,
+    CLAUDE_CODE_SUBAGENT_MODEL, then the session model. The text is local,
+    and no upstream text was taken.
 
     brainstorming/
     dispatching-parallel-agents/

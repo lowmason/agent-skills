@@ -484,7 +484,9 @@ load-bearing marker, not a label; `debugger.md` and `docs-writer.md` keep a plai
 
 `PreToolUse` (`Agent`). The hook denies an agent dispatch that does not name a model,
 because subagent-driven-development's Model Selection treats an omitted model as no tier
-choice: an unpinned agent inherits the session's model, usually the most expensive one.
+choice. An omitted model resolves in this order: the dispatch's `model`, the agent's pin,
+`CLAUDE_CODE_SUBAGENT_MODEL`, then the session's model (usually the most expensive one).
+`CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` applies the variable over all of them.
 A call with a non-empty `model` passes. A call with no `model` (or an empty one) passes
 only when its `subagent_type` is one of these:
 

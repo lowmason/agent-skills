@@ -3,8 +3,10 @@
 """PreToolUse(Agent) guard: an agent dispatch names its model.
 
 subagent-driven-development's Model Selection says an omitted model is never a
-tier choice: an unpinned agent inherits the session's model, usually the most
-expensive one. This hook denies an Agent call with no `model`, except for the
+tier choice. It resolves in this order: the dispatch's model, the agent's model
+pin, CLAUDE_CODE_SUBAGENT_MODEL, then the session's model (usually the most
+expensive one). CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1 applies the variable over all
+of them. This hook denies an Agent call with no `model`, except for the
 model-pinned agents in PINNED_AGENTS, for the built-in agents in BUILTIN_PINNED
 that pin their own model, and for `fork`, which ignores `model`. Unknown types,
 plugin agents included, must name a model.
@@ -60,7 +62,9 @@ def decide(payload: dict) -> str | None:
         return None
     return (f'{MARKER} name the model for this {kind!r} dispatch: pass model '
             "'haiku', 'sonnet' or 'opus' per subagent-driven-development's "
-            'Model Selection. An omitted model inherits the session model.')
+            'Model Selection. An omitted model resolves by '
+            "subagent-driven-development's references/model-selection.md, often "
+            'to the session model.')
 
 
 def main() -> int:
