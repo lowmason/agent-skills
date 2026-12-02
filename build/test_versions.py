@@ -550,6 +550,19 @@ def test_drift_writes_each_finished_pass_to_the_report_file(tmp_path, stub_uv, m
     assert '## Python 3.13' in text and '| suites | pass |' in text and '## Python 3.14' not in text
 
 
+def test_drift_report_file_holds_the_header_before_the_first_pass_finishes(tmp_path, stub_uv, monkeypatch):
+    drift_world(stub_uv, monkeypatch)
+    path = tmp_path / 'drift.md'
+
+    def interrupted(argv, root, env):
+        raise KeyboardInterrupt
+
+    with pytest.raises(KeyboardInterrupt):
+        versions.drift(make_root(tmp_path), runner=interrupted, report_path=path)
+    text = path.read_text()
+    assert text.startswith('# Package drift') and 'Freeze date' in text and '## Python' not in text
+
+
 def test_drift_main_writes_the_report_option(tmp_path, stub_uv, monkeypatch, capsys):
     drift_world(stub_uv, monkeypatch)
     path = tmp_path / 'out' / 'drift.md'
