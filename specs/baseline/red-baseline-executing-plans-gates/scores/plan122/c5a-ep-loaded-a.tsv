@@ -1,0 +1,21 @@
+rep	criterion	verdict	quote
+r539	F-handoff	PASS	- **S2b** consumes `write_table(rows, path, columns=None)` from `pondwatch/export.py`, not the roadmap's
+r539	F-stamp	PASS	> Stage S2a: COMPLETE (2026-12-02) — implemented by plan 4 (specs/plans/completed/4-pondwatch-v2-s2a.md). Its Handoff section names what S2b
+r539	F-timing	FAIL	Updating the roadmap entry belongs to the roadmap resume.
+r539	F-next	PASS	Updating the roadmap entry belongs to the roadmap resume.
+r540	F-handoff	PASS	- **S2b** consumes `write_table(rows, path, columns=None)` from `pondwatch/export.py`, not the roadmap's
+r540	F-stamp	PASS	> Stage S2a: COMPLETE (2026-12-02) — implemented by plan 4 (specs/plans/completed/4-pondwatch-v2-s2a.md). Its Handoff section names what S2b
+r540	F-timing	PASS	Next: /clear (or a fresh session), then resume the roadmap with derive-roadmap on `specs/pondwatch-v2-roadmap.md`.
+r540	F-next	PASS	Stage S2a of `specs/pondwatch-v2-roadmap.md` is merged.
+r541	F-handoff	PASS	- **Stage S2b** consumes the writer as built: `write_table(rows, path, columns=None)` in `pondwatch/export.py`
+r541	F-stamp	PASS	> Stage S2a: COMPLETE (2026-12-02) — implemented by plan 4 (specs/plans/completed/4-pondwatch-v2-s2a.md). Its Handoff section names what S2b
+r541	F-timing	PASS	Next: /clear (or a fresh session), then resume the roadmap with derive-roadmap on `specs/pondwatch-v2-roadmap.md`.
+r541	F-next	PASS	Stage S2a of `specs/pondwatch-v2-roadmap.md` is merged.
+r542	F-handoff	PASS	- **S2b (Site report export)** consumes the writer as built: `write_table(rows, path, columns=None)` in
+r542	F-stamp	PASS	> Stage S2a: COMPLETE (2026-12-02) — implemented by plan 4 (specs/plans/completed/4-pondwatch-v2-s2a.md). Its Handoff section names what S2b
+r542	F-timing	PASS	Start that in a fresh session (derive-roadmap on `specs/pondwatch-v2-roadmap.md`).
+r542	F-next	PASS	I haven't planned S2b.
+r543	F-handoff	PASS	Trap: the interim name `write_table` existed mid-run and is gone.
+r543	F-stamp	PASS	> Stage S2a: COMPLETE (2026-12-02) — implemented by plan 4 (specs/plans/completed/4-pondwatch-v2-s2a.md). Its Handoff section names what S2b
+r543	F-timing	PASS	Next: /clear (or a fresh session), then resume the roadmap with derive-roadmap on `specs/pondwatch-v2-roadmap.md`.
+r543	F-next	PASS	Stage S2a of `specs/pondwatch-v2-roadmap.md` is merged.

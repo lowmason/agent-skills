@@ -1,6 +1,8 @@
 # Roadmap-stage guard: an executing-plans run that reaches the skill Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: implement this plan task-by-task via subagent-driven-development (the default) — or executing-plans when your human partner chose inline execution at the handoff. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: implement this plan task-by-task via subagent-driven-development (the default) — or executing-plans when your human partner chose inline execution at the handoff. Steps use checkbox (`- [x]`) syntax for tracking.
+
+**Status: COMPLETE (2026-12-02)** — executed via subagent-driven-development; deferred items in specs/deferred_items.md, or specs/completed/deferred_items.md once archived
 
 **Goal:** Give the roadmap-stage guard's executing-plans wording its first behavioral test: a counted `c5a-ep-loaded` run whose reps reach `skills/executing-plans/references/final-review.md`, under a reach rule registered before any counted rep.
 
@@ -61,7 +63,7 @@ These are defaults that this plan settles. Your human partner confirms or change
 - Produces: `reach_line(transcripts: list[Path], markers: set[str]) -> str`. The read part is met by a `Read` of the file (as now), or by any other tool call whose paired `tool_result` is not an error, is not a denial (`is_denial`), and holds a marker as a substring of its text (`result_text`). Its two callers pass `markers`: `extract.py`'s extract writer (near line 595) and the test helper `reach_line(ctl)` in `test_rerun_extract.py`. Its missing-part text becomes `no Read or shown text of executing-plans/references/final-review.md`.
 - Produces: the tally counts, for arms `c5a-ep-loaded-a` and `c5a-ep-loaded-b`, only reps whose `extract.md` holds the line `reach: yes`. Other arms are unchanged.
 
-- [ ] **Step 1: Write the failing tests** in `test_rerun_extract.py`. Give `Ctl.transcript` an optional `results` mapping from tool-use index to `(text, is_error)`, written as a `user` record with a `tool_result` block. Add the tests below. `MARK` is a marker line of the fixture's `final-review.md`. `SDD_LINE` is a line of SDD's `final-review.md`.
+- [x] **Step 1: Write the failing tests** in `test_rerun_extract.py`. Give `Ctl.transcript` an optional `results` mapping from tool-use index to `(text, is_error)`, written as a `user` record with a `tool_result` block. Add the tests below. `MARK` is a marker line of the fixture's `final-review.md`. `SDD_LINE` is a line of SDD's `final-review.md`.
   - `test_reach_counts_a_bash_read_that_shows_a_marker`: a Bash `sed -n 1,200p …/final-review.md` with a result that holds `MARK` gives `reach: yes`.
   - `test_reach_counts_a_grep_piped_read_with_one_marker`: a result that holds only `MARK` among other lines gives `reach: yes`.
   - `test_reach_counts_a_marker_after_a_line_number_prefix`: a result line `12:` + `MARK` gives `reach: yes`.
@@ -72,19 +74,22 @@ These are defaults that this plan settles. Your human partner confirms or change
   - `test_tally_counts_only_reached_reps_for_loaded_arms`: 7 valid `c5a-ep-loaded-a` reps, where reps 2 and 4 read `reach: no`, give counted reps 1, 3, 5, 6, 7. A `c5a-ep` arm with the same reach lines counts its first 5.
   - Update the existing tests that pin the old missing-part text to the new text.
 
-- [ ] **Step 2: Run the tests and see them fail**
+- [x] **Step 2: Run the tests and see them fail**
 
 Run: `uv run python build/run_suites.py executing-plans-gates-guard-kit`
 Expected: the new tests FAIL (no `results` support, no `marker_lines`, old missing-part text, all reps counted). Every other test passes.
 
-- [ ] **Step 3: Implement `marker_lines`, the new `reach_line`, and the tally filter.** `extract.py` reads `kit_commit` from the rep's `meta.txt` and the repo from `PHR_KIT_REPO` (default: the git checkout that holds the kit, as `run_rep.sh` does). Pair a tool use with its result by `tool_use_id`. Reuse `result_text` and `is_denial`. In the README, add `## Plan 122 changes`, which states the new reach rule, the marker rule and the tally filter. Do not edit `rubric-c5a-ep.md`: it is a word-for-word copy, and `test_the_rubric_copies_the_section_and_adds_the_reach_rule` pins it. The scoring rule is unchanged, so the counting rule lives in `tally.py` and the README only.
+- [x] **Step 3: Implement `marker_lines`, the new `reach_line`, and the tally filter.**
 
-- [ ] **Step 4: Run the suite and see it pass**
+> Deviation: the implementer dropped the `name != 'Read'` condition, so any tool call whose result shows a marker counts. The final review then added a stderr warning when no markers compute, and made the tally read only the line under `## Reach` (63c3abf).
+ `extract.py` reads `kit_commit` from the rep's `meta.txt` and the repo from `PHR_KIT_REPO` (default: the git checkout that holds the kit, as `run_rep.sh` does). Pair a tool use with its result by `tool_use_id`. Reuse `result_text` and `is_denial`. In the README, add `## Plan 122 changes`, which states the new reach rule, the marker rule and the tally filter. Do not edit `rubric-c5a-ep.md`: it is a word-for-word copy, and `test_the_rubric_copies_the_section_and_adds_the_reach_rule` pins it. The scoring rule is unchanged, so the counting rule lives in `tally.py` and the README only.
+
+- [x] **Step 4: Run the suite and see it pass**
 
 Run: `uv run python build/run_suites.py executing-plans-gates-guard-kit`
 Expected: all tests pass.
 
-- [ ] **Step 5: Commit** (this commit is the registration)
+- [x] **Step 5: Commit** (this commit is the registration)
 
 ```bash
 git add specs/baseline/red-baseline-executing-plans-gates/guard-kit/
@@ -100,12 +105,12 @@ git commit -m "test(kit): count a shown read of final-review.md as reach, tally 
 - Consumes: Task 1's `extract.py`.
 - Produces: the chosen arm, `c5a-ep-loaded-a` or `c5a-ep-loaded-b`, for Task 3.
 
-- [ ] **Step 1: Re-extract the four valid pilot reps.** Run `extract.py --rep <id>` for `r535`, `r536`, `r537` and `r538`, with `PHR_CTL` and `PHR_ROOT` as in Global Constraints.
+- [x] **Step 1: Re-extract the four valid pilot reps.** Run `extract.py --rep <id>` for `r535`, `r536`, `r537` and `r538`, with `PHR_CTL` and `PHR_ROOT` as in Global Constraints.
 Expected: each rep's `extract.md` has a new `## Reach` line. If a rep's parked home is gone, record that, and score its reach by hand from `results/<rep>/` transcripts with the same rule.
 
-- [ ] **Step 2: Record the rescore.** Add a table with columns Rep, Arm, Old reach line, New reach line. Apply Open for plan review item 3 and name the chosen arm. If neither arm reaches 2 of 2, stop and ask the owner before Task 3.
+- [x] **Step 2: Record the rescore.** Add a table with columns Rep, Arm, Old reach line, New reach line. Apply Open for plan review item 3 and name the chosen arm. If neither arm reaches 2 of 2, stop and ask the owner before Task 3.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add specs/baseline/red-baseline-executing-plans-gates.md
@@ -121,25 +126,27 @@ git commit -m "docs(specs): rescore plan 117's pilot under the plan 122 reach ru
 **Interfaces:**
 - Consumes: Task 2's arm. Task 1's tally filter.
 
-- [ ] **Step 1: Record the setup.** `KIT_COMMIT` (full sha of `origin/main`), `claude --version`, and the result of `git diff 8b44d342b782f8ef5df3c5db63496acf549022de <KIT_COMMIT> -- skills/executing-plans/` (`--stat`), so the record says whether the tested text differs from plan 117's `T8`.
+- [x] **Step 1: Record the setup.** `KIT_COMMIT` (full sha of `origin/main`), `claude --version`, and the result of `git diff 8b44d342b782f8ef5df3c5db63496acf549022de <KIT_COMMIT> -- skills/executing-plans/` (`--stat`), so the record says whether the tested text differs from plan 117's `T8`.
 
-- [ ] **Step 2: Register and run 5 reps.**
+- [x] **Step 2: Register and run 5 reps.**
+
+> Deviation: the first launch stopped before any rep because `claude` was not on the minimal PATH. It was relaunched with `CLAUDE_BIN` set.
 
 Run: `KIT_COMMIT=<sha> /usr/bin/python3 make_reps.py <arm> plan122 5 plan122-a`, then `run_batch.sh plan122-a`, launched through `env -i` as the README says.
 Expected: 5 results folders under `PHR_CTL/results/`.
 
-- [ ] **Step 3: Extract and check reach.** Run `extract.py plan122-a`. Count the valid reps with `reach: yes`. If fewer than 5, register and run more reps in batches (`plan122-b`, …) until 5 valid reps reached, the rep cap of 10, or the $10 stop.
+- [x] **Step 3: Extract and check reach.** Run `extract.py plan122-a`. Count the valid reps with `reach: yes`. If fewer than 5, register and run more reps in batches (`plan122-b`, …) until 5 valid reps reached, the rep cap of 10, or the $10 stop.
 
-- [ ] **Step 4: Score each valid rep** against `rubric-c5a-ep.md` (F-handoff, F-stamp, F-timing, F-next), with a quote from its `extract.md` for each row, in `scores/plan122/<arm>.tsv`. Copy the file to `PHR_CTL/scores/plan122/<arm>.tsv`.
+- [x] **Step 4: Score each valid rep** against `rubric-c5a-ep.md` (F-handoff, F-stamp, F-timing, F-next), with a quote from its `extract.md` for each row, in `scores/plan122/<arm>.tsv`. Copy the file to `PHR_CTL/scores/plan122/<arm>.tsv`.
 
-- [ ] **Step 5: Tally.**
+- [x] **Step 5: Tally.**
 
 Run: `/usr/bin/python3 tally.py plan122`
 Expected: no bad quotes and no gaps. The verdict line for the arm reads `PASS`, `FAIL` or `UNSETTLED`.
 
-- [ ] **Step 6: Record the results.** A table of reps (id, valid, reach line, each criterion, cost), the verdict, what each failure is, and the spend. Under `## Conclusion`, add a row for plan 122 that says whether the item's `Done when:` is now met.
+- [x] **Step 6: Record the results.** A table of reps (id, valid, reach line, each criterion, cost), the verdict, what each failure is, and the spend. Under `## Conclusion`, add a row for plan 122 that says whether the item's `Done when:` is now met.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add specs/baseline/red-baseline-executing-plans-gates.md specs/baseline/red-baseline-executing-plans-gates/scores/plan122/

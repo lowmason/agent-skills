@@ -1230,3 +1230,14 @@ Closed earlier deferred items:
 - "`skills/subagent-driven-development/SKILL.md` has six lines that contradict the guide (files pass, owner" (deferred by claude/bold-solomon-31bcfc cc-guide upkeep after 2.1.323).
 - "The SDD checkpoint trigger leans on the compaction warning (plan 120 Task 3, owner ruling 2026-11-28: defer," (deferred by 120-sdd-and-reviewer-text-followups).
 - "A task reviewer ranks a real crash below a "mutant step skipped" gap when the dispatch fills the mutant" (deferred by 120-sdd-and-reviewer-text-followups).
+
+## 122-roadmap-guard-executing-plans-reach — 2026-12-02
+Plan: specs/plans/completed/122-roadmap-guard-executing-plans-reach.md · Spec: none
+
+Differences from the design:
+- Deviation (Task 1): the implementer dropped the `name != 'Read'` condition, so any tool call whose result shows a marker counts. The final review then added a stderr warning when no markers compute, and made the tally read only the line under `## Reach` (63c3abf). Source: plan, Task 1.
+- Deviation (Task 3): the first launch stopped before any rep because `claude` was not on the minimal PATH. It was relaunched with `CLAUDE_BIN` set. Source: plan, Task 3.
+- Deferred: 1 item. Source: specs/deferred_items.md, § 122-roadmap-guard-executing-plans-reach.
+
+Closed earlier deferred items:
+- "Settle the wording and the test gap of the reworded roadmap-stage guard (plan 46" (deferred by 46-sdd-bundle).

@@ -16,7 +16,8 @@ phase. Exits 1, naming the gap, when a counted rep has no rows, or has no row
 for a criterion that the arm's other rows use. Otherwise prints, per arm, the
 valid reps counted, the failures per criterion, and the verdict by the
 Thresholds of plan 40's PROTOCOL.md (plan 117 gives its two loaded arms the
-same bar, by owner ruling): `p5a`, `c5a-ep`, `c5a-merged`, `c5a-ep-loaded-a`
+same bar, by owner ruling; plan 122 counts only their reached reps, those whose
+extract.md reads `reach: yes`): `p5a`, `c5a-ep`, `c5a-merged`, `c5a-ep-loaded-a`
 and `c5a-ep-loaded-b` pass when at least 4 of their first 5 valid reps pass
 every criterion, `c5a-neg` only at 0 of its first 5 valid reps failing. An arm
 in neither set gets the verdict `recorded`. Runs on the system Python 3.9.
@@ -35,6 +36,7 @@ CTL = Path(os.environ.get('PHR_CTL') or Path.home() / '.cache/agent-skills/hando
 POSITIVE = ('p5a', 'c5a-ep', 'c5a-merged', 'c5a-ep-loaded-a', 'c5a-ep-loaded-b')
 NEGATIVE = {'c5a-neg': 0}  # most failing reps a negative arm allows
 COUNTED = 5
+REACH_ARMS = ('c5a-ep-loaded-a', 'c5a-ep-loaded-b')  # these count reached reps only (plan 122)
 PASS_AT = 4
 
 
@@ -62,11 +64,32 @@ def rep_id(rep: str) -> int:
     return int(rep[1:])
 
 
-def counted_reps(rows: list[dict], expected: list[str]) -> list[str]:
+def reached(rep: str) -> bool:
+    '''Whether the first non-blank line under the `## Reach` heading of the rep's extract.md is `reach: yes`.
+    Text after the next `## ` heading, such as a final message, never counts.'''
+    path = CTL / 'results' / rep / 'extract.md'
+    if not path.exists():
+        return False
+    in_reach = False
+    for line in path.read_text().splitlines():
+        text = line.strip()
+        if text.startswith('## '):
+            if in_reach:
+                return False
+            in_reach = text == '## Reach'
+        elif in_reach and text:
+            return text == 'reach: yes'
+    return False
+
+
+def counted_reps(arm: str, rows: list[dict], expected: list[str]) -> list[str]:
     '''The first COUNTED of the arm's valid reps (from the audits), less the
-    reps the score file marks VOID.'''
+    reps the score file marks VOID. The two loaded arms count only reps whose
+    extract.md reads `reach: yes`: a valid rep that did not reach is scored
+    and reported, never counted (plan 122).'''
     void = {r['rep'] for r in rows if r['criterion'] == 'VOID'}
-    return [rep for rep in sorted(expected, key=rep_id) if rep not in void][:COUNTED]
+    kept = [rep for rep in sorted(expected, key=rep_id) if rep not in void]
+    return [rep for rep in kept if arm not in REACH_ARMS or reached(rep)][:COUNTED]
 
 
 def gaps(arm: str, rows: list[dict], reps: list[str]) -> list[str]:
@@ -127,7 +150,7 @@ def main() -> int:
     if bad:
         print('\n'.join(bad))
         return 1
-    counts = {arm: counted_reps(rows, expected.get(arm, [])) for arm, rows in table.items()}
+    counts = {arm: counted_reps(arm, rows, expected.get(arm, [])) for arm, rows in table.items()}
     missing = [line for arm, rows in table.items() for line in gaps(arm, rows, counts[arm])]
     if missing:
         print('\n'.join(missing))

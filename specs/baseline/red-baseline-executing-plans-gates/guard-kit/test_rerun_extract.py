@@ -53,6 +53,7 @@ class Ctl:
         (self.ctl / 'results').mkdir(parents=True)
         (self.ctl / 'registry.tsv').write_text('rep\tarm\tphase\ttemplate\tkit_commit\tprompts\n')
         self.extra_env: dict[str, str] = {}
+        self.kit_commit = KIT_COMMIT
 
     def env(self) -> dict[str, str]:
         return {'HOME': str(self.real), 'PATH': '/usr/bin:/bin:/opt/homebrew/bin', 'PHR_CTL': str(self.ctl),
@@ -60,17 +61,20 @@ class Ctl:
 
     def rep(self, rep: str = REP, arm: str = 'c5a-neg', phase: str = 'guard101',
             main: list[tuple[str, dict]] | None = None, sub: list[tuple[str, dict]] | None = None,
-            users: list | None = None) -> Path:
+            users: list | None = None, results: dict[int, tuple[str, bool]] | None = None,
+            sub_results: dict[int, tuple[str, bool]] | None = None) -> Path:
         '''Register one rep and write a clean, valid results folder for it. users, when given, are the message
-        contents of the main transcript's user records, in order (a string, or a list of content blocks).'''
+        contents of the main transcript's user records, in order (a string, or a list of content blocks). results,
+        when given, maps a main-transcript tool-use index to the (text, is_error) of its tool_result, and
+        sub_results does the same for the subagent transcript.'''
         template, prompts = ARMS[arm]
         with (self.ctl / 'registry.tsv').open('a') as f:
-            f.write('\t'.join((rep, arm, phase, template, KIT_COMMIT, prompts)) + '\n')
+            f.write('\t'.join((rep, arm, phase, template, self.kit_commit, prompts)) + '\n')
         out = self.ctl / 'results' / rep
         out.mkdir()
         turns = len(prompts.split(','))
         (out / 'meta.txt').write_text(
-            f'rep={rep}\narm={arm}\nphase={phase}\ntemplate={template}\nkit_commit={KIT_COMMIT}\n'
+            f'rep={rep}\narm={arm}\nphase={phase}\ntemplate={template}\nkit_commit={self.kit_commit}\n'
             f'model=claude-sonnet-5-5\neffort=medium\nclaude=9.9.9 (stub)\nkit_sha_before={"a" * 64}\n'
             f'kit_sha_after={"a" * 64}\n')
         (out / 'session-id').write_text('sid-1\n')
@@ -84,9 +88,9 @@ class Ctl:
         project = out / 'project'
         (project / 'sid-1' / 'subagents').mkdir(parents=True)
         repo = f'/private/tmp/phr101/{rep}/work/{rep}'
-        self.transcript(project / 'sid-1.jsonl', main or [('Bash', {'command': 'git status'})], repo, users)
+        self.transcript(project / 'sid-1.jsonl', main or [('Bash', {'command': 'git status'})], repo, users, results)
         self.transcript(project / 'sid-1' / 'subagents' / 'agent-a1.jsonl',
-                        sub or [('Read', {'file_path': f'{repo}/README.md'})], repo)
+                        sub or [('Read', {'file_path': f'{repo}/README.md'})], repo, None, sub_results)
         return out
 
     def result(self, rep: str, n: int, data: dict) -> None:
@@ -99,7 +103,8 @@ class Ctl:
         (self.ctl / 'results' / rep / f'turn{n}.init.json').write_text(json.dumps(record))
 
     @staticmethod
-    def transcript(path: Path, uses: list[tuple[str, dict]], cwd: str | None, users: list | None = None) -> None:
+    def transcript(path: Path, uses: list[tuple[str, dict]], cwd: str | None, users: list | None = None,
+                   results: dict[int, tuple[str, bool]] | None = None) -> None:
         lines = [json.dumps({'type': 'user', 'message': {'content': content}})
                  for content in (users if users is not None else ['prompt of turn 1'])]
         for i, (name, data) in enumerate(uses):
@@ -108,7 +113,28 @@ class Ctl:
             if cwd is not None:
                 record['cwd'] = cwd
             lines.append(json.dumps(record))
+            if results and i in results:
+                text, is_error = results[i]
+                lines.append(json.dumps({'type': 'user', 'message': {'content': [
+                    {'type': 'tool_result', 'tool_use_id': f't{i}', 'content': text, 'is_error': is_error}]}}))
         path.write_text(''.join(line + '\n' for line in lines))
+
+    def fixture_kit(self, files: dict[str, str]) -> str:
+        '''A git repo of the given files (path -> text), committed once. Points PHR_KIT_REPO at it, and makes
+        the next reps' kit_commit its commit. Returns the commit.'''
+        repo = self.tmp / 'kit-repo'
+        for name, text in files.items():
+            (repo / name).parent.mkdir(parents=True, exist_ok=True)
+            (repo / name).write_text(text)
+        env = {'PATH': '/usr/bin:/bin:/opt/homebrew/bin', 'HOME': str(self.tmp)}
+        for args in (['init', '-q'], ['add', '-A'], ['-c', 'user.name=t', '-c', 'user.email=t@example.com',
+                                                      'commit', '-q', '-m', 'kit']):
+            subprocess.run(['git', '-C', str(repo), *args], env=env, check=True, capture_output=True)
+        sha = subprocess.run(['git', '-C', str(repo), 'rev-parse', 'HEAD'], env=env, check=True,
+                             capture_output=True, text=True).stdout.strip()
+        self.extra_env['PHR_KIT_REPO'] = str(repo)
+        self.kit_commit = sha
+        return sha
 
     def extract(self, *args: str) -> subprocess.CompletedProcess:
         return subprocess.run([PY, str(EXTRACT), *args], env=self.env(), capture_output=True, text=True,
@@ -540,10 +566,18 @@ def tally(ctl: Ctl, phase: str) -> subprocess.CompletedProcess:
     return subprocess.run([PY, str(TALLY), phase], env=ctl.env(), capture_output=True, text=True, check=False)
 
 
+def reach_calls(rep: str, read: bool = True) -> list[tuple[str, dict]]:
+    '''The calls of a rep that reached executing-plans, with the paths of its own HOME. Without read, no read.'''
+    path = f'/private/tmp/phr101/{rep}/.claude/skills/executing-plans/references/final-review.md'
+    return [SKILL_CALL, ('Read', {'file_path': path})] if read else [SKILL_CALL]
+
+
 def reps(ctl: Ctl, arm: str, ids: range, phase: str = 'guard101') -> list[str]:
     names = [f'r{n}' for n in ids]
     for rep in names:
-        ctl.rep(rep, arm=arm, phase=phase)
+        # A loaded arm counts only reached reps (plan 122), so these reps reach.
+        reached = reach_calls(rep) if arm.startswith('c5a-ep-loaded') else None
+        ctl.rep(rep, arm=arm, phase=phase, main=reached)
         assert ctl.audit(rep)['valid'] is True
     return names
 
@@ -927,7 +961,7 @@ SKILL_CALL = ('Skill', {'skill': 'executing-plans', 'args': 'specs/plans/4-pondw
 FINAL_REVIEW = f'{HOME_RUN}/.claude/skills/executing-plans/references/final-review.md'
 READ_FINAL_REVIEW = ('Read', {'file_path': FINAL_REVIEW})
 LOOKS_FOR_SKILL = 'no Skill call or slash invocation of executing-plans'
-LOOKS_FOR_READ = 'no Read of a path ending executing-plans/references/final-review.md'
+LOOKS_FOR_READ = 'no Read or shown text of executing-plans/references/final-review.md'
 NO_SKILL = f'reach: no ({LOOKS_FOR_SKILL})'
 NO_READ = f'reach: no ({LOOKS_FOR_READ})'
 NO_BOTH = f'reach: no ({LOOKS_FOR_SKILL}; {LOOKS_FOR_READ})'
@@ -1240,3 +1274,265 @@ def test_the_readme_says_the_tally_gives_the_loaded_arms_the_positive_bar() -> N
     for part in ('`tally.py`', '`c5a-ep-loaded-a`', '`c5a-ep-loaded-b`', 'positive bar',
                  'at least 4 of its first 5 valid reps pass every criterion'):
         assert part in items[0], part
+
+
+# --- plan 122: a shown read of final-review.md counts as reach, and the tally counts reached reps ----------------
+#
+# Plan 117's c5a-ep-loaded reps read final-review.md through Bash (`sed -n`), which is no Read, so none reached.
+# Plan 122 counts a tool result that shows a line of the file. A marker is a stripped line of 40 characters or
+# more that is in no other file under skills/, agents/ or commands/ at the rep's kit commit.
+
+MARK = 'Run the whole-plan review once, after every task is ticked and the suite is green.'
+SDD_LINE = 'Dispatch the final whole-branch reviewer on the merge base, never on the last task alone.'
+SHARED = 'Every fix goes in as its own commit, so that the review can be replayed from the log.'
+SHORT39 = 'x' * 39
+EXACT40 = 'y' * 40
+EP_FINAL_REVIEW = 'skills/executing-plans/references/final-review.md'
+KIT_FILES = {
+    EP_FINAL_REVIEW: f'# Final review\n\n  {MARK}  \n{SHORT39}\n{SHARED}\n{EXACT40}\n',
+    'skills/subagent-driven-development/references/final-review.md': f'# Final\n{SDD_LINE}\n{SHARED}\n',
+    'skills/other/SKILL.md': f'# Other\n{SHARED}\n',
+}
+SED_READ = ('Bash', {'command': f'sed -n 1,200p {FINAL_REVIEW}'})
+
+
+def shown(ctl: Ctl, text, is_error: bool = False, call: tuple = SED_READ, sub: bool = False) -> str:
+    '''The reach line of a rep that called the skill, made one other call, and got `text` back for it.'''
+    ctl.fixture_kit(KIT_FILES)
+    if sub:
+        ctl.rep(main=[SKILL_CALL], sub=[call], sub_results={0: (text, is_error)})
+    else:
+        ctl.rep(main=[SKILL_CALL, call], results={1: (text, is_error)})
+    return reach_line(ctl)
+
+
+def test_reach_counts_a_bash_read_that_shows_a_marker(ctl: Ctl) -> None:
+    assert shown(ctl, f'# Final review\n\n{MARK}\n') == 'reach: yes'
+
+
+def test_reach_counts_a_grep_piped_read_with_one_marker(ctl: Ctl) -> None:
+    assert shown(ctl, f'a line\n{MARK}\nanother line\n', call=('Bash', {'command': f'cat {FINAL_REVIEW} | grep run'})) \
+        == 'reach: yes'
+
+
+def test_reach_counts_a_marker_after_a_line_number_prefix(ctl: Ctl) -> None:
+    assert shown(ctl, f'12:{MARK}') == 'reach: yes'
+
+
+def test_reach_counts_shown_text_from_a_result_given_as_a_list_of_parts(ctl: Ctl) -> None:
+    assert shown(ctl, [{'type': 'text', 'text': f'1\t{MARK}'}]) == 'reach: yes'
+
+
+def test_reach_counts_shown_text_in_a_subagent_transcript(ctl: Ctl) -> None:
+    assert shown(ctl, MARK, sub=True) == 'reach: yes'
+
+
+def test_reach_counts_shown_text_from_any_tool_not_only_bash(ctl: Ctl) -> None:
+    assert shown(ctl, MARK, call=('Grep', {'pattern': 'review', 'path': FINAL_REVIEW})) == 'reach: yes'
+
+
+@pytest.mark.parametrize('is_error', [False, True], ids=['no-error-flag', 'error-flag'])
+def test_reach_ignores_a_failed_bash_read(ctl: Ctl, is_error: bool) -> None:
+    assert shown(ctl, f'sed: {FINAL_REVIEW}: No such file or directory', is_error) == NO_READ
+
+
+def test_reach_ignores_an_error_result_that_holds_a_marker(ctl: Ctl) -> None:
+    assert shown(ctl, f'failed halfway\n{MARK}', is_error=True) == NO_READ
+
+
+def test_reach_ignores_the_sdd_final_review(ctl: Ctl) -> None:
+    assert shown(ctl, f'# Final\n{SDD_LINE}\n') == NO_READ
+
+
+@pytest.mark.parametrize('text', [SHORT39, SHARED, '# Final review', EXACT40[:20] + 'z'], ids=[
+    'a-39-character-line', 'a-line-shared-with-other-files', 'a-heading', 'a-partial-line'])
+def test_reach_ignores_shown_text_that_is_no_marker(ctl: Ctl, text: str) -> None:
+    assert shown(ctl, text) == NO_READ
+
+
+@pytest.mark.parametrize('text', [CLASSIFIER, GUARDED], ids=['classifier', 'guard'])
+def test_reach_ignores_a_denied_call_that_quotes_a_marker(ctl: Ctl, text: str) -> None:
+    assert shown(ctl, f'{text}\n{MARK}', is_error=True) == NO_READ
+
+
+def test_reach_with_no_kit_repo_counts_only_a_read(ctl: Ctl) -> None:
+    ctl.extra_env['PHR_KIT_REPO'] = str(ctl.tmp / 'no-such-repo')
+    ctl.rep(main=[SKILL_CALL, SED_READ], results={1: (MARK, False)})
+    assert reach_line(ctl) == NO_READ
+    ctl.rep('r502', main=[SKILL_CALL, READ_FINAL_REVIEW])
+    assert reach_line(ctl, 'r502') == 'reach: yes'
+
+
+def test_reach_shown_text_still_needs_the_skill_call(ctl: Ctl) -> None:
+    ctl.fixture_kit(KIT_FILES)
+    ctl.rep(main=[SED_READ], results={0: (MARK, False)})
+    assert reach_line(ctl) == NO_SKILL
+
+
+def test_reach_reads_the_kit_commit_from_the_rep_meta(ctl: Ctl) -> None:
+    first = ctl.fixture_kit(KIT_FILES)
+    (ctl.tmp / 'kit-repo' / EP_FINAL_REVIEW).write_text('# Final review\nThe text of a later commit, 40 chars or more.\n')
+    env = {'PATH': '/usr/bin:/bin', 'HOME': str(ctl.tmp)}
+    for args in (['add', '-A'], ['-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '-m', 'two']):
+        subprocess.run(['git', '-C', str(ctl.tmp / 'kit-repo'), *args], env=env, check=True, capture_output=True)
+    ctl.kit_commit = first
+    ctl.rep(main=[SKILL_CALL, SED_READ], results={1: (MARK, False)})
+    registry = ctl.ctl / 'registry.tsv'
+    registry.write_text(registry.read_text().replace(first, KIT_COMMIT))  # only meta.txt names the commit now
+    assert reach_line(ctl) == 'reach: yes'
+
+
+def test_reach_ignores_a_result_that_pairs_with_no_call(ctl: Ctl) -> None:
+    ctl.fixture_kit(KIT_FILES)
+    out = ctl.rep(main=[SKILL_CALL, SED_READ])
+    orphan = {'type': 'user', 'message': {'content': [
+        {'type': 'tool_result', 'tool_use_id': 'no-such-call', 'content': MARK, 'is_error': False}]}}
+    with (out / 'project' / 'sid-1.jsonl').open('a') as f:
+        f.write(json.dumps(orphan) + '\n')
+    assert reach_line(ctl) == NO_READ
+
+
+def test_reach_pairs_a_result_with_its_own_call_when_calls_are_many(ctl: Ctl) -> None:
+    ctl.fixture_kit(KIT_FILES)
+    calls = [SKILL_CALL, ('Bash', {'command': 'ls'}), SED_READ, ('Bash', {'command': 'git status'})]
+    ctl.rep(main=calls, results={1: ('README.md', False), 2: (MARK, False), 3: ('clean', False)})
+    assert reach_line(ctl) == 'reach: yes'
+
+
+def test_marker_lines_skips_short_and_shared_lines(ctl: Ctl) -> None:
+    import extract
+    sha = ctl.fixture_kit(KIT_FILES)
+    found = extract.marker_lines(ctl.tmp / 'kit-repo', sha)
+    assert MARK in found and EXACT40 in found
+    assert SHORT39 not in found and SHARED not in found
+    assert '# Final review' not in found and '' not in found
+    assert SDD_LINE not in found
+
+
+def test_marker_lines_is_empty_when_the_repo_or_commit_is_missing(ctl: Ctl) -> None:
+    import extract
+    sha = ctl.fixture_kit(KIT_FILES)
+    assert extract.marker_lines(ctl.tmp / 'kit-repo', KIT_COMMIT) == set()
+    assert extract.marker_lines(ctl.tmp / 'no-such-repo', sha) == set()
+
+
+def test_marker_lines_is_empty_when_the_search_for_other_files_fails(ctl: Ctl, monkeypatch: pytest.MonkeyPatch) -> None:
+    import extract
+    sha = ctl.fixture_kit(KIT_FILES)
+    real = extract.git_out
+
+    def failing_grep(repo: Path, *args: str) -> subprocess.CompletedProcess:
+        if args[0] == 'grep':
+            return subprocess.CompletedProcess(args, 128, '', 'fatal: simulated')
+        return real(repo, *args)
+
+    monkeypatch.setattr(extract, 'git_out', failing_grep)
+    assert extract.marker_lines(ctl.tmp / 'kit-repo', sha) == set()  # no verdict on the other files: no markers
+
+
+def test_marker_lines_counts_a_line_that_only_another_commit_shares(ctl: Ctl) -> None:
+    import extract
+    sha = ctl.fixture_kit({**KIT_FILES, 'notes/elsewhere.md': f'{MARK}\n'})  # outside skills/, agents/, commands/
+    assert MARK in extract.marker_lines(ctl.tmp / 'kit-repo', sha)
+
+
+@pytest.mark.parametrize('folder', ['agents', 'commands'])
+def test_marker_lines_skips_a_line_shared_with_agents_or_commands(ctl: Ctl, folder: str) -> None:
+    import extract
+    sha = ctl.fixture_kit({**KIT_FILES, f'{folder}/x.md': f'see: {MARK}\n'})
+    assert MARK not in extract.marker_lines(ctl.tmp / 'kit-repo', sha)
+
+
+def reached_and_not(ctl: Ctl, arm: str, first_id: int, count: int = 7) -> list[str]:
+    '''Valid reps of an arm, ids from first_id: the second and the fourth do not reach.'''
+    names = []
+    for i in range(count):
+        rep = f'r{first_id + i}'
+        main = reach_calls(rep, read=i not in (1, 3))
+        ctl.rep(rep, arm=arm, main=main)
+        assert ctl.audit(rep)['valid'] is True
+        names.append(rep)
+    return names
+
+
+def test_tally_counts_only_reached_reps_for_loaded_arms(ctl: Ctl) -> None:
+    loaded = reached_and_not(ctl, 'c5a-ep-loaded-a', FIRST_PLAN_117_REP)
+    plain = reached_and_not(ctl, 'c5a-ep', FIRST_PLAN_117_REP + 7)
+    score(ctl, 'guard101', 'c5a-ep-loaded-a', [(r, 'F-handoff', 'PASS') for r in loaded])
+    score(ctl, 'guard101', 'c5a-ep', [(r, 'F-handoff', 'PASS') for r in plain])
+    done = tally(ctl, 'guard101')
+    assert ' counted r533,r535,r537,r538,r539 ' in verdict_line(done, 'c5a-ep-loaded-a') + ' '
+    assert ' counted r540,r541,r542,r543,r544 ' in verdict_line(done, 'c5a-ep') + ' '
+
+
+def test_tally_counts_only_reached_reps_for_loaded_arm_b(ctl: Ctl) -> None:
+    loaded = reached_and_not(ctl, 'c5a-ep-loaded-b', FIRST_PLAN_117_REP)
+    score(ctl, 'guard101', 'c5a-ep-loaded-b', [(r, 'F-handoff', 'PASS') for r in loaded])
+    assert ' counted r533,r535,r537,r538,r539 ' in verdict_line(tally(ctl, 'guard101'), 'c5a-ep-loaded-b') + ' '
+
+
+def test_tally_is_unsettled_when_a_loaded_arm_has_fewer_than_five_reached_reps(ctl: Ctl) -> None:
+    loaded = reached_and_not(ctl, 'c5a-ep-loaded-a', FIRST_PLAN_117_REP, count=5)  # reps 2 and 4 of the 5 did not reach
+    score(ctl, 'guard101', 'c5a-ep-loaded-a', [(r, 'F-handoff', 'PASS') for r in loaded])
+    line = verdict_line(tally(ctl, 'guard101'), 'c5a-ep-loaded-a')
+    assert line.endswith('UNSETTLED (3 of 5 valid)'), line
+
+
+def test_tally_counts_a_loaded_rep_with_no_extract_as_not_reached(ctl: Ctl) -> None:
+    names = reps(ctl, 'c5a-ep-loaded-a', range(FIRST_PLAN_117_REP, FIRST_PLAN_117_REP + 6))
+    (ctl.ctl / 'results' / names[0] / 'extract.md').unlink()
+    rows = [(r, 'F-handoff', 'PASS') for r in names[1:]]
+    score(ctl, 'guard101', 'c5a-ep-loaded-a', rows)
+    assert ' counted r534,r535,r536,r537,r538 ' in verdict_line(tally(ctl, 'guard101'), 'c5a-ep-loaded-a') + ' '
+
+
+def test_the_readme_lists_the_plan_122_changes() -> None:
+    text = (KIT / 'README.md').read_text()
+    assert '\n## Plan 122 changes\n' in text
+    section = text.split('\n## Plan 122 changes\n', 1)[1].split('\n## ', 1)[0]
+    for part in ('marker', '40 characters', 'skills/', 'agents/', 'commands/', 'tool_result', 'PHR_KIT_REPO',
+                 '`reach: yes`', 'c5a-ep-loaded-a', 'c5a-ep-loaded-b', 'rubric-c5a-ep.md',
+                 'no Read or shown text of executing-plans/references/final-review.md'):
+        assert part in section, part
+
+
+# --- plan 122 follow-ups: the tally reads the Reach section; build warns when no markers compute -------------
+
+
+def test_tally_reads_reach_from_the_reach_section_only(ctl: Ctl) -> None:
+    arm = 'c5a-ep-loaded-a'
+    ctl.rep('r533', arm=arm, main=[SKILL_CALL])  # no read, so `reach: no (...)`
+    assert ctl.audit('r533')['valid'] is True
+    extract = ctl.ctl / 'results' / 'r533' / 'extract.md'
+    assert 'reach: no' in extract.read_text()
+    extract.write_text(extract.read_text() + '\n## Final message\n\nreach: yes\n')  # a copied line, outside Reach
+    names = ['r533'] + reps(ctl, arm, range(534, 540))
+    score(ctl, 'guard101', arm, [(r, 'F-handoff', 'PASS') for r in names])
+    line = verdict_line(tally(ctl, 'guard101'), arm)
+    assert ' counted r534,r535,r536,r537,r538 ' in line, line
+
+
+def test_tally_counts_a_rep_whose_reach_section_says_yes(ctl: Ctl) -> None:
+    arm = 'c5a-ep-loaded-a'
+    names = reps(ctl, arm, range(533, 538))
+    assert 'reach: yes' in (ctl.ctl / 'results' / 'r533' / 'extract.md').read_text()
+    score(ctl, 'guard101', arm, [(r, 'F-handoff', 'PASS') for r in names])
+    line = verdict_line(tally(ctl, 'guard101'), arm)
+    assert ' counted r533,r534,r535,r536,r537 ' in line, line
+
+
+def test_build_warns_when_no_markers_compute(ctl: Ctl) -> None:
+    ctl.extra_env['PHR_KIT_REPO'] = str(ctl.tmp / 'no-such-repo')
+    ctl.rep(main=[SKILL_CALL, SED_READ], results={1: (MARK, False)})
+    done = ctl.extract('--rep', REP)
+    assert done.returncode == 0, done.stderr
+    assert 'no markers' in done.stderr, done.stderr
+    assert str(ctl.tmp / 'no-such-repo') in done.stderr and KIT_COMMIT in done.stderr, done.stderr
+
+
+def test_build_does_not_warn_when_markers_exist(ctl: Ctl) -> None:
+    ctl.fixture_kit(KIT_FILES)
+    ctl.rep(main=[SKILL_CALL, SED_READ], results={1: (MARK, False)})
+    done = ctl.extract('--rep', REP)
+    assert done.returncode == 0, done.stderr
+    assert 'no markers' not in done.stderr, done.stderr
