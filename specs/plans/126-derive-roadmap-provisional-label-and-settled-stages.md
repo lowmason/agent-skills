@@ -83,9 +83,15 @@ rulings R1 to R4 and R2a, and edits E1 to E3 are the spec's names.
 
 ## Decisions
 
-None. The brief records none. R1 to R4, R2a and the approach pick are in the spec, `## Owner rulings (2026-12-02)`.
+The brief records none. R1 to R4, R2a and the approach pick are in the spec, `## Owner rulings (2026-12-02)`.
+
+- **D1** (owner, plan review, 2026-12-02): every item of Open for plan review approved as proposed, answered as four
+  questions: (1) "(a) Cut 8 summary lines", (2) "Fresh control", (3) "Split Stage 2", (4) "Approve both" (items 3
+  and 5). Applied in: Global Constraints, Tasks 1 to 3 and 5.
 
 ## Open for plan review
+
+Resolved at plan review on 2026-12-02: the owner approved each item as proposed (D1).
 
 The owner approves or amends these as one batch. Tasks are built on each default.
 
