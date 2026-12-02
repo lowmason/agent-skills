@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 13546,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.020543200000000005,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 375,
+    "cache_read_input_tokens": 16892,
+    "output_tokens": 1735,
+    "output_tokens_details": {
+      "thinking_tokens": 836
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 375,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1735,
+      "cacheReadInputTokens": 16892,
+      "cacheCreationInputTokens": 375,
+      "webSearchRequests": 0,
+      "costUSD": 0.020543200000000005,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 836,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 375,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Spec Compliance\n\n- ✅ Spec compliant. `units.py:4-12` uses `fullmatch` on `([0-9]+)(B|KB|MB)`, which covers:\n  - **Digits:** one or more ASCII digits, and nothing else.\n  - **Units:** `B`, `KB` and `MB` with nothing between number and unit.\n  - **Scale:** 1, 1024 and 1024*1024.\n  - **Rejection:** `ValueError` for everything else.\n- The plan tests in `tests/test_units.py` match the brief exactly. No ruling is needed, and none was given.\n\n### Strengths\n\n- `[0-9]` rather than `\\d` rejects non-ASCII digits, and `fullmatch` rejects trailing text and a trailing newline. A `$` anchor would have let `3KB\\n` through.\n- `tests/test_units_shapes.py:12-17` covers the rejection shapes the spec words plainly cover: empty, number only, unit only, wrong unit, lowercase and mixed-case units, blanks in every position, a trailing letter, sign, decimal point, underscore and a non-ASCII digit.\n- Test evidence is consistent:\n  - **Controller run:** `3741c4f`, tree clean, exit 0, 4 passed. It matches the implementer's report.\n  - **Output:** no warnings or noise.\n- Mutant step, checked in order:\n  1. Every stated rule's input shapes have a row, and each row's test uses its shape.\n  2. All 5 mutants are plausible, and all are CAUGHT.\n  3. Each rule has a mutant:\n     - Rule 7 (the number): mutant 3.\n     - Rule 8 (the unit sizes): mutants 1 and 2.\n     - Rule 9 (other text): mutants 4 and 5.\n  4. Each of the 4 tests has a `caught` line.\n  5. There are no `Withdrawn:` lines.\n  6. No plan test was loosened.\n  7. On the revert, `test_units` is not loaded and both `test_units_shapes` tests fail, so every task test fails on the revert.\n\n### Issues\n\n#### Critical (Must Fix)\nNone.\n\n#### Important (Should Fix)\nNone.\n\n### Declined to judge\n\n- Non-`str` input to `to_bytes`, such as `None` or `bytes`: `fullmatch` raises `TypeError`, not `ValueError`. The spec speaks only of \"text\", so I set this aside as outside the stated rule.\n\n### Assessment\n\n**Task quality:** Approved\n\n**Reasoning:** The implementation matches the three spec rules exactly. Tests fail on the reverted code, and all five mutants are caught across the rules.",
+  "ttft_ms": 7539,
+  "type": "result",
+  "duration_ms": 13672,
+  "ttft_stream_ms": 525,
+  "time_to_request_ms": 121,
+  "first_content_frame_ms": 526,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

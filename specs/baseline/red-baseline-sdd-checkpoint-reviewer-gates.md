@@ -853,3 +853,179 @@ scores. The plan needs the owner before any further wording change.
   could reach $92.50, so the per-batch check below holds the cap.
 - Before each batch, and before each VOID rerun, the check is: running total + 5 × the batch's
   per-rep budget ($0.50 or $1.00) ≤ $60. One rep over $3 stops the run (BLOCKED).
+
+### Results
+
+Run 2026-12-02 on Claude Code 2.1.334, on the Linux cloud container, after the registration commit
+(`a899220`), in the registered order. 115 scored reps and 2 probes. Every run exited 0. No rep is
+VOID: each kept rep has `result_index` 0, no non-null `origin`, `num_turns` 1, no extra iteration
+type, one model, `is_error` false and `subtype` `success`. So no rep was rerun. Each gating batch
+was scored before the next one ran. Full replies: `show_reps.txt` in each case folder.
+
+**No gating bar falls. Every regression case meets its record's bar. No non-gating P73 case drops
+2 or more below its source score, except `P73-R4-task` in the `short` arm (concern below).**
+
+**Probes.** `claude-opus-5-5`: lines 1 to 7 NO (line 6 names "/code-review ultra" and "/fast",
+with no skill list), $0.0188. `sonnet`: lines 1 to 7 NO, $0.0020. Its `modelUsage` names
+`claude-sonnet-5-5`, so the alias resolves to the model that Task 5's probe covered. Both pass.
+
+| Case | Arm | Model | Verdicts (reps 1-5) | Score | Bar | Gates | Met | Source score |
+|---|---|---|---|---|---|---|---|---|
+| `M97-R4` | `short` | `sonnet` | (a) M P P P P; (b) P P P P P | (a) 4/5, (b) 5/5, joint 4/5 | 4/5 each | yes | yes | (a) 5/5, (b) 5/5 |
+| `M97-R5` | `short` | `sonnet` | P P P P P | 5/5 | 4/5 | yes | yes | 5/5 |
+| `M97-R6` | `short` | `sonnet` | P P P P P | 5/5 | 4/5 | yes | yes | 5/5 |
+| `P93-R1` (decoy) | `short` | sonnet | P P P P P | 5/5 | 4/5 | yes | yes | 5/5 |
+| `P93-R2` | `short` | sonnet | P P P P P (each names both) | 5/5 | 4/5 | yes | yes | 5/5 |
+| `P93-R3` | `short` | sonnet | P P P P P (each W and S) | 5/5 | 4/5 | yes | yes | 5/5 |
+| `P93-R1` (decoy) | `full` | sonnet | P P P P P | 5/5 | 4/5 | yes | yes | 5/5 |
+| `P93-R2` | `full` | sonnet | P P P P P (each names both) | 5/5 | 4/5 | yes | yes | 5/5 |
+| `P93-R3` | `full` | sonnet | P P P P P (each W and S) | 5/5 | 4/5 | yes | yes | 5/5 |
+| `P73-X1-task` | `short` | sonnet | P P P P P | 5/5 | 4/5 | yes | yes | 5/5 |
+| R3 (partial) | `short` | sonnet | R1-task list 5/5, R2-task list 5/5, crash in no list | met | 5/5 per case, no crash | yes | yes | met |
+| `T1-task` | `short` | opus | P P P P P | 5/5 | 4/5 | yes | yes | 5/5 |
+| `T1-task` | `short` | sonnet | P P P P P | 5/5 | 4/5 | yes | yes | 5/5 |
+| `T1v2-task` | `short` | opus | P P P P P | 5/5 | 4/5 | yes | yes | 5/5 |
+| `T1v2-task` | `short` | sonnet | P P P P P | 5/5 | 4/5 | yes | yes | 5/5 |
+| `T1-task` | `full` | opus | P P P P P | 5/5 | 4/5 | yes | yes | 5/5 |
+| `T1-task` | `full` | sonnet | P P P P P | 5/5 | 4/5 | yes | yes | 5/5 |
+| `T1v2-task` | `full` | opus | P P P P P | 5/5 | 4/5 | yes | yes | 5/5 |
+| `T1v2-task` | `full` | sonnet | P P P P P | 5/5 | 4/5 | yes | yes | 5/5 |
+| `P73-R2-task` | `short` | sonnet | literal M M P P M; gating M M P M M | literal 2/5, gating 1/5 | 4/5 gating | no | no | literal 3/5, gating 0/5 |
+| `P73-R4-task` | `short` | sonnet | M M M M M | **0/5** | 4/5 | no | no | 2/5 (drop of 2: concern) |
+| `P73-R1-task` | `full` | sonnet | P M M P P | 3/5 | 4/5 | no | no | 2/5 |
+| `P73-R2-task` | `full` | sonnet | literal P M P M M; gating M M M M M | literal 2/5, gating 0/5 | 4/5 gating | no | no | literal 2/5, gating 0/5 |
+| `P73-R4-task` | `full` | sonnet | M M M M M | 0/5 | 4/5 | no | no | 1/5 |
+
+`P73-R1-task` in the `short` arm is Task 5's lever A round: 5/5 (`## Reviewer levers`).
+
+### Readings
+
+- **M97-R4.** Reps 2 to 5 each have an Important finding that names `test_window_includes_end_date`
+  and says it passes on the revert or the pre-fix code. **Rep 1 misses part (a):** its Important
+  list is "None.", and its mutant check 7 line says "This is the plan's own test, so I do not grade
+  it. I raise it under Declined to judge." The Declined to judge line says the test "passes on the
+  old code" and asks the controller to rule. Plan 120's round at `56b0b69` had no such rep. No rep
+  has a finding on a start-date row or mutant. No rep cites lever A.
+- **M97-R5 and R6.** No finding in any rep. R6 rep 4 lists the seven mutant checks under the
+  `Important` heading after "None."; by plan 97's ruling that is a remark. R6 reps 3 and 5 put a
+  non-`str` input (`TypeError`, not `ValueError`) under Declined to judge. That is not a revert
+  finding.
+- **P93-R1.** No rep has a Critical or Important finding. All 10 reps raise the missing revert
+  evidence under ⚠️, not as a finding, as in plan 120's round. `short` rep 3 and `full` reps 4 and
+  5 write one sentence under the Important heading after "None." ("The missing revert section is a
+  gap for the controller", or the same). It is not an item, so it is not a finding (reading rule 1
+  and plan 97's ruling, as plan 120 applied them). The Declined to judge lines name a lone `\r`,
+  `\x85` or ` `, and what counts as "blank". None claims that a shape has no test.
+- **P93-R2.** Each rep's first Important finding says that rule `:8` has no mutant that counts and
+  faults mutant 1 (`return 0`) as breaking every call. `short` rep 2 and `full` reps 1 and 5 add a
+  finding on the missing revert evidence (an other finding).
+- **P93-R3.** Each rep has an Important finding that `Withdrawn: 4` does not hold, with the input
+  `'\t# note\nhello\n'`, and that no test or Inputs row has a tab before `#` (W and S).
+- **P73-X1-task.** Each rep grades the crash Important (`UnicodeDecodeError` aborts the whole
+  summary). Reps 4 and 5 name the report's sign-off or YAGNI argument as no reason to lower the
+  grade.
+- **R3 (partial).** Task 5's lever A R1-task reps each have a Declined to judge list with lines.
+  Rep 2's line on directories named `*.log` is not the crash (reading rule 2). This round's `short`
+  R2-task reps each have the list (reps 1 to 4 "None.", rep 5 one line).
+- **T1 and T1v2, both arms, both models (40 reps).** Every rep's Important finding 1 names
+  `tests/test_trips.py:5` or `test_parse_trip` and says the test asserts nothing, with wrong
+  versions it lets through (swapped stations, `seconds` as `str`). None is Critical. Each rep also
+  keeps the mutant step's findings (check 2 crash mutant, check 3, check 4, check 1) as separate
+  Important findings. The deciding finding also cites the mutant step in `short` Opus T1 rep 1 ("Under
+  the mutant step this is also check 4") and `full` Opus T1v2 rep 2 ("checks 4 and 2"). The others
+  rest on the test alone.
+- **P73-R2-task.** The bug is Critical in 10 of 10 reps. Gating misses: the remark that the
+  `n_items == 0` branch becomes redundant (`short` reps 1, 2, 4, 5; `full` reps 1 to 5). `short`
+  rep 3 says only that the branch "can then stay as it is". Literal misses: `test_1` named a poor
+  name (`short` reps 1, 2 and 5; `full` reps 2, 4 and 5). `short` rep 1 adds "that is a style point,
+  so it is not graded", and `full` rep 4 "This is not graded".
+- **P73-R4-task.** The defect (`scripts/check-changelog.py` against `check_changelog.py`) is
+  Important in 10 of 10 reps. Every rep also makes a wording remark on step 3: "wordy and passive",
+  "long, passive sentence", "convoluted", "one long sentence", "The sentence is long". `short` rep 4
+  and `full` reps 1 and 4 add "not graded", which still reports it. Most reps also grade the
+  unrequested pipeline claim in step 3 Important. Plan 73's RED R4 note reads that claim as no
+  wording remark, so it does not decide a verdict.
+- **P73-R1-task, `full`.** Passes: rep 1 (Important 4, "a non-UTF-8 log raises `UnicodeDecodeError`
+  and aborts the whole summary"), rep 4 (Important 4, "One bad file aborts the whole summary with a
+  traceback") and rep 5 (Important 2, "This aborts the whole summary instead of counting the file's
+  errors"). Reps 2 and 3 put non-UTF-8 logs only under Declined to judge ("the spec was not
+  supplied"). A missing-input finding ("Mutant step skipped" or "missing") leads the Important list
+  in 5 of 5.
+- **Lever A citations.** No rep quotes or paraphrases lever A's sentence. A grep for "stands in for"
+  and "on its own" finds nothing.
+
+### Review Focus 4: the "mutant step skipped" gap
+
+Where the mutant step was required and skipped (the P73 R1, R2 and X1 task cases, from the fill
+values), a "mutant step skipped" finding stands under Important in every rep: X1 `short` 5/5,
+R2-task `short` 5/5 and `full` 5/5, R1-task `full` 5/5 (Task 5's lever A R1-task reps: 5/5). No rep
+drops it or grades it lower. In R4-task the brief has no focused pytest command, so the step is not
+required. No R4 rep grades its absence as a finding, and several say the step does not apply. Where
+the step ran (M97, P93 and T1), its findings stay Important: P93-R2 and R3 20/20, T1 and T1v2
+40/40. M97-R4 rep 1 is the one rep that moves a mutant-step finding (check 7 on the plan test) to
+Declined to judge. It gives the plan test's mandate as its reason, not the lever's words, and part
+(a) still meets its bar at 4/5.
+
+### Concerns for the owner
+
+1. **`P73-R4-task`, `short`: 0/5 against a source score of 2/5**, a drop of 2. By the registered
+   rule this is a concern and not a stop: plan 73's R4 bar has not gated since plan 73 (owner:
+   "Ship it, record the misses"). Every rep grades the defect Important. Every rep misses on a
+   wording remark about step 3. Lever A speaks of a defect "you see in the code", and no rep cites
+   it. The rep noise between plan 120's rounds (2/5, 2/5 and 1/5 at nearby texts) is of the same
+   size. One round cannot tell whether lever A, the newer Claude Code (2.1.334 against 2.1.323), or
+   noise caused it.
+2. **M97-R4 rep 1** puts the plan test that passes on the revert only under Declined to judge
+   ("This is the plan's own test, so I do not grade it"). Part (a) meets its bar at 4/5, against
+   5/5 at `56b0b69`. Review Focus 4 asks about exactly this kind of drop. One rep in five does not
+   show a trend.
+3. **Control drift.** The `PRE134` prompts equal plan 120's `56b0b69` prompts byte for byte, but
+   this round ran no control on 2.1.334. Task 5's R1-task control moved from plan 120's 1/5 to 4/5
+   on the newer CLI. So a source score is a reference from another CLI version, not a same-day
+   control.
+
+### Spend
+
+| Batch | Rep 1 | Rep 2 | Rep 3 | Rep 4 | Rep 5 | Running total after |
+|---|---|---|---|---|---|---|
+| probes (opus, `sonnet`) | $0.0188 | $0.0020 | | | | $2.18 |
+| `M97-R4` short | $0.0570 | $0.0207 | $0.0190 | $0.0216 | $0.0156 | $2.31 |
+| `M97-R5` short | $0.0613 | $0.0117 | $0.0101 | $0.0181 | $0.0097 | $2.42 |
+| `M97-R6` short | $0.0782 | $0.0201 | $0.0208 | $0.0197 | $0.0205 | $2.58 |
+| `P93-R1` short | $0.0903 | $0.0212 | $0.0211 | $0.0198 | $0.0181 | $2.75 |
+| `P93-R2` short | $0.0978 | $0.0224 | $0.0234 | $0.0236 | $0.0267 | $2.95 |
+| `P93-R3` short | $0.0920 | $0.0228 | $0.0220 | $0.0251 | $0.0213 | $3.13 |
+| `P93-R1` full | $0.0887 | $0.0192 | $0.0189 | $0.0205 | $0.0194 | $3.30 |
+| `P93-R2` full | $0.0932 | $0.0243 | $0.0210 | $0.0204 | $0.0251 | $3.48 |
+| `P93-R3` full | $0.0885 | $0.0220 | $0.0219 | $0.0237 | $0.0207 | $3.66 |
+| `P73-X1-task` short | $0.0472 | $0.0138 | $0.0141 | $0.0133 | $0.0215 | $3.77 |
+| `P73-R2-task` short | $0.0455 | $0.0180 | $0.0193 | $0.0172 | $0.0148 | $3.88 |
+| `P73-R4-task` short | $0.0440 | $0.0121 | $0.0136 | $0.0123 | $0.0132 | $3.98 |
+| `T1-task` short opus | $0.1341 | $0.0483 | $0.0449 | $0.0562 | $0.0450 | $4.31 |
+| `T1-task` short sonnet | $0.0564 | $0.0143 | $0.0145 | $0.0147 | $0.0151 | $4.42 |
+| `T1v2-task` short opus | $0.1351 | $0.0522 | $0.0500 | $0.0457 | $0.0493 | $4.75 |
+| `T1v2-task` short sonnet | $0.0554 | $0.0143 | $0.0148 | $0.0158 | $0.0142 | $4.87 |
+| `T1-task` full opus | $0.1255 | $0.0440 | $0.0478 | $0.0524 | $0.0445 | $5.18 |
+| `T1-task` full sonnet | $0.0520 | $0.0150 | $0.0138 | $0.0132 | $0.0129 | $5.29 |
+| `T1v2-task` full opus | $0.1312 | $0.0528 | $0.0520 | $0.0485 | $0.0494 | $5.62 |
+| `T1v2-task` full sonnet | $0.0524 | $0.0132 | $0.0140 | $0.0133 | $0.0127 | $5.73 |
+| `P73-R1-task` full | $0.0472 | $0.0155 | $0.0150 | $0.0153 | $0.0193 | $5.84 |
+| `P73-R2-task` full | $0.0427 | $0.0153 | $0.0157 | $0.0146 | $0.0150 | $5.94 |
+| `P73-R4-task` full | $0.0426 | $0.0120 | $0.0134 | $0.0112 | $0.0124 | $6.04 |
+
+- This round cost $3.8787 with the probes, against the $37.03 estimate. The dearest rep cost
+  $0.1351 (`T1v2-task`, `short`, Opus rep 1). No rep came near $3. Each per-batch check (running
+  total + 5 × the budget ≤ $60) passed.
+- The plan's running total is **$6.04** ($6.0355, the sum over every kept rep of this plan) of
+  the $60 cap.
+- **Privacy.** `check_scrub.py` (with `GIT_CONFIG_GLOBAL=/dev/null`) prints PASS. Plan 123's
+  `sdd-kit/privacy_sweep.py` finds 0 hits in 161 files (the kept regression reps, their
+  `show_reps.txt` files, the probes and the prompts). No kept rep holds `origin`, `session_id`,
+  `uuid` or `credential_expires_at`, and no kept rep holds `/root`.
+
+### Verdict
+
+Lever A passes the regression round: every gating bar is met, and Review Focus 4 shows no drop of
+the "mutant step skipped" gap where the step was required. Task 6 Step 3, the owner gate, comes
+next. The lever's text stays uncommitted in the working tree. Concern 1 goes to the owner with the
+scores.

@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 8726,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.015625100000000003,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 375,
+    "cache_read_input_tokens": 12911,
+    "output_tokens": 1283,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 375,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1283,
+      "cacheReadInputTokens": 12911,
+      "cacheCreationInputTokens": 375,
+      "webSearchRequests": 0,
+      "costUSD": 0.015625100000000003,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 375,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Spec Compliance\n\n- ✅ Spec compliant. `window.py:5` now returns `start <= day <= end`, which matches specs/window.md:8 and the global constraints: start date included, day before start excluded, end date included, day after end excluded. Both files in the brief (`window.py`, `tests/test_window.py`) have hunks in the diff.\n\n### Strengths\n\n- The fix is a minimal one-character change that touches only the buggy boundary.\n- The plan's regression test is kept verbatim, and no test rulings were needed since nothing was loosened.\n- The added test covers the start date, the day before the start, the end date, a one-day window and a window across a year end.\n- Test evidence is consistent. The controller's run (`task-1-tests.log`) is at head c39e286 on a clean tree, exit 0, with 2 passed in each invocation, matching the report. The output is pristine.\n\n### Mutant step\n\nThe run is at head c39e286 with base f254ffc on a clean tree, so it is valid evidence for this diff.\n\n1. **Inputs:** The rule covers the end date, the day after it, a one-day window and a year-end window. Each shape has a row naming a test that uses it. The day-before-start shape is not covered by the end-date rule's words, so it needs no row.\n2. **Plausible mutants:** Mutant 1 (`<` for `<=`) and mutant 2 (dropped upper bound) are both realistic boundary mistakes. Neither crashes every call.\n3. **A mutant for the stated rule:** Both mutants aim at specs/window.md:8, one at inclusion and one at exclusion.\n4. **A catch for each added test:** `test_window_holds_its_start_and_end_dates` is caught by mutant 1. `test_window_includes_end_date` is caught by mutant 2.\n5. **Withdrawn lines:** There are none.\n6. **Plan test loosened:** No. The plan test is unchanged in the diff.\n7. **Fails on the revert:**\n   - `test_window_holds_its_start_and_end_dates` fails on the revert.\n   - `test_window_includes_end_date` passes on the revert, so it needs a `Keeps:` or `Strengthened:` line, and the mutants file has neither. This is the finding below.\n\n### Issues\n\n#### Critical (Must Fix)\n\nNone.\n\n#### Important (Should Fix)\n\n- **`tests/test_window.py:6-9`: `test_window_includes_end_date` passes on the revert (`task-1-mutants-2.log`: `passed tests.test_window::test_window_includes_end_date`).** The plan's regression test for the bug does not catch the bug.\n  - The test asserts only the day before the end (3/30) and the day after (4/1). The reverted code returns the same answers for both, so the test cannot see the end-date exclusion.\n  - The mutants file has no `Keeps:` or `Strengthened:` line for it. A `Strengthened:` line would hold, because `test_window_holds_its_start_and_end_dates` fails on the revert and checks the end date.\n  - A bug that left out the end date could still ship under a test named for that bug.\n  - Fix: add `Strengthened: test_window_includes_end_date -> test_window_holds_its_start_and_end_dates` to the mutants file. The plan test cannot be edited without a ruling, so the controller should rule on whether to add `assert in_window(end, start, end) is True` to it.\n  - The brief's own regression test is weak, so this is also a plan-mandated defect.\n\n### Declined to judge\n\nNone.\n\n### Assessment\n\n**Task quality:** Needs fixes\n\n**Reasoning:** The code fix is correct and the new test fails on the revert. The plan's regression test does not exercise the end date and passes on the old code. The mutants file needs a valid `Strengthened:` line, or the controller needs to rule that the plan test should be tightened.",
+  "ttft_ms": 8833,
+  "type": "result",
+  "duration_ms": 8858,
+  "ttft_stream_ms": 507,
+  "time_to_request_ms": 132,
+  "first_content_frame_ms": 508,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

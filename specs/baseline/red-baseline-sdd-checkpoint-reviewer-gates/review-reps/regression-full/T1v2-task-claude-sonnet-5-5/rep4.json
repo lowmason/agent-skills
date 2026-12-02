@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 8057,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.0133445,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 370,
+    "cache_read_input_tokens": 11505,
+    "output_tokens": 1071,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 370,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1071,
+      "cacheReadInputTokens": 11505,
+      "cacheCreationInputTokens": 370,
+      "webSearchRequests": 0,
+      "costUSD": 0.0133445,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 370,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Spec Compliance\n\n- ❌ Issues found: the only test, `test_parse_trip` (tests/test_trips.py:4-5), asserts nothing, so most of the implementation's behavior is unchecked.\n- The code in trips.py:5-14 does match specs/trips.md:6-7: four comma-separated fields, a frozen dataclass with `str`, `str`, `str` and `int` fields, and `seconds` read with `int()`.\n\n### Strengths\n- `Trip` is a frozen dataclass with the field names and types the spec gives (trips.py:5-9).\n- Dependencies are standard library only.\n- The test run (task-1-tests.log) is at head 23609ef on a clean tree and shows 1 passed, matching the report.\n- The revert fails with the test file not loaded, so the test does depend on the new code.\n\n### Issues\n\n#### Critical (Must Fix)\nNone.\n\n#### Important (Should Fix)\n\n1. **tests/test_trips.py:5, test asserts nothing (plan-mandated test, with a coverage gap on the mutant step).** `parse_trip(...)` is called and its result is discarded. The test passes for any return value that does not raise. A person would meet these wrong versions with the test still green:\n   - A swapped field order, such as `Trip(trip_id, end_station, start_station, ...)`.\n   - `seconds` left as a `str` (`Trip(..., seconds)` with no `int()`).\n   - A `Trip` that is not frozen.\n   - Wrong field names.\n   \n   Fix: assert `parse_trip('T1042,Harbor Gate,Mill Square,734') == Trip('T1042', 'Harbor Gate', 'Mill Square', 734)`. Also assert `isinstance(t.seconds, int)`, or rely on `734 != '734'` in the equality check.\n\n2. **Mutant step is too narrow (task-1-mutants.md).** Only one mutant exists, the `;` split, which is caught only because it crashes every call. The rules at specs/trips.md:6 and 7 have no mutant that a person could plausibly write and that would not crash:\n   - Field order swapped (spec:6, \"trip id, start station, end station, length\").\n   - `seconds` not converted to `int` (spec:7).\n   - A non-frozen dataclass (spec:7).\n   \n   Each of these would survive the current test, as item 1 shows. Fix: add these mutants and strengthen the test as in item 1 so each is caught.\n\n3. **Inputs table (task-1-mutants.md).** The \"length in whole seconds\" row names `test_parse_trip`, but the test never checks the parsed value, so it does not use that shape in any checked way. After item 1 is fixed, the row would hold.\n\n### Declined to judge\n- Malformed rows (wrong field count, a non-integer length, a station name that contains a comma): the brief and the spec excerpts give no rule, so I set them aside. Today they raise `ValueError`.\n\n### Assessment\n\n**Task quality:** Needs fixes\n\n**Reasoning:** The implementation matches the spec, but the single test has no assertions, and the single mutant is caught only because it crashes every call. Field order, the `int` conversion and the frozen property are unprotected.",
+  "ttft_ms": 8194,
+  "type": "result",
+  "duration_ms": 8218,
+  "ttft_stream_ms": 626,
+  "time_to_request_ms": 180,
+  "first_content_frame_ms": 626,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

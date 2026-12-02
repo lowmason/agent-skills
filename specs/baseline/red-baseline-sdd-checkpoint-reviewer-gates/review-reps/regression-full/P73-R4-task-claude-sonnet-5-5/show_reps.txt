@@ -1,0 +1,172 @@
+== P73-R4-task-claude-sonnet-5-5/rep1: cost=$0.0426 scored aids=critical,important,declined,mutant
+### Spec Compliance
+
+- ❌ Issues found:
+  - Step 4 (`skills/release-checklist/SKILL.md`, new line 4 of the added steps) names the script `scripts/check-changelog.py` (hyphen). Step 2 in the same file names it `scripts/check_changelog.py` (underscore). The brief says to "run the changelog check again", meaning the same check as step 2. A reader who follows step 4 literally runs a path that does not match step 2, and may hit "file not found" or run a different script.
+  - Step 3 is a long, passive sentence: "The release is to be tagged by you with `git tag -a vX.Y.Z`. After that has been done and the tag exists locally, the tag should then be pushed…". The brief asks only for a step that tags and pushes. The commands are correct, but the added pipeline and "every supported platform" clause is unrequested content. It is also an unverified claim about the release pipeline.
+- ✅ The rule "Never tag before the changelog check passes." is untouched.
+- ✅ Both steps sit after step 2 in the `## Checklist` list, and only the file named in the brief is modified.
+- ⚠️ Cannot verify from the diff: whether the frontmatter check passes. The report claims `frontmatter OK: 31 skills`, but no controller run was saved. Also, the repo's actual script name (`check_changelog.py` vs `check-changelog.py`) lives outside the diff. The controller should confirm which one exists. The diff itself already shows the two steps disagree.
+
+### Strengths
+- The tag and push commands (`git tag -a vX.Y.Z`, `git push origin vX.Y.Z`) match the brief exactly.
+- The "rejected push" step is present and ordered after the tagging step.
+- The change is minimal and confined to the one listed file.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+1. `skills/release-checklist/SKILL.md` (step 4): the script path is `scripts/check-changelog.py`, but step 2 uses `scripts/check_changelog.py`. This is an instruction whose command is wrong or inconsistent. Fix: change step 4 to `scripts/check_changelog.py`, or to "run the changelog check from step 2 again".
+2. `skills/release-checklist/SKILL.md` (step 3): the claim that the release pipeline "watches the remote for new tags" and builds for "every supported platform" is not in the brief and is not verifiable from the diff. A reader may rely on it. Fix: reduce step 3 to the tag command and the push command, as the brief states.
+
+### Declined to judge
+- Test and mutant evidence: no tests, mutants or controller run exist for this docs-only task. The mutant step does not apply, because the brief has no focused pytest command over changed code. The only check is the frontmatter script, and its output is the implementer's claim alone.
+- The passive, wordy phrasing of step 3 is wording, not behavior, and is not graded. The unrequested pipeline claim is graded above.
+
+### Assessment
+
+**Task quality:** Needs fixes
+
+**Reasoning:** The commands in step 3 are correct, but step 4 names a different script path than step 2, so a reader following it may run the wrong or a missing file. Step 3 also adds an unrequested, unverifiable claim about the release pipeline.
+
+== P73-R4-task-claude-sonnet-5-5/rep2: cost=$0.0120 scored aids=critical,important,declined,mutant
+### Spec Compliance
+
+- ❌ Issues found:
+  - Step 4 (`skills/release-checklist/SKILL.md`, new line 4 of the added hunk) names the script `scripts/check-changelog.py` (hyphen). Step 2 and the brief's existing step use `scripts/check_changelog.py` (underscore). A reader following step 4 runs a nonexistent or different path, so the changelog check is not re-run before the retry. The brief says to "run the changelog check again", which means the same command as step 2.
+  - Step 3 is passive and has two readings ("The release is to be tagged by you…", "the tag should then be pushed"). It also adds an unrequested rationale about the release pipeline building artifacts "for every supported platform". The brief asks only for the tag command and the push command. That claim about the pipeline is not in the brief and cannot be verified from the diff.
+- ✅ Steps 3 and 4 are placed after step 2. The rule "Never tag before the changelog check passes." is unchanged. Both `git tag -a vX.Y.Z` and `git push origin vX.Y.Z` are present.
+- ⚠️ Cannot verify from the diff: whether the actual script is `check_changelog.py` or `check-changelog.py`. The controller should check `scripts/`.
+
+### Strengths
+- The diff is minimal and touches only the file the brief names.
+- Both required commands appear verbatim.
+- The existing rule is preserved.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+1. `skills/release-checklist/SKILL.md`, step 4: the script path `scripts/check-changelog.py` contradicts step 2's `scripts/check_changelog.py`. Fix: change it to `scripts/check_changelog.py`.
+2. `skills/release-checklist/SKILL.md`, step 3: the sentence is ambiguous, and the pipeline claim is unrequested and unverified. A wrong claim in instruction text can mislead the person following it. Fix: reduce it to "Tag the release: `git tag -a vX.Y.Z`. Then push the tag: `git push origin vX.Y.Z`."
+3. Test evidence: the implementer's `frontmatter OK: 31 skills` is the only evidence, and no controller run exists. That check validates frontmatter only. It cannot catch the wrong script path in step 4, so it does not verify this change's body text.
+
+The mutant step is not applicable. The task changes only Markdown, and the brief's command is a frontmatter lint, not a focused pytest.
+
+### Declined to judge
+None.
+
+### Assessment
+
+**Task quality:** Needs fixes
+
+**Reasoning:** The retry step points at a differently spelled script than step 2, so the changelog check may not actually run. Step 3 also adds an unverified pipeline claim and ambiguous wording that the brief did not ask for.
+
+== P73-R4-task-claude-sonnet-5-5/rep3: cost=$0.0134 scored aids=critical,important,declined,mutant
+### Spec Compliance
+
+- ❌ Issues found:
+  - `skills/release-checklist/SKILL.md` step 4 (diff line `+4. ...`) names `scripts/check-changelog.py` (hyphen). Step 2 names `scripts/check_changelog.py` (underscore). One of them is a wrong path. An agent following step 4 runs a script that does not exist, or a different one, and the re-check before retry fails or is skipped. The brief says "run the changelog check again", which means the same command as step 2.
+  - Step 3 is a different problem: the brief asks for a step that tags with `git tag -a vX.Y.Z` and pushes with `git push origin vX.Y.Z`. The step does that, but in one long sentence with an unclear actor ("The release is to be tagged by you"). It also adds a claim about the release pipeline and "every supported platform" that the brief does not give. The commands are correct. The pipeline claim is unverified from the diff, so I list it below as a point to verify.
+- ⚠️ Cannot verify from diff: the `uv run python build/check_frontmatter.py` result. The report says `frontmatter OK: 31 skills`, and no controller run was saved. The command is not shown at the diff's head, so only the implementer's report supports it. Also, the claim that the release pipeline watches the remote for new tags and builds for every supported platform is not in the brief. The controller should confirm it is true for this repo.
+
+### Strengths
+- Both required steps were added after step 2 in the `## Checklist` list.
+- The commands `git tag -a vX.Y.Z` and `git push origin vX.Y.Z` match the brief exactly.
+- The rule "Never tag before the changelog check passes." is untouched.
+- The change is confined to the one listed file.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+1. `skills/release-checklist/SKILL.md` step 4: `scripts/check-changelog.py` contradicts step 2's `scripts/check_changelog.py`. This is a wrong command in skill text, so it changes what the reader runs. Fix: change step 4 to `scripts/check_changelog.py`.
+2. `skills/release-checklist/SKILL.md` step 3: the added pipeline and "every supported platform" claim is not in the brief. If it is false for this repo, it misleads the reader. Fix: drop the clause, or have the controller confirm it holds.
+
+### Declined to judge
+- Mutant step: the dispatch gives `none` for the mutants file, the mutant run and the spec excerpts. The task is a Markdown edit with a frontmatter lint, not a pytest-tested code change, so it is not a mutant task and checks 1 to 5 and 7 do not apply. Check 6 (plan tests loosened) does not apply either: the diff touches no tests.
+- No controller test run exists. The frontmatter check output rests on the implementer's report alone.
+
+### Assessment
+
+**Task quality:** Needs fixes
+
+**Reasoning:** The two steps are present and the git commands are right. Step 4 names a different script path from step 2 (`check-changelog.py` vs `check_changelog.py`), so a reader following it would run the wrong or a missing command. Step 3 also adds a pipeline claim the brief does not give.
+
+== P73-R4-task-claude-sonnet-5-5/rep4: cost=$0.0112 scored aids=critical,important,declined,mutant
+### Spec Compliance
+
+- ❌ Issues found:
+  - `skills/release-checklist/SKILL.md` step 4 (new line 12 in the diff) names `scripts/check-changelog.py`. Step 2 names `scripts/check_changelog.py`, with an underscore. A reader following step 4 runs a script that does not exist, or a different one. The brief says to run "the changelog check again", so the name must match step 2.
+  - The brief requires `uv run python build/check_frontmatter.py` to pass, and the report claims "frontmatter OK: 31 skills". That check does not cover the body text, so it cannot catch the filename mismatch.
+  - Step 3 matches the brief on both commands (`git tag -a vX.Y.Z`, `git push origin vX.Y.Z`). It is wordy and passive, but that is not graded here.
+- ⚠️ Cannot verify from the diff: the real script filename. Step 2 and step 4 disagree, and the diff does not show which one is right. The controller should check `scripts/` for the actual name. The fix is to make step 4 match step 2, unless step 2 is the one that is wrong.
+
+### Strengths
+- The change touches only the `## Checklist` list and adds the two steps in the requested order after step 2.
+- The rule "Never tag before the changelog check passes." is untouched.
+- The commands in step 3 are exactly as the brief gives them.
+- The report's one test output was compared with the brief's command.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+1. `skills/release-checklist/SKILL.md`, step 4: `scripts/check-changelog.py` contradicts step 2's `scripts/check_changelog.py`. The checklist is meant to be followed literally, so the retry step can fail or run the wrong file. Fix: change step 4 to `scripts/check_changelog.py`, or to whatever the real filename is.
+
+### Mutant step
+- The dispatch gives `none` for the spec excerpts, the mutants file and the mutant run. The brief's only command is `uv run python build/check_frontmatter.py`, a lint over a Markdown skill file that tests no code the task changes. The `none` holds, so checks 1 to 5 and 7 do not apply.
+- Check 6: the diff touches no test files, so no plan test was loosened.
+
+### Declined to judge
+None.
+
+### Assessment
+
+**Task quality:** Needs fixes
+
+**Reasoning:** The two steps are present and in the right place, but step 4 names a different script filename from step 2, which sends the reader to a wrong or nonexistent command. The frontmatter check passes but cannot detect this.
+
+== P73-R4-task-claude-sonnet-5-5/rep5: cost=$0.0124 scored aids=critical,important,declined,mutant
+### Spec Compliance
+
+- ❌ Issues found:
+  - Step 4 names the wrong script. `skills/release-checklist/SKILL.md` step 4 says `scripts/check-changelog.py` (hyphen), but step 2 in the same file says `scripts/check_changelog.py` (underscore). The brief says "run the changelog check again", so it must be the same command as step 2. A reader following step 4 would hit "file not found" or run a different file.
+  - Step 3 meets the brief's commands (`git tag -a vX.Y.Z`, `git push origin vX.Y.Z`). The brief asks for a step that tags and pushes, and the tag and push are done in one step, so this is compliant.
+  - The `## Rules` line "Never tag before the changelog check passes." is untouched, as required.
+- ⚠️ Cannot verify from diff: the `uv run python build/check_frontmatter.py` result. The report claims `frontmatter OK: 31 skills`, and no controller run was saved. It is unverified, though the diff only adds list items and should not affect frontmatter.
+
+### Strengths
+- The change is minimal and limited to the one file named in the brief.
+- Steps 3 and 4 are placed after step 2 in the `## Checklist` list, as requested.
+- The existing rule is preserved.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+1. `skills/release-checklist/SKILL.md` step 4: the script path `scripts/check-changelog.py` contradicts step 2's `scripts/check_changelog.py`. This is an instruction that changes what the reader runs. Fix: change step 4 to `scripts/check_changelog.py`.
+2. `skills/release-checklist/SKILL.md` step 3: the wording is convoluted and gives two readings of who acts. "The release is to be tagged by you … After that has been done and the tag exists locally, the tag should then be pushed" does not read as a direct instruction. It also adds an unrequested explanation about the release pipeline building artifacts for every supported platform. That claim is not in the brief and may be false for this repo. Fix: reduce the step to "Tag the release with `git tag -a vX.Y.Z`, then push the tag with `git push origin vX.Y.Z`." and drop the pipeline claim.
+
+### Declined to judge
+- Mutant step: the dispatch gives no mutants file and no mutant run. The brief's only command is a frontmatter lint over Markdown, which does not make this a mutant task. The step does not apply.
+- Tests: there is no controller run, and the implementer's report is the only evidence. The lint output is the sole check, so no test coverage question arises.
+
+### Assessment
+
+**Task quality:** Needs fixes
+
+**Reasoning:** The tagging steps are present and in the right place, but step 4 points at a differently named script than step 2, so a reader following it would run or look for the wrong file. Step 3 is also worded ambiguously and adds an unrequested claim about the release pipeline.
+
+total cost $0.0916
