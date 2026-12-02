@@ -1197,3 +1197,13 @@ Closed deferred items:
 
 Closed deferred items:
 - "The note scanner reads a code span across note lines, so an odd backtick count in one note hides every" (deferred by deferred-2026-12-01): code spans pair within each note line's piece, so a stray backtick no longer hides later notes, in the stats or the history draft.
+
+## /deferred — 2026-12-02
+
+Closed deferred items:
+- "Newline handling in the citation reader (plan 43's final review, issue 4, folding in the" (deferred by 43-claude-code-drift-automation): a CRLF file reads the same on both read paths, trailing whitespace has its own message, and `baseline cite` keeps line endings, with new tests.
+- "**The statement-readings kit's scorer accepts adjudicator rulings that quote no words (plan 83, final" (deferred by 83-statement-level-readings): an empty-quote ruling other than `unclear` scores as `unclear`, with a new selftest case; plan 83's runs not re-scored.
+- "**`check_range_end` can stop a book build on a number-only body line (final code review of the" (deferred by claude/deferred-07da07 Step 4b review): `check_range_end` counts only titled entries, with two new cases; the book builds were not rerun.
+- "`probes.save_fixtures` (`build/cc_guide/probes.py`) replaces a scratch folder name (`probe_checks.SCRATCH_RE`," (deferred by 115-cc-guide-probe-upkeep-and-worktree-probe): side files get the `SCRATCH_RE` pass too, with a new test.
+- "Harmless names before git that no list holds, such as the locale variables (`LC_ALL`, `LANG`, `LC_*`), are" (deferred by 121-readonly-guard-glued-qualifier-and-git-config): the locale names join `GIT_ENV_NAMES` as the owner's exception, with an allow test.
+- "`build/check_reference_tocs.py --write` on a file whose `## Contents` is not its first `## ` heading adds a" (deferred by 118-portability-lints-and-skill-checks): `--write` removes a late `## Contents` before it writes the block, with a new test.

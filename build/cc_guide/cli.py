@@ -359,7 +359,7 @@ def run_baseline(args, cache: Path, today: date) -> int:
             ids_by_path[path] = file_citation(path, text)[0].ids
         recorded = baseline.record_cites(state, ids_by_path, set(readable))
         for path, text, stamp in stamped:  # all checked before any write
-            (REPO / path).write_text(text, encoding='utf-8')
+            (REPO / path).write_text(text, encoding='utf-8', newline='')  # keep the file's line endings
             print(f'stamped {path} @{stamp}')
         baseline_path.write_text(dump_baseline(recorded), encoding='utf-8')
         return 0

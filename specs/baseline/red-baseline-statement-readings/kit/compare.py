@@ -345,7 +345,8 @@ def parse_rulings(text: str, cases: list[Case]) -> list[Ruling] | None:
 
 def resolve(phase: Phase, rulings: list[Ruling], planner: list[Entry]) -> list[Outcome]:
     '''Comparison rules 6-9 on each agreed reading, rule 1's and each `reading` ruling's, plus a `no-value` or
-    `unclear` outcome for each such ruling. The Phase's own outcomes are kept.'''
+    `unclear` outcome for each such ruling. A ruling whose quote is empty is scored `unclear`, whatever its verdict.
+    The Phase's own outcomes are kept.'''
     dropped = {int(m.group(2)) for o in phase.outcomes if o.kind == 'returned'
                for m in [RETURNED_RE.match(o.detail)] if m and m.group(1) == 'planner'}
     p_by = _by_sentence([p for i, p in enumerate(planner) if i not in dropped])
@@ -354,11 +355,13 @@ def resolve(phase: Phase, rulings: list[Ruling], planner: list[Entry]) -> list[O
     outcomes = list(phase.outcomes)
     for ruling in rulings:
         case = cases[ruling.case]
-        if ruling.verdict == 'reading':
+        # Spec Design 7: a ruling quotes the words that decide its case, or it is `unclear`.
+        verdict = ruling.verdict if ruling.quote.strip() else 'unclear'
+        if verdict == 'reading':
             readings.append(Reading(case.sentence, case.subject, ruling.slots))
             continue
         ps = p_by.get(case.sentence, [])
-        outcomes.append(Outcome(ruling.verdict, case.sentence, case.subject, None,
+        outcomes.append(Outcome(verdict, case.sentence, case.subject, None,
                                 ps[0].slots if len(ps) == 1 else None,
                                 f'{case.id} rule {case.rule}; quote: {ruling.quote}'))
     for n, on_sentence in sorted(_by_sentence(readings).items()):
@@ -461,6 +464,13 @@ def selftest() -> None:
     out = resolve(phase, parse_rulings(RULINGS, phase.cases), P)
     assert sorted((o.sentence, o.kind) for o in out) == [(2, 'plan-conflict'), (3, 'missing'), (5, 'unclear'),
         (6, 'amended-skip'), (7, 'unchecked'), (8, 'no-value'), (9, 'returned')], sorted((o.sentence, o.kind) for o in out)
+    # A ruling other than `unclear` that quotes no words is scored `unclear` (spec Design 7; plan 83's final review).
+    bare = RULINGS.replace('<quote>R8.</quote>', '<quote> </quote>').replace(
+        '<quote>is x</quote>', '<quote></quote>')
+    out = resolve(phase, parse_rulings(bare, phase.cases), P)
+    assert sorted((o.sentence, o.kind) for o in out) == [(2, 'plan-conflict'), (3, 'missing'), (5, 'unclear'),
+        (6, 'amended-skip'), (7, 'unchecked'), (8, 'unclear'), (9, 'returned'), (10, 'unclear')], \
+        sorted((o.sentence, o.kind) for o in out)
     alone = reader_phase(SENTENCES, A, None, P)                                     # Claude alone
     assert sorted(c.sentence for c in alone.cases) == [2, 3, 5, 6, 8], alone.cases
     assert all(set(c.entries) == {'claude'} for c in alone.cases)

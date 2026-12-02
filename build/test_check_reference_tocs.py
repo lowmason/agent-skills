@@ -137,6 +137,17 @@ def test_a_contents_after_the_first_heading_does_not_count(tmp_path):
     assert crt.toc_entries(crt.render_toc(text)) == ['One', 'Two']
 
 
+def test_write_replaces_a_late_contents_and_keeps_only_one():
+    intro = '# Title\n\nIntro.\n\n'
+    late = '## Contents\n- One\n- Stale\n\n'
+    text = intro + '## One\nBody.\n\n' + late + '## Two\nBody.\n' + 'filler\n' * 100
+    fixed = crt.render_toc(text)
+    assert crt.headings(fixed).count('Contents') == 1
+    assert fixed == (intro + '## Contents\n- One\n- Two\n\n## One\nBody.\n\n## Two\nBody.\n'
+                     + 'filler\n' * 100)
+    assert crt.render_toc(fixed) == fixed
+
+
 MATCHING_FORMS = {
     'tight': '## Contents\n- A\n- B\n\n',
     'blank line after the heading': '## Contents\n\n- A\n- B\n\n',

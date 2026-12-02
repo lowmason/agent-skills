@@ -314,8 +314,10 @@ def citation_slot(path: str, lines: list[str]) -> Slot | str:
 def file_citation(path: str, text: str) -> tuple[Citation | None, list[str]]:
     '''R4.1 and R5 for one file: its citation, and every problem with its
     citation-shaped lines. The citation is None unless the file has exactly
-    one such line, well-formed, at column 0, where R4.1 puts it.'''
-    lines = text.split('\n')
+    one such line, well-formed, at column 0, where R4.1 puts it. A `\r`
+    before a line's `\n` is part of its line ending, so a CRLF file reads as
+    an LF file does.'''
+    lines = [line.removesuffix('\r') for line in text.split('\n')]
     shaped = [i for i, line in enumerate(lines) if CITE_SHAPED_RE.match(line)]
     if not shaped:
         return None, []
@@ -329,9 +331,13 @@ def file_citation(path: str, text: str) -> tuple[Citation | None, list[str]]:
         return None, [f'{where}: a citation goes on {slot.place} (R4.1)'] + problems
     match = slot.form.fullmatch(lines[i])
     if match is None:
-        indented = slot.form.fullmatch(lines[i].strip()) is not None
-        return None, [f'{where}: an indented citation; it starts at column 0' if indented
-                      else f'{where}: malformed citation; the form is {slot.shape}'] + problems
+        if slot.form.fullmatch(lines[i].lstrip()) is not None:
+            problem = f'{where}: an indented citation; it starts at column 0'
+        elif slot.form.fullmatch(lines[i].rstrip()) is not None:
+            problem = f'{where}: trailing whitespace after the citation; remove it'
+        else:
+            problem = f'{where}: malformed citation; the form is {slot.shape}'
+        return None, [problem] + problems
     ids = tuple(match['ids'].split(' '))
     twice = sorted({sid for sid in ids if ids.count(sid) > 1})
     if twice:

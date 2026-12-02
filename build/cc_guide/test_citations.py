@@ -71,6 +71,20 @@ def test_an_indented_citation_is_refused_since_yaml_would_read_it_as_text():
         None, [f'{path}:4: an indented citation; it starts at column 0'])
 
 
+def test_trailing_whitespace_after_a_citation_has_a_message_of_its_own():
+    path = 'skills/demo/SKILL.md'
+    for tail in (' ', '\t'):
+        assert read(path, '---', 'name: demo', HASH + tail, '---') == (
+            None, [f'{path}:3: trailing whitespace after the citation; remove it'])
+
+
+def test_a_crlf_file_reads_its_citation_like_an_lf_file():
+    path = 'skills/demo/SKILL.md'
+    lf = '\n'.join(['---', 'name: demo', HASH, '---', 'Body.', ''])
+    assert guide.file_citation(path, lf.replace('\n', '\r\n')) == guide.file_citation(path, lf) == cited(path, 3)
+    assert guide.file_citation('hooks/gate.sh', '#!/bin/sh\r\n' + HASH + '\r\nexit 0\r\n') == cited('hooks/gate.sh', 2)
+
+
 def test_markdown_without_frontmatter_cites_on_its_first_line_in_the_html_form():
     assert read('CLAUDE.md', HTML, '', '# CLAUDE.md') == cited('CLAUDE.md', 1)
     assert read('hooks/README.md', '# Hooks', '', HTML) == misplaced('hooks/README.md', 3, 'the first line')
