@@ -52,9 +52,10 @@ the template at [code-reviewer.md](code-reviewer.md).
 Model Selection: a small mechanical diff reviews at **standard**; a subtle or
 risky change — and the final whole-branch review — at **capable**. An omitted
 model is never a tier choice: on Claude Code a defined `code-reviewer` runs at
-its pin whatever the diff, and `general-purpose`, like every agent on Codex and
-Gemini, inherits your session's model — usually the most capable and most
-expensive.
+its pin whatever the diff, and `general-purpose` resolves as
+subagent-driven-development's references/model-selection.md says (often your
+session's model, usually the most capable and most expensive). Every agent on
+Codex and Gemini inherits your session's model.
 
 **Placeholders:**
 - `[DESCRIPTION]` - Brief summary of what you built

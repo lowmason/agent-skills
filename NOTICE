@@ -1284,6 +1284,16 @@ Changes from upstream:
     which gives the order: the dispatch's model, the agent's pin,
     CLAUDE_CODE_SUBAGENT_MODEL, then the session model. The text is local,
     and no upstream text was taken.
+  - A /deferred pass (2026-12-02) made the same correction in
+    requesting-code-review/SKILL.md and in subagent-driven-development's
+    implementer-prompt.md and task-reviewer-prompt.md, which each said that
+    an omitted model inherits the session model. Each now points to
+    references/model-selection.md for the resolution order. The same pass
+    changed step 1 of writing-plans' Plan Completion Protocol: a final-review
+    Declined to judge line that a Ruling: line answers is settled, shown
+    beside the ruling, and neither asked about nor deferred, as the two
+    final-review.md gate paragraphs already say. The text is local, and no
+    upstream text was taken.
   - Plan 123 (2026-12-02) also changed the checkpoint trigger in
     subagent-driven-development's SKILL.md (Context Checkpoints) and in
     references/context-checkpoints.md. The trigger was a compaction
