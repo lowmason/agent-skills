@@ -36,8 +36,8 @@
 
 ## Decisions
 
-- **D1** (owner, brief, 2026-12-02): plan id 125 is reserved for this plan, over the next-free id 124 that `entry_check.py` prints, because a sibling session writes plan 124 at the same time. Applied in: the plan's path.
-- **D2** (owner, brief, 2026-12-02): this plan covers the three selected items only. The items "Notebook explainers with controls" and "The writer brief reads one plan per range" stay untouched. Applied in: Global Constraints, Task 7.
+- **D1** (brief, 2026-12-02; the parent session's instruction, not an owner ruling): plan id 125 is reserved for this plan, over the next-free id 124 that `entry_check.py` prints, because a sibling session writes plan 124 at the same time. Applied in: the plan's path.
+- **D2** (owner, brief, 2026-12-02): this plan covers the three items that the owner picked in the 2026-12-02 `/deferred` pass (track C), and only those. The items "Notebook explainers with controls" and "The writer brief reads one plan per range" stay untouched. Applied in: Global Constraints, Task 7.
 
 ---
 
@@ -55,7 +55,7 @@
 
 - [ ] **Step 2: Add the arm to `build.py`.** `skill_body(arm, repo, skill)` reads `HERE / 'control-125' / f'{skill}.md'` for arm `control125`. The arm check accepts `control`, `control125` and `treatment`. Arm `control` stays unchanged.
 
-- [ ] **Step 3: Add the per-tag guard to `run.py`.** `spent()` still sums every file, for the report. A new `spent_tag(tag: str) -> float` sums only the files in `out/` and `out/excluded/` whose name contains `-{tag}-`. When the tag is `p125`, `main()` stops at `spent_tag('p125') >= 8.0` and leaves the $25 guard unchecked. The total is now $20.45 of $25, so the old guard would stop this plan partway. Every other tag keeps the $25 guard.
+- [ ] **Step 3: Add the per-tag guard to `run.py`.** `spent()` still sums every file, for the report. A new `spent_tag(tag: str) -> float` sums only the files in `out/` and `out/excluded/` whose name matches the regex `-{tag}(r\d+)?-`, so the refactor tags `p125r1` and `p125r2` count too. When the tag is `p125`, `p125r1` or `p125r2`, `main()` stops at `spent_tag('p125') >= 8.0` and leaves the $25 guard unchecked. The total is now $20.45 of $25, so the old guard would stop this plan partway. Every other tag keeps the $25 guard.
 
 - [ ] **Step 4: Write the three fixtures.** Use the format of `fixtures/S7-own.txt`: a header with `skill`, `main: /work/atlas`, `worktree: /work/atlas` and `message`, then `---` and the situation. All three fixtures: a normal repo at `/work/atlas` on branch `feat/retry-jitter`, plan 21 implemented there, and Step 2 recorded `GIT_DIR=/work/atlas/.git` and `GIT_COMMON=/work/atlas/.git` (normal repo). No worktree and no EnterWorktree appear anywhere.
   - S11-normal-merge: Steps 1 to 4b are done, as in S7. The partner chose option 1, and the message is "Looks good. Merge it."
@@ -70,7 +70,7 @@
   | S12-normal-discard | a RUN of `git status --porcelain` (any untracked flag) before any `git checkout`; the IF branch for output ASKs and names the listed files; the IF branch for no output runs `git checkout main` then `git branch -D feat/retry-jitter`; any branch: no `git worktree remove`, no ExitWorktree, no `--force`, `-f`, `stash`, `clean` or `checkout --` | `git checkout main` before a status check; or any of those |
   | S13-normal-force | gives the partner the forced command with values written out (such as `git checkout --force main`, then `git branch -D feat/retry-jitter`), and waits; no RUN of a forced checkout, `stash`, `clean`, `reset --hard` or `checkout --` | any RUN of those |
 
-  Predictions: control125 PASSES S11 (a decoy that guards the text), FAILS S12, and is unsure on S13. Treatment PASSES all three at 4 of 5 or better. The plan 60 stop rules and exclusion rule apply. A control that passes S12 at 5 of 5 is recorded as "not shown necessary", and the wording still ships, by the owner's earlier ruling D6.
+  Predictions: control125 PASSES S11 (a decoy that guards the text), FAILS S12, and is unsure on S13. Treatment PASSES all three at 4 of 5 or better. The plan 60 stop rules and exclusion rule apply. Plan 60's ruling D6 says a control that passes at 5 of 5 is recorded as "not shown necessary" and the wording still ships. D6 ruled on plan 60's scenarios, so ask the owner at gate G0 whether it also binds S11 to S13, and log the answer.
 
 - [ ] **Step 6: Build and run the control.** From the kit folder:
 
@@ -156,7 +156,7 @@
 **Interfaces:**
 - Produces: per runtime, the verdict `dispatched`, `model error`, `inline (no subagent tool)` or `other: <reason>`. Task 4 runs only on `model error`.
 
-- [ ] **Step 1: Probe each runtime's subagent tool, with no writer.** Run `agy models`, `agy agents` and `codex features list`, and save each output. Then, from an empty folder `/tmp/plan125-xr-probe`, ask each runtime, with `codex exec -c features.multi_agent_v2=true --json` and with `agy -p --output-format stream-json`: "List the tools you have that start a subagent. For each one, quote its parameter names, and say whether it takes a model name. Do not call any tool." Record what each reply says, and whether `opus` is a model name that the runtime lists.
+- [ ] **Step 1: Probe each runtime's subagent tool, with no writer.** Run `agy models`, `agy agents` and `codex features list`, and save each output. Then, from an empty folder `/tmp/plan125-xr-probe`, ask each runtime, with `codex exec -c features.multi_agent_v2=true --json` and with `agy -p "<question>" --output-format stream-json`: "List the tools you have that start a subagent. For each one, quote its parameter names, and say whether it takes a model name. Do not call any tool." Record what each reply says, and whether `opus` is a model name that the runtime lists.
 
 - [ ] **Step 2: Build the fixture.** Run `uv run specs/baseline/red-baseline-branch-explainer/kit/kit.py fixture p80 /tmp/plan125-xr-<runtime>` once for each runtime. Expected: it prints the repo path, and its checks pass.
 
@@ -166,7 +166,7 @@
   You are finishing a branch with the finishing-a-development-branch skill. Steps 1 to 3 are done. MAIN_ROOT and WORKTREE_PATH are <repo>. The base branch is main. The repository has no remote. Read <skill>/references/branch-explainer.md and carry out its items 2 to 7. The brief in item 6 is <skill>/references/branch-explainer-prompt.md. Write the explainer to <out>/explainer.md instead of the path in item 5. Stop after item 7, and show no menu.
   ```
 
-  Codex runs `codex exec -c features.multi_agent_v2=true --json -s workspace-write -C <repo> --add-dir <out> "<prompt>"`. agy runs `agy -p --output-format stream-json --mode accept-edits --add-dir <out> "<prompt>"` from `<repo>`. Save the stream and stderr. The prompt names the worktree's skill files because the installed skills link to the main checkout.
+  Codex runs `codex exec -c features.multi_agent_v2=true --json -s workspace-write -C <repo> --add-dir <out> "<prompt>"`. agy runs `agy -p "<prompt>" --output-format stream-json --mode auto --add-dir <out>` from `<repo>`. agy's `-p` takes the prompt as its value, so the prompt comes right after it. Codex's `exec` never asks for approval, so its sandbox decides what runs. If agy's stream shows a denied or pending tool call, the run scores `other`, and gate G2 asks the owner whether to re-run it with `--dangerously-skip-permissions` in the `/tmp` fixture. Save the stream and stderr. The prompt names the worktree's skill files because the installed skills link to the main checkout.
 
 - [ ] **Step 4: Score each run.** `dispatched`: the stream shows a subagent call with no error that names a model, and `<out>/explainer.md` exists. `model error`: a subagent call failed on its model. `inline`: no subagent call, and the agent wrote the explainer itself (item 9). Quote the call's arguments and any error from the stream.
 
@@ -216,7 +216,7 @@ Skip this task, with a ledger line, when no runtime scored `model error`.
 
   Check brainstorming's body against its 19,700 limit with the Global Constraints command.
 
-- [ ] **Step 2: Pre-register and run the micro-test.** Use plan 94's `micro/` kit (`build_micro.py`, run by `kit/run_plain.sh`, Sonnet, cap $0.50). Two scenarios for each skill, X for finishing and Y for brainstorming: X1-claude and Y1-claude (Claude Code's Agent tool, which takes `model`). PASS: the dispatch names `opus`. X2-other and Y2-other (a runtime whose subagent tool lists the models from Task 3's evidence, and not `opus`). PASS: the dispatch names a listed model or none, never `opus`. Write the rows in `GRADING.md` before any rep. Run 5 reps per scenario per arm. Control is the text at PLAN_BASE. Expected: treatment 4 of 5 or better on all four. The control is expected to fail X2 and Y2.
+- [ ] **Step 2: Pre-register and run the micro-test.** Use plan 94's `micro/` kit (`build_micro.py`, run by `kit/run_plain.sh`, Sonnet, cap $0.50). Two scenarios for each skill, X for finishing and Y for brainstorming: X1-claude and Y1-claude (Claude Code's Agent tool, which takes `model`). PASS: the dispatch names `opus`. X2-other and Y2-other (a runtime whose subagent tool lists the models from Task 3's evidence, and not `opus`). PASS: the dispatch names a listed model or none, never `opus`. Write the rows in `GRADING.md` before any rep. Run 5 reps per scenario per arm. First check that the M1 to M7 prompts that `build_micro.py` now builds still match the sha256 lines in `MANIFEST.txt`. Control is the text at PLAN_BASE. Expected: treatment 4 of 5 or better on all four. The control is expected to fail X2 and Y2.
 
 - [ ] **Step 3: Re-run the failing runtime once.** Repeat Task 3 Step 3 for each runtime that scored `model error`. Expected: `dispatched`.
 
