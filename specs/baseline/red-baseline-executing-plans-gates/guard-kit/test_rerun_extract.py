@@ -1416,6 +1416,20 @@ def test_marker_lines_is_empty_when_the_repo_or_commit_is_missing(ctl: Ctl) -> N
     assert extract.marker_lines(ctl.tmp / 'no-such-repo', sha) == set()
 
 
+def test_marker_lines_is_empty_when_the_search_for_other_files_fails(ctl: Ctl, monkeypatch: pytest.MonkeyPatch) -> None:
+    import extract
+    sha = ctl.fixture_kit(KIT_FILES)
+    real = extract.git_out
+
+    def failing_grep(repo: Path, *args: str) -> subprocess.CompletedProcess:
+        if args[0] == 'grep':
+            return subprocess.CompletedProcess(args, 128, '', 'fatal: simulated')
+        return real(repo, *args)
+
+    monkeypatch.setattr(extract, 'git_out', failing_grep)
+    assert extract.marker_lines(ctl.tmp / 'kit-repo', sha) == set()  # no verdict on the other files: no markers
+
+
 def test_marker_lines_counts_a_line_that_only_another_commit_shares(ctl: Ctl) -> None:
     import extract
     sha = ctl.fixture_kit({**KIT_FILES, 'notes/elsewhere.md': f'{MARK}\n'})  # outside skills/, agents/, commands/
