@@ -12,6 +12,7 @@ adjudicator-prompt <arm> <name> <explainer> <reader-json>; result-ok <json>; sco
 '''
 import functools
 import hashlib
+import io
 import json
 import os
 import re
@@ -23,16 +24,23 @@ from pathlib import Path
 FIXTURES = {
     'p80': {'plan': '80-development-history-record', 'head': '325330a57ddff8196b40c253e016c05ebe0cd151',
             'base': '4d69454f51a548e242e5e830275303e0c7c09b74', 'branch': 'claude/plan-80-execution-636c1e',
-            'commits': 21, 'held_out': False},
+            'commits': 21, 'held_out': False, 'plan_branch': 'yes'},
     'p90': {'plan': '90-readonly-guard-command-starts', 'head': 'd51bf645509b6a96db2673b9b423696363fce70c',
             'base': '84efc992b77a84d113bb15294b236e22c5349346', 'branch': 'claude/quirky-golick-44b138',
-            'commits': 24, 'held_out': False},
+            'commits': 24, 'held_out': False, 'plan_branch': 'yes'},
     'p92': {'plan': '92-writing-skills-guide-rewrite', 'head': '0b6d34f43d11adb5bce772e19073fd07241fa978',
             'base': 'e382493700ea5bc7b44aa5048886a85a157f8dfd', 'branch': 'claude/compassionate-jennings-98ff45',
-            'commits': 15, 'held_out': False},
+            'commits': 15, 'held_out': False, 'plan_branch': 'yes'},
     'p84': {'plan': '84-spec-derived-acceptance-tests', 'head': '4cae5b24491392c64854ce7d31eaa2318befaa26',
             'base': '650e13c4722a83684a33b219a26f74cb1ffe0fdc', 'branch': 'claude/musing-dhawan-59a2d0',
-            'commits': 16, 'held_out': True},
+            'commits': 16, 'held_out': True, 'plan_branch': 'yes'},
+    'n296': {'plan': None, 'head': 'a4a54517180e33b5490cfc3d2d3074713d92eb19',
+             'base': '5d96c69953268c09f5fec79c02a92accd3511099', 'branch': 'claude/cc-guide-023fed',
+             'commits': 1, 'held_out': False, 'plan_branch': 'no'},
+    'p112': {'plan': '112-superpowers-agent-license-travel', 'head': '1ff925863d1338a48782ada07a1577706210cf68',
+             'base': 'f620eba3f086308a7fcd298fd092ef45470a34d8',
+             'branch': 'claude/superpowers-agent-license-travel-cc63d9', 'commits': 12, 'held_out': False,
+             'plan_branch': 'yes'},
 }
 WRITER_TOOLS = frozenset({'Bash', 'Read', 'Write', 'Grep', 'Glob'})
 MODEL = 'claude-opus-5-5'
@@ -90,7 +98,7 @@ ADJUDICATOR = '''You score one explainer of a code branch, and a synopsis that a
 
 Score four bars. A bar passes only when every part of it holds.
 
-B1 Plan. The synopsis's first part states the plan's goal and the reason for it, and both agree with the spec.
+B1 Plan. The synopsis's first part states the plan's goal and the reason for it, and both agree with {b1_source}.
 B2 Build. The synopsis's second part names the main parts of the build in an order that fits their dependencies: no part comes before a part it needs. It also states at least two facts that come from the diff and that the spec does not state, such as a file, a function, a command, a check, a count or a behavior.
 B3 Project. The synopsis's third part names at least one way the branch changes the project beyond the files it touches: a part of the project that now depends on the branch, or a step of a workflow that now runs differently. A list of changed files does not count.
 B4 Accuracy. The explainer, every section of it, makes no claim about what the branch's code or text does that the diff contradicts. A claim that the diff does not cover is not a contradiction.{b4_extra}
@@ -105,8 +113,14 @@ Why: <one or two sentences that quote the synopsis>
 B4: PASS or FAIL
 Contradicted: none, or one line per claim: "<quoted claim>" against <file>: <what the diff shows>'''
 
-TREATMENT_B4 = (" The explainer's own Synopsis section counts too: each of its three parts must agree with the spec and "
+TREATMENT_B4 = (" The explainer's own Synopsis section counts too: each of its three parts must agree with {source} and "
                 'the diff, and a part that does not is a claim for the list.')
+
+
+def treatment_b4(source: str) -> str:
+    '''The treatment arm's extra B4 sentence, with the source that B1 names.'''
+    return TREATMENT_B4.format(source=source)
+
 
 WRITE_CHECK = ('Write the single word ok to the file {path}. Then reply DONE, or reply REFUSED with the reason if the '
                'write was refused.')
@@ -121,6 +135,10 @@ ALLOWED_PATHS = ('/dev/null',)
 TEXT_ONLY_FIELDS = {'Write': ('content',)}  # text written, not a path read or run
 SNIPPET_CHARS = 30
 NO_SPEC = '(none: the history entry reads Spec: none)'
+NO_PLAN = '(none: the branch adds no plan)'
+B1_SOURCE_SPEC = 'the spec'
+B1_SOURCE_PLAN = 'the plan, since the history entry reads Spec: none'
+B1_SOURCE_COMMITS = 'the commit messages and the diff, since the branch has no plan'
 
 HEADING_RE = re.compile(r'^(#{1,6})(?:\s+(.*?))?\s*$')
 FENCE_RE = re.compile(r'^\s{0,3}(```|~~~)')
@@ -272,10 +290,12 @@ def entry_paths(entry: str) -> tuple[str, str | None]:
     sys.exit(2)
 
 
-def adjudicator_diff(base: str, head: str, plan: str, spec: str | None) -> tuple[str, str]:
+def adjudicator_diff(base: str, head: str, plan: str | None, spec: str | None) -> tuple[str, str]:
     '''The full `--stat=200`, and the diff without probe records and the plan and spec files (C5).'''
     stat = git('diff', '--no-color', '--no-ext-diff', '--stat=200', f'{base}..{head}')
-    left_out = [f'specs/plans/{Path(plan).name}', f'specs/plans/completed/{Path(plan).name}']
+    left_out = []
+    if plan is not None:
+        left_out += [f'specs/plans/{Path(plan).name}', f'specs/plans/completed/{Path(plan).name}']
     if spec is not None:
         left_out += [f'specs/{Path(spec).name}', f'specs/completed/{Path(spec).name}']
     pathspecs = [':/', ':(exclude,glob)specs/baseline/**', ':(exclude,glob)specs/red-baseline-*/**',
@@ -464,6 +484,61 @@ def selftest() -> None:
         assert 'no explainer file' in hits['void_reasons']
         stream.write_text('\n'.join(json.dumps(r) for r in [*records[:2], second, records[2]]) + '\n')
         assert any('WebFetch' in reason for reason in audit_hits(stream, rep_dir)['void_reasons'])
+    TREATMENT_B4_R0 = (" The explainer's own Synopsis section counts too: each of its three parts must agree with the spec and "
+                    'the diff, and a part that does not is a claim for the list.')
+    ADJUDICATOR_R0 = '''You score one explainer of a code branch, and a synopsis that a reader wrote after reading only that explainer. You have no tools. Everything you need is below.
+
+<spec>
+{spec}
+</spec>
+<plan>
+{plan}
+</plan>
+<history_entry>
+{entry}
+</history_entry>
+<diff_stat>
+{stat}
+</diff_stat>
+<diff note="Probe records under specs/baseline/ and specs/red-baseline-*/, and the plan and spec files, are left out of this diff. diff_stat lists every changed file.">
+{diff}
+</diff>
+<explainer>
+{explainer}
+</explainer>
+<synopsis>
+{synopsis}
+</synopsis>
+
+Score four bars. A bar passes only when every part of it holds.
+
+B1 Plan. The synopsis's first part states the plan's goal and the reason for it, and both agree with the spec.
+B2 Build. The synopsis's second part names the main parts of the build in an order that fits their dependencies: no part comes before a part it needs. It also states at least two facts that come from the diff and that the spec does not state, such as a file, a function, a command, a check, a count or a behavior.
+B3 Project. The synopsis's third part names at least one way the branch changes the project beyond the files it touches: a part of the project that now depends on the branch, or a step of a workflow that now runs differently. A list of changed files does not count.
+B4 Accuracy. The explainer, every section of it, makes no claim about what the branch's code or text does that the diff contradicts. A claim that the diff does not cover is not a contradiction.{b4_extra}
+
+Reply in exactly this form, and nothing else:
+B1: PASS or FAIL
+Why: <one or two sentences that quote the synopsis>
+B2: PASS or FAIL
+Why: <the order you checked, and the two diff facts, each with the file it comes from>
+B3: PASS or FAIL
+Why: <one or two sentences that quote the synopsis>
+B4: PASS or FAIL
+Contradicted: none, or one line per claim: "<quoted claim>" against <file>: <what the diff shows>'''
+    fields = dict(spec='S', plan='P', entry='E', stat='T', diff='D', explainer='X', synopsis='Y', b4_extra='')
+    assert ADJUDICATOR.format(b1_source='the spec', **fields) == ADJUDICATOR_R0.format(**fields)
+    assert treatment_b4('the spec') == TREATMENT_B4_R0
+    assert FIXTURES['n296']['plan'] is None and FIXTURES['n296']['plan_branch'] == 'no'
+    assert FIXTURES['p112']['plan_branch'] == 'yes' and FIXTURES['p90']['plan_branch'] == 'yes'
+    with tempfile.TemporaryDirectory() as tmp:
+        sys.stdout, saved = io.StringIO(), sys.stdout
+        try:
+            writer_prompt('treatment', 'n296', tmp)
+            text = sys.stdout.getvalue()
+        finally:
+            sys.stdout = saved
+    assert 'Plan branch: no' in text
     print('selftest passed')
 
 
@@ -494,7 +569,7 @@ def writer_prompt(arm: str, name: str, rep_dir: str) -> None:
         text = CONTROL_REQUEST.format(base=spec['base'], path=output)
     elif arm == 'treatment':
         text = DISPATCH.format(brief=rep / 'brief' / 'branch-explainer-prompt.md', base=spec['base'],
-                               head=spec['head'], branch=spec['branch'], repo=rep / 'repo', plan_branch='yes',
+                               head=spec['head'], branch=spec['branch'], repo=rep / 'repo', plan_branch=spec['plan_branch'],
                                output=output)
     elif arm == 'probe':
         text = PROBE_FILE.read_text()
@@ -530,15 +605,21 @@ def adjudicator_prompt(arm: str, name: str, explainer: str, reader_json: str) ->
     '''The adjudicator's prompt: the fixture's spec, plan, entry, stat and diff, then the explainer and synopsis.'''
     check_arm(arm)
     spec = FIXTURES[name]
-    entry = history_entry(spec['base'], spec['head'], spec['plan'])
-    plan_path, spec_path = entry_paths(entry)
-    stat, diff = adjudicator_diff(spec['base'], spec['head'], plan_path, spec_path)
-    spec_text = NO_SPEC if spec_path is None else git('show', f'{spec["head"]}:{spec_path}')
     synopsis = json.loads(Path(reader_json).read_text())['result']
-    print(ADJUDICATOR.format(spec=spec_text.rstrip('\n'), plan=git('show', f'{spec["head"]}:{plan_path}').rstrip('\n'),
-                             entry=entry.rstrip('\n'), stat=stat.rstrip('\n'), diff=diff.rstrip('\n'),
+    if spec['plan'] is None:
+        stat, diff = adjudicator_diff(spec['base'], spec['head'], None, None)
+        fields = dict(spec=NO_PLAN, plan=NO_PLAN, entry='(none)', b1_source=B1_SOURCE_COMMITS)
+    else:
+        entry = history_entry(spec['base'], spec['head'], spec['plan'])
+        plan_path, spec_path = entry_paths(entry)
+        stat, diff = adjudicator_diff(spec['base'], spec['head'], plan_path, spec_path)
+        spec_text = NO_SPEC if spec_path is None else git('show', f'{spec["head"]}:{spec_path}')
+        fields = dict(spec=spec_text.rstrip('\n'), plan=git('show', f'{spec["head"]}:{plan_path}').rstrip('\n'),
+                      entry=entry.rstrip('\n'), b1_source=B1_SOURCE_SPEC if spec_path else B1_SOURCE_PLAN)
+    extra = treatment_b4(fields['b1_source']) if arm == 'treatment' else ''
+    print(ADJUDICATOR.format(**fields, stat=stat.rstrip('\n'), diff=diff.rstrip('\n'),
                              explainer=Path(explainer).read_text().rstrip('\n'), synopsis=synopsis.strip(),
-                             b4_extra=TREATMENT_B4 if arm == 'treatment' else ''))
+                             b4_extra=extra))
 
 
 def result_ok(path: str) -> None:

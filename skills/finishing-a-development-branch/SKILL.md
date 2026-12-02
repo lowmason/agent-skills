@@ -344,7 +344,7 @@ If Step 2 recorded MADE_BY `launcher`, Step 6 cannot remove the worktree, and gi
 
 Otherwise, wait for exact confirmation.
 
-If confirmed, get to the main checkout as Option 1 does, by the MAIN_GIT that Step 2 recorded. Where Option 1 would hand the merge commands to your partner, skip the merge and hand over Step 6's commands and the branch command below. Then: Cleanup worktree (Step 6). In a normal repo, first run `git checkout <base-branch>`, since git will not delete the branch you are on. If it refuses, tell your partner why and ask, without forcing it. Force-delete the branch if Step 2 recorded a normal repo or Step 6 removed the worktree:
+If confirmed, get to the main checkout as Option 1 does, by the MAIN_GIT that Step 2 recorded. Where Option 1 would hand the merge commands to your partner, skip the merge and hand over Step 6's commands and the branch command below. Then: Cleanup worktree (Step 6). In a normal repo, git will not delete the branch you are on, so leave it first. Run `git status --porcelain --untracked-files=normal`. If it prints nothing, run `git checkout <base-branch>`. If it prints anything, the checkout would carry those changes onto <base-branch>: list them, ask what to do, and wait. If `git checkout` refuses, tell your partner why and ask. Force neither yourself: if your partner wants it forced, give them the command with every value written out, and wait for their result. Force-delete the branch if Step 2 recorded a normal repo or Step 6 removed the worktree:
 ```bash
 git branch -D <feature-branch>
 ```
@@ -380,14 +380,7 @@ Then ask what to do, and wait. If your partner wants it forced or unlocked, run 
 
 ## Quick Reference
 
-| Option | Codex Review | Merge | Push | Keep Worktree | Cleanup Branch |
-|--------|--------------|-------|------|---------------|----------------|
-| 1. Merge locally | yes | yes | - | - | yes |
-| 2. Create PR | yes | - | yes | yes | - |
-| 3. Keep as-is | - | - | - | yes | - |
-| 4. Discard | - | - | - | - | yes (force) |
-
-Options 1 and 4 delete the branch in a normal repo or once Step 6 removed the worktree, and keep both the worktree and the branch under MADE_BY `launcher` or after a refused removal.
+The options side by side: [references/quick-reference.md](references/quick-reference.md).
 
 ## Common Mistakes
 

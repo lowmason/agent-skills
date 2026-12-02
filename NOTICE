@@ -1341,6 +1341,11 @@ Changes from upstream:
     (specs/baseline/red-baseline-sdd-checkpoint-reviewer-gates/gate-prompts/)
     embed the skills' old and new text, upstream-derived parts included
     (MIT, LICENSE-superpowers).
+  - finishing-a-development-branch's Option 4 checks `git status` before
+    it leaves the branch in a normal repo (plan 125). When the check lists
+    changes, it asks, and a forced checkout goes to the partner as a
+    command. The Quick Reference moved to references/quick-reference.md,
+    so the body stays inside the compaction window.
 
     brainstorming/
     dispatching-parallel-agents/

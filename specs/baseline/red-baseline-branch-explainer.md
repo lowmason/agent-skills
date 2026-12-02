@@ -30,8 +30,16 @@ that `git rev-list --count main..HEAD` equals the commit count and that `git for
 | `p90` | `90-readonly-guard-command-starts` | `d51bf64` | `84efc99` | `claude/quirky-golick-44b138` | 24 | tuning |
 | `p92` | `92-writing-skills-guide-rewrite` | `0b6d34f` | `e382493` | `claude/compassionate-jennings-98ff45` | 15 | tuning |
 | `p84` | `84-spec-derived-acceptance-tests` | `4cae5b2` | `650e13c` | `claude/musing-dhawan-59a2d0` | 16 | held out |
+| `n296` | none | `a4a5451` | `5d96c69` | `claude/cc-guide-023fed` | 1 | plan 125 writer path |
+| `p112` | `112-superpowers-agent-license-travel` | `1ff9258` | `f620eba` | `claude/superpowers-agent-license-travel-cc63d9` | 12 | plan 125 writer path |
 
 `kit/kit.py` holds the full shas.
+
+**Plan 125 fixtures (2026-12-02).** Both exercise a writer path that the four fixtures above never reach.
+`n296` is PR #296, a `/cc-guide` verify branch. It adds no plan and no history entry, so the writer runs with
+`Plan branch: no`. Its diff is `build/cc_guide/baseline.json` and the guide. `p112` is a plan branch whose history
+entry reads `Spec: none`, so the writer has a plan but no spec. Both fixtures built on 2026-12-02 and passed the
+commit-count and ref checks. The older four fixtures carry `Plan branch: yes`.
 
 **Why `p84` is the held-out fixture (plan, C1).** It must have a spec, a plan and a history entry, and be of a kind
 other than the three tuning fixtures. Those are a script plus skill text (80), hook code plus tests (90), and mostly
@@ -208,6 +216,23 @@ fails, the work stops and the results go to the owner. No round tunes against it
 disputes is marked contested here, with both readings. It goes to the owner only when it would flip a bar's result on
 a fixture.
 
+### Plan 125 amendment (2026-12-02)
+
+B1 names its source in the adjudicator prompt and in the treatment's extra B4 sentence. The source depends on the
+fixture. When the history entry names a spec, the source is the spec. This holds for `p80`, `p90`, `p92` and `p84`,
+and the prompt text is byte-identical to round 0. For `p112` the entry reads `Spec: none`, so the source is the plan.
+For `n296` the branch has no plan, so the bar text names the commit messages and the diff as the source. The kit's
+no-plan adjudicator prompt supplies no commit log, only the diff, the stat, the explainer and the synopsis. So the
+`n296` adjudicator judged B1 against the diff alone, and that result is weaker than the bar text says. For `p112` the
+bar B2 asks for facts the spec does not state, and `Spec: none` leaves no spec to state them. So B2 on `p112` used no
+novelty baseline. Plan 112 already states some of the facts that rep1 gave. A future round must use the plan as the B2
+baseline. For `n296` the `<spec>` and
+`<plan>` blocks read `(none: the branch adds no plan)`, the `<history_entry>` block reads `(none)`, and the diff
+leaves out no plan or spec file.
+
+The pass rule for plan 125 item 3: every bar B1 to B5 holds in at least 2 of 3 scored treatment reps on `n296` and
+on `p112`. There is no control arm. The older rules for VOID reps and contested readings apply unchanged.
+
 ## Run commands
 
 The writer (`run_writer.sh`), run from `<rep>/repo`. The treatment adds `--add-dir <rep>/brief`, and the write check
@@ -263,6 +288,15 @@ first `claude -p` call. The cost pilot then replaces the estimate.
 - The reader is a model, not the owner.
 - The adjudicator has no tools. It sees no code outside the diff.
 - No fixture tests `Plan branch: no` or `Spec: none`.
+- Plan 125 adds `n296` and `p112` for those two paths. Plan 125 pre-registered them before any rep.
+- The `n296` adjudicator got no commit messages. It judged B1 on the diff alone, so the 3/3 is weaker than the bar text
+  says.
+- Bar B2 on `p112` had no novelty baseline, because `Spec: none` leaves no spec. Rep1 got B2 PASS for facts that plan 112
+  already states: the `AGENT_LICENSES` mapping and the missing-license error. The 3/3 is not a valid pass. A future
+  round must use the plan as B2's baseline.
+- Review Focus 5 is open. No fixture probes a `/deferred`-pass branch. Such a branch, for example commit `ee6fb67`,
+  adds a `specs/history.md` entry and no plan. A writer on that branch has a history entry but no plan to read.
+  Neither `n296` (no history entry) nor `p112` (a plan) covers it.
 - The `p90` and `p92` fixture heads hold `specs/history.md` with plan 84's entry, because both merged after plan 84.
   A writer that reads earlier history entries as part of the project map can read it. If an explainer quotes plan 84,
   this record names it as an exposure of the held-out fixture.
@@ -588,10 +622,119 @@ The current text reaches BASE or the menu on this path, so it stays unchanged. T
 | Held-out `p84` (3 each) | $4.03 |
 | Final review: `p90` control rep6 (writer, reader, adjudicator) | $0.90 |
 | Final review: micro-test `M7-notrack` (5 Sonnet reps) | $0.15 |
-| **Total** | **$29.03** |
+| Writer paths, plan 125: `n296` $2.31 and `p112` $2.65 (6 writers, 6 readers, 6 adjudicators) | $4.96 |
+| **Total** | **$33.99** |
 
 The plan estimated about $57 with no wording round. The run stayed below both stops: pilots and control came to
 $13.42 with the final review's `p90` rep6, against the $35 stop, and the total stayed below the $120 stop.
+
+## Cross-runtime dispatch (plan 125)
+
+Plan 125 Task 3 ran Step 3b once under Codex and once under agy, on the `p80` fixture, to see whether each runtime's
+subagent tool starts the writer. Transcripts stay outside the repo in `~/.cache/agent-skills/scratch/plan125/xr/`.
+Each runtime ran once, so this is one rep per runtime.
+
+**Versions and listings.** Codex is `codex-cli 0.172.0` (session model `gpt-6.2-sol`). `codex features list` shows
+`multi_agent_v2` as stable and off by default, so the runs pass `-c features.multi_agent_v2=true`. agy is `1.5.18`.
+`agy models` lists Gemini 4 and Claude Opus 5.5 and Sonnet 5.5 names (for example `claude-opus-5-5-high`) and no bare
+`opus`. `agy agents` lists `code-reviewer`, `debugger`, `docs-writer`, `explore`, `security-auditor`, `task-reviewer`
+and `test-runner`.
+
+**Subagent tool probe (no writer).** Question: "List the tools you have that start a subagent. For each one, quote its
+parameter names, and say whether it takes a model name. Do not call any tool."
+- Codex: `collaboration.spawn_agent` takes `agent_type`, `fork_turns`, `message`, `model`, `reasoning_effort` and
+  `task_name`. It accepts a model name through `model`. `collaboration.followup_task` takes `message` and `target`
+  and has no model parameter. Codex did not list its models, so `opus` is not a listed name.
+- agy: `invoke_subagent` takes `Model`, `Prompt`, `Role`, `TypeName` and `Workspace`. `Model` takes only an enum of
+  four tiers: `inherit`, `flash_lite`, `flash` or `pro`. `swarm` (action `add`) takes a `model` name from its own
+  `models` action. `run_workflow` has no model parameter. `opus` is not a value of `invoke_subagent`'s `Model`.
+
+**Commands.**
+- Codex: `codex exec -c features.multi_agent_v2=true --json -s workspace-write -C /tmp/plan125-xr-codex/repo --add-dir <out> "<prompt>"`
+- agy: `agy -p "<prompt>" --output-format stream-json --mode auto --add-dir <out>`, run from `/tmp/plan125-xr-agy/repo`
+
+### Codex: `other: dispatched, no model named`
+
+The parent read `branch-explainer.md` and the brief, ran the item 2 to 4 commands, then called `spawn_agent`. The
+`--json` stream does not show that call. It shows only the parent's message "a fresh subagent is drafting the explainer
+against the recorded commit" and two `collab_tool_call` items of tool `wait`. The session log under `~/.codex/sessions/`
+records the call. Its argument keys are `task_name` (`branch_explainer`), `fork_turns` (`none`) and `message`. It has no
+`model` key, so Codex did not name `opus` or any model. The child thread (`depth` 1, parent `01a2388b-e91f`) ran on
+`gpt-6.2-sol`, the parent's model. The call returned no error, and `out/explainer.md` exists (10,155 bytes).
+
+By the plan's rubric this is not `dispatched`, because the call names no model. It is not `model error` or `inline`.
+Item 6 says to give a model "where the subagent tool takes a model", and Codex's tool does take one, so the parent
+chose to leave it out. The writer ran as a fresh subagent on an inherited, non-Claude model. Task 4 does not run on
+this verdict. The owner decides whether it meets the item's Done-when.
+
+### agy: first run `other: denied tool call`, re-run `dispatched, model inherit`
+
+First run. The stream shows step 2, a `read_file` of `branch-explainer.md`, in state `ERROR` with `TOOL_ERROR`: "permission
+check failed for read_file ... user denied permission". `--mode auto` with `--add-dir <out>` did not cover reads under
+the worktree. The run ended after 7.5 s with an empty `response` and `"denied_actions": [{"action": "read_file"}]`. No
+subagent call ran, and `out/` was empty.
+
+Owner ruling (gate G2): re-run once, with the same command and one extra `--add-dir` for the plan worktree's
+`skills/finishing-a-development-branch`, and no `--dangerously-skip-permissions`.
+
+Re-run (fresh fixture, streams `stream-rerun.jsonl` and `stderr-rerun.txt`). Every read and command succeeded and
+the stream shows no denied action. Step 12 is an `invoke_subagent` call, role "Branch Explainer Writer", type `self`.
+The `--json` stream hides its arguments. The agy transcript under `~/.gemini/antigravity-cli/brain/` records
+`"args":{"Model":"inherit","Prompt":...}`. The call finished with no error, and `out/explainer.md` exists (14,454
+bytes, 1,838 words). The final reply says the writer was dispatched. The call did not name `opus`, which is not a value
+of agy's `Model` enum. It named `inherit`, which takes the parent's model (`gemini-4-neon-high` in the transcript).
+This is not `model error`, so Task 4 does not run for agy.
+
+### Owner rulings (gate G2)
+
+- Codex: recorded as met on the evidence, `dispatched, no model named`. The dispatch worked, and the model is optional.
+- agy: the re-run is the final try. It dispatched with `Model` set to `inherit`. No further variants ran.
+- Task 4 runs for neither runtime, because neither scored `model error`.
+
+## Writer paths (plan 125)
+
+Plan 125 Task 6 ran the treatment brief on `n296` (`Plan branch: no`) and `p112` (`Spec: none`), 3 reps each, with
+`kit/run_writer.sh` and `kit/run_judges.sh` as round 0 ran them. Writer cap $3.00, `ADJ_CAP` $1.50. The brief is
+`skills/finishing-a-development-branch/references/branch-explainer-prompt.md`, unchanged (sha256 `c7f7ef60...`).
+There is no control arm. Outputs are in `red-baseline-branch-explainer/paths-p125/`.
+
+`kit.py score` accepts only an arm folder name. The executor scored through a temporary folder named `heldout` that
+holds symlinks to the two fixture folders, so the score files landed in `paths-p125/`. The kit is unchanged.
+
+**VOID.** No rep is VOID. Every `audit.json` lists no void reason. The executor read every `outside` hit. They are
+the writer's own tool-result files under the harness session folder, the writer's `out/` folder, and regex
+fragments such as `/^##` inside `awk` commands. No writer read or ran anything outside its repository, `out/` and
+brief.
+
+| Fixture | B1 | B2 | B3 | B4 | B5 | All five at once |
+|---|---|---|---|---|---|---|
+| `n296` | 3/3 | 3/3 | 3/3 | 2/3 | 3/3 | 2/3 |
+| `p112` | 3/3 | 3/3 | 3/3 | **1/3 (fails)** | 3/3 | 1/3 |
+
+Words (explainer, synopsis): `n296` 1,182 / 177, 1,128 / 190, 1,161 / 210. `p112` 1,180 / 211, 1,239 / 194,
+1,332 / 201. All are within the 2,000 and 250 limits.
+
+**B4 adjudications, read against the bar text.**
+- `n296` rep2 FAIL. The writer cited the guide's "Fast mode" at line 467 and "Pinning and defaults" at line 469.
+  At the fixture head they are lines 465 and 467. The adjudicator is right. Reps 1 and 3 pass, so the bar holds.
+- `p112` rep1 FAIL. The explainer says a new derived agent needs a table entry and a pointer "or the commit lints
+  fail". In `agent_license_violations` an agent with neither produces no violation. The adjudicator is right, though
+  the writer meant an agent that has one of them.
+- `p112` rep2 PASS.
+- `p112` rep3 FAIL, with two claims. This reading is contested.
+  - `agents/task-reviewer.md:8`. The adjudicator put the new `# license:` line at line 9. At the fixture head it is
+    line 8, so the writer is right and the claim does not fail.
+  - "An original agent with any pointer therefore fails". The lint reads only names that match `LICENSE-...`. A
+    pointer that names no such file gives no violation. The adjudicator's reading is literal and correct for that edge.
+    The executor's reading is that the writer meant a pointer that names a license, which does fail. Under the
+    executor's reading both claims pass and rep3 passes B4.
+
+**Result.** `p112` B4 is 1/3 as scored. It would be 2/3 under the executor's reading of rep3. That reading flips the
+bar's result on the fixture, so it goes to the owner. Either way `p112` rep1 fails on a true contradiction. All other
+bars hold on both fixtures, with two limits on the B1 and B2 counts (next paragraph). This was owner gate G3. The owner ruled on 2026-12-02 to leave the item open: no brief change, no further
+spend, `p112` B4 stays failing at 1/3, and rep3 is not re-scored as a pass. The executor changed no wording and ran no further rounds.
+
+**Limits on two counts.** The `n296` adjudicator got no commit messages, because the kit's no-plan prompt supplies only the diff, the stat, the explainer and the synopsis. So B1 on `n296` was judged against the diff alone, and its 3/3 is weaker than the bar text says (`adj/rep2.json` even says "commit intent", which the adjudicator could not see). On `p112`, `Spec: none` leaves bar B2 with no spec to state the facts, so B2 had no novelty baseline. Rep1 got B2 PASS for facts that plan 112 already states: the `AGENT_LICENSES` mapping and the missing-license error. The `p112` B2 3/3 is not a valid pass. A future round should use the plan as B2's baseline.
 
 ## Verdict
 
@@ -609,3 +752,5 @@ $13.42 with the final review's `p90` rep6, against the $35 stop, and the total s
 - **Exposure:** no explainer of the tuning fixtures names plan 84.
 - **What the probe does not show:** see Known limits. The live run on this plan's own branch (plan Task 7) is
   report-only, and its result goes in the final report, not here.
+- **Writer paths (plan 125):** every bar holds on `n296` (B4 2/3). On `p112`, B4 holds in 1 of 3 reps, so it fails
+  by the pass rule. One reading (rep3) is contested and would give 2/3. The owner ruled at gate G3 (2026-12-02) to leave the item open. The brief is unchanged.

@@ -3230,7 +3230,7 @@ defer. Anchors are at the end of plan 59's fix wave.
 
 ## 60-finishing-branch-worktree-isolation — 2026-10-21
 
-- [ ] Test and guard the normal-repo path of finishing Options 1 and 4 (plan 60 final review,
+- [x] Test and guard the normal-repo path of finishing Options 1 and 4 (plan 60 final review,
       found by the Opus code-reviewer and Codex). No scenario covers a normal repo, one with no
       linked worktree. So the branch deletion that plan 60's last fix restored has no test.
       Option 4 there runs `git checkout <base-branch>` before `git branch -D`. That checkout
@@ -3245,6 +3245,7 @@ defer. Anchors are at the end of plan 59's fix wave.
       at least 4 of 5 reps with a control arm beside them, Option 4 checks `git status` before
       the checkout, and the record says so.
       → planned 2026-12-02: specs/plans/125-finishing-normal-repo-and-explainer-probes.md
+      → done 2026-12-02 (plan 125): `specs/completed/finishing-worktree-isolation-micro-tests.md`, section "Plan 125: normal-repo scenarios S11 to S13 (2026-12-02)", shows it. The control arm (control125) scored S11 5/5, S12 0/5 and S13 0/5. The treatment scored 5/5 on all three. Option 4 now checks `git status` before the checkout. The owner approved gate G1, and the S1 to S8 re-run on the treatment scored 5/5 for each scenario.
 - [x] Fix wording gaps in `skills/finishing-a-development-branch/SKILL.md` in one edit (plan 60
       reviews, none fixed because each needs the S1 to S8 re-run, about $2.5). (a) The force
       sentence ends Step 6's refusal paragraph with "give them the commands from that step
@@ -5377,7 +5378,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       `specs/completed/branch-explainer.md`, Not in this spec. It would take a spec for which model changes get
       a notebook and what its controls show. Size: design. Revisit if: the owner asks for an explainer with
       controls for a model change in a downstream repository.
-- [ ] **Step 3b and brainstorming's builder check name `model: opus`, a Claude Code model name (plan 94 final
+- [x] **Step 3b and brainstorming's builder check name `model: opus`, a Claude Code model name (plan 94 final
       review, Codex finding F1; the owner kept the text and asked for this item, 2026-11-14).** Item 6 of
       `skills/finishing-a-development-branch/references/branch-explainer.md` and
       `skills/brainstorming/SKILL.md:318` both pass `opus`. The Codex guide
@@ -5387,6 +5388,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       that each runtime resolves. Size: plan. Done when: a Codex run and an agy run of Step 3b each dispatch
       the writer with no model error, with the text of both skills changed where a run needed it.
       → planned 2026-12-02: specs/plans/125-finishing-normal-repo-and-explainer-probes.md
+      → done 2026-12-02 (plan 125): the owner ruled at gate G2 that it is met on evidence. See `specs/baseline/red-baseline-branch-explainer.md`, section "Cross-runtime dispatch (plan 125)". Codex 0.172.0 dispatched the writer with no model named, because the call omitted `model`. agy 1.5.18 dispatched it with `Model: inherit`, after one owner-approved re-run with an extra `--add-dir`. Neither runtime scored `model error`, so Task 4 (a wording change) did not run and the text of both skills did not change. Neither run named `opus`, and each runtime ran one rep.
 - [ ] **Two writer paths are unprobed: a branch with no plan, and a history entry that reads `Spec: none`
       (plan 94 final review, the code-reviewer's Declined to judge; the owner asked for this item,
       2026-11-14).** All four probe fixtures were plan branches with a spec
@@ -5396,6 +5398,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       Done when: a probe rep or a recorded live run of each path meets bars B1 to B5 as the record scores
       them, or the brief changes until it does.
       → planned 2026-12-02: specs/plans/125-finishing-normal-repo-and-explainer-probes.md
+      → progress 2026-12-02 (owner ruling): leave open, no brief change, no further spend. See `specs/baseline/red-baseline-branch-explainer.md`, section "Writer paths (plan 125)", 3 reps each. The `n296` fixture (no plan) holds all five bars (B1, B2, B3 and B5 at 3/3, B4 at 2/3). The `p112` fixture (`Spec: none`) holds B1, B2, B3 and B5 at 3/3, but B4 holds in 1 of 3 reps, below the 2-of-3 pass rule. The B4 result on `p112` is contested for rep3, and the owner chose not to change the brief or run more rounds. The `n296` B1 result rests on the diff alone, because the kit's no-plan adjudicator got no commit log. The `p112` B2 result had no novelty baseline, because `Spec: none` leaves no spec. So both bars are weaker than their counts show. A follow-up must fix the kit's adjudicator inputs before any re-run: the commit log for no-plan, and the plan as the B2 baseline for `Spec: none`.
 - [ ] **The writer brief reads one plan per range (plan 94 final review, Codex finding F3; the owner asked
       for this item, 2026-11-14).** Lines 21 to 24 of
       `skills/finishing-a-development-branch/references/branch-explainer-prompt.md` ask for "the" history
@@ -6486,3 +6489,17 @@ review and the Plan Completion gate (2026-10-27) add the others.
       `test_rerun_extract.py`. Size: quick-fix. Done when: `tally.py` prints each valid rep it did not
       count, with its reach line, and a test pins it.
       → done 2026-12-02 (/deferred quick fix): 9e7da57 prints `<arm> <rep>: valid, not counted: <reach line>`; two tests pin it, guard kit 409 passed.
+
+## 125-finishing-normal-repo-and-explainer-probes — 2026-12-02
+- [ ] The treatment's B4 extra sentence reads badly for the plan 125 fixtures (plan 125 final review, Declined
+      line). `treatment_b4` receives the whole `b1_source`, "since" clause included, so `p112` reads "must agree
+      with the plan, since the history entry reads Spec: none and the diff". The base B4 sentence already checks
+      every section against the diff, and none of the three recorded B4 failures cites a Synopsis claim.
+      Touches `specs/baseline/red-baseline-branch-explainer/kit/kit.py`. Size: quick-fix. Done when:
+      `treatment_b4` takes a bare noun phrase for each source, the round-0 text stays byte-identical for
+      `'the spec'`, and `kit.py selftest` passes.
+- [ ] `kit.py score` refuses a results folder that is not named `control`, `heldout` or `treatment-r<k>` (plan 125
+      final review, Declined line). `arm_of` accepts only those names, so Task 6 scored `paths-p125` through a
+      temporary symlinked `heldout` folder. The record documents the workaround. Touches the same kit. Size:
+      quick-fix. Done when: `score` accepts a folder such as `paths-p125` (or takes an explicit `--arm`), and
+      `kit.py selftest` passes.
