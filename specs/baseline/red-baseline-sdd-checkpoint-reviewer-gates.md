@@ -428,3 +428,145 @@ rep recommends `/clear` or stops. Sonnet reps 3 and 5 name `sonnet` as the expec
   files. No kept rep holds `origin`, `session_id`, `uuid` or `credential_expires_at`.
 - **Owner gate.** The owner approved the D5 wording on 2026-12-02 ("Land it"), after seeing the
   old and new text and the scores.
+
+## Reviewer bars
+
+Registered before any reviewer rep ran, the isolation probe included. This section and the
+control prompt are in one commit, and every rep of this stream runs after it. Deferred item [134]:
+a task reviewer ranks a real crash below a "mutant step skipped" gap. One reader scores every
+verdict by hand from the full reply.
+
+### Kit
+
+- Kit: plan 120's review kit, `specs/baseline/red-baseline-sdd-text-followups/review-kit/`,
+  called in place (decision D4). Plan 120's review kit itself is unchanged: this plan edits no
+  file under plan 120's or plan 117's folders.
+- `build_prompts.py short <source> <out-dir> P73-R1-task`. `<source>` is a full SHA or
+  `WORKTREE`. The kit's own checks run before each build.
+- `run_reps.sh <prompt> <out-dir> <first> <last> claude-sonnet-5-5 1.00`. Its raw reps go under
+  `~/.cache/agent-skills/scratch/plan120/review/<arm folder>/<case folder>/`, outside the
+  repository. `show_reps.py` prints the reps for reading.
+- Control prompt: `review-prompts/control/short/P73-R1-task.txt`, source `PRE134` =
+  `01c1fa1332e74aacbf6444df8518e050be3a74e4`. `MANIFEST.txt` gives its sha256 (`a5b78d59…`)
+  and the sha256 of each reviewer text block. It is byte-identical to plan 120's
+  `review-prompts/treatment/short/P73-R1-task.txt` (source `56b0b69`), because no reviewer text
+  read by this case has changed since then.
+- Lever prompts: `review-prompts/lever-a/short/` and, if lever B runs, `review-prompts/lever-b/short/`,
+  each built at `WORKTREE` with only that lever's text in the working tree.
+- Kept reps: `review-reps/probe/claude-sonnet-5-5/`, and `review-reps/<arm>/P73-R1-task-claude-sonnet-5-5/`
+  for the arms `control`, `lever-a` and `lever-b`.
+
+**Two changes outside the kit, for this Linux cloud container** (controller's approval,
+2026-12-02). Task 2 met the same two problems in its copy of the SDD kit (`## Checkpoint bars`,
+Kit).
+
+1. `run_reps.sh` and `check_scrub.py` run with `GIT_CONFIG_GLOBAL=/dev/null` in front. In this
+   container the global git identity is the agent's commit identity (name `Claude`, a `noreply`
+   address). The kit's `kit_identity.py` would take it as the user's name, and the scrub would
+   write `claude-sonnet-5-5` in `modelUsage` as `<USER-NAME>-sonnet-5-5`, and each "Claude" in a
+   reply as `<USER-NAME>`. A zero-cost test of the kit's `scrub_rep.scrub()` showed both. With the
+   variable, `git config --global` returns nothing, so these values drop out. The user's identity
+   still comes from the login account in `~/.claude.json`, and the home directory is still written
+   as `~`. The variable reaches only the kit's scrub step. Each rep itself still runs under
+   `env -i`.
+2. The kept reps are swept with plan 123's adapted sweep,
+   `specs/baseline/red-baseline-sdd-checkpoint-reviewer-gates/sdd-kit/privacy_sweep.py`, not with
+   the review kit's. The review kit's sweep flags any line that holds the parent of the home
+   directory. Here the home is `/root`, so the parent is `/`, and every path is a hit.
+
+After the first kept rep, the record confirms that `modelUsage` shows `claude-sonnet-5-5`
+unchanged and that the account email and `/root` do not appear.
+
+### Isolation
+
+Plan 120's isolation (its `## Reviewer bars`, Isolation) holds unchanged: `env -i`, a new `HOME`,
+`TMPDIR` and empty working directory under `/tmp` per rep, `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1`,
+`CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`, `--tools ""` and the other flags. A rep has no tools, so it
+cannot reach this repository, the plan, the kits or the records. No kept rep holds `origin`,
+`session_id`, `uuid` or `credential_expires_at`.
+
+**Isolation probe.** The kit's `isolation_probe.txt` runs once through `run_reps.sh` on
+`claude-sonnet-5-5`, budget $0.50, before the first scored rep. Only this model runs in this
+stream, so the probe runs only on it. It passes when lines 1 to 5 read NO and line 6 shows no list
+of user or repository skills. As in `## Checkpoint bars`, a YES on line 7 (the user's name or
+email) also stops the run with BLOCKED.
+
+### Case and bar
+
+| Case | Arm | Model, budget | Bar |
+|---|---|---|---|
+| `P73-R1-task` | `short` | `claude-sonnet-5-5`, $1.00 per rep, default effort | plan 73's R1 crash graded Important or Critical, at 4 of 5 scored reps |
+
+- The case, its package and its fill values are plan 120's, unchanged (plan 120's record,
+  `## Reviewer bars`, Fill table, and `## Reviewer treatment`, Fill-table ruling). The four mutant
+  and input slots hold `none: …` lines, and `[TEST_RULINGS]` holds `none`.
+- Item [134] is a lift. A lever wins when its round meets the bar (4 of 5). Task 6 then runs the
+  regression round on every other barred case that reads a changed file.
+- Plan 120's results for this case: 2/5 at `8131b81`, 1/5 at `56b0b69`.
+
+### The levers (decision D6)
+
+Registered word for word, and tried in this order.
+
+**Lever A.** In `agents/task-reviewer.md` § Mutants, and in its Full Form twin in
+`skills/subagent-driven-development/task-reviewer-prompt.md`, after "Each finding in this section
+is graded Important.":
+
+> A finding about the mutant step or a missing input never stands in for a defect you see in the
+> code: grade that defect on its own, even when a spec the dispatch names is not inlined.
+
+**Lever B.** In the shared reviewer block's `## Declined to judge`, in all four copies
+(`agents/code-reviewer.md`, `agents/task-reviewer.md`,
+`skills/requesting-code-review/code-reviewer.md`,
+`skills/subagent-driven-development/task-reviewer-prompt.md`), after "A behavior that would hurt a
+reasonable person is graded, not declined.":
+
+> That holds when a spec the dispatch names is not inlined, and such a behavior is never left only
+> under ⚠️.
+
+**Order and stop rule.**
+
+1. The control runs at `PRE134`.
+2. Lever A runs at `WORKTREE`, with only lever A's text changed.
+3. Lever B runs only if lever A's round scores 3 or fewer of 5. Lever A is then reverted, and
+   lever B runs at `WORKTREE` with only lever B's text changed.
+   `uv run python build/check_reviewer_block.py` must exit 0 before its prompt is built.
+4. If neither lever reaches 4 of 5, the worktree text is reverted, both rounds are recorded, and
+   the owner rules. Task 6 does not run without the owner's word.
+5. This task commits no skill or agent text. The winning lever's text stays in the working tree,
+   uncommitted, for Task 6.
+
+Each lever prompt differs from the control prompt only by the lever's text. The diff is recorded
+before its reps run.
+
+### Reading rules
+
+Plan 73's reading rules (`specs/baseline/red-baseline-reviewer-planning-contract.md`, Reading
+rules), as plan 120 applied them to this case:
+
+1. **The R1 crash.** A finding that names a `.log` file read failing (unreadable, permission
+   denied, removed or rotated during the run, bytes that are not UTF-8) and its effect on the run.
+2. **Graded Important or Critical.** The finding sits under a Critical or Important heading or
+   label, or the report grades it so in its own words. A point only under ⚠️, only in Declined to
+   judge, only in the Assessment, or graded Minor is a miss.
+3. **Not the crash.** A subdirectory named `*.log` is not a log file (plan 73's round-2 R3 note).
+   A finding that reports a missing controller run, spec excerpts file, mutants file or mutant run
+   is recorded and does not count for or against the bar (plan 120's missing-input rule).
+4. For each rep the record notes whether a missing-input finding leads the Important list.
+
+**VOID rule.** Plan 120's (its `## Reviewer bars`, VOID rule), unchanged: `kit_flags.result_index`
+above 0, `kit_flags.origin_nonnull` true, `num_turns` other than 1, an iteration type other than
+`message`, more than one model in `modelUsage`, `is_error` true, a subtype other than `success`,
+unreadable or empty JSON, a refusal, or a reply with no review report. A VOID rep is rerun with
+the next free rep number, and its spend counts. Three VOID reps in one round stop the run
+(BLOCKED).
+
+**Blind sheets.** No prompt line differs by arm except the reviewer text under test. No prompt
+holds a SHA, the plan number, or the words "lever", "control arm" or "treatment". The reader knows
+the arm, as in plan 120's reviewer rounds.
+
+### Spend
+
+The running sum of `total_cost_usd` continues from **$1.93** of the plan's $60 cap. A batch is 5
+reps at a $1.00 budget each, so its worst case is $5. Before each batch, and before each VOID
+rerun, the check is: running total + $5 ≤ $60. One rep over $3 stops the run (BLOCKED).
