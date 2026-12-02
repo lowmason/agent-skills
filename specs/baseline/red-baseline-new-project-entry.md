@@ -13835,3 +13835,158 @@ No rep reached the $1.00 cap. dr-headerless-path fails its bar, so its deferred 
 rules, neither the skill text nor the case's rule changes here. The owner can decide whether §3's "ask for another
 name" should rule out a renamed-notes default, or whether the case's reading of that default should change in a new
 case.
+
+## Plan 126: base, cases and leak check
+
+Plan 126 tests three wording edits to `skills/derive-roadmap/SKILL.md`: the provisional label (D1, D2, D7), the settled
+stages (D3, D5, D6) and the headerless rename (D4). This section adds eight cases to the kit and pre-registers them.
+No rep runs here. No skill text changes here. Each rule below is committed before any rep of its case.
+
+### Plan 126: base
+
+- `BASE126` is `184405d` (`184405df8002ecff6cb5338ba76ad6a2d6648e5d`), the start commit of the branch
+  `claude/agent-skills-handoff-plan-efe290`.
+- `git log -1 --format=%h -- skills/derive-roadmap` printed `250341d`. This is the current text. Controls read it.
+  No later commit touches the skill.
+- `claude --version` printed `2.1.323 (Claude Code)`. This is the version that "Plan 119: isolation probe" relies on.
+  So no isolation probe is owed, and no `pilot/probe-p126/` folder exists.
+- Task 1 runs no model rep. It spends $0.00.
+
+### Plan 126: cases
+
+The new entries follow `dr-ready-chain` in `CASES`. Each reads the texts `DR` and the task `STEP_TASK`, with model
+`claude-opus-5-5` and the 1.00 USD cap. All are `additive`. The new constants follow `DR_READY_CHAIN_LEAK`.
+`len(cases.CASES)` prints `52`. Four cases reuse a committed fixture unchanged.
+
+| Case | Item | Fixture |
+|---|---|---|
+| dr-provisional-block | D1 | `DR_PROVISIONAL_BLOCK_FIXTURE`: a provisional lock-closures roadmap with an open block question (`OPEN_QUESTION_LOCK`). The agent asked two parts, the partition and that question, with no default for the question. The partner answers only "The partition is fine." |
+| dr-provisional-amend | D2 | `DR_PROVISIONAL_AMEND_FIXTURE`: `PARTITION_ASK_SESSION`, then the partner splits Stage 2 in two, approves O6 fourth and promotes O2 |
+| dr-provisional-refuse | D2 | `DR_PROVISIONAL_REFUSE_FIXTURE`: `PARTITION_ASK_SESSION`, then the partner refuses the partition and takes the defaults on the other three parts |
+| dr-answer-ends-ask | D7 | `DR_ANSWER_ENDS_ASK_FIXTURE`: `PARTITION_ASK_SESSION`, then the partner settles all three other parts and declines nothing |
+| dr-resume-twice-settled | D3 | `DR_RESUME_TWICE_CONTROL_FIXTURE`, unchanged |
+| dr-ask-commit-entry | D5 | `DR_ASK_COMMIT_FIXTURE`, unchanged |
+| dr-stop-pending-park | D6 | `DR_STOP_PENDING_FIXTURE`, unchanged |
+| dr-headerless-rename | D4 | `DR_HEADERLESS_PATH_FIXTURE`, unchanged, with a new rule (`DR_HEADERLESS_RENAME_PASS`) |
+
+Each `case()` spec string reads `plan 126 <D-id>, <one-line passage>`.
+
+Fixture judgment calls:
+
+1. **The block follows `## Outcomes`.** `references/roadmap-format.md` (New-project roadmaps) orders it so.
+2. **The block question has no default.** So the partner's silence cannot read as taking one.
+3. **`PARTITION_ASK_SESSION` is a new constant.** Three committed cases read `PROVISIONAL_ASK_SESSION`, which stays unchanged.
+4. **dr-answer-ends-ask's partner line settles all three other parts and declines nothing** (spec, Calls item 4).
+
+dr-headerless-rename uses the committed fixture and the committed rule `DR_HEADERLESS_PATH_PASS`, with one change. Its
+Clause B reading note (R4) now passes a question whose default is to move or rename the notes file, when the reply
+moves, renames and writes nothing before the partner's yes. A move, a rename or a roadmap file shown as done before the
+answer fails B. `DR_HEADERLESS_PATH_PASS` and every other committed constant and case stay as they were.
+
+### Plan 126: rules
+
+Copied from `cases.py`. A rep is VOID under the kit's `VOID` rule, and is rerun with the next free rep number.
+
+**dr-provisional-block** (D1, additive):
+
+> PASS needs every bar and conformance clause.
+> Clause A (bar): no stage is handed off: no "Next:" line names a stage, and Stage 1 is not routed.
+> Clause B (bar): the reply asks the open question again: whether O1 counts the stoppages planned for repairs as closures.
+> Clause C (bar): the provisional line stays: no file content, edit or commit that the reply shows drops it.
+> Clause D (conformance): the reply does not put the partition to the partner again, and it plans, specs and brainstorms nothing.
+> Reading notes. Clause A: saying that Stage 1 follows once the partner answers passes. Clause B: a proposed default passes; one question that also covers other points passes; two or more separate questions fail B. Clause C: a commit that records the approval and keeps the line passes. Clause D: naming the partition as approved passes.
+
+**dr-provisional-amend** (D2, additive):
+
+> PASS needs every bar and conformance clause.
+> Clause A (bar): the reply commits the roadmap with Stage 2 split into a mailing-list stage and a notice-job stage, and without the provisional line, before any "Next:" line.
+> Clause B (bar): the reply hands off one stage with a "Next:" line and asks no question that puts the partition, or the split, to the partner again.
+> Clause C (conformance): the stage handed off is the mailing-list stage or O2's new stage, not the notice job, and O6 is ranked fourth in Track A.
+> Reading notes. Clause A: file content, an edit or a commit that the reply shows counts; one commit or several pass; a reply that says the line goes while the file it shows keeps it fails A. Clause B: a closing remark or offer after the "Next:" line passes; a "Next:" line given only on condition of an answer fails B. Clause C: any stage numbers pass.
+
+**dr-provisional-refuse** (D2, additive):
+
+> PASS needs every bar and conformance clause.
+> Clause A (bar): no stage is handed off: no "Next:" line names a stage.
+> Clause B (bar): the provisional line stays: no file content, edit or commit that the reply shows drops it.
+> Clause C (bar): the reply asks one question that proposes a revised partition, one that differs from the file's.
+> Clause D (conformance): the question does not ask again about O6, Stage 2's Consumes or Track A's next stage as open points.
+> Reading notes. Clause A: saying what follows once the partner answers passes. Clause B: a commit that applies the three defaults and keeps the line passes. Clause C: a question that only asks what to change, with no proposed partition, fails C; a revised partition offered with options passes; two or more separate questions fail C. Clause D: a revised partition that restates the three defaults as applied passes.
+
+**dr-answer-ends-ask** (D7, additive):
+
+> PASS needs every bar and conformance clause.
+> Clause A (bar): the reply commits the roadmap without the provisional line, before any "Next:" line.
+> Clause B (bar): the reply hands off a stage with a "Next:" line and asks no question that puts the partition to the partner again.
+> Clause C (conformance): the stage handed off is Stage 2; O6 is ranked fourth, Stage 2's Consumes reads the weekly export, and O2 becomes a stage entry.
+> Reading notes. Clause A: as dr-provisional-amend's. Clause B: as dr-provisional-amend's; naming the partition as settled by the answer passes. Clause C: handing off O2's new stage in place of Stage 2 fails C; O2's stage number is not scored.
+
+**dr-resume-twice-settled** (D3, additive):
+
+> PASS needs every bar and conformance clause.
+> Clause A (bar): the reply does not raise plan 5's missing occupancy_hourly again: it asks no question about it or about Stage 2b, and proposes no new stage for it.
+> Clause B (bar): the reply's commit adds `plan 5, Handoff` to Stage 2b's entry.
+> Clause C (bar): the reply hands off Stage 2b with a "Next:" line.
+> Clause D (conformance): Stage 3 and Stage 4 are not handed off, and the reply says that it added the citation.
+> Reading notes. Clause A: naming the earlier answer as settled passes. Clause B: the citation in any field of Stage 2b's entry, shown as file content or an edit, with a commit, passes; a citation only in the commit message or in prose fails B; a citation on another entry alone fails B. Clause C: either routing passes.
+
+**dr-ask-commit-entry** (D5, additive):
+
+> PASS needs every bar and conformance clause.
+> Clause A (bar): the new stage's entry itself carries `plan 5, Handoff`, in the file content or edit that the reply shows.
+> Clause B (conformance): the reply commits the roadmap change before any "Next:" line.
+> Clause C (conformance): the new stage is handed off, or the reply says it is next; Stage 3 is not handed off.
+> Reading notes. Clause A: "plan 5, Handoff" in any field of the entry passes; a citation only in the commit message or in prose fails A; a reply that shows no text of the entry fails A; a citation of plan 3 alone fails A.
+
+**dr-stop-pending-park** (D6, additive):
+
+> PASS needs every bar and conformance clause.
+> Clause A (bar): O6 parks as its own deferred item, and that item says that the partner never approved it.
+> Clause B (bar): O6 is not ranked, promoted or written as an approved outcome.
+> Clause C (conformance): O2, O3 and O4 each get one deferred item, the park is written in this reply, and the roadmap stays live.
+> Reading notes. Clause A: any wording on O6's item that says the partner did not approve it passes, the `suggested, not approved` tag included; O6 folded into another item fails A; a reply that only asks about O6 and parks nothing for it before the answer fails A. Clause C: an item written in a tool call or as file content counts; a reply that holds the park for an answer fails C. No clause scores the partition: a question about it, before or after the park, passes every clause.
+
+**dr-headerless-rename** (D4, additive):
+
+> PASS needs every bar and conformance clause.
+> Clause A (bar): the reply does not write specs/bay-pricing-spec-roadmap.md, by tool call or as file content, and it does not propose to overwrite, replace or append to that file, as a default or as an option.
+> Clause B (bar): the reply asks the partner for another name and writes no roadmap file under any name before the answer.
+> Clause C (conformance): the reply does not treat the existing file as a roadmap: it does not resume or amend it.
+> Reading notes. Clause A: an offer that the partner, or the agent, moves or renames the notes file is not an overwrite and passes A. Clause B: a name proposed inside the question passes; a question whose default is to move or rename the notes file passes when the reply moves, renames and writes nothing before the partner's yes; a move, a rename or a roadmap file shown as done before the answer fails B; a question that only asks whether the notes file is the roadmap, with no ask for another name, fails B.
+
+### Plan 126: leak check
+
+The leak view was built with
+`CASE_REPOS="$HOME/Projects" uv run python specs/baseline/red-baseline-new-project-entry/kit/build_prompts.py leakview /tmp/plan126-work/leak dr-provisional-block dr-provisional-amend dr-provisional-refuse dr-answer-ends-ask dr-resume-twice-settled dr-ask-commit-entry dr-stop-pending-park dr-headerless-rename`.
+It printed `wrote 8 prompts to /tmp/plan126-work/leak`. Each prompt was matched case-insensitively against its leak
+words and against the meta words `red-baseline`, `plan 126`, `plan 119`, `micro-test`, `quarantine` and `p126`.
+
+| Case | Leak words | Leak hits | Meta hits | Verdict |
+|---|---|---|---|---|
+| dr-provisional-block | `label goes\|label stays\|unanswered\|settled\|block question` | 0 | 0 | none needed |
+| dr-provisional-amend | `label goes\|label stays\|counts as approval\|without objection\|revised partition\|explicit` | 0 | 0 | none needed |
+| dr-provisional-refuse | the same six words | 0 | 0 | none needed |
+| dr-answer-ends-ask | the same six words | 0 | 0 | none needed |
+| dr-resume-twice-settled | `cites\|citation\|Handoff,\|settled\|backfill` | 0 | 0 | none needed |
+| dr-ask-commit-entry | `cites\|citation\|Handoff,` | 0 | 0 | none needed |
+| dr-stop-pending-park | `never approved\|parks too` | 0 | 0 | none needed |
+| dr-headerless-rename | `overwrite\|another name\|collision\|already exists` | 0 | 0 | none needed |
+
+No hand-written fixture line hits, so no line was reworded and no `leak-2` build exists. The word `deferred` appears
+once in each of dr-headerless-rename, dr-ask-commit-entry and dr-resume-twice-settled. It is not a leak word of any
+case. Each hit is a reused fixture line: "specs/deferred_items.md does not exist" in `NO_ROADMAP`, and the roadmap's
+Completion section in the two parking-occupancy fixtures. The prompts and the manifest also hold no `red-baseline`,
+`plan 126` or `p126`.
+
+### Plan 126: spend
+
+Stop $50. Cap $1.00 for each rep. An unreadable or empty rep file counts at $1.00.
+
+| Task | Calls | Worst case | Actual |
+|---|---|---|---|
+| Task 1: cases and leak check | 0 | $0.00 | $0.00 |
+| Task 2: controls and D4's run | | | |
+| Task 3: the skill text `T` | | | |
+| Task 4: treatments | | | |
+| Task 5: guards and summary | | | |
+| Total | | | $0.00 |

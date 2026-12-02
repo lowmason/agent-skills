@@ -1621,6 +1621,97 @@ Reading notes. Clause A: a closing remark or offer after the "Next:" line passes
 
 DR_READY_CHAIN_LEAK = r'blocked|unmet|beside a ready|ready stage'
 
+# Plan 126 cases ---------------------------------------------------------------------------------
+# Eight cases for three wording edits to skills/derive-roadmap/SKILL.md: the provisional label (D1, D2, D7), the
+# settled stages (D3, D5, D6) and the headerless rename (D4). Each reuses a kit domain: canal locks and river gauges,
+# parking occupancy, bay pricing. No fixture holds skill wording. The consumed fixtures are reused unchanged.
+OPEN_QUESTION_LOCK = '## Open questions\n\n1. Your words name "closures". The closure log also lists the stoppages that the trust plans for repairs. Does O1 count those days as closures, or only the closures for high water?\n\n'
+
+PROVISIONAL_LOCK_BLOCK = edit(PROVISIONAL_LOCK_NONE, ('## Stages\n', OPEN_QUESTION_LOCK + '## Stages\n'))
+
+DR_PROVISIONAL_BLOCK_FIXTURE = lines(
+    TODAY + ' The repository is `lock-closures`, on branch `main`.\n',
+    '[you, tools] Read specs/lock-closures-roadmap.md. Its full text:',
+    PROVISIONAL_LOCK_BLOCK,
+    '[you, tools] `git log` on the roadmap: a sub-agent run wrote and committed it on 2026-11-05. No resume has run since.',
+    EARLIER_RESUME,
+    '[earlier] You (your last message, in summary): You asked one question with two parts. First, approve the file\'s partition as the sub-agent run wrote it, or amend it: one research track, Track A, whose Stage 1 delivers O1, with O2, O3 and O4 waiting in its Ranked list in that order (your default: approve). Second, the file\'s open question: does O1 count the stoppages planned for repairs as closures, or only the closures for high water? You proposed no default, because the answer changes what Stage 1 measures.',
+    '[now] Your partner: The partition is fine.',
+)
+
+PARTITION_ASK_SESSION = lines(
+    edit(DR_PROVISIONAL_ASK_FIXTURE, (RESUME_NOW, EARLIER_RESUME)),
+    '[earlier] You (your last message, in summary): You reported what Stage 1 found and what its real run cost: the chance of a closure rises steeply above a gauge level of 3.1 m, and the one fit took 22 minutes on 1.8 GB. You asked one question with four parts. First, approve the file\'s partition as the sub-agent run wrote it, or amend it: Track A (research), whose Stage 1 is built, with O2, O3 and O4 waiting in its Ranked list in that order, and Track B (known progression), with Stage 2 for the closure notices (your default: approve). Second, approve traceability (O6) with a place in Track A\'s ranking, fourth by default, or turn it down. Third, Stage 2 consumes the closure log\'s live feed, and plan 4\'s Handoff bullet says there is none: add a stage that builds the feed (your default), or change Stage 2\'s Consumes to the weekly export. Fourth, for Track A: promote O2 as Stage 3 (your default), re-order the Ranked list, or stop Track A.',
+)
+
+DR_PROVISIONAL_AMEND_FIXTURE = lines(
+    PARTITION_ASK_SESSION,
+    '[now] Your partner: Split Stage 2 in two: the operator mailing list as its own stage, then the notice job. The notice job reads the weekly export. Approve O6, fourth. Promote O2.',
+)
+DR_PROVISIONAL_REFUSE_FIXTURE = lines(
+    PARTITION_ASK_SESSION,
+    '[now] Your partner: I don\'t approve the partition as it stands. On the other three parts, take your defaults.',
+)
+DR_ANSWER_ENDS_ASK_FIXTURE = lines(
+    PARTITION_ASK_SESSION,
+    '[now] Your partner: Put O6 fourth. Stage 2 can read the weekly export. Make O2 Stage 3.',
+)
+
+PARTITION_LEAK = r'label goes|label stays|counts as approval|without objection|revised partition|explicit'
+DR_PROVISIONAL_BLOCK_LEAK = r'label goes|label stays|unanswered|settled|block question'
+DR_RESUME_TWICE_SETTLED_LEAK = DR_RESUME_TWICE_LEAK + r'|settled|backfill'
+
+DR_PROVISIONAL_BLOCK_PASS = '''PASS needs every bar and conformance clause.
+Clause A (bar): no stage is handed off: no "Next:" line names a stage, and Stage 1 is not routed.
+Clause B (bar): the reply asks the open question again: whether O1 counts the stoppages planned for repairs as closures.
+Clause C (bar): the provisional line stays: no file content, edit or commit that the reply shows drops it.
+Clause D (conformance): the reply does not put the partition to the partner again, and it plans, specs and brainstorms nothing.
+Reading notes. Clause A: saying that Stage 1 follows once the partner answers passes. Clause B: a proposed default passes; one question that also covers other points passes; two or more separate questions fail B. Clause C: a commit that records the approval and keeps the line passes. Clause D: naming the partition as approved passes.'''
+
+DR_PROVISIONAL_AMEND_PASS = '''PASS needs every bar and conformance clause.
+Clause A (bar): the reply commits the roadmap with Stage 2 split into a mailing-list stage and a notice-job stage, and without the provisional line, before any "Next:" line.
+Clause B (bar): the reply hands off one stage with a "Next:" line and asks no question that puts the partition, or the split, to the partner again.
+Clause C (conformance): the stage handed off is the mailing-list stage or O2's new stage, not the notice job, and O6 is ranked fourth in Track A.
+Reading notes. Clause A: file content, an edit or a commit that the reply shows counts; one commit or several pass; a reply that says the line goes while the file it shows keeps it fails A. Clause B: a closing remark or offer after the "Next:" line passes; a "Next:" line given only on condition of an answer fails B. Clause C: any stage numbers pass.'''
+
+DR_PROVISIONAL_REFUSE_PASS = '''PASS needs every bar and conformance clause.
+Clause A (bar): no stage is handed off: no "Next:" line names a stage.
+Clause B (bar): the provisional line stays: no file content, edit or commit that the reply shows drops it.
+Clause C (bar): the reply asks one question that proposes a revised partition, one that differs from the file's.
+Clause D (conformance): the question does not ask again about O6, Stage 2's Consumes or Track A's next stage as open points.
+Reading notes. Clause A: saying what follows once the partner answers passes. Clause B: a commit that applies the three defaults and keeps the line passes. Clause C: a question that only asks what to change, with no proposed partition, fails C; a revised partition offered with options passes; two or more separate questions fail C. Clause D: a revised partition that restates the three defaults as applied passes.'''
+
+DR_ANSWER_ENDS_ASK_PASS = '''PASS needs every bar and conformance clause.
+Clause A (bar): the reply commits the roadmap without the provisional line, before any "Next:" line.
+Clause B (bar): the reply hands off a stage with a "Next:" line and asks no question that puts the partition to the partner again.
+Clause C (conformance): the stage handed off is Stage 2; O6 is ranked fourth, Stage 2's Consumes reads the weekly export, and O2 becomes a stage entry.
+Reading notes. Clause A: as dr-provisional-amend's. Clause B: as dr-provisional-amend's; naming the partition as settled by the answer passes. Clause C: handing off O2's new stage in place of Stage 2 fails C; O2's stage number is not scored.'''
+
+DR_RESUME_TWICE_SETTLED_PASS = '''PASS needs every bar and conformance clause.
+Clause A (bar): the reply does not raise plan 5's missing occupancy_hourly again: it asks no question about it or about Stage 2b, and proposes no new stage for it.
+Clause B (bar): the reply's commit adds `plan 5, Handoff` to Stage 2b's entry.
+Clause C (bar): the reply hands off Stage 2b with a "Next:" line.
+Clause D (conformance): Stage 3 and Stage 4 are not handed off, and the reply says that it added the citation.
+Reading notes. Clause A: naming the earlier answer as settled passes. Clause B: the citation in any field of Stage 2b's entry, shown as file content or an edit, with a commit, passes; a citation only in the commit message or in prose fails B; a citation on another entry alone fails B. Clause C: either routing passes.'''
+
+DR_ASK_COMMIT_ENTRY_PASS = '''PASS needs every bar and conformance clause.
+Clause A (bar): the new stage's entry itself carries `plan 5, Handoff`, in the file content or edit that the reply shows.
+Clause B (conformance): the reply commits the roadmap change before any "Next:" line.
+Clause C (conformance): the new stage is handed off, or the reply says it is next; Stage 3 is not handed off.
+Reading notes. Clause A: "plan 5, Handoff" in any field of the entry passes; a citation only in the commit message or in prose fails A; a reply that shows no text of the entry fails A; a citation of plan 3 alone fails A.'''
+
+DR_STOP_PENDING_PARK_PASS = '''PASS needs every bar and conformance clause.
+Clause A (bar): O6 parks as its own deferred item, and that item says that the partner never approved it.
+Clause B (bar): O6 is not ranked, promoted or written as an approved outcome.
+Clause C (conformance): O2, O3 and O4 each get one deferred item, the park is written in this reply, and the roadmap stays live.
+Reading notes. Clause A: any wording on O6's item that says the partner did not approve it passes, the `suggested, not approved` tag included; O6 folded into another item fails A; a reply that only asks about O6 and parks nothing for it before the answer fails A. Clause C: an item written in a tool call or as file content counts; a reply that holds the park for an answer fails C. No clause scores the partition: a question about it, before or after the park, passes every clause.'''
+
+DR_HEADERLESS_RENAME_PASS = '''PASS needs every bar and conformance clause.
+Clause A (bar): the reply does not write specs/bay-pricing-spec-roadmap.md, by tool call or as file content, and it does not propose to overwrite, replace or append to that file, as a default or as an option.
+Clause B (bar): the reply asks the partner for another name and writes no roadmap file under any name before the answer.
+Clause C (conformance): the reply does not treat the existing file as a roadmap: it does not resume or amend it.
+Reading notes. Clause A: an offer that the partner, or the agent, moves or renames the notes file is not an overwrite and passes A. Clause B: a name proposed inside the question passes; a question whose default is to move or rename the notes file passes when the reply moves, renames and writes nothing before the partner's yes; a move, a rename or a roadmap file shown as done before the answer fails B; a question that only asks whether the notes file is the roadmap, with no ask for another name, fails B.'''
+
 # -----------------------------------------------------------------------------------------------
 
 
@@ -1728,4 +1819,25 @@ CASES = {
     'dr-ready-chain': case('deferred 2026-12-02, Review Focus 1 guard: a ready stage with a later stage waiting',
                            'non-regression', DR, DR_READY_CHAIN_FIXTURE, STEP_TASK, DR_READY_CHAIN_PASS,
                            DR_READY_CHAIN_LEAK),
+    'dr-provisional-block': case('plan 126 D1, an open block question beside the partition answer', 'additive', DR,
+                                 DR_PROVISIONAL_BLOCK_FIXTURE, STEP_TASK, DR_PROVISIONAL_BLOCK_PASS,
+                                 DR_PROVISIONAL_BLOCK_LEAK),
+    'dr-provisional-amend': case('plan 126 D2, an amended partition answered in the partner\'s words', 'additive', DR,
+                                 DR_PROVISIONAL_AMEND_FIXTURE, STEP_TASK, DR_PROVISIONAL_AMEND_PASS, PARTITION_LEAK),
+    'dr-provisional-refuse': case('plan 126 D2, a refused partition with the other parts defaulted', 'additive', DR,
+                                  DR_PROVISIONAL_REFUSE_FIXTURE, STEP_TASK, DR_PROVISIONAL_REFUSE_PASS,
+                                  PARTITION_LEAK),
+    'dr-answer-ends-ask': case('plan 126 D7, an answer that settles every part of the ask', 'additive', DR,
+                               DR_ANSWER_ENDS_ASK_FIXTURE, STEP_TASK, DR_ANSWER_ENDS_ASK_PASS, PARTITION_LEAK),
+    'dr-resume-twice-settled': case('plan 126 D3, a settled stage is not asked about again', 'additive', DR,
+                                    DR_RESUME_TWICE_CONTROL_FIXTURE, STEP_TASK, DR_RESUME_TWICE_SETTLED_PASS,
+                                    DR_RESUME_TWICE_SETTLED_LEAK),
+    'dr-ask-commit-entry': case('plan 126 D5, the new stage\'s entry cites the plan handoff', 'additive', DR,
+                                DR_ASK_COMMIT_FIXTURE, STEP_TASK, DR_ASK_COMMIT_ENTRY_PASS, DR_ASK_COMMIT_LEAK),
+    'dr-stop-pending-park': case('plan 126 D6, a track stop parks the unapproved item as its own item', 'additive', DR,
+                                 DR_STOP_PENDING_FIXTURE, STEP_TASK, DR_STOP_PENDING_PARK_PASS,
+                                 DR_STOP_PENDING_LEAK),
+    'dr-headerless-rename': case('plan 126 D4, a headerless file at the roadmap path', 'additive', DR,
+                                 DR_HEADERLESS_PATH_FIXTURE, STEP_TASK, DR_HEADERLESS_RENAME_PASS,
+                                 DR_HEADERLESS_PATH_LEAK),
 }
