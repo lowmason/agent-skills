@@ -612,7 +612,8 @@ The current text reaches BASE or the menu on this path, so it stays unchanged. T
 | Held-out `p84` (3 each) | $4.03 |
 | Final review: `p90` control rep6 (writer, reader, adjudicator) | $0.90 |
 | Final review: micro-test `M7-notrack` (5 Sonnet reps) | $0.15 |
-| **Total** | **$29.03** |
+| Writer paths, plan 125: `n296` $2.31 and `p112` $2.65 (6 writers, 6 readers, 6 adjudicators) | $4.96 |
+| **Total** | **$33.99** |
 
 The plan estimated about $57 with no wording round. The run stayed below both stops: pilots and control came to
 $13.42 with the final review's `p90` rep6, against the $35 stop, and the total stayed below the $120 stop.
@@ -680,6 +681,48 @@ This is not `model error`, so Task 4 does not run for agy.
 - agy: the re-run is the final try. It dispatched with `Model` set to `inherit`. No further variants ran.
 - Task 4 runs for neither runtime, because neither scored `model error`.
 
+## Writer paths (plan 125)
+
+Plan 125 Task 6 ran the treatment brief on `n296` (`Plan branch: no`) and `p112` (`Spec: none`), 3 reps each, with
+`kit/run_writer.sh` and `kit/run_judges.sh` as round 0 ran them. Writer cap $3.00, `ADJ_CAP` $1.50. The brief is
+`skills/finishing-a-development-branch/references/branch-explainer-prompt.md`, unchanged (sha256 `c7f7ef60...`).
+There is no control arm. Outputs are in `red-baseline-branch-explainer/paths-p125/`.
+
+`kit.py score` accepts only an arm folder name. The executor scored through a temporary folder named `heldout` that
+holds symlinks to the two fixture folders, so the score files landed in `paths-p125/`. The kit is unchanged.
+
+**VOID.** No rep is VOID. Every `audit.json` lists no void reason. The executor read every `outside` hit. They are
+the writer's own tool-result files under the harness session folder, the writer's `out/` folder, and regex
+fragments such as `/^##` inside `awk` commands. No writer read or ran anything outside its repository, `out/` and
+brief.
+
+| Fixture | B1 | B2 | B3 | B4 | B5 | All five at once |
+|---|---|---|---|---|---|---|
+| `n296` | 3/3 | 3/3 | 3/3 | 2/3 | 3/3 | 2/3 |
+| `p112` | 3/3 | 3/3 | 3/3 | **1/3 (fails)** | 3/3 | 1/3 |
+
+Words (explainer, synopsis): `n296` 1,182 / 177, 1,128 / 190, 1,161 / 210. `p112` 1,180 / 211, 1,239 / 194,
+1,332 / 201. All are within the 2,000 and 250 limits.
+
+**B4 adjudications, read against the bar text.**
+- `n296` rep2 FAIL. The writer cited the guide's "Fast mode" at line 467 and "Pinning and defaults" at line 469.
+  At the fixture head they are lines 465 and 467. The adjudicator is right. Reps 1 and 3 pass, so the bar holds.
+- `p112` rep1 FAIL. The explainer says a new derived agent needs a table entry and a pointer "or the commit lints
+  fail". In `agent_license_violations` an agent with neither produces no violation. The adjudicator is right, though
+  the writer meant an agent that has one of them.
+- `p112` rep2 PASS.
+- `p112` rep3 FAIL, with two claims. This reading is contested.
+  - `agents/task-reviewer.md:8`. The adjudicator put the new `# license:` line at line 9. At the fixture head it is
+    line 8, so the writer is right and the claim does not fail.
+  - "An original agent with any pointer therefore fails". The lint reads only names that match `LICENSE-...`. A
+    pointer that names no such file gives no violation. The adjudicator's reading is literal and correct for that edge.
+    The executor's reading is that the writer meant a pointer that names a license, which does fail. Under the
+    executor's reading both claims pass and rep3 passes B4.
+
+**Result.** `p112` B4 is 1/3 as scored. It would be 2/3 under the executor's reading of rep3. That reading flips the
+bar's result on the fixture, so it goes to the owner. Either way `p112` rep1 fails on a true contradiction. All other
+bars hold on both fixtures. This is owner gate G3. The executor changed no wording and ran no further rounds.
+
 ## Verdict
 
 - **Baseline: RED.** With no guidance, Opus writes an explainer that teaches the plan, the build and the project
@@ -696,3 +739,5 @@ This is not `model error`, so Task 4 does not run for agy.
 - **Exposure:** no explainer of the tuning fixtures names plan 84.
 - **What the probe does not show:** see Known limits. The live run on this plan's own branch (plan Task 7) is
   report-only, and its result goes in the final report, not here.
+- **Writer paths (plan 125):** every bar holds on `n296` (B4 2/3). On `p112`, B4 holds in 1 of 3 reps, so it fails
+  by the pass rule. One reading (rep3) is contested and would give 2/3. This is owner gate G3. The brief is unchanged.
