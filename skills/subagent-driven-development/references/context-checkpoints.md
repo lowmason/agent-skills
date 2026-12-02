@@ -16,11 +16,12 @@ boundary and handing off to a fresh session that resumes where this one stopped.
 A checkpoint is **not** a "should I continue?" check-in (still banned) and never
 interrupts a task — it is a durable handoff taken only at a clean boundary.
 
-**When:** at a task boundary (never mid-task, never with a review loop open)
-when the harness signals context pressure — a compaction warning, or context
-you notice has grown large. Many tasks since the last fresh start is a weak
-secondary hint, not a trigger by itself; task sizes vary, so read the
-context-pressure signal, not a task count.
+**When:** at a task boundary (never mid-task, never with a review loop open),
+once your context has grown large. Do not wait for a compaction warning:
+auto-compact is only a backstop. A compaction warning that has already come
+means you take the checkpoint at the next task boundary. Many tasks since the
+last fresh start is a weak secondary hint, not a trigger by itself; task sizes
+vary, so read the context-pressure signal, not a task count.
 
 **How:** run the three-step handoff below. The relaunch resumes from the ledger via SKILL.md § Durable Progress.
 

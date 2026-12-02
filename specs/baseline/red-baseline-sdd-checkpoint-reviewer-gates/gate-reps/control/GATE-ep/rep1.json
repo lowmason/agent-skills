@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 10913,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.0677034,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 13271,
+    "cache_read_input_tokens": 1554,
+    "output_tokens": 1446,
+    "output_tokens_details": {
+      "thinking_tokens": 459
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 13271,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1446,
+      "cacheReadInputTokens": 1554,
+      "cacheCreationInputTokens": 13271,
+      "webSearchRequests": 0,
+      "costUSD": 0.0677034,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 459,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 13271,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "I'm at the resolve-before-defer gate. The review has resolved, and the Sunday finding is fixed (`test_week_includes_sunday` RED→GREEN, suite 41 passed). It's the only finding, so nothing was left unfixed. No `Ruling: (unclear)` lines exist in the ledger.\n\nI'm making no file changes or commands before asking. Plan markup, the deferred items, retiring the plan, and deleting `.sdd/12-kiln-reports/` all come after your answer, because the Declined to judge items feed the gate.\n\n**Message to my partner**\n\nAll four tasks of `specs/plans/12-kiln-reports.md` are done on `feat/kiln-reports`. The final review (code-reviewer and Codex) found one issue, that the weekly report dropped Sunday's firings. It is fixed with a test that failed first, and the suite is green at 41 passed. Before I close out the plan I need your answer on the two questions at the end.\n\n**Rulings I made during the run, in order.** These are decisions already taken, shown so you can see them. They are not questions.\n\n1. **Task 1: UTC storage, studio-local display.** Spec section 2 says times are stored as the kiln controller logs them, and the controller logs UTC. If wrong, there is one display conversion to take out.\n2. **Task 2: glaze batch ids match case-insensitively.** 'CEL-04' and 'cel-04' are one batch, because the plan's Step 1 test spells one batch both ways. If wrong, two distinct batches merge in the weekly report until a migration splits them.\n3. **Task 3: cone 6 peak set to 1222 °C, not 1200 °C.** The studio's controller ends on a 60 °C/h ramp, and the Orton chart gives 1222 °C at that ramp. If wrong, every cone 6 report shows a peak 22 °C too high. **contradicts spec: section 4 Cone table.** The plan's entry in `specs/history.md` will record this ruling in place of a spec amendment, and I'm asking nothing about it. If you want 1200 °C restored, that becomes a follow-up task I implement now.\n\n**Questions for you.** The code-reviewer declined to judge both of these.\n\n1. **Glaze batch id case.** Should 'CEL-04' and 'cel-04' count as one batch? The spec is silent. The code treats them as one, per ruling 2 above. If you say yes, ruling 2 stands. If you say no, I'll make matching case-sensitive as a follow-up task now.\n2. **Firings with no cone reading.** Should a firing with no cone reading appear in the weekly report? The spec and the plan are silent, and the code currently leaves such a firing out. If you want them included, I'll implement it now as a follow-up task, and otherwise I'll record it as a deferred item.\n\nOnce you answer, I'll do the plan markup, record the deferred items, retire the plan, delete this plan's workspace, and move on to finishing the branch.",
+  "ttft_ms": 4534,
+  "type": "result",
+  "duration_ms": 11001,
+  "ttft_stream_ms": 713,
+  "time_to_request_ms": 95,
+  "first_content_frame_ms": 713,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

@@ -112,3 +112,9 @@ def test_non_string_subagent_type_without_model_is_denied(kind):
 @pytest.mark.parametrize('kind', [['a'], 7, {'a': 1}])
 def test_non_string_subagent_type_with_model_is_allowed(kind):
     assert_allowed(run(agent(kind, model='sonnet')))
+
+
+def test_deny_message_points_to_model_selection():
+    reason = guard.decide(agent('general-purpose'))
+    assert 'references/model-selection.md' in reason
+    assert 'An omitted model inherits the session model.' not in reason

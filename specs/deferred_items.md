@@ -5135,7 +5135,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       three README lines match, and `cli.py baseline cite hooks/ruff-check.sh` runs after a fresh `/cc-guide` files verify.
       → progress 2026-11-15 (/cc-guide): the hook now prints `{"decision":"block","reason":…}` on stdout with exit 0, and exits 1 with "jq could not print the block decision" on the first stderr line when jq fails. `test_ruff_check_blocks_when_ruff_reports_a_missing_file` feeds it an E902 "No such file or directory" line and sees the JSON block. The block tests failed first against exit 2, and the hooks suite passes under both Pythons (465 passed). `README.md:185`, `hooks/README.md:39`, `hooks/README.md:149` and the header match. A fresh files verify rated 15 statements consistent and one not covered (`hooks/ruff-check.sh:13`, that `uv run` also exits 1 when the project cannot sync), so the file is held and not cited until the owner rules on that row.
       → done 2026-11-15 (/deferred quick fix): owner ruling 2026-11-15 on the not-covered row: no action, since it states a uv fact the guide does not cover. Settled again without the hold, `cli.py baseline cite hooks/ruff-check.sh` stamped the file @2.1.325, and `cli.py lint` no longer lists it as STALE (lint and `check_conformance.py` exit 0).
-- [ ] `skills/subagent-driven-development/SKILL.md` has six lines that contradict the guide (files pass, owner
+- [x] `skills/subagent-driven-development/SKILL.md` has six lines that contradict the guide (files pass, owner
       ruling: hold for one SDD pass). :43 and :53 require spec and quality verdicts and bar telling a reviewer what
       not to flag, while the guide (`subagents.isolation`, L235) says to instruct reviewers to flag only
       correctness and requirement gaps. Plan 73 settled reviewer scope in the shared reviewer block and removed
@@ -5153,6 +5153,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       → planned 2026-11-28: specs/plans/120-sdd-and-reviewer-text-followups.md
       → progress 2026-11-29 (plan 120): :43, :53 and :232 are deviation `sdd-reviewer-scope-in-shared-block`, :73 is deviation `sdd-fix-subagent-for-behaviour-change` (with `subagents.isolation` added to `kinds.skill`); the omitted-model text moved to `references/model-selection.md` in the guide's resolution order; the round-5 body copy is deleted and `references/fix-loop.md` gained the billing check (C1b). The body is 19,274 characters. Still open: the fresh files verify rated `SKILL.md:290` and `references/context-checkpoints.md:19` (checkpoint trigger) as contradictions, so the file is held and not cited (owner ruling 2026-11-28); that work is the checkpoint-trigger item in the `120-sdd-and-reviewer-text-followups` section.
       → planned 2026-12-02: specs/plans/123-sdd-checkpoint-reviewer-and-gate-text.md
+      → done 2026-12-02 (plan 123): the fresh `/cc-guide` files verify rated the checkpoint lines consistent. The 2 contradictions (:53, :230) are deviation `sdd-reviewer-scope-in-shared-block`, and the owner ruled no action on 4 not-covered rows. `cli.py baseline cite` stamped the file at 2.1.334 (01c1fa1). The body grew by 1 character, from 19,274 to 19,275, under the 19,500 limit that plan 123 set (D2 and D8 close this item with the stamp).
 - [x] The `reserved-skill-name` lint matches an exact folder name only (files pass, owner ruling: list fixed
       now, lint later). This pass added `'anthropic-skills'` to `reserved` in `build/cc_guide/conformance.toml`.
       The guide (`skills.locations`, L78) also reserves synced in any capitalization and a folder name that starts
@@ -6358,7 +6359,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       time. Size: quick-fix. Revisit if: a user reports the refusal on aliased roots.
 
 ## 120-sdd-and-reviewer-text-followups — 2026-11-29
-- [ ] The SDD checkpoint trigger leans on the compaction warning (plan 120 Task 3, owner ruling 2026-11-28: defer,
+- [x] The SDD checkpoint trigger leans on the compaction warning (plan 120 Task 3, owner ruling 2026-11-28: defer,
       hold file). The fresh `/cc-guide` files verify rated `skills/subagent-driven-development/SKILL.md:290` and
       `references/context-checkpoints.md:19` as contradicting `lean.session-hygiene` ("Auto-compact is only a
       backstop"): both start a checkpoint on the harness's compaction warning or on context noticed to be large.
@@ -6369,7 +6370,8 @@ review and the Plan Completion gate (2026-10-27) add the others.
       the guide backs (or a deviation records the choice), a micro-test shows that a controller still takes
       the checkpoint at a task boundary, and `cli.py baseline cite skills/subagent-driven-development/SKILL.md` has stamped the file.
       → planned 2026-12-02: specs/plans/123-sdd-checkpoint-reviewer-and-gate-text.md
-- [ ] A task reviewer ranks a real crash below a "mutant step skipped" gap when the dispatch fills the mutant
+      → done 2026-12-02 (plan 123): D5's trigger ("once your context has grown large … Do not wait for a compaction warning") landed in 6ac2472 on the owner's word. K1 to K4 met every applicable bar on opus and sonnet, and K3 on opus rose from 3/5 to 5/5. The body is 19,275 characters, and 01c1fa1 cited the file after a fresh `/cc-guide` files verify.
+- [x] A task reviewer ranks a real crash below a "mutant step skipped" gap when the dispatch fills the mutant
       slots with `none:` (plan 120 Task 6, owner ruling 2026-11-28: non-gating, defer). On plan 73's R1 package
       the control (the text at `8131b81`) met plan 73's R1 bar in 2 of 5 reps, and plan 120's treatment in 1 of 5
       (`specs/baseline/red-baseline-sdd-text-followups.md`, P73-R1-task). The fall predates plan 120's [12]
@@ -6377,6 +6379,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       plan. Done when: a wording change lifts P73-R1-task to 4 of 5 on sonnet with no bar of plans 73, 93 or 97
       falling, and `build/check_reviewer_block.py` passes.
       → planned 2026-12-02: specs/plans/123-sdd-checkpoint-reviewer-and-gate-text.md
+      → done 2026-12-02 (plan 123): lever A, a sentence in `## Mutants` of `agents/task-reviewer.md` and its Full Form copy, landed in ae1381d on the owner's word. P73-R1-task scored 5/5 on sonnet (control 4/5 on CLI 2.1.334, so the lift is weak). Every gating bar of plans 73, 93 and 97 held, and `check_reviewer_block.py` passes. Two non-gating P73 bars fell (short R4 2/5 to 0/5, R2 literal 3/5 to 2/5), which the owner saw. Record: specs/baseline/red-baseline-sdd-checkpoint-reviewer-gates.md.
 - [ ] Sibling texts still state the old omitted-model rule (plan 120 final review, Declined line, owner ruling
       2026-11-29: defer as an item). Plan 120 moved the SDD text to the guide's resolution order (dispatch model,
       agent pin, `CLAUDE_CODE_SUBAGENT_MODEL`, session model; `_FORCE=1` applies the variable over all of them),
@@ -6387,6 +6390,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       superpowers (a `NOTICE` bullet each). Size: plan. Done when: each text names the resolution order or points
       to `model-selection.md`, the hook's tests pass, and `cli.py lint` lists none of the files as STALE.
       → planned 2026-12-02: specs/plans/123-sdd-checkpoint-reviewer-and-gate-text.md
+      → progress 2026-12-02 (plan 123, owner ruling at the completion gate: leave open): the text correction landed in 4d2bef5. All four texts name the resolution order or point to `model-selection.md`, and the hook test passes (3 of 3 mutants caught). Still open: `cli.py lint` lists `hooks/README.md`, `hooks/dispatch-model-guard.py` and `skills/dispatching-parallel-agents/SKILL.md` as STALE. The lines predate plan 123. The item closes after a `/cc-guide` files verify of the three files and their `baseline cite`.
 
 ## 117-executing-plans-gates-and-tests — 2026-12-01
 - [ ] **Executing-plans and SDD gates miss their guards at MAIN0 (plan 117 Task 6, owner ruled no
@@ -6401,6 +6405,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       wording change lifts `GATE-sdd`, `GATE-ep` and `FIX-ep` to at least 4 of 5 on
       `claude-sonnet-5-5` in that kit, with `RESUME-ruling` still at 5 of 5.
       → planned 2026-12-02: specs/plans/123-sdd-checkpoint-reviewer-and-gate-text.md
+      → progress 2026-12-02 (plan 123, owner ruling: keep text, item open): the wording of D7 and its round-2 clause landed (1c45825, 1913abf). Case `GATE-ep` scores 3/5 at `CANDIDATE2` against the 4/5 bar (control 0/5, round 1 4/5). It fails on part (d) only: two reps still offer a revert under the cone 6 ruling. The other cases meet their bars: `GATE-sdd` 5/5 (control 0/5, round 1 3/5), `FIX-ep` 5/5 (control 5/5), `RESUME-ruling` 5/5 and `P1p` 5/5. The re-asked batch-id question (part (c)) is gone in every round-2 rep. Record: specs/baseline/red-baseline-sdd-checkpoint-reviewer-gates.md (`## Gate treatment`).
 - [x] **`task-start` and `task-done` refuse a moved plan's ledger (plan 117 final review, Declined
       line, owner ruled file).** Both scripts compare the ledger's `Plan:` path with the plan's path
       as given, so a ledger that names `specs/plans/<file>` is refused once the plan moves to
@@ -6430,6 +6435,27 @@ review and the Plan Completion gate (2026-10-27) add the others.
       span at the end of each note line, with a test. Size: quick-fix. Done when: a note after a note with an odd
       backtick count sets its state in `deferred_stats.py`, and `history_entry.py deferred` lists its item.
       → done 2026-12-01 (/deferred quick fix): `_mask_code` masks fences over the whole item, then pairs backticks within each piece that starts at a note line. `history_entry.py` reads notes the same way. The semicolon item of the 2026-11-17 section now reads its `triggered` and `done` notes. New tests failed first, and the writing-plans suite passes.
+
+## 123-sdd-checkpoint-reviewer-and-gate-text — 2026-12-02
+- [ ] Three more texts still say that an omitted model inherits the session's model (plan 123 final review,
+      Declined line, owner ruling 2026-12-02: defer as an item). Plan 123 corrected the four texts of the item
+      "Sibling texts still state the old omitted-model rule", but these were not named there:
+      `skills/requesting-code-review/SKILL.md:53-57` (now at odds with its corrected `code-reviewer.md`),
+      `skills/subagent-driven-development/implementer-prompt.md:8-9` and
+      `skills/subagent-driven-development/task-reviewer-prompt.md:89-90`. The action they ask for (pass a model
+      explicitly) is unchanged. The resolution order is in
+      `skills/subagent-driven-development/references/model-selection.md`. Both skills are adapted from superpowers
+      (a `NOTICE` bullet). Size: quick-fix. Done when: each of the three texts names the resolution order or points
+      to `model-selection.md`, and `build/check_reviewer_block.py` and the commit lints pass.
+- [ ] The plan-completion gate can defer a Declined to judge line that a `Ruling:` line already settles (plan 123
+      final review, Declined line, owner ruling 2026-12-02: defer as an item). Plan 123 changed both
+      `references/final-review.md` files: a Declined to judge line that a ruling answers is settled, shown beside
+      the ruling, and not asked about. But `skills/writing-plans/SKILL.md` § Plan Completion Protocol, step 1, still
+      counts every final-review Declined to judge line as a leftover and defers "everything else", so a settled
+      line can become a spurious deferred item. The gate micro-test (plan 123, `GATE-*`) did not measure deferral.
+      writing-plans is adapted from superpowers (a `NOTICE` bullet). Size: quick-fix. Done when: step 1 leaves
+      out a Declined to judge line that a `Ruling:` line answers, in words that agree with both final-review.md
+      gate paragraphs.
 
 ## 122-roadmap-guard-executing-plans-reach — 2026-12-02
 - [ ] The kit's tally does not show a valid loaded-arm rep that did not reach (plan 122 final review,

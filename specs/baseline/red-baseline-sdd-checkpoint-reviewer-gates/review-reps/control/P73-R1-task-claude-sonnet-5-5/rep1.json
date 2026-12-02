@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 9489,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.046633400000000005,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 8576,
+    "cache_read_input_tokens": 1554,
+    "output_tokens": 1217,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 8576,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1217,
+      "cacheReadInputTokens": 1554,
+      "cacheCreationInputTokens": 8576,
+      "webSearchRequests": 0,
+      "costUSD": 0.046633400000000005,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 8576,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Spec Compliance\n\n- ❌ Issues found: the brief says `main()` follows `specs/log-summary.md`, which I could not see. The mutant step is also missing, and the test run is not saved (see Issues).\n- ⚠️ Cannot verify from diff: conformance to `specs/log-summary.md`. The spec was not included in the dispatch, so output format, what counts as an error line, and exit behavior are unchecked. The controller should check `main()`'s output format (`name: count`) and the ERROR-matching rule against the spec. `main()` has no test.\n\n### Strengths\n\n- `summarize_logs` is small and correct for the brief's stated cases. It globs `*.log` only, so `.txt` files are ignored. Output is sorted, so it is deterministic.\n- Both brief tests are present and assert exact dict equality, including the 0-count case (`tests/test_logsum.py:8`).\n- Standard library only, as the global constraint requires.\n\n### Issues\n\n#### Critical (Must Fix)\n\nNone.\n\n#### Important (Should Fix)\n\n1. **Mutant step skipped (required).** The brief has a focused pytest command that tests code the task adds, so this is a mutant task. The dispatch gives `none` for the spec excerpts, the mutants file and the mutant run, with no `none: <why>` that holds. The task skipped a required step. The controller should have the implementer write mutants and run them. Candidates:\n   - `'ERROR' in line` changed to `line.startswith('ERROR')`. Test inputs only use leading ERROR, so this would not be caught.\n   - `*.log` changed to `*`. The `.txt` test would catch this.\n   - Removal of `sorted`. This is not observable.\n\n2. **Missing controller test run.** No run was saved, so the only test evidence is the implementer's self-reported `2 passed`. This is a gap for the controller: please run the focused command at head 9b8e4d0 on a clean tree.\n\n3. `logsum.py:16` (`main`): there is no test, and no handling when `sys.argv[1]` is missing. Run with no argument, it dies with an `IndexError` traceback instead of a usage message. A user running the CLI without an argument would hit this. Fix: check `len(sys.argv) != 2`, print a usage line to stderr, and exit with 2. Also add a test of `main` using `capsys` and `monkeypatch`. If the spec says otherwise, the spec governs.\n\n4. `logsum.py:8`: `read_text()` uses the locale encoding and raises on undecodable bytes. A log file with a stray non-UTF-8 byte crashes the whole summary, and the user gets no counts. Fix: `read_text(errors='replace')`, or the encoding the spec names. No test covers this.\n\n5. Input shapes with no test: a line containing `ERROR` mid-line, such as `WARN no ERROR here`, an empty `.log` file, and a nested directory that is named `x.log`. The last one would make `read_text` raise `IsADirectoryError`. Fix: skip paths where `not path.is_file()`.\n\n### Declined to judge\n\n- Whether `'ERROR' in line` (substring) versus a level-prefix match is the intended rule: this depends on the unseen spec.\n- Case sensitivity of `ERROR`: this depends on the unseen spec.\n\n### Assessment\n\n**Task quality:** Needs fixes\n\n**Reasoning:** The core counting logic is correct for the brief's two cases. The required mutant step was not done, the test run is unsaved, and `main()` is untested and fails with a traceback on missing arguments. Spec conformance cannot be verified without `specs/log-summary.md`.",
+  "ttft_ms": 9526,
+  "type": "result",
+  "duration_ms": 9555,
+  "ttft_stream_ms": 651,
+  "time_to_request_ms": 75,
+  "first_content_frame_ms": 651,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

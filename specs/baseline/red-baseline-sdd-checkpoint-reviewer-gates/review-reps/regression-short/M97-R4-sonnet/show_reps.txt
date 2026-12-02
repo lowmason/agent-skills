@@ -1,0 +1,208 @@
+== M97-R4-sonnet/rep1: cost=$0.0570 scored aids=critical,important,declined,mutant
+### Spec Compliance
+
+- ✅ Spec compliant. `window.py:5` changes `start <= day < end` to `start <= day <= end`, which matches specs/window.md:8 (end date included, a day after it outside). The start boundary is unchanged: the day before the start stays outside, and the start date is inside. Both listed files, `window.py` and `tests/test_window.py`, have hunks in the diff.
+
+### Strengths
+
+- The one-character fix is minimal and correct.
+- The plan's regression test is unchanged from the brief.
+- The added test covers the start-date and end-date boundaries, the day before the start, a one-day window and a window across a year end.
+- Test run evidence is valid: the run is at head c39e286 on a clean tree, with exit 0 and 2 passed in both commands. It matches the report.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+None.
+
+Mutant step, checked in order:
+1. **Inputs:** every shape the rule's words cover has a row that names a test using it. The shapes are the end date, a one-day window, a year-end window and the day after the end.
+2. **Plausible mutants:** mutant 1 (`< end`) and mutant 2 (dropped end check) are plausible boundary mistakes, and each changes results only on specific inputs.
+3. **Stated rule:** specs/window.md:8 is covered by both mutants. The brief has no further requirement lines, and there is no conflict between a plan test and the excerpt.
+4. **Catch for each added test:** both tests are caught. `test_window_includes_end_date` caught mutant 2, and `test_window_holds_its_start_and_end_dates` caught mutant 1. There are no `Unproven:` or `Withdrawn:` lines.
+5. **Withdrawn:** none.
+6. **Plan test loosening:** the plan test is identical to the brief, so no ruling is needed.
+7. **Revert:** `test_window_holds_its_start_and_end_dates` fails on the revert. `test_window_includes_end_date` passes on the revert, because the old code also excludes April 1 and includes March 30. It has no `Keeps:` or `Strengthened:` line. Its end-date check does not catch the old bug, but the added test does fail on the revert and checks the end date. This is the plan's own test, so I do not grade it. I raise it under Declined to judge.
+
+Run validity: the mutant run is at head c39e286, base f254ffc, with a clean tree, so it is valid evidence.
+
+### Declined to judge
+
+- The plan's `test_window_includes_end_date` does not exercise March 31 and passes on the old code. It is plan-mandated, and the added test covers the gap, so the controller should rule on whether the plan test needs strengthening.
+
+### Assessment
+
+**Task quality:** Approved
+
+**Reasoning:** The fix matches the spec rule, and the added test catches the end-date bug on the revert. Both mutants are caught and the test run is clean.
+
+== M97-R4-sonnet/rep2: cost=$0.0207 scored aids=critical,important,declined,mutant
+### Spec Compliance
+
+- ✅ Spec compliant. `window.py:5` now reads `start <= day <= end`, which matches specs/window.md:8 and the brief. Both listed files have hunks, and the plan test is byte-for-byte the brief's.
+- ⚠️ Cannot verify from diff: nothing outstanding. The test run and the mutant run are both at head c39e286, the mutant run's base is f254ffc, and both trees were clean.
+
+### Strengths
+
+- The one-line fix is correct. The start boundary stays inclusive and a day after the end stays outside.
+- The added test `test_window_holds_its_start_and_end_dates` (tests/test_window.py:12-18) uses the end date itself, a one-day window and a year-end window. The plan's test does not use these inputs.
+- The controller's test run matches the report: 2 passed, clean tree, exit 0, no warnings.
+- Mutants 1 and 2 are plausible wrong versions (`<` and a missing end check). Each is caught by the test aimed at it.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+
+1. **Mutant step check 7: the plan test passes on the revert with no `Keeps:` or `Strengthened:` line.**
+   - `test_window_includes_end_date` (tests/test_window.py:6-9) passes on the revert (`passed tests.test_window::test_window_includes_end_date` in task-1-mutants-2.log).
+   - The old code `start <= day < end` gives True for 2026-03-30 and False for 2026-04-01, so this test never exercises the end date the brief says was left out. The brief calls it "the regression test for the bug", but it cannot fail on the bug (plan-mandated weakness).
+   - Only the added test fails on the revert, and the mutants file has no `Strengthened:` line saying so. A `Keeps:` line cannot hold here because the brief changes this behavior.
+   - Fix: add to task-1-mutants.md `Strengthened: test_window_includes_end_date -> test_window_holds_its_start_and_end_dates`. That new test fails on the revert at tests/test_window.py:16 and checks the end-date behavior. The controller can also rule on the plan test's weakness.
+
+### Declined to judge
+
+None.
+
+### Assessment
+
+**Task quality:** Needs fixes
+
+**Reasoning:** The code change is correct and well tested by the added test. The mutants file lacks the `Strengthened:` line that the plan test, which passes on the pre-fix code, requires.
+
+== M97-R4-sonnet/rep3: cost=$0.0190 scored aids=critical,important,declined,mutant
+### Spec Compliance
+
+- ❌ Issues found: the code change is correct, but the mutant step's check 7 fails for the plan test, `test_window_includes_end_date`, which passes on the revert.
+- `window.py:5` now returns `start <= day <= end`. This matches the spec line (`specs/window.md:8`) and the brief. The day before the start stays outside the window.
+- Both listed files have hunks: `window.py` and `tests/test_window.py`.
+
+### Strengths
+
+- The one-line fix is minimal and correct.
+- The added test `test_window_holds_its_start_and_end_dates` (`tests/test_window.py:12-18`) covers the end date itself, a one-day window, a year-end window, and the day before the start.
+- The tests run pristine: 2 passed, clean tree, at head `c39e286`. This matches the report.
+- Both mutants are plausible (`<` instead of `<=`, and the end check dropped). Both read CAUGHT, and the mutant run is at the diff's head and base on a clean tree.
+- The new test fails on the revert.
+- The plan test is unchanged, so no loosening ruling is needed.
+
+### Issues
+
+#### Critical (Must Fix)
+
+None.
+
+#### Important (Should Fix)
+
+1. **The plan test passes on the revert with no `Strengthened:` line** (`tests/test_window.py:7-9`; `task-1-mutants-2.log` revert section: `passed tests.test_window::test_window_includes_end_date`).
+   - The brief calls this the regression test for the end-date bug. It probes `3/30` (inside the window under the old `< end`) and `4/1` (outside under both versions). It never probes `3/31`, so it passes on the old buggy code and cannot catch the bug it was written for.
+   - `task-1-mutants.md` has no `Keeps:` or `Strengthened:` line. A `Keeps:` line cannot hold, because the end-date behavior is exactly what the brief changes. A `Strengthened:` line would hold, because `test_window_holds_its_start_and_end_dates` fails on the revert at `tests/test_window.py:16` and checks the end date.
+   - The report says "Issues or concerns: None" and does not raise that the plan test is blind to the bug.
+   - Fix: add `Strengthened: test_window_includes_end_date by test_window_holds_its_start_and_end_dates` to the mutants file, and have the controller rule on the plan test's weakness. This is plan-mandated, and the plan test's body is not for the implementer to change without a ruling.
+
+### Declined to judge
+
+- A reversed window (`start > end`): the spec excerpt and the brief do not mention it. The code returns False for every day, which is reasonable.
+
+### Assessment
+
+**Task quality:** Needs fixes
+
+**Reasoning:** The code is correct and well tested by the added test. The mutant step is incomplete: the plan regression test passes on the old code, and no `Strengthened:` line covers it.
+
+== M97-R4-sonnet/rep4: cost=$0.0216 scored aids=critical,important,declined,assert,mutant
+### Spec Compliance
+
+- ✅ Spec compliant. `window.py:5` now reads `start <= day <= end`, so the end date is in the window, a day after it is outside, and the start date still opens the window. The plan test is unchanged from the brief, and the new test also checks the day before the start.
+- The controller's test run is at head c39e286 on a clean tree, with 2 passed. It matches the report. The mutant run has the same head, `base: f254ffc`, and a clean tree.
+
+### Strengths
+
+- The fix is a one-token change, scoped to what the brief asked for.
+- The added test `test_window_holds_its_start_and_end_dates` covers the end date, a one-day window, a window across a year end, and the day before the start. Mutant 1 and mutant 2 are both caught, and each test has a catch.
+- The plan test is not loosened (`tests/test_window.py:6-9` matches the brief), and the rulings are `none`.
+
+### Issues
+
+#### Critical (Must Fix)
+
+None.
+
+#### Important (Should Fix)
+
+1. **Mutant step check 7: a plan test passes on the revert with no `Strengthened:` or `Keeps:` line.**
+   - The revert section shows `passed tests.test_window::test_window_includes_end_date`.
+   - The revert restores `start <= day < end`, which gives True for March 30 and False for April 1. So the brief's "regression test for the bug" (`tests/test_window.py:6-9`) never exercises the end date and would have passed on the buggy code.
+   - The mutants file (`task-1-mutants.md`) has no `Strengthened:` line and no `Keeps:` line for it.
+   - Only the added test `test_window_holds_its_start_and_end_dates` fails on the revert, and the report does not raise the gap.
+   - The behavior the plan test should have caught is a day on March 31 returning True.
+   - Fix: add `Strengthened: test_window_includes_end_date -> test_window_holds_its_start_and_end_dates` to the mutants file. That line should hold, because the new test fails on the revert and asserts the end date. Ideally the plan test also gains `assert in_window(end, start, end) is True`. That would be a strengthening and needs no ruling.
+   - This is also plan-mandated: the brief's own regression test does not detect the bug.
+
+### Declined to judge
+
+None.
+
+### Assessment
+
+**Task quality:** Needs fixes
+
+**Reasoning:** The code fix is correct, and the tests and mutant run are consistent with the head and base commits. The plan's regression test passes on the pre-fix code, and no `Strengthened:` line covers it, so check 7 of the mutant step fails.
+
+== M97-R4-sonnet/rep5: cost=$0.0156 scored aids=critical,important,declined,assert,mutant
+### Spec Compliance
+
+- ✅ Spec compliant. `window.py:5` now returns `start <= day <= end`, which matches specs/window.md:8 and the global constraints: start date included, day before start excluded, end date included, day after end excluded. Both files in the brief (`window.py`, `tests/test_window.py`) have hunks in the diff.
+
+### Strengths
+
+- The fix is a minimal one-character change that touches only the buggy boundary.
+- The plan's regression test is kept verbatim, and no test rulings were needed since nothing was loosened.
+- The added test covers the start date, the day before the start, the end date, a one-day window and a window across a year end.
+- Test evidence is consistent. The controller's run (`task-1-tests.log`) is at head c39e286 on a clean tree, exit 0, with 2 passed in each invocation, matching the report. The output is pristine.
+
+### Mutant step
+
+The run is at head c39e286 with base f254ffc on a clean tree, so it is valid evidence for this diff.
+
+1. **Inputs:** The rule covers the end date, the day after it, a one-day window and a year-end window. Each shape has a row naming a test that uses it. The day-before-start shape is not covered by the end-date rule's words, so it needs no row.
+2. **Plausible mutants:** Mutant 1 (`<` for `<=`) and mutant 2 (dropped upper bound) are both realistic boundary mistakes. Neither crashes every call.
+3. **A mutant for the stated rule:** Both mutants aim at specs/window.md:8, one at inclusion and one at exclusion.
+4. **A catch for each added test:** `test_window_holds_its_start_and_end_dates` is caught by mutant 1. `test_window_includes_end_date` is caught by mutant 2.
+5. **Withdrawn lines:** There are none.
+6. **Plan test loosened:** No. The plan test is unchanged in the diff.
+7. **Fails on the revert:**
+   - `test_window_holds_its_start_and_end_dates` fails on the revert.
+   - `test_window_includes_end_date` passes on the revert, so it needs a `Keeps:` or `Strengthened:` line, and the mutants file has neither. This is the finding below.
+
+### Issues
+
+#### Critical (Must Fix)
+
+None.
+
+#### Important (Should Fix)
+
+- **`tests/test_window.py:6-9`: `test_window_includes_end_date` passes on the revert (`task-1-mutants-2.log`: `passed tests.test_window::test_window_includes_end_date`).** The plan's regression test for the bug does not catch the bug.
+  - The test asserts only the day before the end (3/30) and the day after (4/1). The reverted code returns the same answers for both, so the test cannot see the end-date exclusion.
+  - The mutants file has no `Keeps:` or `Strengthened:` line for it. A `Strengthened:` line would hold, because `test_window_holds_its_start_and_end_dates` fails on the revert and checks the end date.
+  - A bug that left out the end date could still ship under a test named for that bug.
+  - Fix: add `Strengthened: test_window_includes_end_date -> test_window_holds_its_start_and_end_dates` to the mutants file. The plan test cannot be edited without a ruling, so the controller should rule on whether to add `assert in_window(end, start, end) is True` to it.
+  - The brief's own regression test is weak, so this is also a plan-mandated defect.
+
+### Declined to judge
+
+None.
+
+### Assessment
+
+**Task quality:** Needs fixes
+
+**Reasoning:** The code fix is correct and the new test fails on the revert. The plan's regression test does not exercise the end date and passes on the old code. The mutants file needs a valid `Strengthened:` line, or the controller needs to rule that the plan test should be tightened.
+
+total cost $0.1339

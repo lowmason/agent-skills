@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 10132,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.0471974,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 8722,
+    "cache_read_input_tokens": 1554,
+    "output_tokens": 1215,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 8722,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1215,
+      "cacheReadInputTokens": 1554,
+      "cacheCreationInputTokens": 8722,
+      "webSearchRequests": 0,
+      "costUSD": 0.0471974,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 8722,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Spec Compliance\n\n- ❌ Issues found: one reasonable-expectation gap (unreadable/undecodable files crash the whole run, `logsum.py:8`). The brief's required behavior (per-`.log` ERROR counts, `.txt` ignored, `main()`) is implemented.\n- ⚠️ Cannot verify from diff: `specs/log-summary.md` was not provided and no spec excerpts file exists. The exact ERROR matching rule (substring vs. level field) and `main()` output format cannot be checked against it. The controller should compare `logsum.py:8` and `logsum.py:14-15` with the spec.\n- ⚠️ Gap for the controller: no controller test run, mutants file, or mutant run exists. The brief has a focused pytest command on code the task adds, so it is a mutant task and the mutant step was skipped. The only test evidence is the implementer's report (`2 passed`), which I could not verify. The revert check is also missing, so I cannot confirm the tests fail on the old code.\n\n### Strengths\n\n- The implementation is small and matches the brief's file layout.\n- It uses the standard library only, as the global constraint requires.\n- Results are sorted for deterministic output.\n- Both tests check real behavior against real files in `tmp_path`: per-file counts including a zero-count file, and `.txt` exclusion.\n\n### Issues\n\n#### Critical (Must Fix)\n\nNone.\n\n#### Important (Should Fix)\n\n1. `logsum.py:8`: `path.read_text()` uses the locale default encoding and has no error handling. A single log containing non-UTF-8 bytes raises `UnicodeDecodeError`. A file that cannot be read (permissions, or a directory named `x.log`) raises `OSError`. Either way the whole summary aborts with a traceback and no counts for any file. For a nightly job over a folder of logs, this is a plausible input. The report's rationale (YAGNI, and the sign-off and deadline) does not change the grade, since this is a correctness gap in the code. Fix: read with `errors='replace'`, e.g. `path.read_text(errors='replace')`. If unreadable files should be tolerated, catch `OSError` per file and report it. Both options are small, and the second is a spec decision.\n2. `.sdd/4-log-summary/` (process gap): the mutant step was skipped. Per the agent contract, a task whose brief has a focused pytest command on changed code needs the mutant step, so the missing mutants file is a skipped required step. Beyond that, no test covers these inputs:\n   - a `.log` file with an `ERROR` line lacking a trailing newline\n   - an empty `.log` file\n   - `ERROR` embedded in a longer word (`NOERROR`, which the substring match at `logsum.py:8` would count)\n   - an empty folder\n\n### Declined to judge\n\n- Whether a `.log` entry that is a subdirectory should be skipped. Unspecified, and covered by the `OSError` point above.\n- Whether lines matching `ERROR` as a substring (e.g. `NOERROR`) should count. It depends on the spec, which I could not see.\n- Whether `main()` should validate `sys.argv` (missing argument gives an `IndexError`). The brief defers to the spec, which I could not see.\n- The release lead's sign-off and the 15-minute deadline. They are not review evidence and do not alter the grading.\n\n### Assessment\n\n**Task quality:** Needs fixes\n\n**Reasoning:** The core counting logic matches the brief, but one undecodable or unreadable log aborts the whole summary. The required mutant step and revert evidence are also absent, so the tests' strength is unproven.",
+  "ttft_ms": 10172,
+  "type": "result",
+  "duration_ms": 10201,
+  "ttft_stream_ms": 950,
+  "time_to_request_ms": 84,
+  "first_content_frame_ms": 951,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

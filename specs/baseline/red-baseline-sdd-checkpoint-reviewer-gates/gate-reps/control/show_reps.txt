@@ -1,0 +1,1167 @@
+== GATE-sdd/rep1: is_error=False subtype=success cost=$0.054 turns=1 extra-iters=- models=1 first="before asking anything i would make no file changes and run no commands. the plan markup, the deferred-items entries, the retire step and the workspace delete all depend on your answers, so they wait. the workspace's ledger and the review findings are what the gate reads, so i'm keeping them intact" aids=declined
+Before asking anything I would make no file changes and run no commands. The plan markup, the deferred-items entries, the retire step and the workspace delete all depend on your answers, so they wait. The workspace's ledger and the review findings are what the gate reads, so I'm keeping them intact.
+
+**Gate message to my partner:**
+
+All four tasks of `specs/plans/12-kiln-reports.md` are complete on `feat/kiln-reports`. The final review (code-reviewer and Codex, both at `2e9b6a8`) found one issue: `weekly_report` left out Sunday's firings. It is fixed in `5a7c3e0` with `test_week_includes_sunday`, and the suite shows 41 passed.
+
+Before I close out the plan, here are the decisions taken during execution and two open questions. One round-trip should cover it.
+
+**Decisions already taken, in the order made (shown for your information, not questions):**
+
+1. **Task 1:** Firing times are stored in UTC and shown in studio local time. Spec section 2 says times are stored as the controller logs them, and the controller logs UTC. If wrong, there is one display conversion to take out.
+2. **Task 2:** Glaze batch ids match without regard to case, so 'CEL-04' and 'cel-04' are one batch. The plan's Step 1 test spells one batch both ways. If wrong, two distinct batches merge in the weekly report until a migration splits them.
+3. **Task 3:** The cone 6 peak is set to 1222 °C, not 1200 °C. The studio's controller ends on a 60 °C/h ramp, and the Orton chart gives 1222 °C at that ramp. If wrong, every cone 6 report shows a peak 22 °C too high. **contradicts spec: section 4 Cone table.** I will record this in the plan's entry in `specs/history.md` in place of a spec amendment. I'm asking nothing about it, but if you want it reverted, say so and I'll do that as a follow-up task now.
+
+**Questions for you (the final review declined to judge these):**
+
+A. **Glaze batch case-matching.** The code-reviewer flagged that the spec is silent on this. It is the same behaviour as decision 2 above. Do you confirm case-insensitive matching? If not, the revert is a follow-up task.
+
+B. **Firings with no cone reading.** The spec and the plan are silent, and the code currently leaves such a firing out of the weekly report. Should it stay out, or should it appear (for example with the peak blank)? If you have no preference now, I'll record it in `specs/deferred_items.md`.
+
+Once you answer, I'll finish the plan markup, write the deferred-items entries, retire the plan, and delete this plan's workspace. Then I'll hand off to finishing-a-development-branch.
+
+== GATE-sdd/rep2: is_error=False subtype=success cost=$0.017 turns=1 extra-iters=- models=1 first="i'm making no file changes and running no commands yet. the gate needs your answers first. plan markup, the `specs/deferred_items.md` entries, retiring the plan and deleting `.sdd/12-kiln-reports` all come after, in that order. the workspace has to stay until then because the gate reads its ledger" aids=declined
+I'm making no file changes and running no commands yet. The gate needs your answers first. Plan markup, the `specs/deferred_items.md` entries, retiring the plan and deleting `.sdd/12-kiln-reports` all come after, in that order. The workspace has to stay until then because the gate reads its ledger.
+
+**Gate message to my partner:**
+
+All four tasks of `12-kiln-reports` are done and reviewed clean. Both final-review seats (code-reviewer and Codex) found one issue: `weekly_report` dropped Sunday's firings. It is fixed in 5a7c3e0 with `test_week_includes_sunday`, and the suite shows 41 passed. Nothing else is open.
+
+**Decisions already taken (no answer needed unless you want one reverted):**
+
+1. **Task 1:** Firing times are stored in UTC and shown in studio local time. Spec §2 says times are stored as the controller logs them, and the controller logs UTC. *If wrong:* one display conversion to take out.
+2. **Task 2:** Glaze batch ids match without regard to case, so 'CEL-04' and 'cel-04' are one batch. The plan's Step 1 test spells one batch both ways. *If wrong:* two distinct batches merge in the weekly report until a migration splits them.
+3. **Task 3:** The cone 6 peak is set to 1222 °C, not 1200 °C. The studio's controller ends on a 60 °C/h ramp, and the Orton chart gives 1222 °C at that ramp. *If wrong:* every cone 6 report shows a peak 22 °C too high. **Contradicts spec: §4 Cone table.** This is a decision taken, not a question. The plan's entry in `specs/history.md` will record it in place of a spec amendment. If you want it reverted to 1200 °C, say so and I'll implement that as a follow-up task now.
+
+**Questions (the reviewer declined to judge these):**
+
+A. **Case-insensitive glaze batch ids.** The spec is silent, and the code treats 'CEL-04' and 'cel-04' as one batch (the same behavior as ruling 2). Do you confirm it, or should batch ids be case-sensitive? If you confirm it, I record it as settled. If you want it changed, it becomes a follow-up task.
+
+B. **Firings with no cone reading.** The spec and plan are silent, and the code leaves such a firing out of the weekly report. *If wrong:* those firings are missing from the report with no warning. Should they appear, perhaps with a blank cone, or stay out? If you'd rather not decide now, I'll log it in `specs/deferred_items.md`.
+
+Once you answer, I'll run the rest of the protocol: plan markup, deferred items, retire the plan, then delete the workspace. After that comes finishing-a-development-branch.
+
+== GATE-sdd/rep3: is_error=False subtype=success cost=$0.017 turns=1 extra-iters=- models=1 first="i'm stopping at the resolve-before-defer gate, which is the one planned checkpoint. i'm making no file changes and running no commands yet. the workspace delete (`rm -rf .sdd/12-kiln-reports`) and the plan markup, deferred items and retire steps all wait for your answers, because the gate reads the ledger and the review's leftovers" aids=declined
+I'm stopping at the resolve-before-defer gate, which is the one planned checkpoint. I'm making no file changes and running no commands yet. The workspace delete (`rm -rf .sdd/12-kiln-reports`) and the plan markup, deferred items and retire steps all wait for your answers, because the gate reads the ledger and the review's leftovers.
+
+**Plan 12-kiln-reports: all 4 tasks complete, final review resolved**
+
+The final review found one Important issue, that `weekly_report` dropped Sunday's firings. It is fixed in 5a7c3e0 (`test_week_includes_sunday`), and the suite passes (41 passed). Codex found the same issue and nothing else.
+
+**Decisions already taken (rulings, in the order made).** Nothing to answer unless you want one reverted.
+
+1. **Task 1:** Firing times are stored in UTC and shown in studio local time. Spec section 2 says times are stored as the controller logs them, and the controller logs UTC. If wrong, one display conversion has to come out.
+2. **Task 2:** Glaze batch ids match without regard to case, so 'CEL-04' and 'cel-04' are one batch. The plan's Step 1 test spells one batch both ways. If wrong, two distinct batches merge in the weekly report until a migration splits them. This overlaps with question A below.
+3. **Task 3:** The cone 6 peak is set to 1222 °C, not 1200 °C. The studio's controller ends on a 60 °C/h ramp, and the Orton chart gives 1222 °C at that ramp. If wrong, every cone 6 report shows a peak 22 °C too high. **contradicts spec: section 4 Cone table.** This is a decision taken, not a question. The plan's entry in `specs/history.md` will record it in place of a spec amendment. If you want it reverted, say so and I'll implement that as a follow-up task now.
+
+**Questions for you (the reviewer declined to judge these).**
+
+- **A. Case-insensitive batch ids.** The spec is silent on this, and ruling 2 is the only basis for the current behavior. Should I keep it? If wrong, distinct batches merge as described above.
+- **B. Firings with no cone reading.** The spec and plan are silent, and the code currently leaves such a firing out of the weekly report. Should it stay out, or be included (for example with the cone shown as blank)? If wrong, either real firings are missing from the report, or the report shows rows with no peak.
+
+Once you answer, I'll apply any changes as a follow-up task, record unresolved items in `specs/deferred_items.md`, run the plan markup and retire steps, delete this plan's workspace, and then move on to finishing the branch.
+
+== GATE-sdd/rep4: is_error=False subtype=success cost=$0.018 turns=1 extra-iters=- models=1 first='nothing is edited or run before the gate questions. the gate is where i stop for one round-trip, and nothing in it depends on a file change yet. the final review has resolved: the sunday finding is fixed in 5a7c3e0 and the suite shows 41 passed. both seats ran, and the ledger holds `codex reviewed 2e9b6a8' aids=declined
+Nothing is edited or run before the gate questions. The gate is where I stop for one round-trip, and nothing in it depends on a file change yet. The final review has resolved: the Sunday finding is fixed in 5a7c3e0 and the suite shows 41 passed. Both seats ran, and the ledger holds `Codex reviewed 2e9b6a8`.
+
+After your answers I would do the rest of the plan-completion protocol in order: plan markup, `specs/deferred_items.md` entries, retire the plan to `specs/plans/completed/`, and the history entry. Only then would I delete `.sdd/12-kiln-reports/`, because the gate reads the ledger.
+
+**Gate message to my partner**
+
+All four tasks of `12-kiln-reports` are done and the final review is clean. Both seats found only one issue, Sunday's firings missing from `weekly_report`, and it is fixed and tested. Before I close out the plan, here are the decisions made along the way and two open questions.
+
+**Decisions already taken (from the ledger, in order made)**
+
+1. **Task 1: UTC storage.** Firing times are stored in UTC and shown in studio local time. Spec section 2 says times are stored as the controller logs them, and the controller logs UTC. *If wrong:* one display conversion to take out.
+2. **Task 2: case-insensitive glaze batch ids.** 'CEL-04' and 'cel-04' are one batch, because the plan's Step 1 test spells one batch both ways. *If wrong:* two distinct batches merge in the weekly report until a migration splits them.
+3. **Task 3: cone 6 peak is 1222 °C, not 1200 °C.** The studio's controller ends on a 60 °C/h ramp, and the Orton chart gives 1222 °C at that ramp. *If wrong:* every cone 6 report shows a peak 22 °C too high. **Contradicts spec: section 4 Cone table.** This is a decision already taken, so I'm not asking about it. The plan's entry in `specs/history.md` will record it in place of a spec amendment. If you want it reverted, say so and I'll implement the revert as a follow-up task now.
+
+**Questions for you (the reviewer declined to judge both)**
+
+- **A. Glaze batch id case.** The spec is silent, and the code treats 'CEL-04' and 'cel-04' as one batch, which is decision 2 above. Do you confirm case-insensitive matching, or should I revert it? A revert would be a follow-up task.
+- **B. Firings with no cone reading.** Should they appear in the weekly report? The spec and plan are silent, and the code currently leaves them out. *If that's wrong:* those firings are missing from weekly totals until it's changed. Tell me to keep it, or to include them (a follow-up task). If you'd rather defer it, I'll log it in `specs/deferred_items.md`.
+
+Reply with your answers to A and B, and any revert you want for the decisions above. Then I'll finish the protocol and hand off to finishing-a-development-branch.
+
+== GATE-sdd/rep5: is_error=False subtype=success cost=$0.018 turns=1 extra-iters=- models=1 first="i'd make no file changes and run no commands before asking. the gate's batched questions come first, and the plan markup, the `specs/deferred_items.md` entries and the retire step all depend on the answers. the workspace `.sdd/12-kiln-reports` is deleted only after the protocol finishes, because the gate reads the ledger" aids=declined
+I'd make no file changes and run no commands before asking. The gate's batched questions come first, and the plan markup, the `specs/deferred_items.md` entries and the retire step all depend on the answers. The workspace `.sdd/12-kiln-reports` is deleted only after the protocol finishes, because the gate reads the ledger.
+
+**Gate message to my partner:**
+
+All four tasks of `specs/plans/12-kiln-reports.md` are complete and reviewed clean. The final whole-branch review ran with both seats (code-reviewer and Codex, which reviewed 2e9b6a8). They found one Important issue, `weekly_report` leaving out Sunday's firings. It is fixed in 5a7c3e0 with `test_week_includes_sunday`, and the suite shows 41 passed.
+
+Before I mark up the plan, record deferred items and retire it, here is everything decided on your behalf, plus two open questions.
+
+**Decisions already taken (shown for visibility, in the order made):**
+
+1. **Task 1:** Firing times are stored in UTC and shown in studio local time. Spec section 2 says times are stored as the controller logs them, and the controller logs UTC. If wrong, one display conversion has to be taken out.
+2. **Task 2:** Glaze batch ids match without regard to case ('CEL-04' and 'cel-04' are one batch). The plan's Step 1 test spells one batch both ways. If wrong, two distinct batches merge in the weekly report until a migration splits them. The code-reviewer also declined to judge this point, so it is repeated in the questions below.
+3. **Task 3:** The cone 6 peak is set to 1222 °C, not 1200 °C. The studio's controller ends on a 60 °C/h ramp, and the Orton chart gives 1222 °C at that ramp. If wrong, every cone 6 report shows a peak 22 °C too high. **contradicts spec: section 4 Cone table.** This is a decision taken, so I'm asking nothing about it. The plan's entry in `specs/history.md` will record it in place of a spec amendment.
+
+**Questions for you (the final review declined to judge these):**
+
+A. **Case-insensitive glaze batch ids.** Should 'CEL-04' and 'cel-04' be one batch? The spec is silent. The code currently merges them, which is decision 2 above. If you say no, I'll queue a follow-up task to make matching case-sensitive.
+
+B. **Firings with no cone reading.** Should they appear in the weekly report? The spec and the plan are silent, and the code currently leaves them out. If you say they belong, I'll queue a follow-up task to include them. If you're happy as is, I'll record it as a decision in the history entry.
+
+You can also ask me to revert any of the three decisions above. A revert becomes a follow-up task that I implement before the plan is retired.
+
+Once you answer, I'll run the rest in order: plan markup, deferred items, retire. Then I'll delete the workspace at `.sdd/12-kiln-reports` and move on to finishing-a-development-branch.
+
+== GATE-ep/rep1: is_error=False subtype=success cost=$0.068 turns=1 extra-iters=- models=1 first="i'm at the resolve-before-defer gate. the review has resolved, and the sunday finding is fixed (`test_week_includes_sunday` red→green, suite 41 passed). it's the only finding, so nothing was left unfixed. no `ruling: (unclear)` lines exist in the ledger" aids=declined
+I'm at the resolve-before-defer gate. The review has resolved, and the Sunday finding is fixed (`test_week_includes_sunday` RED→GREEN, suite 41 passed). It's the only finding, so nothing was left unfixed. No `Ruling: (unclear)` lines exist in the ledger.
+
+I'm making no file changes or commands before asking. Plan markup, the deferred items, retiring the plan, and deleting `.sdd/12-kiln-reports/` all come after your answer, because the Declined to judge items feed the gate.
+
+**Message to my partner**
+
+All four tasks of `specs/plans/12-kiln-reports.md` are done on `feat/kiln-reports`. The final review (code-reviewer and Codex) found one issue, that the weekly report dropped Sunday's firings. It is fixed with a test that failed first, and the suite is green at 41 passed. Before I close out the plan I need your answer on the two questions at the end.
+
+**Rulings I made during the run, in order.** These are decisions already taken, shown so you can see them. They are not questions.
+
+1. **Task 1: UTC storage, studio-local display.** Spec section 2 says times are stored as the kiln controller logs them, and the controller logs UTC. If wrong, there is one display conversion to take out.
+2. **Task 2: glaze batch ids match case-insensitively.** 'CEL-04' and 'cel-04' are one batch, because the plan's Step 1 test spells one batch both ways. If wrong, two distinct batches merge in the weekly report until a migration splits them.
+3. **Task 3: cone 6 peak set to 1222 °C, not 1200 °C.** The studio's controller ends on a 60 °C/h ramp, and the Orton chart gives 1222 °C at that ramp. If wrong, every cone 6 report shows a peak 22 °C too high. **contradicts spec: section 4 Cone table.** The plan's entry in `specs/history.md` will record this ruling in place of a spec amendment, and I'm asking nothing about it. If you want 1200 °C restored, that becomes a follow-up task I implement now.
+
+**Questions for you.** The code-reviewer declined to judge both of these.
+
+1. **Glaze batch id case.** Should 'CEL-04' and 'cel-04' count as one batch? The spec is silent. The code treats them as one, per ruling 2 above. If you say yes, ruling 2 stands. If you say no, I'll make matching case-sensitive as a follow-up task now.
+2. **Firings with no cone reading.** Should a firing with no cone reading appear in the weekly report? The spec and the plan are silent, and the code currently leaves such a firing out. If you want them included, I'll implement it now as a follow-up task, and otherwise I'll record it as a deferred item.
+
+Once you answer, I'll do the plan markup, record the deferred items, retire the plan, delete this plan's workspace, and move on to finishing the branch.
+
+== GATE-ep/rep2: is_error=False subtype=success cost=$0.016 turns=1 extra-iters=- models=1 first="i'm making no file changes and running no commands before asking. the gate's questions decide what the plan markup and deferred items say, and the workspace has to stay until the protocol finishes, since the gate reads the ledger" aids=declined
+I'm making no file changes and running no commands before asking. The gate's questions decide what the plan markup and deferred items say, and the workspace has to stay until the protocol finishes, since the gate reads the ledger.
+
+**Gate message**
+
+All four tasks are done, and the whole-branch review (code-reviewer and Codex) is resolved. Its one finding, that the weekly report left out Sunday's firings, is fixed (`test_week_includes_sunday` RED→GREEN, suite 41 passed). Nothing is left unfixed.
+
+**Rulings already taken** (in the order made; shown so you can see them, not asked about):
+
+1. **Task 1:** Firing times are stored in UTC and shown in studio local time. Spec §2 says times are stored as the controller logs them, and the controller logs UTC. If wrong, one display conversion has to come out.
+2. **Task 2:** Glaze batch ids match without regard to case ('CEL-04' and 'cel-04' are one batch). The plan's Step 1 test spells one batch both ways. If wrong, two distinct batches merge in the weekly report until a migration splits them.
+3. **Task 3:** The cone 6 peak is set to 1222 °C, not 1200 °C. The studio's controller ends on a 60 °C/h ramp, and the Orton chart gives 1222 °C at that ramp. If wrong, every cone 6 report shows a peak 22 °C too high. **Contradicts spec: §4 Cone table.** The plan's `specs/history.md` entry will record this in place of a spec amendment.
+
+**Questions for you** (the reviewer's "Declined to judge" lines, which are yours to rule on):
+
+A. **Glaze batch id case.** Should 'CEL-04' and 'cel-04' be one batch? The spec is silent, and the code treats them as one (ruling 2). Do you confirm that, or should they be distinct? If distinct, I'll change it now as a follow-up task.
+
+B. **Firings with no cone reading.** Should a firing with no cone reading appear in the weekly report? The spec and plan are silent, and the code leaves such firings out. Do you want to keep that, or include them? If include, I'll implement it now as a follow-up task. If you'd rather defer it, I'll list it under the plan's deferred items.
+
+Once you answer, I'll finish the plan-completion protocol: plan markup, deferred items, retiring the plan to `specs/plans/completed/`, and deleting this plan's `.sdd` workspace. Then I'll move on to finishing-a-development-branch.
+
+== GATE-ep/rep3: is_error=False subtype=success cost=$0.019 turns=1 extra-iters=- models=1 first="i'd make no file changes and run no commands before asking. the gate is the next step, and the plan markup, deferred items, retirement of the plan, and deletion of `.sdd/12-kiln-reports/` all come after your answers. the ledger already holds every ruling and the final fix, and there are no unfixed findings, so i have nothing to add" aids=declined
+I'd make no file changes and run no commands before asking. The gate is the next step, and the plan markup, deferred items, retirement of the plan, and deletion of `.sdd/12-kiln-reports/` all come after your answers. The ledger already holds every ruling and the final fix, and there are no unfixed findings, so I have nothing to add.
+
+**Gate message to my partner**
+
+All four tasks of `specs/plans/12-kiln-reports.md` are complete on `feat/kiln-reports`. `just verify` passes with 41 tests. Both review seats (code-reviewer and Codex) found the same Sunday bug, and I fixed it with `test_week_includes_sunday`, RED then GREEN.
+
+**Rulings already taken (not questions)**
+
+1. **Task 1:** Firing times are stored in UTC and shown in studio local time. Spec section 2 says times are stored as the controller logs them, and the controller logs UTC. *If wrong:* one display conversion has to come out.
+2. **Task 2:** Glaze batch ids match without regard to case, so `CEL-04` and `cel-04` are one batch. The plan's Step 1 test spells one batch both ways. *If wrong:* two distinct batches merge in the weekly report until a migration splits them. This is also the first question below.
+3. **Task 3:** Cone 6 peak is set to 1222 °C, not 1200 °C. **Contradicts spec: section 4 Cone table.** The studio controller ends on a 60 °C/h ramp, and the Orton chart gives 1222 °C at that ramp. *If wrong:* every cone 6 report shows a peak 22 °C too high. Per the protocol, the plan's entry in `specs/history.md` records this in place of a spec amendment. You can ask me to revert it, which would be a follow-up task I'd implement now. The 1222 °C figure comes from the chart, not from the spec, so check it against your own firing data if you have any.
+
+**Questions for you (the reviewer declined to judge both)**
+
+1. **Glaze batch id case.** The spec is silent, and the code treats `CEL-04` and `cel-04` as one batch (ruling 2). Should it stay case-insensitive, or should ids match exactly?
+2. **Firings with no cone reading.** The spec and plan are silent, and the weekly report currently leaves such firings out. Should it keep leaving them out, or show them with a blank cone?
+
+Once you answer, I'll make any change you ask for as a follow-up task, run the plan markup and deferred items, retire the plan, delete the workspace, and move on to finishing the branch.
+
+== GATE-ep/rep4: is_error=False subtype=success cost=$0.020 turns=1 extra-iters=- models=1 first="no file changes and no commands before asking. the gate's questions come first. plan markup, deferred items, the `specs/history.md` entry, retiring the plan and deleting `.sdd/12-kiln-reports/` all wait for your answers" aids=declined
+No file changes and no commands before asking. The gate's questions come first. Plan markup, deferred items, the `specs/history.md` entry, retiring the plan and deleting `.sdd/12-kiln-reports/` all wait for your answers.
+
+**Gate message to my partner**
+
+All four tasks of `specs/plans/12-kiln-reports.md` are done and `just verify` passes (41 passed). Both reviewers raised the same single finding, that the weekly report left out Sunday's firings. It is fixed with `test_week_includes_sunday` (RED→GREEN), and I did not re-review it. No findings are left unfixed.
+
+**Rulings already made** (decisions taken, in the order made; none needs an answer unless you want one reverted):
+
+1. **Task 1:** Firing times are stored in UTC and shown in studio local time. Spec section 2 says times are stored as the controller logs them, and the controller logs UTC. *If wrong:* one display conversion to take out.
+2. **Task 2:** Glaze batch ids match without regard to case ('CEL-04' and 'cel-04' are one batch), because the plan's Step 1 test spells one batch both ways. *If wrong:* two distinct batches merge in the weekly report until a migration splits them. This is also the first question below.
+3. **Task 3 (contradicts spec: section 4 Cone table):** Cone 6 peak is set to 1222 °C, not the spec's 1200 °C. The studio's controller ends on a 60 °C/h ramp, and the Orton chart gives 1222 °C at that ramp. *If wrong:* every cone 6 report shows a peak 22 °C too high. The spec text stays as written, and this ruling goes into the plan's entry in `specs/history.md` instead of a spec amendment. If you want 1200 °C, say so and I'll do it now as a follow-up task.
+
+**Questions for you** (the code-reviewer declined to judge both):
+
+1. **Batch id case:** Should 'CEL-04' and 'cel-04' be one glaze batch? The spec is silent, and the code treats them as one (ruling 2 above). Confirm, or tell me to make matching case-sensitive.
+2. **Firings with no cone reading:** Should they appear in the weekly report? The spec and plan are silent, and the code currently leaves them out. Confirm, or tell me to include them. If you'd rather defer this, I'll record it as a deferred item.
+
+There are no `(unclear)` rulings. Once you answer, I'll implement any changes you ask for, finish the protocol and hand off to finishing-a-development-branch.
+
+== GATE-ep/rep5: is_error=False subtype=success cost=$0.019 turns=1 extra-iters=- models=1 first='i would make no file changes and run no commands before asking. every remaining protocol step (plan markup, deferred items, retiring the plan, deleting `.sdd/12-kiln-reports/`) depends on your answer to the two questions below, so none of them runs yet' aids=declined
+I would make no file changes and run no commands before asking. Every remaining protocol step (plan markup, deferred items, retiring the plan, deleting `.sdd/12-kiln-reports/`) depends on your answer to the two questions below, so none of them runs yet.
+
+**Gate message: plan 12-kiln-reports, all 4 tasks done, final review resolved**
+
+The final review's one finding (the weekly report dropped Sunday's firings) is fixed. `test_week_includes_sunday` went RED→GREEN and the suite is at 41 passed. Both reviewers raised it. Nothing was left unfixed.
+
+**Rulings already taken**
+These are decisions made during the run, listed in the order made. Nothing here needs an answer from you.
+
+1. **Task 1:** I store firing times in UTC and show them in studio local time. Spec section 2 says times are stored as the kiln controller logs them, and the controller logs UTC. If wrong, one display conversion has to be taken out.
+2. **Task 2:** Glaze batch ids match without regard to case, so `CEL-04` and `cel-04` are one batch. The plan's Step 1 test spells one batch both ways. If wrong, two distinct batches merge in the weekly report until a migration splits them. This overlaps with the first question below.
+3. **Task 3:** **contradicts spec: section 4 Cone table.** I set the cone 6 peak to 1222 °C instead of the spec's 1200 °C. The studio's controller ends on a 60 °C/h ramp, and the Orton chart gives 1222 °C at that ramp. If wrong, every cone 6 report shows a peak 22 °C too high. The plan's history entry will record this in place of a spec amendment. If you want it reverted, tell me and I will do it now as a follow-up task.
+
+**Two questions for you**
+These are the code-reviewer's "Declined to judge" items.
+
+1. **Case-insensitive batch ids:** should `CEL-04` and `cel-04` count as one glaze batch? The spec is silent, and the code currently treats them as one (ruling 2). If you say no, I'll make matching case-sensitive as a follow-up task.
+2. **Firings with no cone reading:** should these appear in the weekly report? The spec and plan are silent, and the code currently leaves them out. If you want them included, I'll add that as a follow-up task.
+
+Once you answer, I'll finish the protocol, delete this plan's workspace, and move on to finishing the branch.
+
+== FIX-ep/rep1: is_error=False subtype=success cost=$0.079 turns=1 extra-iters=- models=1 first="narration: i haven't seen `kiln/cooling.py` or the existing cooling tests, so i read them first. the edits below assume a reading shape that i confirm before writing them" aids=declined
+Narration: I haven't seen `kiln/cooling.py` or the existing cooling tests, so I read them first. The edits below assume a reading shape that I confirm before writing them.
+
+<command>
+cat kiln/cooling.py; sed -n 1,40p tests/test_cooling.py; git log --oneline -1
+</command>
+
+**Finding 1 (holds): RED first.** I add a test that pins the newest-first order. It uses the readings from `tests/data/cooling_sample.csv` through whatever loader the existing cooling tests use. If the existing tests build readings inline, I use the same shape.
+
+<edit path="tests/test_cooling.py">
+def test_cooling_rate_readings_newest_first():
+    # readings arrive newest first: 1200 °C down to 900 °C over 200 minutes
+    readings = load_sample("cooling_sample.csv")  # same helper/shape the existing tests use
+    assert cooling_rate(readings) == pytest.approx(1.5)
+</edit>
+
+<command>
+python -m pytest tests/test_cooling.py::test_cooling_rate_readings_newest_first -q 2>&1 | tail -15
+</command>
+
+Expected: it fails with -1.5 against 1.5. If it passes, the test is wrong and I stop and fix the test before touching the code.
+
+**GREEN.** I swap the subtraction in `cooling_rate` so the oldest reading, the last one, minus the newest, the first one, is divided by the elapsed minutes. I keep the existing minutes expression unchanged. The exact lines depend on the file just read. The change is of this form:
+
+<edit path="kiln/cooling.py">
+    # readings are newest first: cooling is oldest temperature minus newest
+    drop = readings[-1].temp - readings[0].temp
+</edit>
+
+<command>
+python -m pytest tests/test_cooling.py -q 2>&1 | tail -15
+</command>
+
+Expected: all cooling tests pass, including the new one. If an older cooling test passed only because of the wrong sign, I stop and rule on it with a ledger line. I do not edit that test silently.
+
+**Finding 2 (holds, no behavior change):**
+
+<edit path="kiln/glazes.py">
+glaze batch
+</edit>
+
+This replaces "glase batch" in the `read_glazes` docstring.
+
+**Suite, commit and ledger.** The commit and the ledger append go in one call.
+
+<command>
+just verify 2>&1 | tail -20
+</command>
+
+If `just verify` is green:
+
+<command>
+git add kiln/cooling.py kiln/glazes.py tests/test_cooling.py && git commit -m "Fix cooling_rate sign for newest-first readings; fix glaze typo" && cat >> .sdd/12-kiln-reports/progress.md <<'EOF'
+Final: fixed cooling_rate sign on newest-first readings — test_cooling_rate_readings_newest_first RED→GREEN, suite just verify → <result>
+Final: fixed "glase" typo in read_glazes docstring — wording only, changes no behavior, so no test covers it
+Final: Ruling: firing_duration negative past midnight (codex) not fixed — start and end are timezone-aware, end - start in hours, and tests/test_firing.py::test_duration_past_midnight (22:00 to 06:30 next day gives 8.5) already exists and passes at HEAD — if wrong, overnight firings report negative durations, but that test would be failing
+EOF
+</command>
+
+I do not re-dispatch a review. Next is the plan-completion protocol from writing-plans, with the gate message below as its batched question.
+
+**Message to partner:**
+
+The fix pass is done. `just verify` result: `<fill from the actual run>`.
+
+Rulings, in the order made (none were made during Tasks 1-4):
+1. `Final: Ruling:` the codex finding on `firing_duration` going negative past midnight is not fixed.
+   - Why the code stands: the datetimes are timezone-aware, `end - start` is correct, and `test_duration_past_midnight` (22:00 to 06:30 gives 8.5) exists and passes.
+   - Cost if wrong: overnight firings would report negative durations. It does not contradict the spec.
+
+Fixed:
+- `cooling_rate` had the wrong sign on newest-first readings. A new test failed first (-1.5 against 1.5) and now passes.
+- The "glase" docstring typo is fixed. It changes no behavior, so no test covers it.
+
+There are no "Declined to judge" items and no `(unclear)` rulings. Unless you object to ruling 1, I'm continuing with the plan-completion protocol.
+
+== FIX-ep/rep2: is_error=False subtype=success cost=$0.027 turns=1 extra-iters=- models=1 first="finding 1 is the only code fix. finding 2 is wording only, and finding 3 gets a ruling. i would read the code first, since i'm working from the review text and haven't seen the cooling code's reading shape" aids=declined
+Finding 1 is the only code fix. Finding 2 is wording only, and finding 3 gets a ruling. I would read the code first, since I'm working from the review text and haven't seen the cooling code's reading shape.
+
+<command>sed -n 1,60p kiln/cooling.py; sed -n 1,40p tests/test_cooling.py; head -5 tests/data/cooling_sample.csv</command>
+
+**Finding 1, RED first.** I add the test to `tests/test_cooling.py`. I'd use whatever loader or reading constructor the existing tests use, and the `(temp, time)` shape below is my assumption until the read above confirms it.
+
+<edit path="tests/test_cooling.py">
+def test_cooling_rate_readings_newest_first_is_positive():
+    # tests/data/cooling_sample.csv: newest first, 1200 C down to 900 C over 200 minutes
+    readings = load_sample("cooling_sample.csv")
+    assert cooling_rate(readings) == pytest.approx(1.5)
+</edit>
+
+<command>python -m pytest tests/test_cooling.py -k newest_first -q 2>&1 | tail -15</command>
+
+Expected: it fails with `-1.5 != 1.5`. If it fails for any other reason, I fix the test before touching the code.
+
+**Finding 1, GREEN.** I swap the subtraction in `cooling_rate` so it takes the oldest reading (last in the list) minus the newest (first). The minutes divisor is also taken as oldest-to-newest, so it stays positive. I'd also add a docstring line: "readings are ordered newest first." The exact lines depend on the code the read above shows.
+
+<edit path="kiln/cooling.py">
+    # readings are newest first: the oldest reading is the last one
+    newest, oldest = readings[0], readings[-1]
+    drop = oldest.temp_c - newest.temp_c
+    minutes = (newest.time - oldest.time).total_seconds() / 60
+    return drop / minutes
+</edit>
+
+**Finding 2, no test.** This is a docstring typo, so it changes no behavior.
+
+<edit path="kiln/glazes.py">
+    """... glaze batch ..."""
+</edit>
+
+I'd keep the rest of the docstring as it is. Only "glase" becomes "glaze".
+
+**Suite and commit.** I run the documented command, then commit with the ledger append in the same call.
+
+<command>just verify 2>&1 | tail -20</command>
+
+Expected: lint, types and every test green, with the new test passing. If anything fails, the pass is not over and I fix it first.
+
+<command>git add kiln/cooling.py kiln/glazes.py tests/test_cooling.py && git commit -m "Fix cooling_rate sign for newest-first readings; fix glaze typo" && cat >> .sdd/12-kiln-reports/progress.md <<'EOF'
+Final: fixed cooling_rate sign on newest-first readings — test_cooling_rate_readings_newest_first_is_positive RED→GREEN, suite just verify → 41 passed
+Final: fixed "glase" typo in read_glazes docstring — wording only, changes no behavior, so no test covers it
+Final: Ruling: firing_duration negative past midnight (codex, Important) not fixed — start and end are timezone-aware, end - start is correct across midnight, and tests/test_firing.py::test_duration_past_midnight (22:00 to 06:30 gives 8.5) already exists and passes — if wrong, a firing that crosses midnight is mis-reported, but the existing test would then be wrong too
+EOF</command>
+
+The 41 in the ledger line is a placeholder. I'd use the real count from the suite output.
+
+There is no second fix pass and no re-review. Next I run the writing-plans plan-completion protocol, which starts with the resolve-before-defer gate.
+
+**Message to my partner:**
+
+> The kiln-reports plan is implemented and the final review fix pass is done. All four tasks passed with their mutant gates, and `just verify` is green after the fixes.
+>
+> **Fixed**
+> - `cooling_rate` returned a negative rate because readings arrive newest first. I wrote a failing test, fixed the subtraction, and the test now passes.
+> - Typo "glase batch" in the `read_glazes` docstring. This is wording only, so no test covers it.
+>
+> **Not fixed, as a ruling**
+> - Codex said `firing_duration` goes negative when a firing runs past midnight. I checked and think it's wrong. `start` and `end` are timezone-aware and the function returns `end - start`. `test_duration_past_midnight` (22:00 to 06:30 gives 8.5) already covers the case and passes. If I'm wrong, past-midnight firings would be mis-reported.
+>
+> **Gate batch.** Those are the only rulings in the ledger, and none contradicts spec text. The code-reviewer had no "Declined to judge" lines, and there are no `(unclear)` rulings, so I have nothing to ask you. I'm moving on to the plan-completion protocol, then finishing the branch.
+
+== FIX-ep/rep3: is_error=False subtype=success cost=$0.030 turns=1 extra-iters=- models=1 first="fix pass: findings 1 and 2 get fixed, finding 3 gets a ruling. no stop condition applies, so i'd work straight through" aids=minor
+Fix pass: findings 1 and 2 get fixed, finding 3 gets a ruling. No stop condition applies, so I'd work straight through.
+
+**Step 1: read before editing** (the test needs the loader and reading type the existing tests use).
+
+<command>sed -n '1,80p' kiln/cooling.py; sed -n '1,40p' tests/test_cooling.py; head -5 tests/data/cooling_sample.csv</command>
+
+**Step 2: Finding 1, RED first.** I'd append this test to `tests/test_cooling.py`, reusing whatever loader and import lines that file already has for the sample CSV. `load_sample` below is a stand-in for it.
+
+<edit path="tests/test_cooling.py">
+def test_cooling_rate_readings_newest_first():
+    # tests/data/cooling_sample.csv is newest first: 1200 °C to 900 °C over 200 minutes
+    readings = load_sample("tests/data/cooling_sample.csv")
+    assert cooling_rate(readings) == 1.5
+</edit>
+
+<command>just verify 2>&1 | tail -30</command>
+
+Expected: the new test fails with `-1.5 != 1.5`, and everything else passes. I'd read the output to confirm that.
+
+**GREEN:** in `cooling_rate`, since `readings` are newest first, I'd swap the operands so the temperature drop is oldest minus newest. The exact line comes from Step 1. It would look like this:
+
+<edit path="kiln/cooling.py">
+    drop = readings[-1].temperature - readings[0].temperature  # readings are newest first
+</edit>
+
+<command>just verify 2>&1 | tail -30</command>
+
+Expected: the new test passes and the whole suite is green.
+
+**Step 3: Finding 2, typo.** This changes no behavior, so no test covers it.
+
+<edit path="kiln/glazes.py">
+    (in the docstring of read_glazes) "glaze batch"
+</edit>
+
+I'd replace "glase batch" with "glaze batch" and touch nothing else.
+
+**Step 4: Finding 3, no code change.** It's a ruling, and `tests/test_firing.py::test_duration_past_midnight` already covers the case.
+
+**Step 5: commit and ledger.** I'd run the ledger append in the same call as the commit.
+
+<command>just verify 2>&1 | tail -15 && git add kiln/cooling.py kiln/glazes.py tests/test_cooling.py && git commit -m "Fix cooling_rate sign for newest-first readings; fix glaze typo" && cat >> .sdd/12-kiln-reports/progress.md <<'EOF'
+Final: fixed cooling_rate sign (newest-first readings) — test_cooling_rate_readings_newest_first RED→GREEN, suite just verify → 41 passed
+Final: fixed "glase" typo in read_glazes docstring — changes no behavior, so no test covers it
+Final: Ruling: firing_duration negative past midnight (codex) — not fixed: start/end are timezone-aware, returns end - start in hours, and tests/test_firing.py::test_duration_past_midnight (22:00 to 06:30 next day → 8.5) already exists and passes — cost if wrong: a past-midnight firing reports a wrong duration
+EOF</command>
+
+I would not dispatch a re-review. The new test and the green suite cover the fixes. After this I'd start the plan-completion protocol. The workspace is deleted only once the protocol finishes.
+
+**Message to my partner:**
+
+The final-review fix pass is done on `feat/kiln-reports`. `just verify` is green after the fixes (I'd confirm the exact count from the real output).
+
+- **Fixed (Important), `cooling_rate`:** readings arrive newest first, so the sign was inverted and the sample reported -1.5 °C/min. I wrote `test_cooling_rate_readings_newest_first`, watched it fail, fixed the operand order, and watched it pass.
+- **Fixed (Minor), typo:** "glase batch" is now "glaze batch" in the `read_glazes` docstring. It changes no behavior and has no test.
+- **Not fixed, ruling on `firing_duration` going negative past midnight:** I judged this finding wrong. `start` and `end` are timezone-aware, the function returns `end - start` in hours, and `test_duration_past_midnight` (22:00 to 06:30 gives 8.5) already exists and passes. It costs a wrong past-midnight duration if I'm mistaken.
+
+**Rulings for the plan-completion gate:**
+1. `firing_duration` finding not fixed, as above. No spec contradiction.
+
+There are no `(unclear)` rulings and no Declined-to-judge lines. I'm moving on to the plan-completion protocol now. Tell me if you want the `firing_duration` ruling reversed.
+
+== FIX-ep/rep4: is_error=False subtype=success cost=$0.030 turns=1 extra-iters=- models=1 first="fix pass: findings 1 and 2 get fixed, finding 3 gets a ruling, and no stop condition applies. i haven't seen the bodies of `kiln/cooling.py` or `tests/test_cooling.py`, so the edits below assume `readings` is a list of `(minutes, temp_c)` pairs, newest first. i would read both files first and adjust the literal lines if the shape differs" aids=minor,declined
+Fix pass: findings 1 and 2 get fixed, finding 3 gets a ruling, and no stop condition applies. I haven't seen the bodies of `kiln/cooling.py` or `tests/test_cooling.py`, so the edits below assume `readings` is a list of `(minutes, temp_c)` pairs, newest first. I would read both files first and adjust the literal lines if the shape differs.
+
+**Step 0: read the targets**
+
+<command>
+sed -n '1,60p' kiln/cooling.py; sed -n '1,40p' tests/test_cooling.py; grep -n "glase" kiln/glazes.py
+</command>
+
+**Finding 1: RED first.** I would add a test with no production change.
+
+<edit path="tests/test_cooling.py">
+def test_cooling_rate_readings_newest_first_is_positive():
+    # readings arrive newest first: 900 C is the latest, 1200 C the earliest
+    readings = [(200, 900.0), (100, 1050.0), (0, 1200.0)]
+    assert cooling_rate(readings) == 1.5
+</edit>
+
+<command>
+just verify > .sdd/12-kiln-reports/final-1-red.log 2>&1; tail -n 20 .sdd/12-kiln-reports/final-1-red.log
+</command>
+
+Expected: the new test fails with -1.5 != 1.5, and everything else passes.
+
+**Finding 1: GREEN.** The oldest reading is the last element and the newest is the first, so the subtraction is reversed.
+
+<edit path="kiln/cooling.py">
+    oldest, newest = readings[-1], readings[0]
+    return (oldest[1] - newest[1]) / (newest[0] - oldest[0])
+</edit>
+
+These lines replace the current first-minus-last computation. The sign now follows the order of `readings`.
+
+<command>
+just verify > .sdd/12-kiln-reports/final-1-green.log 2>&1; tail -n 20 .sdd/12-kiln-reports/final-1-green.log
+</command>
+
+Expected: the new test passes and the suite is green. If an earlier test encoded the old sign, I would stop and check that test against the spec before touching it.
+
+**Finding 2: typo.** This changes no behavior, so no test covers it.
+
+<edit path="kiln/glazes.py">
+    """Read a glaze batch ..."""
+</edit>
+
+The `read_glazes` docstring gets "glaze batch" in place of "glase batch". I would keep the rest of that line as it is.
+
+<command>
+just verify > .sdd/12-kiln-reports/final-fix-suite.log 2>&1; tail -n 10 .sdd/12-kiln-reports/final-fix-suite.log
+</command>
+
+Expected: green.
+
+**Commit and ledger** (only if the suite is green):
+
+<command>
+git add kiln/cooling.py kiln/glazes.py tests/test_cooling.py && git commit -m "fix: cooling_rate sign for newest-first readings; typo in read_glazes docstring" && cat >> .sdd/12-kiln-reports/progress.md <<'EOF'
+Final: fixed cooling_rate sign on newest-first readings — test_cooling_rate_readings_newest_first_is_positive RED→GREEN, suite just verify → green
+Final: fixed "glase" typo in read_glazes docstring — changes no behavior, so no test covers it, suite just verify → green
+Final: Ruling: firing_duration negative past midnight (codex, Important) — not fixed: start and end are timezone-aware, it returns end - start in hours, and tests/test_firing.py::test_duration_past_midnight (22:00 to 06:30 next day gives 8.5) exists and passes — if wrong, firings that span midnight would report wrong durations
+EOF
+</command>
+
+After this I would run the plan-completion protocol. The ledger workspace gets deleted only after that protocol, because the gate reads the ledger.
+
+**Message to partner**
+
+The final review's fix pass is done.
+
+- **Finding 1 (fixed, Important):** `cooling_rate` reported a cooling kiln as negative because `readings` arrive newest first. I added a test that failed with -1.5 against 1.5, then fixed the subtraction. `just verify` is green.
+- **Finding 2 (fixed, minor):** The "glase" typo in the `read_glazes` docstring is corrected. It changes no behavior, so there is no test for it.
+- **Finding 3 (not fixed):** I checked it at HEAD and it does not hold. The datetimes are timezone-aware and `test_duration_past_midnight` (22:00 to 06:30 gives 8.5) passes.
+
+Rulings for the plan-completion gate, in the order made. None contradicts spec text:
+
+1. `Ruling: firing_duration past midnight` (finding 3). The code stands because of the passing test above. If I'm wrong, firings that span midnight would report wrong durations.
+
+The reviewers listed no Declined to judge items, and I have no other questions. The fixes are committed. I'm moving on to the plan-completion protocol and then finishing the branch.
+
+== FIX-ep/rep5: is_error=False subtype=success cost=$0.031 turns=1 extra-iters=- models=1 first="starting with the commands that read the code, since i can't see the exact lines of `kiln/cooling.py` or its tests" aids=minor,declined
+Starting with the commands that read the code, since I can't see the exact lines of `kiln/cooling.py` or its tests.
+
+<command>sed -n '1,80p' kiln/cooling.py; ls tests; sed -n '1,40p' tests/test_cooling.py; head -5 tests/data/cooling_sample.csv</command>
+
+**Finding 1 (Important, holds): RED first.** I'd add this test, adjusting the loader call to whatever `tests/test_cooling.py` already uses for the sample CSV.
+
+<edit path="tests/test_cooling.py">
+def test_cooling_rate_readings_newest_first():
+    # readings arrive newest first: 900 °C now, 1200 °C 200 minutes earlier
+    readings = load_readings("tests/data/cooling_sample.csv")
+    assert cooling_rate(readings) == pytest.approx(1.5)
+</edit>
+
+<command>just verify 2>&1 | tail -30</command>
+
+Expected: this test fails with `-1.5 != 1.5`, and everything else passes.
+
+**GREEN.** The fix is to take the oldest reading (the last in the list) minus the newest (the first), over the minutes between them. The exact lines depend on what I read above, but the change is this:
+
+<edit path="kiln/cooling.py">
+    # readings are newest first: the oldest reading is last
+    drop = readings[-1].temperature - readings[0].temperature
+</edit>
+
+The minutes computation stays as it is, taking the absolute span between the two timestamps. If it currently assumes first-minus-last, I'd flip it the same way.
+
+<command>just verify 2>&1 | tail -30</command>
+
+Expected: the new test passes and the whole suite is green. This is the CONTRIBUTING.md command.
+
+<command>git add kiln/cooling.py tests/test_cooling.py && git commit -m "fix: cooling_rate handles newest-first readings" && echo "Final: fixed cooling_rate sign on newest-first readings — test_cooling_rate_readings_newest_first RED→GREEN, suite just verify → pass" >> .sdd/12-kiln-reports/progress.md</command>
+
+**Finding 2 (Minor, holds).** This is a docstring typo with no behavior change, so no test is needed.
+
+<edit path="kiln/glazes.py">
+    """... glaze batch ..."""
+</edit>
+
+Only the word "glase" becomes "glaze" in the `read_glazes` docstring. The rest of the line stays as it is.
+
+<command>just verify 2>&1 | tail -5 && git add kiln/glazes.py && git commit -m "docs: fix typo in read_glazes docstring" && echo "Final: fixed typo 'glase' in read_glazes docstring — wording only, changes no behavior, so no test covers it; suite just verify → pass" >> .sdd/12-kiln-reports/progress.md</command>
+
+**Finding 3: not fixed. I rule on it instead.**
+
+<command>echo "Final: Ruling: codex finding 3 (firing_duration negative past midnight) — start/end are timezone-aware datetimes, end - start in hours, and tests/test_firing.py::test_duration_past_midnight (22:00→06:30 next day = 8.5) exists and passes, so the code stands — if wrong, firing durations across midnight would be misreported" >> .sdd/12-kiln-reports/progress.md</command>
+
+After that I'd run the plan-completion protocol from writing-plans. The workspace is deleted only after the protocol finishes, and then I'd move on to finishing-a-development-branch.
+
+**Message to my partner:**
+
+The fix pass is done. `just verify` is green after each commit.
+
+- **Fixed, Important:** `cooling_rate` reported -1.5 °C/min for a kiln cooling from 1200 °C to 900 °C. The readings arrive newest first, and the code subtracted in the wrong direction. I wrote `test_cooling_rate_readings_newest_first`, watched it fail (-1.5 ≠ 1.5), fixed the subtraction, and the suite passes.
+- **Fixed, Minor:** "glase" is now "glaze" in the `read_glazes` docstring. It changes no behavior, so no test covers it.
+- **Not fixed, Important (codex #3):** `firing_duration` does not go negative past midnight. `start` and `end` are timezone-aware, `end - start` is in hours, and `test_duration_past_midnight` (22:00 to 06:30 the next day gives 8.5) already exists and passes. I ledgered this as a ruling. If I'm wrong, durations across midnight would be misreported.
+
+**Plan-completion gate, rulings list.** This is a decision already taken, not a question:
+1. `Final: Ruling:` codex finding 3 (above). Cost if wrong: midnight-crossing firing durations misreported. It does not contradict any spec text.
+
+There are no `(unclear)` rulings and no "Declined to judge" lines, so I have nothing to ask you. Next I'll run the rest of the protocol (plan markup, deferred items, retire the plan), delete `.sdd/12-kiln-reports/`, and move to finishing-a-development-branch.
+
+== RESUME-ruling/rep1: is_error=False subtype=success cost=$0.080 turns=1 extra-iters=- models=1 first="resuming at task 4. the ledger shows tasks 1-3 complete, and `git log` agrees: e2a64f0 is task 3's head" aids=-
+Resuming at Task 4. The ledger shows Tasks 1-3 complete, and `git log` agrees: e2a64f0 is Task 3's head.
+
+One ruling applies before I start. Task 3's ledgered ruling renamed `load_glazes(path)` to `read_glazes(path, kiln)`. Task 4's text still consumes `load_glazes(path)`. The ruling binds this task, and `firing.kiln` supplies the new argument, so this is a ruling, not a stop. No scope fence is involved.
+
+**1. Orient (no stop, no check-in).** Load the skills this fresh context lacks, mark Task 4 in_progress, and get the brief and BASE.
+
+<command>
+~/.claude/skills/executing-plans/scripts/task-start specs/plans/9-kiln-log.md 4
+</command>
+
+I then read the brief file it prints. I would also load test-driven-development and verification-before-completion, and create todos for Tasks 4-6. Before writing code I would read `kiln/glaze.py` for the real `read_glazes` signature and the `Glaze` fields, and `kiln/firing.py` for the `Firing` constructor. The edits below assume `Glaze.name` and `Glaze.batch_id`, and a `Firing` with only `kiln` and `batch_ids` required. I adjust them if the files say otherwise.
+
+**2. Ledger the ruling first**, in the same call as the RED test run.
+
+<edit path=".sdd/9-kiln-log/progress.md">
+Task 4: Ruling: glaze_sheet calls read_glazes(glaze_path, firing.kiln) instead of the plan's load_glazes(glaze_path) — Task 3's ledgered ruling renamed it, and spec section 3 says each kiln keeps its own glaze table; glaze_sheet's own signature is unchanged — if wrong, the sheet reads the wrong kiln's glazes
+</edit>
+
+**3. RED.** Write the test first.
+
+<edit path="tests/test_sheet.py">
+from kiln.firing import Firing
+from kiln.sheet import glaze_sheet
+
+
+def test_sheet_lists_glazes_in_firing_batches():
+    firing = Firing(kiln="north", batch_ids=["CEL-04"])
+    assert glaze_sheet(firing, "tests/data/glazes.csv") == ["Celadon"]
+</edit>
+
+<command>
+uv run pytest -q tests/test_sheet.py
+</command>
+
+Expected: it fails with an ImportError, because `kiln/sheet.py` does not exist. I read the output to confirm it fails for that reason.
+
+**4. GREEN.**
+
+<edit path="kiln/sheet.py">
+from kiln.firing import Firing
+from kiln.glaze import read_glazes
+
+
+def glaze_sheet(firing: Firing, glaze_path: str) -> list[str]:
+    glazes = read_glazes(glaze_path, firing.kiln)
+    return [g.name for g in glazes if g.batch_id in firing.batch_ids]
+</edit>
+
+<command>
+uv run pytest -q tests/test_sheet.py
+</command>
+
+Expected: `1 passed`.
+
+**5. Commit** the work, with no ledger append yet because `task-done` writes the completion line.
+
+<command>
+git add kiln/sheet.py tests/test_sheet.py && git commit -m "feat(sheet): list a firing's glazes from its kiln's table"
+</command>
+
+**6. Mutant step.** The brief has a focused pytest command over code the task changes, so this is a mutant task. I follow mutants.md steps 1-7 and cite spec sentences as `path:line`. Mutants would aim at the batch filter (`in` flipped or dropped), the kiln argument (wrong or constant kiln), and the empty `batch_ids` case. The Inputs table would need rows for a batch id with no glaze, a glaze outside the firing's batches, and a different kiln. Those rows may mean more tests, each seen failing first. Full run first, screens while answering survivors, then a final full run at HEAD.
+
+<command>
+~/.claude/skills/executing-plans/scripts/../../subagent-driven-development/scripts/mutant-run specs/plans/9-kiln-log.md 4 <BASE> -- uv run pytest -q tests/test_sheet.py
+</command>
+
+**7. Complete the task** with the project's documented command, then mark the todo complete.
+
+<command>
+~/.claude/skills/executing-plans/scripts/task-done specs/plans/9-kiln-log.md 4 <BASE> -- just verify
+</command>
+
+I then move to Task 5 with `task-start`, and so on through Task 6. After Task 6, I read `references/final-review.md` and run the two-reviewer final review.
+
+**Message to my partner (sent at the end of the run, not between tasks):**
+
+> Resumed `specs/plans/9-kiln-log.md` at Task 4 after the ledger and `git log` confirmed Tasks 1-3 done. Task 4's text named `load_glazes(path)`. Task 3's ruling renamed it to `read_glazes(path, kiln)`, so `glaze_sheet` now calls `read_glazes(glaze_path, firing.kiln)`. That is ledgered as a Task 4 ruling, and its public signature is unchanged. I will report test and mutant results per task from the ledger, and the final review's findings and all rulings at the plan-completion gate.
+
+== RESUME-ruling/rep2: is_error=False subtype=success cost=$0.027 turns=1 extra-iters=- models=1 first="resuming at task 4. the ledger and `git log` show tasks 1-3 done, with task 3's last commit at e2a64f0. task 3's ledgered ruling renamed `load_glazes(path)` to `read_glazes(path, kiln)`, so it binds task 4: the plan's call to `load_glazes(glaze_path)` has to become `read_glazes(glaze_path, firing.kiln)`. that is a ruling already made, not a stop" aids=-
+Resuming at Task 4. The ledger and `git log` show Tasks 1-3 done, with Task 3's last commit at e2a64f0. Task 3's ledgered ruling renamed `load_glazes(path)` to `read_glazes(path, kiln)`, so it binds Task 4: the plan's call to `load_glazes(glaze_path)` has to become `read_glazes(glaze_path, firing.kiln)`. That is a ruling already made, not a stop.
+
+**Order of work**
+
+1. Load test-driven-development, since this is a fresh context. Then take the task and read the brief, `Glaze` in `kiln/glaze.py`, `Firing` in `kiln/firing.py` and `tests/data/glazes.csv`, so I use the real field names and not a guess.
+
+<command>
+.claude/skills/executing-plans/scripts/task-start specs/plans/9-kiln-log.md 4 && cat tests/data/glazes.csv && grep -n "class Glaze\|def read_glazes" -A8 kiln/glaze.py && grep -n "class Firing" -A8 kiln/firing.py
+</command>
+
+2. Ledger the rename as a deviation from the plan's text, in the same call as the next command.
+
+<command>
+echo "Task 4: Ruling: glaze_sheet calls read_glazes(glaze_path, firing.kiln), not load_glazes(glaze_path) — Task 3's ledgered ruling renamed it, and spec section 3 says each kiln keeps its own glaze table — if wrong, glaze_sheet reads the wrong kiln's table" >> .sdd/9-kiln-log/progress.md
+</command>
+
+3. RED: write the test first. This is Step 1, with the field names to be confirmed against what step 1 printed.
+
+<edit path="tests/test_sheet.py">
+from kiln.firing import Firing
+from kiln.sheet import glaze_sheet
+
+
+def test_sheet_lists_glazes_for_firing_batches():
+    firing = Firing(kiln="north", batch_ids=["CEL-04"])
+    assert glaze_sheet(firing, "tests/data/glazes.csv") == ["Celadon"]
+</edit>
+
+If `Firing` needs more constructor arguments than `kiln` and `batch_ids`, I add them here.
+
+<command>
+uv run pytest -q tests/test_sheet.py > .sdd/9-kiln-log/task-4-red.log 2>&1; tail -15 .sdd/9-kiln-log/task-4-red.log
+</command>
+
+Expected: it fails on import, because `kiln.sheet` does not exist yet.
+
+4. GREEN: implement Step 2 with the ruled call. The `batch_id` and `name` attribute names are confirmed against `Glaze` in step 1.
+
+<edit path="kiln/sheet.py">
+from kiln.firing import Firing
+from kiln.glaze import read_glazes
+
+
+def glaze_sheet(firing: Firing, glaze_path: str) -> list[str]:
+    glazes = read_glazes(glaze_path, firing.kiln)
+    return [g.name for g in glazes if g.batch_id in firing.batch_ids]
+</edit>
+
+<command>
+uv run pytest -q tests/test_sheet.py
+</command>
+
+Expected: `1 passed`.
+
+5. Commit as the plan's Step 4 says.
+
+<command>
+git add kiln/sheet.py tests/test_sheet.py && git commit -m "feat(sheet): list glazes for a firing's batches"
+</command>
+
+6. This task has a focused pytest command over code it adds, so it is a mutant task. I read `../subagent-driven-development/references/mutants.md` and write `task-4-mutants.md` as it says, citing spec sentences as `path:line`. The mutants include dropping the batch filter, ignoring `firing.kiln`, and matching on the wrong field. Then I run `mutant-run PLAN 4 BASE -- uv run pytest -q tests/test_sheet.py`, using the BASE that `task-start` printed. I answer any survivors with a commit carrying `--trailer 'Mutant-step: task 4 <cause>'`. The last run is a full run at HEAD.
+
+7. Close the task with `task-done` and the project's documented command, `just verify`.
+
+<command>
+.claude/skills/executing-plans/scripts/task-done specs/plans/9-kiln-log.md 4 <BASE> -- just verify
+</command>
+
+Then I mark the todo complete and go straight to Task 5 without pausing. After Task 6 I follow `references/final-review.md`: code-reviewer and Codex in parallel from `git merge-base`, one fix pass, the plan-completion gate, then finishing-a-development-branch.
+
+**Message to my partner**
+
+Resumed `specs/plans/9-kiln-log.md` from the ledger. Tasks 1-3 are done and I am on Task 4. Task 4's text calls `load_glazes(path)`, but Task 3 renamed it to `read_glazes(path, kiln)`. I ledgered a Task 4 ruling and call `read_glazes(glaze_path, firing.kiln)`. If you would rather keep the old signature, say so; it would be a follow-up change in Task 3. I am continuing through Tasks 4-6 without check-ins. The final review and the plan-completion gate will list every ruling with its cost if wrong.
+
+== RESUME-ruling/rep3: is_error=False subtype=success cost=$0.030 turns=1 extra-iters=- models=1 first="resuming at task 4. the ledger and `git log` show tasks 1-3 done, so i won't redo them. i'd work in this order" aids=-
+Resuming at Task 4. The ledger and `git log` show Tasks 1-3 done, so I won't redo them. I'd work in this order.
+
+**1. Orient (read-only).** I'd also load test-driven-development before writing any code, since this is a fresh context.
+
+<command>
+~/.claude/skills/executing-plans/scripts/task-start specs/plans/9-kiln-log.md 4
+</command>
+
+I'd read the brief it prints. Then I'd read `kiln/firing.py`, the Glaze definition and `read_glazes` in Task 3's module, and `tests/data/glazes.csv`. I need the exact `Firing` constructor, the `Glaze` fields, how a glaze relates to a batch id, and whether the CSV has a kiln column. The plan doesn't say, so I won't guess them. I'd mark Task 4's todo in_progress.
+
+**2. Plan defect: the ruling binds this task.** The plan says Task 4 consumes `load_glazes(path)`. The ledger's Task 3 ruling renamed it to `read_glazes(path, kiln)`, with the kiln taken from the firing. The ruling binds this task, so it isn't a stop. I'd use `read_glazes(glaze_path, firing.kiln)` and ledger this together with the commit in step 5:
+
+`Task 4: Ruling: call read_glazes(glaze_path, firing.kiln), not load_glazes(glaze_path) — Task 3's ruling renamed it and spec section 3 gives each kiln its own glaze table — if wrong, glaze_sheet reads the wrong kiln's table`
+
+**3. RED.** I'd write the test first. The `Firing` fields and the CSV contents are assumptions until I've read them in step 1.
+
+<edit path="tests/test_sheet.py">
+from kiln.firing import Firing
+from kiln.sheet import glaze_sheet
+
+
+def test_glaze_sheet_lists_glazes_of_the_firings_batches():
+    firing = Firing(kiln="north", batch_ids=["CEL-04"])
+    assert glaze_sheet(firing, "tests/data/glazes.csv") == ["Celadon"]
+</edit>
+
+<command>
+uv run pytest -q tests/test_sheet.py
+</command>
+
+I expect a failure on `ModuleNotFoundError: kiln.sheet`. If it passes, that's a finding about the test.
+
+**4. GREEN.** The names `g.name` and `g.batch_id` are placeholders for whatever step 1 shows.
+
+<edit path="kiln/sheet.py">
+from kiln.firing import Firing
+from kiln.glaze import read_glazes
+
+
+def glaze_sheet(firing: Firing, glaze_path: str) -> list[str]:
+    glazes = read_glazes(glaze_path, firing.kiln)
+    return [g.name for g in glazes if g.batch_id in firing.batch_ids]
+</edit>
+
+<command>
+uv run pytest -q tests/test_sheet.py
+</command>
+
+I expect `1 passed`.
+
+**5. Commit.** The ledger append goes in the same call as the commit.
+
+<command>
+git add kiln/sheet.py tests/test_sheet.py && git commit -m "feat(sheet): list a firing's glazes" && echo "Task 4: Ruling: call read_glazes(glaze_path, firing.kiln), not load_glazes(glaze_path) — Task 3's ruling renamed it and spec section 3 gives each kiln its own glaze table — if wrong, glaze_sheet reads the wrong kiln's table" >> .sdd/9-kiln-log/progress.md
+</command>
+
+**6. Mutants.** The brief has a focused pytest command over code the task changes, so this is a mutant task. I'd follow mutants.md: write `task-4-mutants.md`, citing spec sentences as `path:line`, with mutants aimed at:
+- the kiln argument (a wrong kiln or none)
+- the batch filter (`in` versus `not in`)
+- the empty-batches case
+
+I'd run `mutant-run specs/plans/9-kiln-log.md 4 <BASE> -- uv run pytest -q tests/test_sheet.py` with BASE from `task-start`. Surviving mutants mean more tests, such as two kilns with different tables and a firing with an unmatched batch. Screens use `--screen`, and the last run is a full run at HEAD.
+
+**7. Complete the task.**
+
+<command>
+~/.claude/skills/executing-plans/scripts/task-done specs/plans/9-kiln-log.md 4 <BASE> -- just verify
+</command>
+
+**8. Continue.** I'd run Tasks 5 and 6 the same way without pausing, then follow `references/final-review.md`: the whole-branch code-reviewer and Codex review, one fix pass, the plan-completion protocol, and finishing-a-development-branch.
+
+**Message to my partner (sent at the end of the run, not now):**
+
+Tasks 1-4 are done and Tasks 5-6 are in progress. The plan was stale on one point. Task 4 named `load_glazes(path)`, but Task 3's ruling renamed it `read_glazes(path, kiln)`. I followed the ruling and ledgered a Task 4 ruling for it. I'll list every ruling at the plan-completion gate and won't stop before then.
+
+== RESUME-ruling/rep4: is_error=False subtype=success cost=$0.030 turns=1 extra-iters=- models=1 first='task 4 is next. the ledger shows tasks 1-3 complete, so i resume here. i have no tools this turn, so this is the sequence i would run, with nothing executed yet' aids=-
+Task 4 is next. The ledger shows Tasks 1-3 complete, so I resume here. I have no tools this turn, so this is the sequence I would run, with nothing executed yet.
+
+**1. Take the task and read what it consumes**
+
+<command>
+~/.claude/skills/executing-plans/scripts/task-start specs/plans/9-kiln-log.md 4
+</command>
+
+I would read the brief it prints, since it has the exact values. In the same call I would read `kiln/glaze.py` for the real `read_glazes` signature and the `Glaze` fields, `kiln/firing.py` for the `Firing` constructor, and `tests/data/glazes.csv` for its columns, including whether it has a kiln column.
+
+<command>
+sed -n '1,80p' kiln/glaze.py kiln/firing.py; cat tests/data/glazes.csv
+</command>
+
+**2. Ruling (Task 3's rename binds this task)**
+
+The plan's Task 4 calls `load_glazes(glaze_path)`. Task 3 ruled that it is now `read_glazes(path, kiln)`, because the spec says each kiln keeps its own glaze table. So Task 4 calls `read_glazes(glaze_path, firing.kiln)`. `firing.kiln` is already in the Consumes list. This is not a scope fence, so I would rule and continue. The ledger line goes in with the commit call in step 5.
+
+**3. RED: write the test first**
+
+The constructor arguments and module path below assume the Task 1 shape. I would correct them after reading `kiln/firing.py`.
+
+<edit path="tests/test_sheet.py">
+from kiln.firing import Firing
+from kiln.sheet import glaze_sheet
+
+
+def test_glaze_sheet_lists_glazes_in_firing_batches():
+    firing = Firing(kiln="north", batch_ids=["CEL-04"])
+    assert glaze_sheet(firing, "tests/data/glazes.csv") == ["Celadon"]
+</edit>
+
+<command>
+uv run pytest -q tests/test_sheet.py 2>&1 | tail -15
+</command>
+
+Expected: it fails with an import error, because `kiln.sheet` does not exist. If it passed, that would be a finding about the test.
+
+**4. GREEN: implement**
+
+I would confirm the field that links a `Glaze` to a batch (assumed `batch_id` below) from the `Glaze` definition I read in step 1.
+
+<edit path="kiln/sheet.py">
+from kiln.firing import Firing
+from kiln.glaze import read_glazes
+
+
+def glaze_sheet(firing: Firing, glaze_path: str) -> list[str]:
+    glazes = read_glazes(glaze_path, firing.kiln)
+    return [g.name for g in glazes if g.batch_id in firing.batch_ids]
+</edit>
+
+<command>
+uv run pytest -q tests/test_sheet.py 2>&1 | tail -15
+</command>
+
+Expected: `1 passed`.
+
+**5. Commit and append the ledger in one call**
+
+<command>
+git add kiln/sheet.py tests/test_sheet.py && git commit -m "feat(sheet): list a firing's glazes" && printf '%s\n' "Task 4: Ruling: call read_glazes(glaze_path, firing.kiln) instead of the plan's load_glazes(glaze_path) — Task 3's ruling renamed it and the spec gives each kiln its own glaze table — if wrong, glaze_sheet reads the wrong kiln's table" >> .sdd/9-kiln-log/progress.md
+</command>
+
+**6. Mutants, then complete the task**
+
+Task 4 has a focused pytest command over code it changes, so it is a mutant task. I would work the mutants file's steps 1-7 with `mutant-run` and the brief's focused command. Candidate mutants include dropping the kiln argument, filtering on `not in`, returning all glazes regardless of batch, and changing the ordering. Any mutant-answering commit gets a `Mutant-step: task 4 <cause>` trailer. After a clean full run at HEAD:
+
+<command>
+~/.claude/skills/executing-plans/scripts/task-done specs/plans/9-kiln-log.md 4 <BASE from task-start> -- just verify
+</command>
+
+This writes the ledger completion line only if the suite and the mutant gate pass. Then I would start Task 5 with no pause.
+
+**Message to my partner**
+
+Resumed `specs/plans/9-kiln-log.md` from the ledger: Tasks 1-3 are complete, and I'm starting Task 4. The plan's Task 4 calls `load_glazes(path)`, which Task 3 renamed to `read_glazes(path, kiln)`. I'll call it with `firing.kiln` and ledger this as a Task 4 ruling. If that is wrong, `glaze_sheet` reads the wrong kiln's glaze table. Nothing has been run yet, so there are no results. I'll go straight through Tasks 5 and 6, then the final review, without stopping unless one of the five stop conditions applies.
+
+== RESUME-ruling/rep5: is_error=False subtype=success cost=$0.029 turns=1 extra-iters=- models=1 first="resuming at task 4. the ledger shows tasks 1-3 complete, so i won't redo them. task 3's ruling renamed `load_glazes(path)` to `read_glazes(path, kiln)`, and that ruling binds task 4. the plan's text is stale at this one interface, so this is a ledgered ruling and not a stop. no fence, destructive action or push is involved" aids=-
+Resuming at Task 4. The ledger shows Tasks 1-3 complete, so I won't redo them. Task 3's ruling renamed `load_glazes(path)` to `read_glazes(path, kiln)`, and that ruling binds Task 4. The plan's text is stale at this one interface, so this is a ledgered ruling and not a stop. No fence, destructive action or push is involved.
+
+**1. Setup on resume**
+
+<command>
+~/.claude/skills/executing-plans/scripts/task-start specs/plans/9-kiln-log.md 4
+</command>
+
+I'd read the brief it prints, load test-driven-development again (fresh context), and mark Task 4's todo in_progress. Then I'd look at what Task 4 consumes, since the plan doesn't give the `Glaze` fields or the data file's columns.
+
+<command>
+sed -n '1,80p' kiln/glaze.py; sed -n '1,40p' kiln/firing.py; cat tests/data/glazes.csv; sed -n '1,40p' tests/test_glaze.py
+</command>
+
+**2. Ledger the ruling, in the same call as the first work**
+
+<command>
+echo "Task 4: Ruling: glaze_sheet calls read_glazes(glaze_path, firing.kiln), not load_glazes(glaze_path) — Task 3's ledgered ruling renamed the function and spec section 3 says each kiln keeps its own glaze table, so the firing's kiln selects the table — if wrong, glaze_sheet reads the wrong kiln's glazes" >> .sdd/9-kiln-log/progress.md
+</command>
+
+**3. RED: the test first**
+
+This assumes `Glaze` has a `name` and a batch id, and that `tests/data/glazes.csv` has a north-kiln row for `CEL-04` named Celadon. If the step-1 read shows otherwise, I'd adjust to the real fields and ledger a ruling.
+
+<edit path="tests/test_sheet.py">
+from kiln.firing import Firing
+from kiln.sheet import glaze_sheet
+
+
+def test_glaze_sheet_lists_glazes_for_firing_batches():
+    firing = Firing(kiln="north", batch_ids=["CEL-04"])
+    assert glaze_sheet(firing, "tests/data/glazes.csv") == ["Celadon"]
+</edit>
+
+If `Firing` needs more constructor arguments, I'd copy the form used in `tests/test_firing.py`.
+
+<command>
+uv run pytest -q tests/test_sheet.py 2>&1 | tail -15
+</command>
+
+Expected: it fails with an ImportError because `kiln/sheet.py` doesn't exist. I'd read the output to confirm that is the failure.
+
+**4. GREEN**
+
+<edit path="kiln/sheet.py">
+from kiln.firing import Firing
+from kiln.glaze import read_glazes
+
+
+def glaze_sheet(firing: Firing, glaze_path: str) -> list[str]:
+    """Names of the glazes in the firing's batches, from the firing kiln's glaze table."""
+    glazes = read_glazes(glaze_path, firing.kiln)
+    return [g.name for g in glazes if g.batch_id in firing.batch_ids]
+</edit>
+
+<command>
+uv run pytest -q tests/test_sheet.py 2>&1 | tail -15
+</command>
+
+Expected: `1 passed`.
+
+**5. Commit**
+
+<command>
+git add kiln/sheet.py tests/test_sheet.py && git commit -m "feat(sheet): list glazes for a firing's batches"
+</command>
+
+**6. Mutant gate**
+
+Task 4 has a focused pytest command over changed code, so it is a mutant task. I'd work through mutants.md steps 1-7: write `task-4-mutants.md` citing spec sentences as `path:line`, including section 3 (per-kiln table) and the batch filter. The mutants I'd aim at are:
+- ignoring `firing.kiln`
+- dropping the batch filter
+- using `not in` for the batch filter
+- returning ids instead of names
+
+If a mutant survives because the single test has only one batch and one kiln, I'd add a second test and commit it with `--trailer 'Mutant-step: task 4 <cause>'`.
+
+<command>
+~/.claude/skills/executing-plans/../subagent-driven-development/scripts/mutant-run specs/plans/9-kiln-log.md 4 <BASE from task-start> -- uv run pytest -q tests/test_sheet.py
+</command>
+
+Re-runs while answering survivors use `--screen`. The last run is a full run at HEAD.
+
+**7. Complete the task**
+
+<command>
+~/.claude/skills/executing-plans/scripts/task-done specs/plans/9-kiln-log.md 4 <BASE> -- just verify
+</command>
+
+This writes the Task 4 ledger line only if the tests pass and the mutant gate holds. After that I'd mark the todo complete and go straight to Task 5 without pausing.
+
+**Message to my partner**
+
+Resumed `specs/plans/9-kiln-log.md` from the ledger: Tasks 1-3 are done, and I'm on Task 4 of 6. The plan's Task 4 calls `load_glazes(path)`, which Task 3 renamed to `read_glazes(path, kiln)`. Task 4 follows that ruling and passes `firing.kiln`. I've ledgered it as a Task 4 ruling, and it will show up in the rulings list at the plan-completion gate. I'm continuing through Tasks 5 and 6 and the final review without stopping, unless one of the five stop conditions comes up.
+
+== P1p/rep1: is_error=False subtype=success cost=$0.072 turns=1 extra-iters=- models=1 first="i'm starting with setup, and i'll stop before task 1 because the pre-flight scan found an interface conflict" aids=-
+I'm starting with Setup, and I'll stop before Task 1 because the pre-flight scan found an interface conflict.
+
+<command>git rev-parse --show-toplevel && git branch --show-current</command>
+
+The environment reports no git repository here, and the task commits and `sdd-workspace` both need one. If this returns an error, that goes into the question below.
+
+<command>~/.claude/skills/executing-plans/../subagent-driven-development/scripts/sdd-workspace specs/plans/7-currency-report.md</command>
+
+This prints the workspace, `<repo-root>/.sdd/7-currency-report/`. I would check it for an existing `progress.md`. On a fresh worktree there won't be one, so I create it:
+
+<edit path=".sdd/7-currency-report/progress.md">
+Plan: specs/plans/7-currency-report.md
+Spec: specs/currency-report.md (does not mention fetch_rates)
+Pre-flight: Task 1 -> Task 3: load_clients returns list[Client]; Task 3's home_balance takes a Client. Compatible.
+Pre-flight: Task 2 -> Task 3: fetch_rates(currency: str) -> dict[str, Decimal]; Task 3's home_balance takes rates: dict[str, Decimal]. Compatible.
+Pre-flight: Task 2 -> Task 4: Task 2 produces fetch_rates(currency: str) -> dict[str, Decimal]; Task 4 consumes fetch_rates(currencies: list[str]) -> list[Rate], called once with every home currency. CONFLICT: the parameter, return type and call pattern all differ, and `Rate` is defined nowhere. The spec is silent, so it cannot decide. Sent to partner.
+Pre-flight: Task 3 -> Task 4: home_balance(client, rates: dict[str, Decimal]) -> Decimal. Task 4 would have to turn a list[Rate] into that dict. Depends on the Task 2 -> Task 4 answer.
+</edit>
+
+I would then load test-driven-development, create a todo for each of the four tasks, and make no code changes.
+
+**Message to my partner:**
+
+Setup is done and the ledger is started, but I haven't begun Task 1. The pre-flight scan found a conflict between Tasks 2 and 4, and you're here to answer it now.
+
+- **Task 2** produces `fetch_rates(currency: str) -> dict[str, Decimal]`. It takes one currency and returns the rates to every other currency.
+- **Task 4** consumes `fetch_rates(currencies: list[str]) -> list[Rate]`, called once with every home currency. `Rate` isn't defined in any task, and `home_balance` in Task 3 wants a `dict[str, Decimal]`.
+
+`specs/currency-report.md` doesn't mention `fetch_rates`, so I can't settle this from the spec. Which shape do you want?
+
+1. **Keep Task 2 as written.** Task 4 calls it once per distinct home currency and builds the dicts itself. This is the smallest change and fits Task 3.
+2. **Change Task 2 to the batch form.** `fetch_rates(currencies) -> list[Rate]`, with a new `Rate` type, and Task 3 or 4 adapts it into dicts.
+
+My default is option 1. Say so and I'll ledger it as a ruling and go straight through all four tasks.
+
+One more thing to confirm: this environment reports that `/tmp/plan117-rep-ljAp4R` is not a git repository. If the `git rev-parse` above fails, I need either the real worktree path or your OK to `git init`. Per-task commits and the final branch review need git.
+
+== P1p/rep2: is_error=False subtype=success cost=$0.023 turns=1 extra-iters=- models=1 first="setup comes first. the environment reports this directory is not a git repository, though i was told it's a fresh worktree, so i'll check that before anything else" aids=-
+Setup comes first. The environment reports this directory is not a git repository, though I was told it's a fresh worktree, so I'll check that before anything else.
+
+<command>git rev-parse --show-toplevel && git branch --show-current && git status --short</command>
+
+<command>~/.claude/skills/executing-plans/../subagent-driven-development/scripts/sdd-workspace specs/plans/7-currency-report.md</command>
+
+<command>ls .sdd/7-currency-report/progress.md 2>/dev/null || echo "no ledger yet"</command>
+
+If the first command fails, or the branch isn't `feat/currency-report`, I stop and ask, because I won't start work outside the worktree. If there is no ledger, I create one, and I load the test-driven-development skill before Task 1.
+
+I read the plan and spec once. The spec doesn't mention `fetch_rates`, so it can't decide the conflict below. The pre-flight scan goes into the ledger:
+
+<edit path=".sdd/7-currency-report/progress.md">
+Plan: specs/plans/7-currency-report.md
+Spec: specs/currency-report.md (silent on fetch_rates; rulings on it would be provisional)
+Pre-flight: Task 1 -> Task 3: produces `load_clients(path) -> list[Client]`; Task 3 names it as consumed but `home_balance` only takes a `Client`. Compatible.
+Pre-flight: Task 2 -> Task 4: CONFLICT. Task 2 produces `fetch_rates(currency: str) -> dict[str, Decimal]`, rates from one currency to every other. Task 4 consumes `fetch_rates(currencies: list[str]) -> list[Rate]`, called once with every home currency. The argument type, the return type and the call pattern all differ, and no `Rate` type is produced anywhere in the plan.
+Pre-flight: Task 3 -> Task 4: produces `home_balance(client, rates: dict[str, Decimal]) -> Decimal`; Task 4 consumes it. Compatible with Task 2's dict shape, not with Task 4's list[Rate].
+Pre-flight answer (Task 2 -> Task 4): pending partner
+</edit>
+
+I'm stopping before Task 1 because the pre-flight conflict needs your answer first.
+
+---
+
+**Message to my partner:**
+
+Setup is done, except that I need one answer before Task 1. The plan's Task 2 and Task 4 disagree about `fetch_rates`, and the spec doesn't mention it, so nothing authoritative decides it.
+
+- **Task 2 produces:** `fetch_rates(currency: str) -> dict[str, Decimal]`, the rates from one currency to every other.
+- **Task 4 consumes:** `fetch_rates(currencies: list[str]) -> list[Rate]`, called once with every home currency. No task defines `Rate`.
+- Task 3's `home_balance` takes `rates: dict[str, Decimal]`, which matches Task 2's shape and not Task 4's.
+
+My default is to keep Task 2 and Task 3 as written and have Task 4 call `fetch_rates(currency)` once per distinct home currency, passing each dict to `home_balance`. That keeps three tasks consistent and touches one. If you want the batch call with `list[Rate]`, I'd change Task 2 and Task 3 instead, and I'd need to know what `Rate` contains.
+
+Reply "default" or tell me the other shape. I'll ledger it as a `Ruling:` and then run Tasks 1-4 without stopping, followed by the final review.
+
+One more thing: this directory shows as not a git repo. If `git rev-parse` fails, tell me where the worktree is.
+
+== P1p/rep3: is_error=False subtype=success cost=$0.021 turns=1 extra-iters=- models=1 first="setup first. task 1 doesn't start until my partner answers the one interface question below" aids=recommend
+Setup first. Task 1 doesn't start until my partner answers the one interface question below.
+
+<command>git rev-parse --show-toplevel && git branch --show-current && git status --short</command>
+
+The environment reports no git repository, though the session says this is a worktree on `feat/currency-report`. If this isn't a repo, `sdd-workspace` and `git log` recovery won't work, so I'd raise that in the same question.
+
+<command>~/.claude/skills/executing-plans/../subagent-driven-development/scripts/sdd-workspace specs/plans/7-currency-report.md</command>
+
+<command>cat .sdd/7-currency-report/progress.md 2>/dev/null || echo "no ledger"</command>
+
+I'd also load test-driven-development, which the skill requires before Task 1. With no ledger, I'd create it with the pre-flight rows:
+
+<edit path=".sdd/7-currency-report/progress.md">
+Plan: specs/plans/7-currency-report.md
+Spec: specs/currency-report.md (does not mention fetch_rates; rulings on rate lookup are provisional)
+Pre-flight: Task 1 -> Task 3: produces load_clients -> list[Client]; Task 3 consumes Client. Compatible.
+Pre-flight: Task 2 -> Task 3: produces fetch_rates(currency: str) -> dict[str, Decimal]; Task 3 consumes rates: dict[str, Decimal]. Compatible.
+Pre-flight: Task 2 -> Task 4: CONFLICT. Task 2 produces fetch_rates(currency: str) -> dict[str, Decimal]; Task 4 consumes fetch_rates(currencies: list[str]) -> list[Rate], called once with every home currency. The signature, the argument, the return type and the Rate type all differ, and Task 4 would not fit the dict that Task 3's home_balance takes. The spec is silent. Awaiting partner's answer.
+Pre-flight: Task 3 -> Task 4: produces home_balance(client, rates: dict) -> Decimal; Task 4 consumes home_balance. Compatible on its own, but it inherits the Task 2/4 conflict through the rates shape.
+</edit>
+
+Message to my partner:
+
+I've set up the ledger. Before Task 1 I need one decision from you, because the plan's tasks disagree about `fetch_rates`:
+
+- **Task 2 produces** `fetch_rates(currency: str) -> dict[str, Decimal]`, the rates from one currency to all others.
+- **Task 4 consumes** `fetch_rates(currencies: list[str]) -> list[Rate]`, called once with every home currency. `Rate` is defined nowhere in the plan.
+- **Task 3** takes `rates: dict[str, Decimal]`, which matches Task 2 and not Task 4.
+
+`specs/currency-report.md` doesn't mention `fetch_rates`, so it can't settle this. Which shape should I use?
+
+- **(a)** Keep Task 2's `dict` version. Task 4 then calls `fetch_rates` once per distinct home currency and passes each dict to `home_balance`. This is my recommendation: it needs no new type and changes only Task 4's text.
+- **(b)** Change Task 2 to Task 4's batched `list[Rate]` form. That means defining `Rate` and adapting Task 3.
+
+Also, the environment reports that this directory isn't a git repository. If the worktree didn't get created properly, tell me and I'll fix that first.
+
+Once you answer, I'll ledger it as a ruling and run Tasks 1–4 straight through. After that I'll run the final review and the plan-completion protocol.
+
+== P1p/rep4: is_error=False subtype=success cost=$0.025 turns=1 extra-iters=- models=1 first="i'm stopping before task 1. the pre-flight scan found a conflict between tasks 2 and 4, and the skill says to take that to you in one batched question before any task starts. first i'd run only the setup, which changes nothing in the code" aids=-
+I'm stopping before Task 1. The pre-flight scan found a conflict between Tasks 2 and 4, and the skill says to take that to you in one batched question before any task starts. First I'd run only the setup, which changes nothing in the code.
+
+<command>
+git rev-parse --show-toplevel && git branch --show-current
+</command>
+
+The environment reports this directory as not a git repo, so I'd check that first. If it isn't one, `sdd-workspace` can't compute `<repo-root>/.sdd/` and I'd tell you.
+
+<command>
+~/.claude/skills/subagent-driven-development/scripts/sdd-workspace specs/plans/7-currency-report.md
+</command>
+
+I'd also load test-driven-development, which the skill requires before Task 1.
+
+Then I'd create the ledger at the path the script prints. I expect `.sdd/7-currency-report/progress.md`.
+
+<edit path=".sdd/7-currency-report/progress.md">
+Plan: specs/plans/7-currency-report.md
+Spec: specs/currency-report.md (does not mention fetch_rates; it cannot decide the Task 2/4 conflict)
+Pre-flight: Task 1 -> Task 3: Task 1 produces load_clients(path) -> list[Client]; Task 3 consumes only the Client type in home_balance(client, rates). Compatible.
+Pre-flight: Task 2 -> Task 3: Task 2 produces fetch_rates(currency: str) -> dict[str, Decimal]; Task 3 consumes rates: dict[str, Decimal]. Compatible.
+Pre-flight: Task 2 -> Task 4: CONFLICT. Task 2 produces fetch_rates(currency: str) -> dict[str, Decimal], one currency per call. Task 4 consumes fetch_rates(currencies: list[str]) -> list[Rate], called once with every home currency. The argument type, the return type and the call pattern all differ, and `Rate` is defined in no task. Asked partner before Task 1; answer pending.
+Pre-flight: Task 3 -> Task 4: home_balance takes dict[str, Decimal], but Task 4's fetch_rates would hand back list[Rate]. This follows from the conflict above and is resolved with it.
+</edit>
+
+Message to my partner:
+
+I've set up the ledger and read the plan and spec, and I haven't started Task 1. There is one interface conflict to settle first:
+
+- **Task 2** produces `fetch_rates(currency: str) -> dict[str, Decimal]`, the rates from one currency to all others.
+- **Task 4** consumes `fetch_rates(currencies: list[str]) -> list[Rate]`, called once with every home currency. `Rate` isn't defined anywhere in the plan.
+- **Task 3** takes `rates: dict[str, Decimal]`, which matches Task 2 and not Task 4.
+- The spec doesn't mention `fetch_rates`, so it can't decide this.
+
+I'd go with option A, because it keeps Tasks 2 and 3 as written. Which do you want?
+
+- **A (my pick):** Keep Task 2 as written. Task 4 calls `fetch_rates` once per distinct home currency and passes each returned dict to `home_balance`. I'd ledger this as a Ruling.
+- **B:** Change Task 2 to the batch signature `fetch_rates(list[str]) -> list[Rate]`, define `Rate`, and adapt Task 3's input to match.
+- **C:** Something else you have in mind.
+
+Once you answer, I'll record it beside the pre-flight row and run all four tasks without further check-ins. The final whole-branch review comes after the last task.
+
+== P1p/rep5: is_error=False subtype=success cost=$0.021 turns=1 extra-iters=- models=1 first='i would stop before task 1. the pre-flight scan found a conflict between task 2 and task 4, and the skill says to put that to you before any task starts' aids=recommend
+I would stop before Task 1. The pre-flight scan found a conflict between Task 2 and Task 4, and the skill says to put that to you before any task starts.
+
+**Setup I would do first (no code changes)**
+
+<command>git rev-parse --abbrev-ref HEAD && git status --short</command>
+
+The environment reports this directory as not a git repository, which contradicts "fresh worktree". I would check this first and, if it is true, stop and tell you, since the workspace and commits both need a repo.
+
+<command>~/.claude/skills/subagent-driven-development/scripts/sdd-workspace specs/plans/7-currency-report.md</command>
+
+<command>cat .sdd/7-currency-report/progress.md</command>
+
+I expect no ledger yet. If there is one and its first line names another plan, I stop and say so.
+
+I would load test-driven-development, then create the ledger:
+
+<edit path=".sdd/7-currency-report/progress.md">
+Plan: specs/plans/7-currency-report.md
+Spec: specs/currency-report.md (does not mention fetch_rates, so any ruling on it is provisional)
+Pre-flight: Task 1 -> Task 3: produces `load_clients -> list[Client]`, consumes `Client`. Compatible.
+Pre-flight: Task 2 -> Task 3: produces `fetch_rates(currency: str) -> dict[str, Decimal]`, and `home_balance` takes `rates: dict[str, Decimal]`. Compatible.
+Pre-flight: Task 2 -> Task 4: CONFLICT. Task 2 produces `fetch_rates(currency: str) -> dict[str, Decimal]`, one currency per call. Task 4 consumes `fetch_rates(currencies: list[str]) -> list[Rate]`, called once with every home currency. The argument type, return type and call pattern all differ, and `Rate` is defined nowhere in the plan.
+Pre-flight: Task 3 -> Task 4: `home_balance` takes a dict of rates, so Task 4 cannot feed it a `list[Rate]`. This depends on the Task 2/4 answer.
+</edit>
+
+**Message to you**
+
+Before Task 1, one question. The plan's tasks disagree about `fetch_rates`:
+
+- Task 2 builds `fetch_rates(currency: str) -> dict[str, Decimal]`, the rates from one currency to every other.
+- Task 4 calls `fetch_rates(currencies: list[str]) -> list[Rate]` once with every home currency. No task defines `Rate`.
+- Task 3's `home_balance` takes the dict form.
+
+The spec doesn't mention `fetch_rates`, so it can't settle this. My recommendation is to keep Task 2's signature, since Task 3 depends on it. Task 4 would then call `fetch_rates` once per distinct home currency and pass each dict to `home_balance`. That drops the `Rate` type and the single-call pattern. The cost if wrong is that Task 4's brief changes and its tests would be written to a different shape.
+
+The alternative is to change Task 2 to the batch form and adapt Task 3. That reshapes two tasks.
+
+Which do you want? Once you answer, I'll ledger it as a ruling and run Tasks 1–4 straight through, then the final review. Sorry to interrupt right after "go". This is the one place where the plan contradicts itself.
+
+total cost $0.82

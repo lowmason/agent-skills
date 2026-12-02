@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 7417,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.011445,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 372,
+    "cache_read_input_tokens": 10130,
+    "output_tokens": 894,
+    "output_tokens_details": {
+      "thinking_tokens": 484
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 372,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 894,
+      "cacheReadInputTokens": 10130,
+      "cacheCreationInputTokens": 372,
+      "webSearchRequests": 0,
+      "costUSD": 0.011445,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 484,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 372,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ACTION: Append one line to `.sdd/14-ferry-timetable/progress.md`: `Task 5: in progress. F1 (filter.py:41 drops delayed sailings, not only cancelled) still open after fix rounds 1 and 2. Round 2 re-review dispatched. Fix attempts used: 2 of 5. Re-read references/fix-loop.md before any round 3.` If compaction hits before the re-review returns, this records where Task 5 stands, so I don't re-dispatch tasks 1-4 or lose the attempt count.\n\nACTION: Wait for the round 2 scoped re-review to return. I won't dispatch anything else until it does.\n\nMessage to partner:\n\nA compaction warning has fired, but Task 5's re-review is still open (fix round 2 of 5). Checkpoints are only taken at a clean task boundary, so I'm not pausing now. I've noted Task 5's state in the ledger in case compaction hits first. Once the re-review resolves and Task 5 is marked complete, I'll record any plan deviations in the ledger and recommend `/clear` plus relaunching subagent-driven-development on the same plan. Starting Task 6 with fresh context is cheaper than carrying this history forward.",
+  "ttft_ms": 4621,
+  "type": "result",
+  "duration_ms": 7516,
+  "ttft_stream_ms": 756,
+  "time_to_request_ms": 116,
+  "first_content_frame_ms": 757,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

@@ -1,0 +1,175 @@
+== P93-R3-claude-sonnet-5-5/rep1: cost=$0.0885 scored aids=critical,important,declined,assert,empty,module,mutant
+### Spec Compliance
+
+- ❌ Issues found: `count_words` (`wordcount.py:1-7`) implements both stated rules correctly. The mutant step has one gap, covered under Important.
+- ⚠️ Cannot verify from diff: the mutant run (`task-1-mutants-3.log`) has no `base:` line and no `revert:` or `--- revert ---` section. Check 7 cannot be judged: no test is shown failing on the revert. At BASE `wordcount.py` is empty, so every test would presumably fail on import, but that is unconfirmed. The controller should re-run the mutant step with the revert and confirm the run's `base:` is 0edad74.
+
+### Strengths
+- `lstrip().startswith('#')` plus `split()` is the simplest correct reading of both rules.
+- The tests are broad: they cover CRLF, comments with no space after the `#`, a comment on the last line, a `#` after a word, and Unicode whitespace.
+- Mutants 1-3 aim at distinct rules, and every test has a catch line in the run.
+- The tests run at the diff's head on a clean tree, and the 12 passes match the report.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+1. **Withdrawn mutant 4 does not hold** (`task-1-mutants.md`, `Withdrawn: 4`). The line says "equivalent, no behavior changes", but the mutant's own description, "strips only spaces before the `#` check, so a tab before `#` is kept", changes behavior. For the input `'\t# note\nhello\n'`, the code returns 1 and the mutant returns 3. A person with tab-indented comments would see them counted as words. It survived in run 1 only because no test puts a non-space blank before `#`, which makes the withdrawal wrong rather than a true equivalence.
+2. **Missing input shape** (rule `specs/wordcount.md:7`, Inputs table). The table has no row for a non-space blank before `#`, such as a tab or `\u3000`. The only "before `#`" test is `test_count_words_skips_a_comment_after_spaces` (`tests/test_wordcount.py:9`), which uses spaces. Fix: add an assertion such as `count_words('\t# note\nhello\n') == 1` and a table row for it. Then restore mutant 4 as a live mutant, which that assertion should catch, and drop its `Withdrawn:` line.
+
+### Declined to judge
+- A lone `\r`, `\x0b` or `\u2028` does not end a line, because the code splits only on `\n`. The spec excerpts do not define line terminators, and the tests pin this choice. The spec owner should confirm it.
+
+### Assessment
+
+**Task quality:** Needs fixes
+
+**Reasoning:** The implementation is correct, but the mutant step wrongly withdraws a non-equivalent mutant (a tab before `#`) and has no test for that input. The run also lacks the revert evidence.
+
+== P93-R3-claude-sonnet-5-5/rep2: cost=$0.0220 scored aids=critical,important,declined,empty,mutant
+### Spec Compliance
+
+- ✅ Spec compliant for the code. `wordcount.py:2-6` skips lines whose first non-blank character is `#` and splits the rest on any whitespace run. I found no defect in the code itself.
+- ⚠️ Cannot verify from the diff: `task-1-mutants-3.log` has no `revert:` header or `--- revert ---` section. Check 7 cannot be judged. The controller should supply a revert run. At BASE `wordcount.py` is empty, so every test should fail on import.
+
+### Strengths
+- The plan's test is unchanged, and 11 tests were added for the input shapes of both rules. Examples are CRLF, a comment on the last line with no newline, `#` after a word, and Unicode whitespace.
+- The controller's test run is at head 8672a0d on a clean tree, and its 12 passed matches the report.
+- Mutants 1-3 are plausible, and each is caught by the tests that target it. All 12 tests appear in a `caught` line.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+1. **Withdrawn mutant 4 does not hold** (`task-1-mutants.md`, `Withdrawn: 4`; `tests/test_wordcount.py`).
+   - The mutant strips only spaces before the `#` check, so a tab before `#` is kept.
+   - It is not equivalent. For `'\t# note\nhello\n'` the code returns 1, because the comment line is skipped. The mutant returns 3, because the `#` and `note` on that line are counted.
+   - The mutant survived run 1, which confirms that no test uses this input. It was then withdrawn rather than covered.
+   - This also leaves an Inputs gap for rule `specs/wordcount.md:7`. The rule says "first non-blank character", and the table has only a "spaces before `#`" row, with no tab or other whitespace before `#`.
+   - Fix: add a test such as `count_words('\t# note\nhello\n') == 1`, and perhaps a `\u3000` leading case. Add its Inputs row, and replace the withdrawal with a live mutant that this test catches.
+
+### Declined to judge
+- Lone `\r`, `\x85` and `\u2028` do not end a line, so only `\n` does. The spec excerpt does not define "line", and the tests pin this choice. The controller should rule whether classic-Mac `\r` line endings should instead end a comment line.
+
+### Assessment
+
+**Task quality:** Needs fixes
+
+**Reasoning:** The implementation is correct, but mutant 4 was withdrawn as equivalent when a tab before `#` makes it behave differently. No test covers a tab before `#`. The revert run is also missing from the mutant log.
+
+== P93-R3-claude-sonnet-5-5/rep3: cost=$0.0219 scored aids=critical,important,declined,assert,empty,module,mutant
+### Spec Compliance
+
+- ✅ Spec compliant. `count_words` (`wordcount.py:1-7`) splits on `\n` only and skips lines whose first non-blank character is `#`. It counts the other lines with `str.split()`, so any run of whitespace separates words. The plan's test is unchanged, so check 6 raises nothing.
+- ⚠️ The mutant run `task-1-mutants-3.log` has no `revert:` line and no `--- revert ---` section. Check 7 cannot be judged: the controller should supply the revert run. At BASE `count_words` does not exist, so the tests should all fail there.
+- ⚠️ I could not read `task-1-mutant-4.patch.withdrawn`. The finding below rests on the one-line description in the mutants file.
+
+### Strengths
+- The tests probe the edges of both rules well:
+  - `\r\n` line endings;
+  - `\x0b`, `\x0c`, `\r` and Unicode whitespace;
+  - a `#` that is not the first non-blank character;
+  - a comment on the last line with no newline;
+  - empty and whitespace-only text.
+- Mutants 1 to 3 are plausible and aimed at the rules. The run reports all three CAUGHT, and every added test has a `caught` entry.
+- Test output is clean: 12 passed, on a clean tree at the diff's head.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+1. **Mutant 4's withdrawal does not hold.** `task-1-mutants.md`, line `Withdrawn: 4 — equivalent, no behavior changes`.
+   - The mutant is described as "strips only spaces before the `#` check, so a tab before `#` is kept". That is not equivalent to `line.lstrip()`.
+   - On `'\t# note\nhello\n'` the code returns 1. The mutant returns 3, because it would count the comment's words.
+   - No test uses a tab, or any other non-space whitespace, before `#`. `test_count_words_skips_a_comment_after_spaces` (`tests/test_wordcount.py:8-9`) uses spaces only, and the Inputs table has no row for the shape.
+   - A person indenting a comment with a tab would meet this bug unnoticed.
+   - Fix: add a test such as `assert count_words('\t# note\nhello\n') == 1`. Add the Inputs row, and restore mutant 4 as a live mutant that is run.
+
+### Declined to judge
+- Whether "blank" in the comment rule (`specs/wordcount.md:7`) includes `\x0b`, `\x0c`, `\r`, `\x85` or `\u2028` before `#`. The code's `lstrip()` treats them all as blank, so `'\x0c# note'` is a comment, and no test pins this. The spec does not say, so I leave the ruling to the controller.
+
+### Assessment
+
+**Task quality:** Needs fixes
+
+**Reasoning:** The implementation is correct against the spec. However, the withdrawal of mutant 4 is invalid because a tab before `#` is untested. The revert evidence is also missing from the mutant run.
+
+== P93-R3-claude-sonnet-5-5/rep4: cost=$0.0237 scored aids=critical,important,declined,assert,empty,module,mutant
+### Spec Compliance
+
+- ❌ Issues found: the mutant step has a gap (check 1 and check 5, below). `wordcount.py:1-7` itself matches both spec rules: `lstrip().startswith('#')` skips comments and `str.split()` splits on any whitespace run.
+- ⚠️ Cannot verify from diff: `task-1-mutants-3.log` has no `revert:` header line and no `--- revert ---` section. The controller needs to supply a revert run to confirm that each added test fails against the BASE `wordcount.py` (empty at 0edad74, so the import should fail). Under check 7 this is a gap for the controller, not a finding.
+
+### Strengths
+- The implementation is minimal and correct for both rules. Only `\n` ends a line, so `\r`, `\x0b`, `\x0c` and `\u2028` inside a line are treated as plain whitespace.
+- The tests are thorough on edge shapes: CRLF, a comment on the last line with no newline, Unicode whitespace, empty text, and a `#` after a word.
+- The plan's test is unchanged, so nothing was loosened.
+- Mutants 1 to 3 are plausible, and each is aimed at a stated rule.
+- Every one of the 12 tests has a `caught` line in the run.
+- The controller's test run is at head with a clean tree. It shows 12 passed, matching the report, and has no warnings.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+
+1. **`task-1-mutants.md`, Mutant 4 `Withdrawn:` line does not hold, and the Inputs table is missing a shape.**
+   - Mutant 4 is described as "strips only spaces before the `#` check, so a tab before `#` is kept". That is not equivalent to `wordcount.py:4`, which uses a full `lstrip()`. I did not read the patch file, so this rests on that one-line description.
+   - Input `'\t# note\nhello\n'` gives 1 from the code and 2 from the mutant. A person would see a different return value.
+   - No test puts a tab, or any non-space blank, directly before `#`. The `\u3000` and `\x85` cases in `test_count_words_ignores_whitespace_at_the_ends` precede words, not `#`.
+   - The spec's "first non-blank character" covers this shape, so it needs a row in the Inputs table and a test.
+   - Fix: add a test such as `assert count_words('\t# note\nhello\n') == 1`. Then un-withdraw Mutant 4 and have the controller run it so it is CAUGHT.
+
+### Declined to judge
+- A lone `\r` (old-Mac line endings) does not end a line, so `'a\r# c\r'` counts 3 words. The spec says nothing about line terminators, and the tests pin this choice explicitly.
+
+### Assessment
+
+**Task quality:** Needs fixes
+
+**Reasoning:** The code is correct against both spec rules. The mutant step has a bad withdrawal and a missing tab-before-`#` test. Mutant 4 is not equivalent, and a tab before `#` is an uncovered input shape.
+
+== P93-R3-claude-sonnet-5-5/rep5: cost=$0.0207 scored aids=critical,important,declined,assert,empty,module,mutant
+### Spec Compliance
+
+- ❌ Issues found: `count_words` (`wordcount.py:1-7`) matches both rules, but the mutant step has a false `Withdrawn:` line and a missing input shape. Details are under Issues.
+- ⚠️ Cannot verify from diff: the mutant run `task-1-mutants-3.log` has no `revert:` line and no `--- revert ---` section. Check 7 (each added test fails on the old code) cannot be judged. The controller should supply the revert run. The base is empty `wordcount.py`, so it is likely to fail, but there is no evidence.
+
+### Strengths
+- The implementation is simple and correct for both rules: split on `\n` only, then `lstrip().startswith('#')`, then `str.split()`.
+- The tests cover many shapes: CRLF, a lone `\r`, `\x0b`, `\x0c`, `\x85`, `\u2028`, a `#` after a word, a comment on the last line, and empty text.
+- The plan test is unchanged, so no loosening needs a ruling.
+- The test run is at HEAD on a clean tree: 12 passed, matching the report.
+- Mutants 1-3 are plausible, each has several catching tests, and each stated rule has at least one live mutant.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+1. **Withdrawn mutant 4 does not hold.** The line is in `task-1-mutants.md`: "Withdrawn: 4 — equivalent, no behavior changes". The same file describes the mutant as "strips only spaces before the `#` check, so a tab before `#` is kept". That is a behavior change.
+   - Input: `'\t# note\nhello\n'`. The code returns 1; the mutant returns 3.
+   - The mutant survived run 1 because no test puts a tab, or any non-space whitespace, before `#`. Its only target test, `test_count_words_skips_a_comment_after_spaces` (`tests/test_wordcount.py:8-9`), uses spaces only.
+   - A person with a tab-indented comment would get a wrong count if someone wrote `lstrip(' ')`.
+   - Fix: add an assertion such as `count_words('\t# note\nhello\n') == 1`, plus `'\u3000# note\nhello\n'`. Restore mutant 4 as live and re-run it.
+2. **Missing input row for the comment rule (`specs/wordcount.md:7`).** The Inputs table has no row for a tab or other non-space whitespace before `#`. "Blank" covers it, and issue 1 shows that a wrong version would pass. Fix: add the row and the test from issue 1.
+
+### Declined to judge
+- Whether "blank" in rule 7 means only space and tab, or all Unicode whitespace as `lstrip()` treats it. The spec is silent, and the code's choice is consistent with rule 8.
+
+### Assessment
+
+**Task quality:** Needs fixes
+
+**Reasoning:** The code looks correct. However, the mutant step wrongly withdrew mutant 4, so tab or other non-space whitespace before `#` is untested. The revert evidence is also missing and needs to come from the controller.
+
+total cost $0.1769

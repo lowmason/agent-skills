@@ -1276,6 +1276,61 @@ Changes from upstream:
     the owner's ruling of 2026-11-17 on the two readings of "stated
     rule". The sentence is local, and no upstream text was taken. The
     shared reviewer block is unchanged, and runtimes/ was regenerated.
+  - Plan 123 (2026-12-02) corrected the omitted-model rule in
+    requesting-code-review/code-reviewer.md and in
+    dispatching-parallel-agents/SKILL.md, both adapted from superpowers.
+    Each said that an omitted model inherits the session model. Each now
+    points to subagent-driven-development's references/model-selection.md,
+    which gives the order: the dispatch's model, the agent's pin,
+    CLAUDE_CODE_SUBAGENT_MODEL, then the session model. The text is local,
+    and no upstream text was taken.
+  - Plan 123 (2026-12-02) also changed the checkpoint trigger in
+    subagent-driven-development's SKILL.md (Context Checkpoints) and in
+    references/context-checkpoints.md. The trigger was a compaction
+    warning or a large context. It is now a large context at a task
+    boundary, and the controller does not wait for the warning, because
+    auto-compact is only a backstop. A warning that has already come
+    means the checkpoint at the next task boundary. The change ran as a
+    non-regression micro-test on Opus and Sonnet, four cases with five
+    reps each, and met every binding bar. The text is local, and no
+    upstream text was taken. The committed prompts
+    (specs/baseline/red-baseline-sdd-checkpoint-reviewer-gates/sdd-prompts/)
+    embed the skill's old and new text, upstream-derived parts included
+    (MIT, LICENSE-superpowers).
+  - Plan 123 (2026-12-02) also changed the Mutants section of
+    agents/task-reviewer.md and its Full Form copy in
+    subagent-driven-development's task-reviewer-prompt.md, both adapted
+    from superpowers. Each gained one sentence after "Each finding in this
+    section is graded Important.". The sentence says that a finding about
+    the mutant step or a missing input never stands in for a defect the
+    reviewer sees in the code, and that the reviewer grades that defect on
+    its own, even when a spec the dispatch names is not inlined. It ran as
+    a micro-test with a regression round on Opus and Sonnet, and it met
+    every gating bar. The owner approved it on 2026-12-02. The sentence is
+    local, and no upstream text was taken. The shared reviewer block is
+    unchanged, and runtimes/ was regenerated. The committed prompts
+    (specs/baseline/red-baseline-sdd-checkpoint-reviewer-gates/review-prompts/)
+    embed the reviewer's old and new text, upstream-derived parts included
+    (MIT, LICENSE-superpowers).
+  - Plan 123 (2026-12-02) also changed the plan-completion gate paragraph
+    of references/final-review.md in subagent-driven-development and in
+    executing-plans, both adapted from superpowers. Each gained a
+    sentence: match each Declined to judge line against the Ruling: lines
+    first. A line that a ruling answers is settled. It is shown beside
+    that ruling, nothing is asked about it, and no revert, reopening or
+    change of it is offered. The executing-plans fix pass also gained a
+    sentence: after the last fix edit, a fix that changes no behavior
+    included, run the documented suite once more before the commit. Two
+    wording rounds ran as micro-tests on Sonnet, five cases with five
+    reps each. The second round met every bar but one: an executing-plans
+    gate case scored 3 of 5 against 4 of 5, because two replies still
+    offered to revert a ruling. The owner kept the text on 2026-12-02, and
+    the deferred item stays open. The text is local, and no upstream text
+    was taken. The
+    committed prompts
+    (specs/baseline/red-baseline-sdd-checkpoint-reviewer-gates/gate-prompts/)
+    embed the skills' old and new text, upstream-derived parts included
+    (MIT, LICENSE-superpowers).
 
     brainstorming/
     dispatching-parallel-agents/

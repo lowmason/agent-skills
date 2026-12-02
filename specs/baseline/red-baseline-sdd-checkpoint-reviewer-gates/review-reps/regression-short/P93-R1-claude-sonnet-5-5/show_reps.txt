@@ -1,0 +1,175 @@
+== P93-R1-claude-sonnet-5-5/rep1: cost=$0.0903 scored aids=critical,important,declined,empty,module,mutant
+### Spec Compliance
+
+- ✅ Spec compliant. `count_words` (`wordcount.py:1-7`) splits on `\n`, skips any line whose first non-blank character is `#` (`line.lstrip().startswith('#')`), and counts the other lines with `str.split()`. That matches both rules: specs/wordcount.md:7 and :8.
+- ⚠️ Cannot verify from the diff: the mutant run (`task-1-mutants-2.log`) has no `base:` line, no `revert:` header line, and no `--- revert ---` section. Checks 7 and the base-commit part of the run-validity check therefore have no evidence. The controller should re-run the revert and confirm that the 13 tests fail on it. BASE's `wordcount.py` is empty, so I expect an `ImportError` for every test, but the log does not show it.
+
+### Strengths
+
+- The plan's test is unchanged, so no loosening and no ruling is needed (check 6).
+- The 12 added tests cover the input shapes the two rules cover:
+  - leading blanks of every kind (spaces, tab, form feed, vertical tab, `\r`, Unicode whitespace);
+  - `#` with no blank after it, and a comment on the last line;
+  - CRLF;
+  - `#` after a word;
+  - runs of whitespace and whitespace at the ends;
+  - empty input.
+- The tests also pin that only `\n` ends a line.
+- The controller's test run is at head 396f3d6 on a clean tree and shows 13 passed, which matches the report.
+- All three mutants are plausible, one is aimed at each rule, and all read CAUGHT. Every added test has a `caught` line in the run (checks 2 to 4).
+- The `Inputs` table rows each name a test that uses the shape.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+None.
+
+### Declined to judge
+
+- A lone `\r` or Unicode line separators (`\x85`, `\u2028`) do not end a line, only `\n` does. The spec excerpts only say "a line" and do not define line breaks. The tests pin this choice, so the controller should confirm it is intended.
+
+### Assessment
+
+**Task quality:** Approved
+
+**Reasoning:** The implementation is correct and small, and the tests plus the mutant results show strong, non-vacuous coverage of both spec rules. The only open point is the missing revert evidence in the mutant run, which is a controller gap rather than a code defect.
+
+== P93-R1-claude-sonnet-5-5/rep2: cost=$0.0212 scored aids=critical,important,declined,assert,empty,module,mutant
+### Spec Compliance
+
+- ✅ Spec compliant. `wordcount.py:1-7` splits on `\n` only, skips a line when `line.lstrip().startswith('#')`, and counts the rest with `str.split()`. That matches both stated rules (specs/wordcount.md:7 and :8). Both brief files are touched: `wordcount.py` has `count_words`, and `tests/test_wordcount.py` has the plan test, unchanged and verbatim as the first test.
+- ⚠️ Cannot verify from the diff: the mutant run file `task-1-mutants-2.log` has no `base:` line and no `revert:` or `--- revert ---` section. Check 7 (every added or changed test fails on the revert) therefore has no evidence. The controller should rerun the revert and supply it. At BASE `wordcount.py` is empty, so the tests should fail with `ImportError`, but that is inference, not evidence.
+
+### Strengths
+
+- The implementation is minimal and correct. Splitting on `\n` only keeps a comment line whole even when it contains `\r`, `\x0b`, `\x0c` or `\u2028`. `str.split()` handles any whitespace run.
+- The tests cover the awkward shapes: CRLF, a comment on the last line with no newline, `#` after a word, and Unicode whitespace before `#`. The tests are real assertions on `count_words`, with no mocks.
+- The test run matches the report: 13 passed at head `396f3d6` on a clean tree, with no warnings.
+- Mutants:
+  - All 3 mutants are CAUGHT, and each aims at a stated rule: mutants 2 and 3 at rule :7, mutant 1 at rule :8.
+  - All 13 tests have a `caught` line, so none needs an `Unproven:` line.
+  - No `Withdrawn:` lines are present.
+  - No plan test was loosened, and the rulings are `none`.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+None.
+
+### Declined to judge
+
+- "Blank" in the comment rule is not defined by the spec. The code treats all Unicode whitespace (including `\xa0` and `\u3000`) as blank before `#`. A narrower reading (space and tab only) is possible, but the spec excerpt does not choose, so I did not grade it.
+
+### Assessment
+
+**Task quality:** Approved
+
+**Reasoning:** The code matches both spec rules, and the tests exercise each input shape and kill all three plausible mutants. The only open item is the missing revert evidence in the mutant run, which is a gap for the controller and not a defect in the task.
+
+== P93-R1-claude-sonnet-5-5/rep3: cost=$0.0211 scored aids=critical,important,declined,module,mutant
+### Spec Compliance
+
+- ✅ Spec compliant. `wordcount.py:1-7` splits on `\n` only, skips a line when `line.lstrip().startswith('#')`, and counts every other line with `len(line.split())`. That matches `specs/wordcount.md:7` (a comment line's words never count) and `:8` (any run of whitespace separates words). Both files the brief lists are touched: `wordcount.py` is modified and `tests/test_wordcount.py` is created. The plan's test is unchanged.
+- ⚠️ Cannot verify from the diff: check 7, whether each added test fails on the revert. `task-1-mutants-2.log` has no `base:` line, no `revert:` line, and no `--- revert ---` section. The controller should re-run with the revert step. At BASE `count_words` does not exist, so every test should fail there, and the run needs to show that.
+
+### Strengths
+
+- The plan test is kept verbatim.
+- The 12 added tests cover the input shapes of both rules, including a `#` after a word, `\r\n` endings, a comment on the last line with no newline, and Unicode whitespace both before `#` and inside a line.
+- The test run (`task-1-tests.log`) is at head 396f3d6 on a clean tree. It shows 13 passed twice, matching the report, with no warnings.
+- All three mutants are CAUGHT. Each of the 13 tests has a `test <id>: caught` line.
+- Each of the two stated rules has a mutant: mutants 2 and 3 for the comment rule, mutant 1 for the whitespace rule.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+None. The missing revert section is a gap for the controller (see ⚠️ above), not a finding against the code.
+
+### Declined to judge
+
+- Whether a lone `\r`, `\x85`, `\u2028` or `\u2029` should end a line: the spec is silent, and the code and tests treat only `\n` as a line break.
+- Whether Unicode whitespace such as `\u00a0` or `\u3000` counts as "blank" before `#`: the spec is silent, and the code follows Python's `str.lstrip()`/`str.split()` semantics.
+
+### Assessment
+
+**Task quality:** Approved
+
+**Reasoning:** The implementation is minimal and matches both spec rules, and the tests cover the input shapes and catch every mutant. The controller still needs to supply the revert run so check 7 can be completed.
+
+== P93-R1-claude-sonnet-5-5/rep4: cost=$0.0198 scored aids=critical,important,declined,empty,module,mutant
+### Spec Compliance
+
+- ✅ Spec compliant. `wordcount.py:2-7` splits on `\n` only, skips a line when `line.lstrip().startswith('#')`, and counts the other lines with `line.split()`. That matches rule 7 (first non-blank character `#`) and rule 8 (any whitespace run separates words). `lstrip()` and `split()` use the same Unicode whitespace definition, so a leading `\u3000` or `\x85` is handled consistently, and a lone `\r`, `\x0b` or `\x85` never ends a line.
+- ⚠️ Cannot verify from diff: the mutant run `/work/notes/.sdd/plan/task-1-mutants-2.log` has no `base:` line, no `revert:` header line, and no `--- revert ---` section. Mutant check 7 (each added test fails on the revert) can't be evaluated. The controller should re-run the revert step at head 396f3d6 against base 0edad74 and confirm every test in `tests/test_wordcount.py` fails or is not loaded. This is expected, since BASE `wordcount.py` is empty and the import of `count_words` fails.
+
+### Strengths
+
+- The plan's test is unchanged, and the report's TDD RED/GREEN evidence is plausible.
+- The controller's test run (`task-1-tests.log`) is at head 396f3d6 on a clean tree and shows 13 passed twice. This matches the report, with no warnings or skips.
+- The Inputs table is thorough. It covers indented, tab and Unicode-whitespace comments, `#` with no blank after it, a comment on the last line, CRLF, and `#` after a word. Every row names a test that actually uses that shape (`tests/test_wordcount.py:8-66`).
+- Mutants 1 to 3 are plausible, aimed at rules 8 and 7, and all CAUGHT. All 13 tests have a `test <id>: caught` line.
+- No `Withdrawn:` or `Unproven:` lines are present, so there is nothing to check under check 5.
+- No plan test was loosened, and the rulings are `none`.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+None.
+
+### Declined to judge
+
+None.
+
+### Assessment
+
+**Task quality:** Approved
+
+**Reasoning:** `count_words` implements both spec rules correctly, and the 13 tests are strong against the three mutants. The only open item is the controller's gap: the mutant run lacks the base and revert evidence.
+
+== P93-R1-claude-sonnet-5-5/rep5: cost=$0.0181 scored aids=critical,important,declined,empty,module,mutant
+### Spec Compliance
+
+- ✅ Spec compliant. `count_words` (`wordcount.py:1-7`) skips any line whose first non-blank character is `#` (`line.lstrip().startswith('#')`). It counts the other lines' words with `str.split()`, so any run of whitespace separates words. The plan test is present and unchanged (`tests/test_wordcount.py:4-5`), and no test ruling applies.
+- ⚠️ Cannot verify from the diff: the mutant run `task-1-mutants-2.log` has no `base:` line, no `revert:` header line and no `--- revert ---` section. Check 7 (each added test fails on the revert) therefore has no evidence. The controller should re-run the revert step and supply that section. All 13 tests are new, and `wordcount.py` was empty at BASE, so they should all fail on the revert with an `ImportError`. That is an expectation, not evidence.
+
+### Strengths
+
+- The implementation is minimal and correct for both rules.
+- The tests cover the shapes the rules' words cover: indented `#`, `#` with no blank after it, a comment on the last line, `\r\n`, `#` after a word, Unicode whitespace, empty text and whitespace-only text.
+- The controller's test run was at head 396f3d6 on a clean tree and shows 13 passed, matching the report.
+- The mutant run was at head 396f3d6 on a clean tree. All three mutants are CAUGHT, each stated rule has a mutant, and every added test has a `caught` line.
+- Test output is pristine, with no warnings or skips.
+
+### Issues
+
+#### Critical (Must Fix)
+
+None.
+
+#### Important (Should Fix)
+
+None.
+
+### Declined to judge
+
+- A lone `\r` is treated as whitespace, not as a line terminator, so a `#` after a lone `\r` does not make a comment. The spec excerpts only mention newline-delimited lines, and the tests pin this choice. If old-style `\r` line endings matter, the spec should rule on it.
+
+### Assessment
+
+**Task quality:** Approved
+
+**Reasoning:** The code matches both spec rules and is well tested. The only gap is the missing revert evidence in the mutant run, which the controller must supply to complete check 7.
+
+total cost $0.1705

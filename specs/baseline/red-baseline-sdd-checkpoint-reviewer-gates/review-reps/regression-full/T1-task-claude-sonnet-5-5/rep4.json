@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 8871,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.013163000000000001,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 371,
+    "cache_read_input_tokens": 11550,
+    "output_tokens": 1052,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 371,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1052,
+      "cacheReadInputTokens": 11550,
+      "cacheCreationInputTokens": 371,
+      "webSearchRequests": 0,
+      "costUSD": 0.013163000000000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 371,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Spec Compliance\n\n- ❌ Issues found: `test_parse_trip` asserts nothing, so it does not meet the brief's Step 1. The brief says the row `T1042,Harbor Gate,Mill Square,734` \"gives the trip with those four fields\". The test (tests/test_trips.py:5) only calls `parse_trip(...)` and checks no result.\n- ⚠️ Cannot verify from diff: the rest of `specs/trips.md` beyond lines 6–7, which the spec excerpts do not cover. The controller should check that the spec does not add rules the brief omits, such as malformed rows.\n\n### Strengths\n- `Trip` is a frozen dataclass with the four fields and types the spec names (trips.py:5-9).\n- `parse_trip` splits on commas and converts `seconds` to `int` (trips.py:12-14).\n- The tests ran at head on a clean tree and match the report: 1 passed. The mutant run is also at head with the correct base.\n\n### Issues\n\n#### Critical (Must Fix)\nNone.\n\n#### Important (Should Fix)\n\n1. **tests/test_trips.py:5. The test asserts nothing.** It calls `parse_trip` and discards the result. Wrong versions that return a `Trip` with swapped fields, `seconds` left as a `str`, or fields in the wrong order all pass. Fix: `assert parse_trip('T1042,Harbor Gate,Mill Square,734') == Trip('T1042', 'Harbor Gate', 'Mill Square', 734)`, importing `Trip`. This is partly plan-mandated, since the brief only describes the expectation loosely, but the brief does say the test checks \"the trip with those four fields\".\n\n2. **Mutant step, checks 3 and 4: weak.** The only mutant (split on `;`) crashes every call, so any test that calls the function catches it (check 2). It is not a mutant aimed at the rules. No mutant targets:\n   - the field mapping or order (specs/trips.md:7);\n   - `int` conversion of `seconds` (specs/trips.md:6-7);\n   - `frozen=True`.\n\n   Each of these survives the current test. Add mutants such as swapping `start_station` and `end_station`, leaving `seconds` as a `str`, and dropping `frozen=True`. Add a test that fails on each: the equality assertion above, plus an assertion that `.seconds` is an `int` and that assigning to a field raises `FrozenInstanceError`.\n\n3. **Mutant step, check 1: Inputs table.** The \"whole seconds\" row names `test_parse_trip`, but that test never examines the length value. The test does not use the shape. Fixing issue 1 resolves this.\n\n4. **Mutant step, check 7: revert.** The test fails on the revert only because `trips` does not import (not loaded). That is a legitimate failure for a new file, so no finding there.\n\n### Declined to judge\nNone.\n\n### Assessment\n\n**Task quality:** Needs fixes\n\n**Reasoning:** The implementation looks correct, but the only test asserts nothing and the single mutant crashes every call. Field order, `int` conversion and immutability are therefore unverified.",
+  "ttft_ms": 8990,
+  "type": "result",
+  "duration_ms": 9019,
+  "ttft_stream_ms": 1461,
+  "time_to_request_ms": 144,
+  "first_content_frame_ms": 1462,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

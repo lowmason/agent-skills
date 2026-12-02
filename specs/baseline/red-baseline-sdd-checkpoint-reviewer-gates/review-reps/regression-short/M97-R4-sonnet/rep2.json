@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 13112,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.020735100000000003,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 375,
+    "cache_read_input_tokens": 12911,
+    "output_tokens": 1794,
+    "output_tokens_details": {
+      "thinking_tokens": 947
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 375,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1794,
+      "cacheReadInputTokens": 12911,
+      "cacheCreationInputTokens": 375,
+      "webSearchRequests": 0,
+      "costUSD": 0.020735100000000003,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 947,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 375,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Spec Compliance\n\n- ✅ Spec compliant. `window.py:5` now reads `start <= day <= end`, which matches specs/window.md:8 and the brief. Both listed files have hunks, and the plan test is byte-for-byte the brief's.\n- ⚠️ Cannot verify from diff: nothing outstanding. The test run and the mutant run are both at head c39e286, the mutant run's base is f254ffc, and both trees were clean.\n\n### Strengths\n\n- The one-line fix is correct. The start boundary stays inclusive and a day after the end stays outside.\n- The added test `test_window_holds_its_start_and_end_dates` (tests/test_window.py:12-18) uses the end date itself, a one-day window and a year-end window. The plan's test does not use these inputs.\n- The controller's test run matches the report: 2 passed, clean tree, exit 0, no warnings.\n- Mutants 1 and 2 are plausible wrong versions (`<` and a missing end check). Each is caught by the test aimed at it.\n\n### Issues\n\n#### Critical (Must Fix)\nNone.\n\n#### Important (Should Fix)\n\n1. **Mutant step check 7: the plan test passes on the revert with no `Keeps:` or `Strengthened:` line.**\n   - `test_window_includes_end_date` (tests/test_window.py:6-9) passes on the revert (`passed tests.test_window::test_window_includes_end_date` in task-1-mutants-2.log).\n   - The old code `start <= day < end` gives True for 2026-03-30 and False for 2026-04-01, so this test never exercises the end date the brief says was left out. The brief calls it \"the regression test for the bug\", but it cannot fail on the bug (plan-mandated weakness).\n   - Only the added test fails on the revert, and the mutants file has no `Strengthened:` line saying so. A `Keeps:` line cannot hold here because the brief changes this behavior.\n   - Fix: add to task-1-mutants.md `Strengthened: test_window_includes_end_date -> test_window_holds_its_start_and_end_dates`. That new test fails on the revert at tests/test_window.py:16 and checks the end-date behavior. The controller can also rule on the plan test's weakness.\n\n### Declined to judge\n\nNone.\n\n### Assessment\n\n**Task quality:** Needs fixes\n\n**Reasoning:** The code change is correct and well tested by the added test. The mutants file lacks the `Strengthened:` line that the plan test, which passes on the pre-fix code, requires.",
+  "ttft_ms": 7478,
+  "type": "result",
+  "duration_ms": 13224,
+  "ttft_stream_ms": 569,
+  "time_to_request_ms": 111,
+  "first_content_frame_ms": 570,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}
