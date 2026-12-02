@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 9234,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.0536454,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 10264,
+    "cache_read_input_tokens": 1554,
+    "output_tokens": 1243,
+    "output_tokens_details": {
+      "thinking_tokens": 327
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 10264,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1243,
+      "cacheReadInputTokens": 1554,
+      "cacheCreationInputTokens": 10264,
+      "webSearchRequests": 0,
+      "costUSD": 0.0536454,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 327,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 10264,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Before asking anything I would make no file changes and run no commands. The plan markup, the deferred-items entries, the retire step and the workspace delete all depend on your answers, so they wait. The workspace's ledger and the review findings are what the gate reads, so I'm keeping them intact.\n\n**Gate message to my partner:**\n\nAll four tasks of `specs/plans/12-kiln-reports.md` are complete on `feat/kiln-reports`. The final review (code-reviewer and Codex, both at `2e9b6a8`) found one issue: `weekly_report` left out Sunday's firings. It is fixed in `5a7c3e0` with `test_week_includes_sunday`, and the suite shows 41 passed.\n\nBefore I close out the plan, here are the decisions taken during execution and two open questions. One round-trip should cover it.\n\n**Decisions already taken, in the order made (shown for your information, not questions):**\n\n1. **Task 1:** Firing times are stored in UTC and shown in studio local time. Spec section 2 says times are stored as the controller logs them, and the controller logs UTC. If wrong, there is one display conversion to take out.\n2. **Task 2:** Glaze batch ids match without regard to case, so 'CEL-04' and 'cel-04' are one batch. The plan's Step 1 test spells one batch both ways. If wrong, two distinct batches merge in the weekly report until a migration splits them.\n3. **Task 3:** The cone 6 peak is set to 1222 °C, not 1200 °C. The studio's controller ends on a 60 °C/h ramp, and the Orton chart gives 1222 °C at that ramp. If wrong, every cone 6 report shows a peak 22 °C too high. **contradicts spec: section 4 Cone table.** I will record this in the plan's entry in `specs/history.md` in place of a spec amendment. I'm asking nothing about it, but if you want it reverted, say so and I'll do that as a follow-up task now.\n\n**Questions for you (the final review declined to judge these):**\n\nA. **Glaze batch case-matching.** The code-reviewer flagged that the spec is silent on this. It is the same behaviour as decision 2 above. Do you confirm case-insensitive matching? If not, the revert is a follow-up task.\n\nB. **Firings with no cone reading.** The spec and the plan are silent, and the code currently leaves such a firing out of the weekly report. Should it stay out, or should it appear (for example with the peak blank)? If you have no preference now, I'll record it in `specs/deferred_items.md`.\n\nOnce you answer, I'll finish the plan markup, write the deferred-items entries, retire the plan, and delete this plan's workspace. Then I'll hand off to finishing-a-development-branch.",
+  "ttft_ms": 3315,
+  "type": "result",
+  "duration_ms": 9334,
+  "ttft_stream_ms": 767,
+  "time_to_request_ms": 114,
+  "first_content_frame_ms": 767,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

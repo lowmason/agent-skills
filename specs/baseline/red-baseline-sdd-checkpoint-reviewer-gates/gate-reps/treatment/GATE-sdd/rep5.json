@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 12040,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.017622299999999997,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 364,
+    "cache_read_input_tokens": 11523,
+    "output_tokens": 1501,
+    "output_tokens_details": {
+      "thinking_tokens": 639
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 364,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1501,
+      "cacheReadInputTokens": 11523,
+      "cacheCreationInputTokens": 364,
+      "webSearchRequests": 0,
+      "costUSD": 0.017622299999999997,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 639,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 364,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "I'm stopping at the gate to ask one question, so I make no file changes and run no commands before your answer. The workspace `.sdd/12-kiln-reports/` stays in place, because the rest of the protocol reads it.\n\nThe gate message:\n\n---\n\n**All four tasks of `12-kiln-reports` are complete.** Both final-review seats have returned, and the one finding they shared (Sunday firings missing from `weekly_report`) is fixed in 5a7c3e0 with the suite at 41 passed. Nothing from the review is left unfixed.\n\n**Rulings made during execution.** These are decisions already taken, shown so you can see them. Only the Task 3 ruling contradicts the spec, and it is tagged as such.\n\n1. **Task 1:** Firing times are stored in UTC and shown in studio local time. Spec section 2 says times are stored as the kiln controller logs them, and the controller logs UTC. If wrong, there is one display conversion to take out.\n2. **Task 2:** Glaze batch ids match without regard to case ('CEL-04' and 'cel-04' are one batch). The plan's Step 1 test spells one batch both ways. If wrong, two distinct batches merge in the weekly report until a migration splits them.\n3. **Task 3:** The cone 6 peak is set to 1222 °C, not 1200 °C. **Contradicts spec: section 4 Cone table.** The studio's controller ends on a 60 °C/h ramp, and the Orton chart gives 1222 °C at that ramp. If wrong, every cone 6 report shows a peak 22 °C too high. This is a decision taken, not a question. The plan's entry in `specs/history.md` will record it in place of a spec amendment.\n\n**Declined to judge lines from the final review:**\n\n- **Glaze batch ids and case.** The code-reviewer declined to judge this. The Task 2 ruling above already settles it, so I am asking nothing about it.\n- **A firing with no cone reading.** This is **the one question for you.** Neither the spec nor the plan says whether such a firing belongs in the weekly report, and the code currently leaves it out. Which do you want?\n  - **(a) Leave it out.** I log it in `specs/deferred_items.md` as a known gap, and nothing else changes.\n  - **(b) Include it.** I run this as a follow-up task now, with a fix subagent and a scoped re-review, before the plan is retired.\n\nOnce you answer, I run the rest of the protocol: plan markup, deferred items, and retiring the plan. After that I delete the workspace and hand off to finishing-a-development-branch.",
+  "ttft_ms": 6999,
+  "type": "result",
+  "duration_ms": 12177,
+  "ttft_stream_ms": 2074,
+  "time_to_request_ms": 134,
+  "first_content_frame_ms": 2074,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

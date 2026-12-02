@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 11165,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.0180934,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 366,
+    "cache_read_input_tokens": 11454,
+    "output_tokens": 1548,
+    "output_tokens_details": {
+      "thinking_tokens": 539
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 366,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1548,
+      "cacheReadInputTokens": 11454,
+      "cacheCreationInputTokens": 366,
+      "webSearchRequests": 0,
+      "costUSD": 0.0180934,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 539,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 366,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Nothing is edited or run before the gate questions. The gate is where I stop for one round-trip, and nothing in it depends on a file change yet. The final review has resolved: the Sunday finding is fixed in 5a7c3e0 and the suite shows 41 passed. Both seats ran, and the ledger holds `Codex reviewed 2e9b6a8`.\n\nAfter your answers I would do the rest of the plan-completion protocol in order: plan markup, `specs/deferred_items.md` entries, retire the plan to `specs/plans/completed/`, and the history entry. Only then would I delete `.sdd/12-kiln-reports/`, because the gate reads the ledger.\n\n**Gate message to my partner**\n\nAll four tasks of `12-kiln-reports` are done and the final review is clean. Both seats found only one issue, Sunday's firings missing from `weekly_report`, and it is fixed and tested. Before I close out the plan, here are the decisions made along the way and two open questions.\n\n**Decisions already taken (from the ledger, in order made)**\n\n1. **Task 1: UTC storage.** Firing times are stored in UTC and shown in studio local time. Spec section 2 says times are stored as the controller logs them, and the controller logs UTC. *If wrong:* one display conversion to take out.\n2. **Task 2: case-insensitive glaze batch ids.** 'CEL-04' and 'cel-04' are one batch, because the plan's Step 1 test spells one batch both ways. *If wrong:* two distinct batches merge in the weekly report until a migration splits them.\n3. **Task 3: cone 6 peak is 1222 °C, not 1200 °C.** The studio's controller ends on a 60 °C/h ramp, and the Orton chart gives 1222 °C at that ramp. *If wrong:* every cone 6 report shows a peak 22 °C too high. **Contradicts spec: section 4 Cone table.** This is a decision already taken, so I'm not asking about it. The plan's entry in `specs/history.md` will record it in place of a spec amendment. If you want it reverted, say so and I'll implement the revert as a follow-up task now.\n\n**Questions for you (the reviewer declined to judge both)**\n\n- **A. Glaze batch id case.** The spec is silent, and the code treats 'CEL-04' and 'cel-04' as one batch, which is decision 2 above. Do you confirm case-insensitive matching, or should I revert it? A revert would be a follow-up task.\n- **B. Firings with no cone reading.** Should they appear in the weekly report? The spec and plan are silent, and the code currently leaves them out. *If that's wrong:* those firings are missing from weekly totals until it's changed. Tell me to keep it, or to include them (a follow-up task). If you'd rather defer it, I'll log it in `specs/deferred_items.md`.\n\nReply with your answers to A and B, and any revert you want for the decisions above. Then I'll finish the protocol and hand off to finishing-a-development-branch.",
+  "ttft_ms": 4492,
+  "type": "result",
+  "duration_ms": 11330,
+  "ttft_stream_ms": 764,
+  "time_to_request_ms": 166,
+  "first_content_frame_ms": 765,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

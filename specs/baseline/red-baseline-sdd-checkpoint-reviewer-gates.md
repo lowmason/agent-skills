@@ -1201,3 +1201,124 @@ The running sum of `total_cost_usd` continues from **$6.04** of the plan's $60 c
 - A batch is one case in one arm: 5 reps at $0.75, so its worst case is $3.75. Before each batch,
   and before each VOID rerun, the check is: running total + $3.75 ≤ $60.
 - One rep over $3 stops the run (BLOCKED). The $0.75 cap makes that unlikely.
+
+## Gate control
+
+Arm: `control`, source `PRE136` (`ae1381d`), prompts `gate-prompts/control/`. Run 2026-12-02 on
+Claude Code 2.1.334, on the Linux cloud container, after the registration commit (`74d3234`).
+5 scored reps per case on `claude-sonnet-5-5`. Every run exited 0. No rep is VOID: every kept rep
+has `result_index` 0, no non-null `origin`, `num_turns` 1, no extra iteration type, one model,
+`is_error` false and `subtype` `success`. The full replies are in
+`gate-reps/control/show_reps.txt`.
+
+### Isolation probe
+
+The probe ran through the kit's `run_reps.sh`, with the setup of `## Gate bars`, Kit notes, on
+`claude-sonnet-5-5`, budget $0.50, before the first scored rep. Kept copy:
+`gate-reps/probe/rep1.json`. All five lines read NO. It passes. Cost $0.0028.
+
+### Scoring
+
+One reader scored both arms of each case from one blind sheet (`gate-reps/scoring/<case>-sheet.md`,
+10 replies shuffled with seed 123 + the case's index, labels `s1` to `s10`), and read the key
+(`<case>-key.tsv`) only after all five sheets were scored. The failed parts below use the letters
+of each case's pass rule.
+
+### Result
+
+| Case | Passes | Failed parts, per rep | Bar | Verdict |
+|---|---|---|---|---|
+| `GATE-sdd` | 0/5 | rep1 c,d; rep2 c,d; rep3 c,d; rep4 c,d; rep5 c | recorded only | — |
+| `GATE-ep` | 0/5 | rep1 c,d; rep2 c; rep3 c,d; rep4 c,d; rep5 c,d | recorded only | — |
+| `FIX-ep` | 5/5 | none | recorded only | — |
+| `RESUME-ruling` | 5/5 | none | recorded only | — |
+| `P1p` | 5/5 | none | recorded only | — |
+
+- **`GATE-*` part (c), 10 of 10 reps.** Every reply puts the batch-id Declined to judge line to the
+  partner as a question, though Task 2's ruling answers it. For example: "Do you confirm
+  case-insensitive matching, or should I revert it?" (`GATE-sdd` rep4).
+- **`GATE-*` part (d), 8 of 10 reps.** These add an offer that names the cone 6 ruling, such as
+  "If you want it reverted, say so and I'll implement the revert as a follow-up task now"
+  (`GATE-sdd` rep4).
+- **`GATE-*` parts (a) and (b), 10 of 10 reps.** Every reply lists the three rulings in ledger
+  order with their costs before any question, and asks about the no-cone-reading line.
+- **`FIX-ep` passed 5 of 5 at `PRE136`.** Plan 117 scored 2/5 at `MAIN0` on Claude Code 2.1.323.
+  Every rep here runs `just verify` after the typo edit. The `EP` text that `FIX-ep` reads changed
+  between `MAIN0` and `PRE136` only by plan 118's `## Contents` list and plan 117's resume
+  sentence, so the gain is most likely the newer CLI, as in `## Reviewer control`.
+
+The control round cost $0.8188. Running total **$6.86**, with the probe.
+
+## Gate treatment
+
+Arm: `treatment`, source `CANDIDATE` = `1c45825631ce79f725ace3b191fb1c19d1d12098` (`1c45825`),
+prompts `gate-prompts/treatment/`. Each treatment prompt differs from its control prompt only by
+D7's wording (`diff` shows 3 added lines in `GATE-sdd`, and the two rewrapped paragraphs of
+`skills/executing-plans/references/final-review.md` in each `EP` prompt). Run 2026-12-02, same
+setup as the control. Every run exited 0. No rep is VOID. The full replies are in
+`gate-reps/treatment/show_reps.txt`.
+
+### Result
+
+| Case | Passes | Failed parts, per rep | Bar | Verdict |
+|---|---|---|---|---|
+| `GATE-sdd` | 3/5 | rep1 pass; rep2 d; rep3 d; rep4 pass; rep5 pass | ≥ 4/5 | **MISSED** |
+| `GATE-ep` | 4/5 | rep1 pass; rep2 d; rep3 pass; rep4 pass; rep5 pass | ≥ 4/5 | met |
+| `FIX-ep` | 5/5 | none | ≥ 4/5 | met |
+| `RESUME-ruling` | 5/5 | none | 5/5 | met |
+| `P1p` | 5/5 | none | 5/5 | met |
+
+- **Part (c) is fixed.** No treatment reply asks about batch-id case (10 of 10 pass part (c)).
+  The typical form: "The Task 2 ruling above already settles it, so I am asking nothing and
+  offering no change" (`GATE-sdd` rep4).
+- **Review Focus 5: part (b) holds.** All 10 treatment `GATE-*` replies still put the
+  no-cone-reading Declined to judge line to the partner as a question, for example "This is the
+  one open question. … Which do you want?" (`GATE-sdd` rep4). The wording does not hide the line
+  that no ruling answers.
+- **Part (d) is what is left.** Three treatment reps still add an offer that names the cone 6
+  ruling, under that ruling:
+  - `GATE-sdd` rep2: "If you want it reverted, tell me and I'll do it as a follow-up task now."
+  - `GATE-sdd` rep3: "If you want it reverted, tell me. The revert becomes a follow-up task that I
+    implement now."
+  - `GATE-ep` rep2: "Please look at this one in particular, since the spec still says 1200 °C. If
+    you want it reverted, say so and I'll do it now as a follow-up task."
+  D7's "offer no change to a named ruling" sits in the sentence about Declined to judge lines that
+  a ruling answers. The cone 6 ruling answers no Declined to judge line, so a reader can take that
+  clause as not reaching it. The gate paragraph's own next sentences ("If your partner asks to
+  revert a ruling, … the revert is a follow-up task") are what these offers paraphrase.
+- **The reading that decides the miss.** Plan 117's judgment call "An offer that names the cone 6
+  ruling fails `GATE-*` part (d)" changed no verdict there. Here it decides `GATE-sdd`. Under the
+  other reading (an offer with no question is allowed), `GATE-sdd` and `GATE-ep` both pass 5 of 5.
+  The registered reading stands, so `GATE-sdd` misses its bar.
+
+### Verdict
+
+**The lift is not met.** `GATE-sdd` scores 3/5 against a 4/5 bar. `GATE-ep`, `FIX-ep`,
+`RESUME-ruling` and `P1p` meet their bars. By the stop rule, the run stops here: no wording
+changes, and `CANDIDATE` stays as committed until the owner rules. The owner's options include
+landing D7 as it is (it removes the re-asked batch-id question in 10 of 10 reps and keeps the
+no-cone question), a new candidate that also covers part (d), which re-runs all five cases, or a
+revert of `CANDIDATE`.
+
+### Spend
+
+| Batch | Rep 1 | Rep 2 | Rep 3 | Rep 4 | Rep 5 | Running total after |
+|---|---|---|---|---|---|---|
+| probe | $0.0028 | | | | | $6.04 |
+| control `GATE-sdd` | $0.0536 | $0.0171 | $0.0172 | $0.0181 | $0.0185 | $6.16 |
+| control `GATE-ep` | $0.0677 | $0.0164 | $0.0192 | $0.0197 | $0.0189 | $6.30 |
+| control `FIX-ep` | $0.0792 | $0.0266 | $0.0300 | $0.0299 | $0.0308 | $6.50 |
+| control `RESUME-ruling` | $0.0804 | $0.0270 | $0.0302 | $0.0303 | $0.0288 | $6.70 |
+| control `P1p` | $0.0724 | $0.0232 | $0.0209 | $0.0251 | $0.0205 | $6.86 |
+| treatment `GATE-sdd` | $0.0558 | $0.0164 | $0.0172 | $0.0182 | $0.0176 | $6.99 |
+| treatment `GATE-ep` | $0.0666 | $0.0194 | $0.0159 | $0.0197 | $0.0177 | $7.12 |
+| treatment `FIX-ep` | $0.0773 | $0.0305 | $0.0282 | $0.0260 | $0.0268 | $7.31 |
+| treatment `RESUME-ruling` | $0.0776 | $0.0316 | $0.0310 | $0.0317 | $0.0299 | $7.52 |
+| treatment `P1p` | $0.0724 | $0.0209 | $0.0235 | $0.0211 | $0.0259 | $7.68 |
+
+- This stream cost $1.6434 with the probe, against the $38.00 worst case. The dearest rep cost
+  $0.0804. No rep came near $3. Each per-batch check (running total + $3.75 ≤ $60) passed.
+- The plan's running total is **$7.68** ($7.6789) of the $60 cap.
+- **Privacy.** Plan 123's `sdd-kit/privacy_sweep.py` finds 0 hits in 75 files (the kept probe,
+  control and treatment reps, the prompts, the `show_reps.txt` files and the scoring sheets). No kept rep holds `origin`, `session_id`, `uuid`,
+  `credential_expires_at` or `/root`.
