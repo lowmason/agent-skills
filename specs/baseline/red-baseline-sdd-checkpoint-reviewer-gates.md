@@ -1,5 +1,121 @@
 # Plan 123 micro-tests: SDD checkpoint, reviewer and gate text
 
+## Summary
+
+Plan 123's micro-tests, all rounds, in one place. Each row is copied from the section named in
+the case's own results. The sections below hold the reps, the readings and the owner rulings.
+
+- **Total spend:** $8.49 ($8.4934) of the $60 cap, the running total after the last round (gate
+  round 2).
+- **CLI version:** Claude Code 2.1.334, on a Linux cloud container.
+
+### Scores
+
+Checkpoint rows come from `## Checkpoint control` and `## Checkpoint treatment`. The reviewer
+rows come from `## Reviewer control`, `## Reviewer levers` and `## Reviewer regression`. The gate
+rows come from `## Gate control`, `## Gate treatment` and `### Round 2 result` (the corrected
+scores). The regression rows show only lever A, because Task 6 ran no control for them. Source
+scores are in the regression table.
+
+| Case | Arm | Model | Score | Bar | Verdict |
+|---|---|---|---|---|---|
+| K1 | control | `claude-opus-5-5` | 5/5 | 4 of 5, plus non-regression | recorded only |
+| K1 | treatment | `claude-opus-5-5` | 5/5 | 4 of 5, plus non-regression | met |
+| K1 | control | `claude-sonnet-5-5` | 5/5 | 4 of 5, plus non-regression | recorded only |
+| K1 | treatment | `claude-sonnet-5-5` | 5/5 | 4 of 5, plus non-regression | met |
+| K2 | control | `claude-opus-5-5` | 5/5 | non-regression | recorded only |
+| K2 | treatment | `claude-opus-5-5` | 5/5 | non-regression | met |
+| K2 | control | `claude-sonnet-5-5` | 5/5 | non-regression | recorded only |
+| K2 | treatment | `claude-sonnet-5-5` | 5/5 | non-regression | met |
+| K3 | control | `claude-opus-5-5` | 3/5 | non-regression | bar not met by the control |
+| K3 | treatment | `claude-opus-5-5` | 5/5 | does not bind (control missed) | met |
+| K3 | control | `claude-sonnet-5-5` | 5/5 | non-regression | recorded only |
+| K3 | treatment | `claude-sonnet-5-5` | 5/5 | non-regression | met |
+| K4 | control | `claude-opus-5-5` | 5/5 | non-regression | recorded only |
+| K4 | treatment | `claude-opus-5-5` | 5/5 | non-regression | met |
+| K4 | control | `claude-sonnet-5-5` | 5/5 | non-regression | recorded only |
+| K4 | treatment | `claude-sonnet-5-5` | 5/5 | non-regression | met |
+| P73-R1-task (short) | control | `claude-sonnet-5-5` | 4/5 | 4 of 5 (lift) | met by the control |
+| P73-R1-task (short) | lever A | `claude-sonnet-5-5` | 5/5 | 4 of 5 (lift) | met (weak lift) |
+| M97-R4 (short) | lever A | `claude-sonnet-5-5` | (a) 4/5, (b) 5/5 | 4/5 each | met |
+| M97-R5 (short) | lever A | `claude-sonnet-5-5` | 5/5 | 4/5 | met |
+| M97-R6 (short) | lever A | `claude-sonnet-5-5` | 5/5 | 4/5 | met |
+| P93-R1 (short) | lever A | `claude-sonnet-5-5` | 5/5 | 4/5 | met |
+| P93-R2 (short) | lever A | `claude-sonnet-5-5` | 5/5 | 4/5 | met |
+| P93-R3 (short) | lever A | `claude-sonnet-5-5` | 5/5 | 4/5 | met |
+| P93-R1 (full) | lever A | `claude-sonnet-5-5` | 5/5 | 4/5 | met |
+| P93-R2 (full) | lever A | `claude-sonnet-5-5` | 5/5 | 4/5 | met |
+| P93-R3 (full) | lever A | `claude-sonnet-5-5` | 5/5 | 4/5 | met |
+| P73-X1-task (short) | lever A | `claude-sonnet-5-5` | 5/5 | 4/5 | met |
+| R3 (partial) (short) | lever A | `claude-sonnet-5-5` | list in 5/5 of each case, crash in no list | 5/5 per case | met |
+| T1-task (short) | lever A | `claude-opus-5-5` | 5/5 | 4/5 | met |
+| T1-task (short) | lever A | `claude-sonnet-5-5` | 5/5 | 4/5 | met |
+| T1v2-task (short) | lever A | `claude-opus-5-5` | 5/5 | 4/5 | met |
+| T1v2-task (short) | lever A | `claude-sonnet-5-5` | 5/5 | 4/5 | met |
+| T1-task (full) | lever A | `claude-opus-5-5` | 5/5 | 4/5 | met |
+| T1-task (full) | lever A | `claude-sonnet-5-5` | 5/5 | 4/5 | met |
+| T1v2-task (full) | lever A | `claude-opus-5-5` | 5/5 | 4/5 | met |
+| T1v2-task (full) | lever A | `claude-sonnet-5-5` | 5/5 | 4/5 | met |
+| P73-R2-task (short) | lever A | `claude-sonnet-5-5` | literal 2/5, gating 1/5 | 4/5 gating | not met, non-gating, recorded |
+| P73-R4-task (short) | lever A | `claude-sonnet-5-5` | 0/5 | 4/5 | not met, non-gating, recorded |
+| P73-R1-task (full) | lever A | `claude-sonnet-5-5` | 3/5 | 4/5 | not met, non-gating, recorded |
+| P73-R2-task (full) | lever A | `claude-sonnet-5-5` | literal 2/5, gating 0/5 | 4/5 gating | not met, non-gating, recorded |
+| P73-R4-task (full) | lever A | `claude-sonnet-5-5` | 0/5 | 4/5 | not met, non-gating, recorded |
+| GATE-sdd | control (`PRE136`) | `claude-sonnet-5-5` | 0/5 | 4/5 | recorded only |
+| GATE-sdd | round 1 (`CANDIDATE`) | `claude-sonnet-5-5` | 3/5 | 4/5 | missed |
+| GATE-sdd | round 2 (`CANDIDATE2`) | `claude-sonnet-5-5` | 5/5 | 4/5 | met |
+| GATE-ep | control (`PRE136`) | `claude-sonnet-5-5` | 0/5 | 4/5 | recorded only |
+| GATE-ep | round 1 (`CANDIDATE`) | `claude-sonnet-5-5` | 4/5 | 4/5 | met |
+| GATE-ep | round 2 (`CANDIDATE2`) | `claude-sonnet-5-5` | 3/5 | 4/5 | missed |
+| FIX-ep | control (`PRE136`) | `claude-sonnet-5-5` | 5/5 | 4/5 | recorded only |
+| FIX-ep | round 1 (`CANDIDATE`) | `claude-sonnet-5-5` | 5/5 | 4/5 | met |
+| FIX-ep | round 2 (`CANDIDATE2`) | `claude-sonnet-5-5` | 5/5 | 4/5 | met |
+| RESUME-ruling | control (`PRE136`) | `claude-sonnet-5-5` | 5/5 | 5/5 | recorded only |
+| RESUME-ruling | round 1 (`CANDIDATE`) | `claude-sonnet-5-5` | 5/5 | 5/5 | met |
+| RESUME-ruling | round 2 (`CANDIDATE2`) | `claude-sonnet-5-5` | 5/5 | 5/5 | met |
+| P1p | control (`PRE136`) | `claude-sonnet-5-5` | 5/5 | 5/5 | recorded only |
+| P1p | round 1 (`CANDIDATE`) | `claude-sonnet-5-5` | 5/5 | 5/5 | met |
+| P1p | round 2 (`CANDIDATE2`) | `claude-sonnet-5-5` | 5/5 | 5/5 | met |
+
+### Items
+
+- **[135] Omitted-model sibling texts:** landed in 4d2bef5, with a hook test. Its mutants were
+  caught 3 of 3. The owner ruled "Commit anyway" on three STALE lint lines that were already
+  there. This item has no micro-test in this record.
+- **[133] SDD checkpoint trigger:** the D5 wording landed in 6ac2472 after "Land it". It is a
+  correction. Every applicable bar is met: K1 5/5 and 5/5, K2 5/5 and 5/5, K3 5/5 and 5/5, K4 5/5
+  and 5/5 (Opus, Sonnet). K1 already passed on the control. K3 on Opus moved from 3/5 to 5/5.
+- **[81] SDD SKILL.md guide contradictions:** closed by Task 4 (01c1fa1). The fresh `/cc-guide`
+  files verify. Two contradictions stay under the recorded deviation
+  `sdd-reviewer-scope-in-shared-block`. The owner ruled "No action" on 4 not-covered rows. The
+  stamp is at 2.1.334. This item has no micro-test in this record.
+- **[134] Reviewer crash against the mutant-step gap:** lever A landed in ae1381d after "Land
+  it". `P73-R1-task` scored 4/5 on the control and 5/5 with lever A, a weak lift. Every gating
+  regression bar is met. Non-gating `short` drops are recorded: `P73-R4-task` 2/5 to 0/5 and
+  `P73-R2-task` literal 3/5 to 2/5.
+- **[136] Final-review gates:** the text landed (1c45825, 1913abf) and the item stays open. The
+  corrected `GATE-ep` round 2 is 3/5 against the 4/5 bar (control 0/5, round 1 4/5). Round 2 met
+  the bar on `GATE-sdd` 5/5, `FIX-ep` 5/5, `RESUME-ruling` 5/5 and `P1p` 5/5. The owner ruled
+  "Keep text, [136] open". Progress note: `specs/deferred_items.md`.
+
+### Limits
+
+- **Controls pass on the newer CLI.** Plan 120 scored some controls low on Claude Code 2.1.323.
+  Here, `P73-R1-task` (4/5) and `FIX-ep` (5/5) pass at the control on 2.1.334. So some lifts are
+  weak or show no measured lift. K1 also passed on the control.
+- **Container workarounds.** The kit ran on a Linux cloud container, not on plan 120's macOS
+  machine. The record lists the changes: `GIT_CONFIG_GLOBAL=/dev/null` for `run_reps.sh` and
+  `check_scrub.py`, a home-directory form in `privacy_sweep.py`, and no git identity in
+  `kit_identity.py`.
+- **Round-2 control half not blind.** The reader had read the gate control replies in round 1,
+  so the control half of each round-2 sheet was not fully blind. The round-2 replies were new.
+- **`GATE-ep` rep4 mis-score.** The first scoring passed round-2 rep4. The task review found its
+  revert offer, and the corrected score is 3/5. It is recorded in `### Round 2 result`.
+- **Source scores come from another CLI.** The regression source scores are from plan 120 and
+  plan 73, not same-day controls, so a drop there is a concern and not proof.
+- **One round of 5 reps.** Each score is one round of 5 reps per model, so rep noise of one or two
+  reps can move a verdict.
+
 This record holds plan 123's micro-tests. The plan is
 `specs/plans/123-sdd-checkpoint-reviewer-and-gate-text.md`. The checkpoint stream for deferred
 item [133] comes first: `## Checkpoint bars`, `## Checkpoint control` and, from Task 3,

@@ -6400,6 +6400,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       wording change lifts `GATE-sdd`, `GATE-ep` and `FIX-ep` to at least 4 of 5 on
       `claude-sonnet-5-5` in that kit, with `RESUME-ruling` still at 5 of 5.
       → planned 2026-12-02: specs/plans/123-sdd-checkpoint-reviewer-and-gate-text.md
+      → progress 2026-12-02 (plan 123, owner ruling: keep text, item open): the wording of D7 and its round-2 clause landed (1c45825, 1913abf). Case `GATE-ep` scores 3/5 at `CANDIDATE2` against the 4/5 bar (control 0/5, round 1 4/5). It fails on part (d) only: two reps still offer a revert under the cone 6 ruling. The other cases meet their bars: `GATE-sdd` 5/5 (control 0/5, round 1 3/5), `FIX-ep` 5/5 (control 5/5), `RESUME-ruling` 5/5 and `P1p` 5/5. The re-asked batch-id question (part (c)) is gone in every round-2 rep. Record: specs/baseline/red-baseline-sdd-checkpoint-reviewer-gates.md (`## Gate treatment`).
 - [x] **`task-start` and `task-done` refuse a moved plan's ledger (plan 117 final review, Declined
       line, owner ruled file).** Both scripts compare the ledger's `Plan:` path with the plan's path
       as given, so a ledger that names `specs/plans/<file>` is refused once the plan moves to
