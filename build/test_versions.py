@@ -206,7 +206,7 @@ if 'compile' in args:
 if args[:2] == ['python', 'list']:
     sys.stderr.write(cfg.get('list_err', ''))
     if not cfg.get('list_rc', 0):
-        print(json.dumps(cfg.get('pythons', [])))
+        print(cfg['list_out'] if 'list_out' in cfg else json.dumps(cfg.get('pythons', [])))
     sys.exit(cfg.get('list_rc', 0))
 sys.exit(cfg.get('run_rc', 0))
 '''
@@ -277,6 +277,7 @@ def test_resolve_passes_the_requirements_on_stdin_and_parses_the_pins(stub_uv):
     assert got == {'alpha': '1.3.0', 'beta-two': '2.0.0', 'transitive': '4.0'}
     assert stub_uv.calls() == [['pip', 'compile', '-', '--python-version', '3.13', '--no-header', '--no-annotate',
                                 '--quiet', '--exclude-newer', '2026-11-03T00:00:00Z']]
+    assert stub_uv.env()[0]['stdin'] == 'alpha\nbeta-two\n'
 
 
 def test_resolve_without_a_cutoff_ignores_the_config(stub_uv):
@@ -440,6 +441,12 @@ def test_newest_stable_python_reports_uvs_stderr_when_the_listing_fails(stub_uv)
         versions.newest_stable_python()
 
 
+def test_newest_stable_python_names_an_unreadable_listing(stub_uv):
+    stub_uv.set(list_out='not json')
+    with pytest.raises(VersionsError, match=r'python step: cannot read the Python release list'):
+        versions.newest_stable_python()
+
+
 def test_verify_runs_every_step_and_exits_1_when_one_fails(tmp_path, stub_uv, monkeypatch, capsys):
     root = make_root(tmp_path)
     monkeypatch.setattr(versions, 'fetch_json', fake_pypi())
@@ -465,10 +472,10 @@ def test_verify_runs_the_cpu_examples_of_all_three_jax_skills(tmp_path, stub_uv,
                                        'skills/evaluate-deep-learning/', 'skills/optimize-jax/']
 
 
-def drift_world(stub_uv, monkeypatch, run_rc=0, compile_rc=0, warmup_rc=0):
+def drift_world(stub_uv, monkeypatch, run_rc=0, compile_rc=0, warmup_rc=0, pythons=None):
     stub_uv.set(warmup_rc=warmup_rc, compile_out='alpha==1.5.0\nbeta-two==2.0.0\ngamma==0.5\n', compile_rc=compile_rc,
                 compile_err='no route to host\n', run_rc=run_rc,
-                pythons=[python_item('3.14.1'), python_item('3.13.9')])
+                pythons=pythons or [python_item('3.14.1'), python_item('3.13.9')])
     monkeypatch.setattr(versions, 'fetch_json', fake_pypi(newest='1.5.0'))
 
 
@@ -478,7 +485,7 @@ def test_drift_exits_0_when_every_gate_passes_on_both_pythons(tmp_path, stub_uv,
     assert status == 0
     assert '## Python 3.13' in report and '## Python 3.14' in report
     assert '| alpha | 1.2.0 | 1.5.0 | 1.5.0 |' in report
-    assert '| delta | 6.2 | - | 1.5.0 |' in report and 'a newer release exists' in report
+    assert '| delta | 6.2 | - | 1.5.0 | 2026-10-01 | cited above the newest release |' in report
     assert report.count('| suites | pass |') == 2 and 'FAIL' not in report
     assert versions.DRIFT_LIMIT in report
 
@@ -559,16 +566,53 @@ def test_verify_with_no_freeze_and_a_python_skips_the_upload_check_and_the_cutof
     assert calls[3][-4:] == ['--extras', '--python', '3.14', '--no-freeze']
 
 
-@pytest.mark.parametrize('package', ['alpha', 'delta'])   # a [packages] row and a [cited] row
-def test_drift_exits_2_when_a_version_cannot_be_compared(package, tmp_path, stub_uv, monkeypatch):
+def drift_report_with_newest(newest, tmp_path, stub_uv, monkeypatch, package=None):
+    '''Drift with PyPI giving `newest` for `package` (every package when None) and 1.5.0 for the rest.'''
     drift_world(stub_uv, monkeypatch)
-    good, bad = fake_pypi(newest='1.5.0'), fake_pypi(newest='1.6.0.post1')
-    monkeypatch.setattr(versions, 'fetch_json', lambda url: (bad if f'/{package}/' in url else good)(url))
+    good, other = fake_pypi(newest='1.5.0'), fake_pypi(newest=newest)
+    monkeypatch.setattr(versions, 'fetch_json',
+                        lambda url: (other if package is None or f'/{package}/' in url else good)(url))
+    return versions.drift(make_root(tmp_path))
+
+
+@pytest.mark.parametrize('newest, flag', [('6.3.0', 'a newer release exists'), ('6.2.4', '')])
+def test_a_cited_row_below_the_newest_release_is_flagged(newest, flag, tmp_path, stub_uv, monkeypatch):
+    _, report = drift_report_with_newest(newest, tmp_path, stub_uv, monkeypatch, package='delta')
+    assert f'| delta | 6.2 | - | {newest} | 2026-10-01 | {flag} |' in report
+
+
+@pytest.mark.parametrize('package, newest, flag', [
+    ('alpha', '1.6.0.post1', 'resolves below its newest release'),   # compares on 1.6.0
+    ('delta', '1.6.0.post1', 'cited above the newest release'),
+    ('alpha', 'latest', 'cannot compare latest'),
+    ('delta', 'latest', 'cannot compare latest'),
+])
+def test_drift_flags_a_version_it_cannot_compare_and_still_runs_the_gates(package, newest, flag, tmp_path, stub_uv,
+                                                                          monkeypatch):
+    status, report = drift_report_with_newest(newest, tmp_path, stub_uv, monkeypatch, package=package)
+    assert status == 0 and len([c for c in real_calls(stub_uv) if c[0] == 'run']) == 8
+    row = next(line for line in report.splitlines() if line.startswith(f'| {package} |'))
+    assert f' | {newest} | ' in row and row.endswith(f'| {flag} |')
+
+
+def test_drift_fetches_each_package_once(tmp_path, stub_uv, monkeypatch):
+    drift_world(stub_uv, monkeypatch)
+    fetched = []
+
+    def counting(url):
+        fetched.append(url)
+        return fake_pypi(newest='1.5.0')(url)
+
+    status, report = versions.drift(make_root(tmp_path), fetch=counting)
+    assert status == 0 and report.count('## Python') == 2
+    assert sorted(fetched) == sorted(f'https://pypi.org/pypi/{name}/json' for name in ('alpha', 'beta-two', 'gamma', 'delta'))
+
+
+def test_drift_runs_one_pass_when_the_newest_python_is_the_dev_python(tmp_path, stub_uv, monkeypatch):
+    drift_world(stub_uv, monkeypatch, pythons=[python_item('3.13.9')])
     status, report = versions.drift(make_root(tmp_path))
-    assert status == 2
-    assert f'{package}: cannot compare version' in report and '1.6.0.post1' in report
-    assert 'a version must be dotted integers' in report
-    assert [call for call in stub_uv.calls() if call[0] == 'run'] == []   # no gate ran
+    assert status == 0 and report.count('## Python') == 1
+    assert len([call for call in real_calls(stub_uv) if call[0] == 'run']) == 4
 
 
 def test_drift_exits_2_when_the_resolve_omits_a_package(tmp_path, stub_uv, monkeypatch):

@@ -481,6 +481,32 @@ class Row:
     flag: str
 
 
+def release_part(text: str) -> str | None:
+    '''The leading dotted integers of a version, or None when it has none: 1.6.0.post1 gives 1.6.0.'''
+    found = VERSION_RE.match(text)
+    return found.group() if found else None
+
+
+def drift_flag(table: str, pinned: str, got: str, newest: str) -> str:
+    '''The flag of one report row. A version that has no release part is flagged, never an abort.'''
+    newest_release = release_part(newest)
+    if table == 'packages':
+        if got == '-':
+            return ''
+        got_release = release_part(got)
+        if got_release is None or newest_release is None:
+            return f'cannot compare {got if got_release is None else newest}'
+        return 'resolves below its newest release' if compare(got_release, newest_release) < 0 else ''
+    if newest_release is None:
+        return f'cannot compare {newest}'
+    cited, order = pinned, compare(newest_release, pinned)
+    wanted = version_tuple(cited)
+    at_cited_precision = (version_tuple(newest_release) + (0,) * len(wanted))[:len(wanted)] == wanted
+    if order > 0 and not at_cited_precision:
+        return 'a newer release exists'
+    return 'cited above the newest release' if order < 0 else ''
+
+
 def drift_rows(v: Versions, resolved: Mapping[str, str], fetch: Fetch | None = None) -> list[Row]:
     fetch = fetch or fetch_json
     rows = []
@@ -490,16 +516,7 @@ def drift_rows(v: Versions, resolved: Mapping[str, str], fetch: Fetch | None = N
             newest = data['info']['version']
             uploaded = f'{first_upload(data.get("urls", []), name):%Y-%m-%d}'
             got = resolved.get(normalize(name), '-') if table == 'packages' else '-'
-            flag = ''
-            try:
-                if table == 'packages' and got != '-' and compare(got, newest) < 0:
-                    flag = 'resolves below its newest release'
-                elif table == 'cited' and version_tuple(newest)[:len(version_tuple(pinned))] != version_tuple(pinned):
-                    flag = 'a newer release exists'
-            except ValueError as exc:
-                raise VersionsError(f'{name}: cannot compare version {got!r} / {newest!r} with {pinned!r}; '
-                                    'a version must be dotted integers') from exc
-            rows.append(Row(name, pinned, got, newest, uploaded, flag))
+            rows.append(Row(name, pinned, got, newest, uploaded, drift_flag(table, pinned, got, newest)))
     return rows
 
 
@@ -523,6 +540,13 @@ def drift(root: Path, user_pins: Mapping[str, str] | None = None, fetch: Fetch |
     '''The drift run: (exit status, report). Status 0 when every gate passes on the newest versions,
     1 when a gate fails, 2 when it cannot resolve, reach the network or install a gate's stack.'''
     resolver, newest_python, runner = resolver or resolve, newest_python or newest_stable_python, runner or run_process
+    fetch, cache = fetch or fetch_json, {}
+
+    def fetch_once(url: str) -> dict:
+        if url not in cache:
+            cache[url] = fetch(url)
+        return cache[url]
+
     v = load(root)
     report = ['# Package drift', '', f'Freeze date {v.freeze.isoformat()}; dev Python {v.dev_python}.', '']
     try:
@@ -532,7 +556,7 @@ def drift(root: Path, user_pins: Mapping[str, str] | None = None, fetch: Fetch |
         for python in passes:
             resolved = resolver(requirements(v, pins=user_pins), python, None)
             found = resolved_pins(v, resolved)
-            rows = drift_rows(v, resolved, fetch)
+            rows = drift_rows(v, resolved, fetch_once)
             pins = {normalize(name): version for name, version in found.items()}
             steps = verify_steps(v, pins, python=python, freeze=False, user_pins=pins)
             failed, uninstallable = run_steps(steps, root, {**os.environ, **NO_CONFIG_ENV}, runner)
