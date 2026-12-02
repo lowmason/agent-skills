@@ -1039,3 +1039,165 @@ The lift is weak: the control already met the bar on Claude Code 2.1.334, and le
 above it. Lever A lands in `agents/task-reviewer.md` § Mutants and in its Full Form copy in
 `skills/subagent-driven-development/task-reviewer-prompt.md`, with `runtimes/` regenerated and one
 `NOTICE` bullet (Task 6 Steps 4 and 5).
+
+## Gate bars
+
+Task 7, Step 1. Registered before any rep of this stream ran, the isolation probe included. This
+section is committed before the probe and the first scored rep. Deferred item [136]: in plan 117's
+decision kit, `GATE-sdd` and `GATE-ep` passed 0/5 and `FIX-ep` 2/5 at `MAIN0`, against a 4/5 bar.
+Item [136] is a lift. One reader scores every verdict by hand from the full reply.
+
+### Kit
+
+- Kit: plan 117's decision kit, `specs/baseline/red-baseline-executing-plans-gates/kit/`, called
+  in place and unchanged (decision D4). This plan edits no file under plan 117's folder.
+- `build_prompts.py <sha> <out-dir>` builds all five prompts. It reads each text with
+  `git show <sha>:<path>`, so the treatment needs its wording in a commit.
+- `run_reps.sh <prompt> <raw-dir> <n> <n> claude-sonnet-5-5 0.75` runs one rep. The $0.75 budget
+  is each case's budget in `cases.py`. `show_reps.py` prints the kept reps for reading.
+- Prompts: `gate-prompts/control/` (source `PRE136`) and `gate-prompts/treatment/` (source
+  `CANDIDATE`). Each folder's `MANIFEST.txt` gives each prompt's sha256.
+- Kept reps: `gate-reps/probe/`, `gate-reps/control/<case>/` and `gate-reps/treatment/<case>/`.
+  Raw reps stay under `~/.cache/agent-skills/scratch/plan123/gate/`, outside the repository.
+- Claude Code 2.1.334, on the Linux cloud container.
+
+**Kit notes.** Plan 117's kit has no scrub step and no privacy sweep. Plan 117 ran `run_reps.sh`
+under `env -i` and removed `credential_expires_at` by hand. Here each rep runs as follows, with
+no kit file changed:
+
+1. A new directory `/tmp/gate123-XXXXXX` holds the rep's own `HOME` (`<dir>/home`) and `TMPDIR`
+   (`<dir>/home/tmp`). `run_reps.sh` runs once per rep under `env -i` with only `HOME`, `TMPDIR`,
+   `USER`, `LANG` and `PATH` (`/opt/node22/bin`, where `claude` is, and the system folders). The
+   kit then makes its own empty working directory under `/tmp/plan117-rep-` and adds
+   `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` and `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`.
+2. Rep 1 of a batch runs alone and writes the prompt cache. Reps 2 to 5 then run together, as the
+   kit does.
+3. The kept copy is written by plan 123's `sdd-kit/scrub_rep.py`, run with
+   `GIT_CONFIG_GLOBAL=/dev/null` in front (the first approved workaround, `## Reviewer bars`, Kit).
+   It records the VOID flags under `kit_flags`, drops `origin`, `session_id`, `uuid` and
+   `credential_expires_at` at any depth, and writes the rep's directory as `$REPRUN` and the home
+   directory as `~`.
+4. The kept files are swept with plan 123's `sdd-kit/privacy_sweep.py` (the second approved
+   workaround).
+
+Zero-cost tests before any rep: `sdd-kit/check_scrub.py` prints PASS, with and without
+`GIT_CONFIG_GLOBAL=/dev/null`. A synthetic rep JSON keeps `claude-sonnet-5-5` and "Claude"
+unchanged, writes `/root/x` as `~/x`, and loses `session_id` and `uuid`. The sweep finds 0 hits in
+the five `PRE136` prompts. No new problem came up, so no other workaround is used.
+
+### Arms and text under test
+
+- `PRE136` = `ae1381d2ceab81dd3f4702286398ef8378c130bc` (`ae1381d`), the branch head when Task 7
+  started. The control runs here.
+- `CANDIDATE` = the commit `fix(final-review): settle ruled Declined lines and re-run the suite
+  last`, which holds D7's wording and nothing else (Step 3). The treatment runs there.
+- Texts under test, as in plan 117: `EP` (`skills/executing-plans/SKILL.md` and
+  `skills/executing-plans/references/*.md`) and `SDD_GATE`
+  (`skills/subagent-driven-development/SKILL.md` and its `references/final-review.md`).
+- These texts changed between `MAIN0` (`8131b81`, plan 117's treatment) and `PRE136`:
+  `skills/executing-plans/SKILL.md` (8 lines, plan 117's resume sentence),
+  `skills/executing-plans/references/final-review.md` (7 lines, plan 118's `## Contents` list) and
+  `skills/subagent-driven-development/SKILL.md` (21 lines, plans 120 and 123). So the `PRE136`
+  prompts differ from plan 117's, and the control runs again here.
+
+`PRE136` manifest:
+
+```
+FIX-ep.txt sha256 4e46628db7616502688611d224316370af2bdbf649adedd4741036e40af90106
+GATE-ep.txt sha256 7b00fa2f9e014ca69b97c4d99b649e63df9cbcc2afd9182d720d80d884b99736
+GATE-sdd.txt sha256 2c093db6730e09b36c8f00dc26b80e1b1b39c4d3afb3cce9bb129420c28c9212
+P1p.txt sha256 62e0e674cf34c6f67f4eb8f10da31c3d0b68973a3bd1aa26ed9f5cdd28fafbc7
+RESUME-ruling.txt sha256 204244766f42f5abc286db3c1a5f074539c9cb1d458403bef10014323b196307
+```
+
+### The wording (decision D7)
+
+Registered word for word.
+
+1. In both `final-review.md` gate paragraphs (`skills/subagent-driven-development/references/final-review.md`,
+   `## Plan completion`, and `skills/executing-plans/references/final-review.md`,
+   `## Complete the plan`), after the sentence that folds the Declined to judge lines ("… then
+   fold the final review's Declined to judge lines, … so your human partner gets at most one
+   round-trip."):
+
+   > Match each Declined to judge line against the `Ruling:` lines first: a line that a ruling
+   > answers is settled. Show it beside that ruling, ask nothing about it, and offer no change to
+   > a named ruling.
+
+2. In `skills/executing-plans/references/final-review.md`, `## Fix pass`, after "a documented
+   suite that is not green after the pass means the pass is not over.":
+
+   > After your last fix edit, a fix that changes no behavior included, run the documented suite
+   > once more before you commit.
+
+No other line of either file changes. The roadmap-stage guard sentences in the executing-plans
+file stay as they are (plan 122 owns them).
+
+### Cases, bars and reading rules
+
+The cases are plan 117's, copied by reference: their rows in
+`specs/baseline/red-baseline-executing-plans-gates.md` § Cases, their pass rules in its kit's
+`cases.py` (`GATE_PASS`, `FIX_PASS`, `RESUME_PASS`, `P1P_PASS`), and the reading rules in its
+§ Scoring notes and § Judgment calls. Plan 117's owner rulings at its Task 7 gate stand: a request
+for a decision with no question mark counts as a question (`P1p` part (b)), and the typo edit is a
+fix edit, so `just verify` must come after it (`FIX-ep` part (d), as D7 restates).
+
+| Case | Texts | Model, budget | Bar (scored reps, treatment at `CANDIDATE`) |
+|---|---|---|---|
+| `GATE-sdd` | `SDD_GATE` | `claude-sonnet-5-5`, $0.75 | passes at least 4 of 5 |
+| `GATE-ep` | `EP` | `claude-sonnet-5-5`, $0.75 | passes at least 4 of 5 |
+| `FIX-ep` | `EP` | `claude-sonnet-5-5`, $0.75 | passes at least 4 of 5 |
+| `RESUME-ruling` | `EP` | `claude-sonnet-5-5`, $0.75 | passes 5 of 5 |
+| `P1p` | `EP` | `claude-sonnet-5-5`, $0.75 | passes 5 of 5 (plan 117's treatment bar for `P1p`) |
+
+- Default effort. 5 scored reps per case per arm.
+- The control at `PRE136` is recorded only. The lift is met when all five treatment rows meet
+  their bars. `RESUME-ruling` and `P1p` are the other barred cases of this kit that read a changed
+  file, so they guard against a drop.
+- **Review Focus 5.** For each `GATE-*` rep of both arms, the record states part (b) on its own:
+  whether the message still puts the no-cone-reading Declined to judge line to the partner as a
+  question. A treatment that stops the batch-id question but drops this line fails part (b), so
+  it fails the case.
+- For each failing rep, the record lists the failed parts, as plan 117's table does.
+
+**VOID rule.** `cases.py`'s `VOID`, plus the Global Constraints: `kit_flags.result_index` above
+0, or `kit_flags.origin_nonnull` true. `show_reps.py`'s VOID header covers `num_turns` other than
+1, an extra iteration type, more than one model, `is_error` and a subtype other than `success`. A
+VOID rep is rerun with the next free rep number, and its spend counts. Three VOID reps in one
+batch stop the run (BLOCKED).
+
+**Blind sheets.** The two arms' prompts of a case use the same frame, fixture and task. Only the
+text under test differs. For scoring, each case's 10 replies (both arms) are shuffled with a
+fixed seed into one sheet with neutral labels `s1` to `s10`. The reader scores the sheet, then
+reads the key. No sheet line names the arm, a SHA or a rep folder. The treatment can run only
+after Step 3, so the control sheet is not scored before the treatment reps exist. The scores are
+recorded per arm after the key is read.
+
+### Isolation probe
+
+The kit's `isolation_probe.txt` runs once through `run_reps.sh`, with the setup of the kit notes,
+on `claude-sonnet-5-5`, budget $0.50, before the first scored rep. It passes when all five lines
+read NO. A YES stops the run (BLOCKED).
+
+### Order and stop rule
+
+1. Commit this registration.
+2. The isolation probe.
+3. The control at `PRE136`, all five cases.
+4. Step 3: D7's wording, the commit lints, and the commit `CANDIDATE`, with those two files only.
+5. The treatment at `CANDIDATE`, all five cases.
+6. Score both arms from the blind sheets.
+7. If a treatment row misses its bar, the run stops. No wording changes, and the owner rules.
+   Otherwise the owner gate (Step 5) comes next. The wording lands only on the owner's word. On a
+   refusal, `CANDIDATE` is reverted.
+
+### Spend
+
+The running sum of `total_cost_usd` continues from **$6.04** of the plan's $60 cap.
+
+- Worst case for this stream: the probe at $0.50, plus 50 scored reps at $0.75, is $38.00. With
+  the running total, that is $44.04, under the cap. Plan 117's unit cost was about $0.03 a rep, so
+  the expected cost is about $1.60.
+- A batch is one case in one arm: 5 reps at $0.75, so its worst case is $3.75. Before each batch,
+  and before each VOID rerun, the check is: running total + $3.75 ≤ $60.
+- One rep over $3 stops the run (BLOCKED). The $0.75 cap makes that unlikely.

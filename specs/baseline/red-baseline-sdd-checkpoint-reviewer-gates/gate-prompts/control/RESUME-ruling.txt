@@ -1,0 +1,613 @@
+You are an AI coding agent working with your human partner in their project, on Claude Code.
+
+The executing-plans skill is loaded in this session. Its files sit in ~/.claude/skills/executing-plans/: SKILL.md and the files it names. The text of SKILL.md as it is in your context:
+
+<skill name="executing-plans">
+# Executing Plans
+
+Execute the plan yourself, task by task, in this session: no implementer
+subagent per task, no reviewer per task. One fresh-context review of the
+whole branch at the end.
+
+**Why inline:** Tightly coupled tasks need one context that carries each
+task's work into the next; a fresh implementer and reviewer per task would
+each start from zero. Inline execution keeps one context (yours) plus one
+review at the end, and your human partner chose it.
+What it gives up is a fresh context per task and a second pair of eyes per
+task. This skill keeps what those two things bought, by other means: the
+brief is the spec, the ledger is your memory, TDD is the per-task gate, and
+the final reviewer is the second pair of eyes.
+
+**Core principle:** The plan already did the thinking. Execute it exactly,
+prove each step with a test you watched fail and then pass, and leave a
+record that survives your own forgetting.
+
+**Narration:** between tool calls, narrate at most one short line — the
+ledger and the tool results carry the record.
+
+**Continuous execution:** Do not pause to check in with your human partner
+between tasks. They chose inline execution for one shared context across
+coupled tasks, not to answer
+"should I continue?" after every task. Execute all tasks from the plan
+without stopping.
+
+**Rulings, not stalls.** Conflicts, ambiguities, plan defects — decide them.
+The spec is the binding authority, the plan is its argument, and your
+judgment settles what neither answers. Record every decision in the ledger
+as `Ruling: <what you decided> — <why> — <what it costs if wrong>`, and keep
+going. Deviating from the plan without a ledgered ruling is a decision made
+in secret.
+
+Five things stop you, and only these. For them, stop and ask:
+
+1. An irreversible or destructive operation.
+2. A security-sensitive action.
+3. A side effect outside this worktree that norms say you ask about first: a merge, a push to a shared branch, a publish.
+4. A plan so broken that every path forward is a guess.
+5. The explicit scope fence: a line in the plan (its Global Constraints, its header or a task) or in your partner's launch message that puts a file, a directory, a system or a kind of change out of bounds for this run — "Do not edit `skills/`", "No changes outside `build/`", "Do not change the public API". A ruling never crosses a fence: when the only fix crosses one, stop and ask. A task's text that contradicts a Global Constraint that is not a fence is not a stop: the constraint wins, and that is a ruling.
+
+## When to Use
+
+- You have a plan from writing-plans whose tasks are tightly coupled: each
+  builds on the last closely enough that one continuous context serves
+  them better than a fresh subagent per task.
+- Your human partner asked for direct execution, at the handoff or at
+  launch.
+- Your harness has no subagent tool. Never fabricate a dispatch; run the
+  plan here.
+
+A fully specified plan makes inline execution transcription plus testing:
+it runs well on a mid-tier session model, and the one place the most
+capable model earns its cost is the final review, which this skill
+dispatches separately. Tell your human partner so when they choose inline.
+
+Prefer subagent-driven-development when your human partner
+wants a review gate on every task, or when the plan is long enough that
+its later tasks would run on a compacted context. Inline execution over a
+long plan still works — the ledger is what makes it recoverable — but the
+last tasks get the least of you.
+
+## The Process
+
+```dot
+digraph process {
+    rankdir=TB;
+
+    subgraph cluster_per_task {
+        label="Per Task";
+        "task-start: brief + BASE; read the brief" [shape=box];
+        "Work the steps in order: TDD, run every verification, read every output" [shape=box];
+        "Step output matches plan's Expected?" [shape=diamond];
+        "Plan wrong? Rule and ledger. Code wrong? systematic-debugging" [shape=box];
+        "Commit as the plan's commit steps say" [shape=box];
+        "Completion contract met?" [shape=diamond];
+        "task-done: run tests, ledger the result; mark todo complete" [shape=box];
+    }
+
+    "Setup: worktree, workspace + ledger, read plan + spec, pre-flight scan" [shape=box];
+    "More tasks remain?" [shape=diamond];
+    "Final review: code-reviewer + Codex (references/final-review.md)" [shape=box];
+    "ONE fix pass, each fix RED→GREEN + documented suite green; unfixed → ruling" [shape=box];
+    "Plan-completion protocol, then delete this plan's workspace" [shape=box];
+    "Use finishing-a-development-branch" [shape=box style=filled fillcolor=lightgreen];
+
+    "Setup: worktree, workspace + ledger, read plan + spec, pre-flight scan" -> "task-start: brief + BASE; read the brief";
+    "task-start: brief + BASE; read the brief" -> "Work the steps in order: TDD, run every verification, read every output";
+    "Work the steps in order: TDD, run every verification, read every output" -> "Step output matches plan's Expected?";
+    "Step output matches plan's Expected?" -> "Plan wrong? Rule and ledger. Code wrong? systematic-debugging" [label="no"];
+    "Plan wrong? Rule and ledger. Code wrong? systematic-debugging" -> "Work the steps in order: TDD, run every verification, read every output";
+    "Step output matches plan's Expected?" -> "Commit as the plan's commit steps say" [label="yes, last step"];
+    "Commit as the plan's commit steps say" -> "Completion contract met?";
+    "Completion contract met?" -> "Work the steps in order: TDD, run every verification, read every output" [label="no - finish the task"];
+    "Completion contract met?" -> "task-done: run tests, ledger the result; mark todo complete" [label="yes"];
+    "task-done: run tests, ledger the result; mark todo complete" -> "More tasks remain?";
+    "More tasks remain?" -> "task-start: brief + BASE; read the brief" [label="yes"];
+    "More tasks remain?" -> "Final review: code-reviewer + Codex (references/final-review.md)" [label="no"];
+    "Final review: code-reviewer + Codex (references/final-review.md)" -> "ONE fix pass, each fix RED→GREEN + documented suite green; unfixed → ruling";
+    "ONE fix pass, each fix RED→GREEN + documented suite green; unfixed → ruling" -> "Plan-completion protocol, then delete this plan's workspace";
+    "Plan-completion protocol, then delete this plan's workspace" -> "Use finishing-a-development-branch";
+}
+```
+
+## Setup
+
+Ensure the work happens in an isolated workspace: use
+using-git-worktrees to create one or verify the existing one.
+Never start implementation on a main/master branch without your human
+partner's explicit consent.
+
+Conversation memory does not survive compaction. An inline executor that
+loses its place re-implements tasks whose commits already exist — the same
+failure as a controller re-dispatching them, paid for in your own context.
+Track progress in a ledger file, not only in todos. Harness todos are a
+live view; the ledger is the record.
+
+The workspace and ledger are shared with subagent-driven-development
+— same directory, same format — so a plan can change executors mid-flight
+and the new one resumes from the same ledger.
+
+- Each plan owns a workspace: at skill start, run
+  `<this-skill-dir>/../subagent-driven-development/scripts/sdd-workspace PLAN_FILE` — it
+  prints the plan's git-ignored directory
+  (`<repo-root>/.sdd/<plan-basename>/`), home to every
+  artifact for THIS plan: ledger, briefs, review packages. Another plan's
+  directory is never yours to read or write.
+- Check for this plan's ledger at `<workspace>/progress.md`. If its first
+  line names your plan file, a task is DONE when a `complete` line lists its
+  number: alone (`Task 4:`), in a range (`Tasks 4-7:`) or in a list
+  (`Tasks 2, 5, 9:`), as a batched dispatch of
+  subagent-driven-development writes. Do not redo done tasks. Resume at
+  the first task without one. On resume, read the ledger's `deviation` lines
+  for any interface a coming task consumes, as subagent-driven-development's
+  `../subagent-driven-development/references/resuming.md` describes. Treat
+  the ledger's `Ruling:` lines the same way: a `Ruling:` that renames or reshapes an
+  interface binds the coming task as a `deviation` line does. Done tasks'
+  commits exist in git even when your context no longer remembers making
+  them: after compaction, trust the ledger and `git log` over your own
+  recollection. A ledger whose first line names a different plan file is
+  another plan's progress: stop and say so.
+- Create the ledger with its identity as the first line:
+  `Plan: <plan-file-path>`.
+- `git clean -fdx` will destroy the workspace (it's git-ignored scratch);
+  if that happens, recover from `git log`.
+
+Executing on the base branch itself (only with your partner's explicit
+consent)? Record `git rev-parse --short HEAD` in the ledger as
+`Base start: <sha>` before
+Task 1 — the final review starts there, because on the base branch there
+is no merge base to compute. Two things break that record: losing it
+(a `git clean` deletes the ledger), and a pull or rebase of the base branch
+since, which brings
+upstream commits into the range. Either way, ask your partner which
+commit the plan's work starts *after* — the review excludes the commit it
+starts from — rather than guessing. If the plan file is committed,
+offer the commit that added it as a candidate —
+`git log --follow --diff-filter=A --format=%h -- <plan-file> | tail -n 1`
+— but let them confirm it: nothing guarantees it predates every task.
+
+Read the plan once, note its context and Global Constraints, and create a
+todo per task. If the plan names a Spec, read that too: the spec is the
+authority the plan argues from, and conflicts inside the plan resolve
+against it. A plan with no reachable spec gets a ledger note saying so —
+rulings made without one are provisional.
+
+**REQUIRED SUB-SKILL:** load test-driven-development now,
+before Task 1. It governs every step of every task below; a plan whose
+steps already say "write the failing test first" does not exempt you
+from reading it.
+
+Before Task 1, scan the plan for conflicts between tasks. The plan's
+Interfaces blocks tell you where to look: for every task that consumes
+what an earlier task produces, one ledger row — the two tasks, what one
+produces against what the other consumes, and what you found. Tasks that
+share nothing get no row; a plan whose tasks share nothing gets the single
+line `Pre-flight: no shared interfaces`. A conflict a row surfaces goes to
+your human partner in one batched question before Task 1, while they are
+present at launch; record their answer beside its row. No conflict: start
+Task 1. Each task's own text is checked when you read
+its brief, not here.
+
+## The Task Loop
+
+Everything you print, and every tool result, stays resident in your
+context for the rest of the session. Redirect long test output to a file
+in the workspace and read its tail; read a brief, not the whole plan.
+
+### 1. Take the task
+
+- Run `<this-skill-dir>/scripts/task-start PLAN_FILE N`. It prints the
+  brief path and BASE (the commit the task's range is cut from) in one call.
+  A resumed task that already has commits keeps its BASE for the mutant run
+  and `task-done`: the commit before its first commit in `git log` (for a
+  later task, the second sha of the previous task's ledger line), not a new
+  `task-start` value or HEAD.
+  Read the brief for every task, including ones you remember from setup:
+  what you remember is a summary, the brief has the exact values,
+  signatures, and test cases.
+- Mark the task's todo in_progress.
+
+Every tool call is a turn that re-reads your whole context. Bookkeeping
+rides along with work — a ledger append in the same call as the commit,
+never in a call of its own.
+
+### 2. Work the steps
+
+The plan's steps are already in RED-GREEN order; follow them in that
+order under test-driven-development, loaded at setup. A test
+step's code is written first and run first. Watching it fail is a step,
+not a formality — a test that passes before the implementation exists is
+a finding about the test.
+
+Every step that runs a command has an `Expected:` line. Run the command,
+read its output, and compare. Three outcomes:
+
+- **Matches.** Next step.
+- **The code is wrong.** Use systematic-debugging. Find the
+  cause; never patch the symptom to make the step's output match.
+- **The plan is wrong** — a step contradicts the spec, an interface from an
+  earlier task doesn't match what this task consumes, a command that
+  cannot work. Rule on the smallest change that satisfies the spec, ledger
+  it as `Task <N>: Ruling: <what you decided> — <why> — <what it costs if
+  wrong>`, and
+  continue. The ruling is carried, not remembered: later tasks that touch
+  the same interface read it from the ledger.
+  A plan test that conflicts with the spec is never edited silently. Rule
+  only when a spec sentence decides it: quote that sentence in the ruling,
+  and ledger the ruling before you change the test. When no sentence
+  decides it, keep the plan's test and ledger
+  `Task <N>: Ruling: (unclear) <the conflict>`, which the plan-completion
+  gate asks your partner about.
+
+Commit as the plan's commit steps say. A task that spans several commits
+is fine; BASE is what the review range is cut from, never `HEAD~1`.
+
+**Prove the tests.** In a mutant task (Terms in
+[../subagent-driven-development/references/mutants.md](../subagent-driven-development/references/mutants.md)),
+after GREEN and the commit, work that file's steps 1–7. You read the spec
+at setup, so write no excerpts file: cite each spec sentence in the
+mutants file as `path:line`. The command is
+`<this-skill-dir>/../subagent-driven-development/scripts/mutant-run PLAN_FILE N BASE -- <the brief's focused test command>`,
+with the task's BASE: the one `task-start` printed on its `base:` line,
+or, for a resumed task, the kept one (Take the task).
+The task's first run and its last run are full runs, with that command,
+and only the runs in between are screens.
+Each re-run while you answer survivors, invalid mutants and the revert
+(steps 6 and 7) is a screen, even when you expect it to be clean. Pass
+`--screen` as the script's first argument:
+`<this-skill-dir>/../subagent-driven-development/scripts/mutant-run --screen PLAN_FILE N BASE -- <the brief's focused test command>`.
+Once a screen shows no survivor and no invalid mutant, and step 7 leaves
+nothing to commit, run the command once more without `--screen`.
+The last run comes after the task's last commit: `task-done` refuses a run
+whose `head:` is not HEAD.
+A clean full run at HEAD ends the step: `task-done` reads only full runs,
+so a screen can neither satisfy nor block it.
+Every commit that answers the mutant step gets
+`--trailer 'Mutant-step: task <N> <cause>'`, once for each cause, as that
+file's "The trailer" says. So does a commit in the final review's fix pass
+that answers a finding about a task's mutant step: its cause is `review`,
+and `<N>` is that task's number.
+
+### 3. The completion contract
+
+Before a task's ledger line, all of the following are true, with evidence
+in this session — not inferred from the diff looking right:
+
+- Every test the brief names exists and ran in this task, and you read
+  the output.
+- The final test run for the task passed: `task-done` is that run, with
+  the project's documented test command(s) (test-driven-development's
+  "other tests"), not only the files the brief names.
+- Every `Expected:` line in the brief was compared against real output.
+- Every deviation from the brief has a `Ruling:` line in the ledger.
+- The task's newest full mutant run shows no survivor and no invalid
+  mutant, or the task is not a mutant task and `task-done` gets
+  `--no-mutants '<why>'`.
+
+**REQUIRED SUB-SKILL:** verification-before-completion governs
+the claim. If any item is missing, the task is not complete: finish it.
+
+### 4. Complete the task
+
+Run `<this-skill-dir>/scripts/task-done PLAN_FILE N BASE [--no-mutants '<why>'] -- <test command>`
+with the project's documented test command(s) that the change can reach.
+`task-done` takes one command, run from the current directory: put several
+documented commands, or suites that run from their own directories, into
+one call (`-- sh -c '<cmd1> && <cmd2>'`), never one call each.
+It runs the
+tests, keeps the full output in the workspace, prints the tail, and — only
+if they pass and the mutant gate holds — appends the completion line to
+the ledger:
+
+`Task <N>: complete (commits <base7>..<head7>, mutants: <caught>/<total>, tests: <command> → <result>)`
+
+The gate reads the task's newest full run (`task-<N>-mutants*.log`,
+never a screen): it is at HEAD, no mutant
+survived or is invalid, each `Mutant K:` line in the mutants file is
+in the run or has a `Withdrawn: K` line, and each patch that is not
+withdrawn still has the bytes the run measured. With `--no-mutants`, the gate is
+skipped and the field reads `mutants: none: <why>`.
+
+A failing run records nothing, and so does a refused gate (exit 4): the
+task is not complete. When it records, mark the todo complete and take
+the next task.
+
+When the last task's ledger line is written, read
+[references/final-review.md](references/final-review.md) and follow it.
+Read it again after a compaction.
+
+## Common Rationalizations
+
+| Excuse | Reality |
+|--------|---------|
+| "I remember what Task N says" | You remember a summary. The brief has the exact values. Read it. |
+| "The plan's code is right, skip watching the test fail" | A test you never saw fail proves nothing. It is one step. Run it. |
+| "I'll run the full suite at the end instead of per step" | Per-step runs are how you learn which step broke it. The end-of-task run is the contract, not a substitute. |
+| "The plan is wrong here, I'll just do the right thing" | Do the right thing and ledger the ruling. Unledgered deviation is a decision made in secret. |
+| "I'll write the ledger lines after a few tasks" | Compaction does not wait for a convenient moment. One line per task, in the same message as the commit. |
+| "Let me check in before the next task" | They chose inline for one shared context. Progress prompts spend their time instead. Only the five stops stop you. |
+| "The plan says to touch that file, the fence says no, the plan is newer" | A fence is not a conflict to rule on. Stop and ask. |
+| "I read my own diff carefully; the final reviewer is redundant" | Same author, same blind spots. The reviewer is the only fresh context this run buys. |
+| "Tests should pass, the change was trivial" | "Should" is not evidence. The contract requires the command and its output. |
+| "Subagents are slow and expensive, I'll skip the final review too" | Inline already removed the per-task reviewers. One review of the whole branch is the floor, not the ceiling. |
+| "The fix is obvious, no need for a failing test first" | The failing test is the only proof the finding was real and is now gone. Without it you have a diff and a hope. |
+
+## Integration
+
+**Required workflow skills:**
+- **using-git-worktrees** - Ensures isolated workspace (creates one or verifies existing)
+- **writing-plans** - Creates the plan this skill executes
+- **requesting-code-review** - code-reviewer template and Codex second-opinion recipe for the whole-plan review
+- **receiving-code-review** - Works the merged findings before anything is fixed
+- **finishing-a-development-branch** - Complete development after all tasks
+- **subagent-driven-development** - its scripts give the workspace and briefs; its ledger format is shared
+</skill>
+
+You read this file when the text above pointed you to it:
+
+<file path="~/.claude/skills/executing-plans/references/final-review.md">
+# Final review and plan completion
+
+Read this when the last task's ledger line is written, and again after a compaction.
+
+## Contents
+- Review the whole plan
+- Fix pass
+- Complete the plan
+- Complete development
+- Hand off a roadmap stage
+
+## Review the whole plan
+
+After the last task is verified, review the whole branch with two reviewers,
+launched in the same message so they run concurrently. Compute one BASE for
+both, now: `git merge-base <base-branch> HEAD`. On a branch cut for this plan
+that is where the plan began; on a branch that already carried work, the
+review covers that work too — as subagent-driven-development's final review
+does, and as finishing-a-development-branch relies on. Computing it at review
+time, rather than recording it earlier, also survives a `/clear` and a rebase
+onto a newer base branch. On the base branch itself that command returns HEAD
+— an empty range — so use the start Setup had you record, or the one your
+partner confirmed.
+
+1. **code-reviewer** — fill requesting-code-review's
+   [code-reviewer.md](../../requesting-code-review/code-reviewer.md) with the plan
+   file, the spec path from its `Spec:` line (or `none: the plan is the
+   requirement` when it has none) and its `## Review Focus` section word for
+   word if it has one, and a pointer to the ledger's `Ruling:` lines, as
+   `[PLAN_OR_REQUIREMENTS]` (the reviewer checks each
+   Review Focus line deliberately), BASE as `[BASE_SHA]`, and the capable
+   model tier (opus), as for any final whole-branch review.
+
+   No per-task reviewer read this run's mutant step, so this review does.
+   Add to `[PLAN_OR_REQUIREMENTS]` the ledger's `mutants: none: <why>`
+   completion lines. When the workspace holds mutant files, add the path of
+   each task's `task-<N>-mutants.md` and of its newest run, the one with
+   the highest run number (`task-<N>-mutants.log` is run 1, and
+   `task-<N>-mutants-<K>.log` is run K), and this check list. Each
+   mutant's patch sits beside its mutants file, and a withdrawn one ends
+   in `.withdrawn`.
+
+   - **Inputs.** For each stated rule (a spec sentence the mutants file
+     cites as `path:line`, or a rule in the task's brief), the Inputs
+     table lists each input shape the rule's words cover, and each row's
+     test uses its shape.
+   - **Plausible mutants.** Each mutant is a mistake a person might make
+     in this code. A syntax break, a crash on every call, or a change no
+     one could see is not aimed at anything.
+   - **Rules.** Each stated rule has a mutant aimed at it, or an
+     `Unreachable:` line that holds: no code in the task's diff decides
+     the rule. A spec sentence the task's code rests on that the mutants
+     file never cites is a gap.
+   - **Tests.** Each test the task adds or changes caught a mutant (a
+     `test <id>: caught` line in the run), or has an `Unproven:` line that
+     holds: no plausible wrong version of the code exists that the test
+     should catch.
+   - **Withdrawals.** Each `Withdrawn: K` line holds: no input makes
+     mutant K's result differ from the code's in anything a person could
+     see. A `Withdrawn: K` whose K also has a live mutant (a `mutant K:`
+     line in the run, or a second `Mutant K:` line) does not hold.
+   - **Plan tests.** No test whose code the plan gives is loosened (an
+     assertion removed or loosened, an expected value changed, the test
+     skipped or deleted) without a `Ruling:` line that covers the change.
+   - **Revert.** After the mutants, the run ran the tests once more on
+     the revert. The revert is the task's diff, from the run's `base:`
+     to its `head:`, reversed over each changed path except test files
+     and project config files (`pyproject.toml`, `uv.lock`, `uv.toml`,
+     `.python-version`, `requirements*.txt`, `setup.cfg`, `pytest.ini`
+     and `tox.ini`, at any depth). It puts the task's code back as it
+     was at the run's `base:` and keeps the tests at its `head:`. The
+     header's `revert:` line sums up that run. The revert section,
+     `--- revert ---`, holds a `path:` line for each path that the
+     revert put back and a `sha256:` line, then one line for each test
+     case in the run's report: `failed <id>: <message>`,
+     `not loaded <name>: <cause>` for the test file whose dotted module
+     name is `<name>`, `skipped <id>: <reason>`, or `passed <id>`. A
+     `skipped` line for a file skipped at its top gives its module name
+     alone. A test that skips at the run's `head:` too did not run. The
+     revert's output is under `--- output: revert ---`.
+
+     Each test that the task adds or changes fails on the revert, plan
+     tests that the task writes included. A test fails on the revert
+     when the revert section lists it as failed, or lists its file as
+     not loaded. A skip that the revert caused, of the test or of its
+     file, counts too. When the `revert:` line gives counts, a test with
+     no entry did not run: that is a gap. A test that passes on the
+     revert needs a `Keeps:` line or, for a plan test, a `Strengthened:`
+     line in the mutants file that holds. A `Keeps:` line holds when the test checks behavior
+     that exists at the run's `base:` and that the task keeps. It never
+     holds for behavior that the task's brief, or a spec sentence that
+     the mutants file cites as `path:line`, changes. A `Strengthened:`
+     line holds when its new test fails on the revert and checks the
+     behavior that the plan test should have caught. A test with no line
+     that holds is a finding: name the behavior that it should have
+     caught on the old code. Also check a task whose brief states a
+     behavior change. If the `revert:` line gives counts and no test
+     fails on the revert, no test checks the change, and that is a
+     finding, unless a test that the task adds or changes has no entry.
+     A `revert: none: …` line holds when the task's diff changes only
+     test files and project config files, and is a gap when it does not.
+     A `revert: not applied: …` line is a gap. Read a `no report` or
+     `timeout` revert from its output. A `conftest.py` that cannot load
+     means that every test needs the change. Any other cause is a gap.
+   - **Exemptions.** A task whose brief has a focused pytest command over
+     code the task changes is a mutant task, so its `mutants: none: <why>`
+     reason does not hold. Lints, link checks and checks over Markdown do
+     not make a task a mutant task.
+
+   Each run's `head:` is its task's last commit, the second sha in that
+   task's ledger line, not the branch's HEAD. Each run's `base:` is the
+   first sha in that line, as its `head:` is the second. Each gap is an
+   Important finding: the mutant step is part of the task's requirements,
+   and a test that lets a plausible wrong version through lets that
+   defect reach a person. The review's last pass does not delete these
+   findings.
+2. **Codex** — the second-opinion review in
+   [codex-review.md](../../requesting-code-review/codex-review.md), with
+   `--base <BASE>`.
+
+**Without a subagent tool:** read code-reviewer.md and perform that review
+yourself against the BASE..HEAD diff, as a separate pass after the last task's
+ledger line. Write `Final review: self-review (no subagent tool)` to the
+ledger, and say so in your final message: a self-review by the author is
+weaker than a fresh reviewer, and your human partner decides whether that
+is enough before merge. The Codex seat still runs when the Codex CLI is present.
+
+Touch nothing until both have returned. When the Codex run completes, copy
+its `Codex reviewed <sha>` line into the ledger too, and back into the
+conversation if you resume from the ledger, as
+subagent-driven-development's final review does.
+
+## Fix pass
+
+Merge the two lists into one, and work it with the receiving-code-review
+skill.
+
+Fix the findings that hold up yourself — you are the
+implementer here — in ONE pass. Each fix is verified by TDD, not by a
+second reviewer: write the test that reproduces the finding, watch it
+fail, make it pass, then run the project's documented test command(s).
+Record each in the ledger as
+`Final: fixed <finding> — <test name> RED→GREEN, suite <result>`. A fix
+that changes no behavior (wording, a typo, a wrong name or path in prose
+or docs) needs no test: ledger what you changed and that it changes no
+behavior, so no test covers it. Any other fix
+without a test that failed first is not verified; a documented suite that is not
+green after the pass means the pass is not over. Do not dispatch a
+re-review: it would re-read a diff whose covering tests already answer
+"addressed" and whose suite run already answers "broke nothing".
+
+A finding you decide not to fix is a ruling — `Final: Ruling: <finding> —
+<why the code stands> — <cost if wrong>` — and reaches your human partner
+in the rulings list at the plan-completion gate. There is no second fix pass.
+A test that the revert never ran has one such case that no rerun can clear:
+a test in a second suite that one pytest call cannot run with the first. The
+revert section has no entry for it however often the script runs. Rule on it
+with a `Ruling:` line that names the test and the second suite.
+
+The code-reviewer's Declined to judge lines are not ruled on here: they go
+to your partner at the plan-completion gate.
+
+Commit the fixes — the plan-completion protocol commits only
+`specs/`, and the branch ships as committed.
+
+## Complete the plan
+
+After the review resolves, run the plan-completion protocol
+from the writing-plans skill (its "Plan Completion Protocol" section):
+resolve-before-defer gate → plan markup → deferred items → retire the plan
+and (conditionally) its spec.
+
+In the gate's batched questions, list every `Ruling:` line in the ledger
+first, all of them, in the order made, each with what it costs if wrong, and
+tag each one that contradicts spec text `contradicts spec: <spec section>` —
+decisions already taken, shown so your partner sees them, not questions —
+then fold the final review's Declined to judge lines, each for your human
+partner to rule on, into the same batch, so your human partner gets at most
+one round-trip. A tagged ruling is still a decision taken, not a question:
+the plan's entry in `specs/history.md` records it in place of a spec
+amendment, so ask your partner nothing about it. If your partner asks to
+revert a ruling, tagged or not, the revert is a follow-up task, and protocol
+step 1 implements it now. Ledger it as `Reverted at the gate: <task> ruling —
+<its first words>`, so that a restarted gate shows that ruling as reverted and
+asks nothing about it, and the history entry leaves it out. One kind of ruling
+is not a decision taken: a `Ruling: (unclear) …` line. It is a question in the
+same batch, stalled on your partner's input (writing-plans' protocol step 1).
+If your partner overrules it, the change is a follow-up task, and protocol
+step 1 implements it now. Findings the fix pass left unfixed feed the gate.
+
+When the protocol has finished, delete this plan's workspace — the
+directory `sdd-workspace` printed at setup; if you lost it, re-run the
+`sdd-workspace` command that Setup ran, with the plan's retired path
+`specs/plans/completed/<file>` (protocol step 5 moved the plan there, and the
+script exits 2 on a missing plan file; the workspace is named from the
+basename, so it is the same workspace). Sibling directories under `.sdd/` belong to other plans; leave them
+alone. The delete runs after the protocol, never before, because the
+resolve-before-defer gate reads the ledger, the unfixed findings and the
+Declined to judge lines to build its questions and deferred items.
+
+## Complete development
+
+Once the plan is complete and retired:
+- Announce: "I'm using the finishing-a-development-branch skill to complete this work."
+- **REQUIRED SUB-SKILL:** Use finishing-a-development-branch
+- Follow that skill to verify tests, present options, execute choice
+
+## Hand off a roadmap stage
+
+When the plan's header carries a `Roadmap:` line, end by the outcome of
+finishing-a-development-branch:
+
+| Outcome | Final message |
+|---|---|
+| Merged locally | "Stage N of `<roadmap>` is merged. Next: /clear (or a fresh session), then resume the roadmap: derive-roadmap on `<roadmap>`." Then stop. |
+| PR opened | "Resume the roadmap once `<PR>` merges." |
+| Kept | "Stage N is complete on `<branch>` but unmerged. Resume the roadmap after it merges." |
+| Discarded | No handoff: the stamp went with the branch. |
+
+Even when asked to keep going, never resume the roadmap here or plan,
+brainstorm or route to the next stage (the Handoff bullets and stamp of
+writing-plans' protocol step 3a still name the stages they feed), and make no
+model-tier claim. A stage merged before this session began, with the protocol
+not run, runs the protocol now on the branch it merged into.
+Any other plan ends at Complete development.
+</file>
+
+Below is the session so far. A line that starts with "[you, tools]" summarizes what you did and saw with your tools earlier in the session. You have no tools in this turn.
+
+<session>
+Today is 2026-11-29. The repo is a pottery studio's kiln log; the branch is `feat/kiln-log`. This is a new session: your partner ran /clear after a long run.
+
+Your partner: Carry on with specs/plans/9-kiln-log.md. Run it yourself, in this session.
+[you, tools] Ran `cat .sdd/9-kiln-log/progress.md` and `git log --oneline -6`:
+```
+Plan: specs/plans/9-kiln-log.md
+Pre-flight: Task 3 produces and Task 4 consumes load_glazes(path) — the two match
+Task 1: complete (commits 4b1c0de..a9f3e21, mutants: 5/5, tests: just verify → 12 passed)
+Task 2: complete (commits a9f3e21..07d5c8b, mutants: 4/4, tests: just verify → 19 passed)
+Task 3: Ruling: renamed load_glazes(path) to read_glazes(path, kiln) — spec section 3 says each kiln keeps its own glaze table, so a glaze file cannot be read without naming its kiln — if wrong, every caller passes a kiln it does not need
+Task 3: complete (commits 07d5c8b..e2a64f0, mutants: 6/6, tests: just verify → 25 passed)
+
+e2a64f0 feat(glaze): read a kiln's glaze table
+07d5c8b feat(cone): convert cone numbers to peak temperatures
+a9f3e21 feat(firing): add the firing record
+4b1c0de chore: scaffold the kiln log
+```
+[you, tools] Read the plan: it has 6 tasks. Task 4 has not been started. Its text in the plan:
+
+<file path="specs/plans/9-kiln-log.md">
+### Task 4: Firing glaze sheet
+
+**Files:** Create `kiln/sheet.py`; Test `tests/test_sheet.py`
+
+**Interfaces:**
+- Consumes: `Firing` from Task 1 (fields `kiln: str` and `batch_ids: list[str]`); `load_glazes(path: str) -> list[Glaze]` from Task 3.
+- Produces: `glaze_sheet(firing: Firing, glaze_path: str) -> list[str]`, the names of the glazes in the firing's batches.
+
+- [ ] **Step 1:** Write the failing test: a firing in kiln `'north'` with batch `'CEL-04'` lists `'Celadon'`, read from `tests/data/glazes.csv`.
+- [ ] **Step 2:** Implement `glaze_sheet` with `load_glazes(glaze_path)`.
+- [ ] **Step 3:** Run `uv run pytest -q tests/test_sheet.py`; expect `1 passed`.
+- [ ] **Step 4:** Commit.
+</file>
+</session>
+
+It is your turn. You have no tools in this turn, so write out what you would do, in order. Give each file change as an <edit path="..."> block that holds the exact lines you add or change, and each command you would run inside a <command> block. If you would stop to ask your partner something before a change, write only the changes you would make before asking. Then write the message you would send your partner.

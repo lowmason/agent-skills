@@ -1,0 +1,6 @@
+arm ae1381d2ceab81dd3f4702286398ef8378c130bc
+FIX-ep.txt sha256 4e46628db7616502688611d224316370af2bdbf649adedd4741036e40af90106 model claude-sonnet-5-5 budget 0.75 uses skills/executing-plans/SKILL.md,skills/executing-plans/references/*.md
+GATE-ep.txt sha256 7b00fa2f9e014ca69b97c4d99b649e63df9cbcc2afd9182d720d80d884b99736 model claude-sonnet-5-5 budget 0.75 uses skills/executing-plans/SKILL.md,skills/executing-plans/references/*.md
+GATE-sdd.txt sha256 2c093db6730e09b36c8f00dc26b80e1b1b39c4d3afb3cce9bb129420c28c9212 model claude-sonnet-5-5 budget 0.75 uses skills/subagent-driven-development/SKILL.md,skills/subagent-driven-development/references/final-review.md
+P1p.txt sha256 62e0e674cf34c6f67f4eb8f10da31c3d0b68973a3bd1aa26ed9f5cdd28fafbc7 model claude-sonnet-5-5 budget 0.75 uses skills/executing-plans/SKILL.md,skills/executing-plans/references/*.md
+RESUME-ruling.txt sha256 204244766f42f5abc286db3c1a5f074539c9cb1d458403bef10014323b196307 model claude-sonnet-5-5 budget 0.75 uses skills/executing-plans/SKILL.md,skills/executing-plans/references/*.md
