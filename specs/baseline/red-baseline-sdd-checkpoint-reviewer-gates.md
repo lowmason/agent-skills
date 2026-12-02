@@ -1029,3 +1029,13 @@ Lever A passes the regression round: every gating bar is met, and Review Focus 4
 the "mutant step skipped" gap where the step was required. Task 6 Step 3, the owner gate, comes
 next. The lever's text stays uncommitted in the working tree. Concern 1 goes to the owner with the
 scores.
+
+### Owner ruling
+
+2026-12-02, relayed by the controller: **"Land it."** The owner saw the sentence, its two places,
+the P73-R1-task control (4/5) and lever A (5/5) scores, every gating regression score, and the
+non-gating drops in the `short` arm (P73-R4-task 2/5 to 0/5, P73-R2-task literal 3/5 to 2/5).
+The lift is weak: the control already met the bar on Claude Code 2.1.334, and lever A is one rep
+above it. Lever A lands in `agents/task-reviewer.md` § Mutants and in its Full Form copy in
+`skills/subagent-driven-development/task-reviewer-prompt.md`, with `runtimes/` regenerated and one
+`NOTICE` bullet (Task 6 Steps 4 and 5).

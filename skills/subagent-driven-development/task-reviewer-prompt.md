@@ -337,8 +337,11 @@ Subagent (general-purpose):
 
     A mutant step that passes all seven checks gives no finding.
 
-    Each finding in this section is graded Important. The mutant step is
-    part of this task's requirements, so a failed check is "a missed or
+    Each finding in this section is graded Important. A finding about the
+    mutant step or a missing input never stands in for a defect you see in
+    the code: grade that defect on its own, even when a spec the dispatch
+    names is not inlined. The mutant step is part of this task's
+    requirements, so a failed check is "a missed or
     misread requirement" in Grades. A test with no catch and no
     `Unproven:` line that holds is, on the run's evidence, a test that no
     plausible wrong version can fail: Grades' "tests that assert nothing".

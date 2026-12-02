@@ -1297,6 +1297,21 @@ Changes from upstream:
     (specs/baseline/red-baseline-sdd-checkpoint-reviewer-gates/sdd-prompts/)
     embed the skill's old and new text, upstream-derived parts included
     (MIT, LICENSE-superpowers).
+  - Plan 123 (2026-12-02) also changed the Mutants section of
+    agents/task-reviewer.md and its Full Form copy in
+    subagent-driven-development's task-reviewer-prompt.md, both adapted
+    from superpowers. Each gained one sentence after "Each finding in this
+    section is graded Important.". The sentence says that a finding about
+    the mutant step or a missing input never stands in for a defect the
+    reviewer sees in the code, and that the reviewer grades that defect on
+    its own, even when a spec the dispatch names is not inlined. It ran as
+    a micro-test with a regression round on Opus and Sonnet, and it met
+    every gating bar. The owner approved it on 2026-12-02. The sentence is
+    local, and no upstream text was taken. The shared reviewer block is
+    unchanged, and runtimes/ was regenerated. The committed prompts
+    (specs/baseline/red-baseline-sdd-checkpoint-reviewer-gates/review-prompts/)
+    embed the reviewer's old and new text, upstream-derived parts included
+    (MIT, LICENSE-superpowers).
 
     brainstorming/
     dispatching-parallel-agents/
