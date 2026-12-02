@@ -751,3 +751,21 @@ def test_no_backlog_prints_nothing(tmp_path, monkeypatch, capsys):
     assert code == 0
     assert out == ''
     assert err == ''
+
+
+ODD_BACKTICK = '''# Deferred items
+
+## 34-calibration — 2026-09-20
+- [x] Span item
+      → progress 2026-10-01: it quotes a lone ` backtick
+      → done 2026-10-05 (/deferred quick fix): closed `it`.
+'''
+
+
+# /deferred 2026-12-01 item: the draft missed an item whose older note held an
+# odd number of backticks.
+def test_deferred_draft_lists_an_item_after_an_odd_backtick_note(tmp_path, monkeypatch, capsys):
+    write_deferred_repo(tmp_path, ODD_BACKTICK)
+    monkeypatch.chdir(tmp_path)
+    _, out, _ = run_deferred(capsys, '--date', DEFERRED_DATE)
+    assert '- "Span item" (deferred by 34-calibration): closed `it`.' in out.splitlines()

@@ -72,7 +72,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from deferral_scan import blank_code
+from deferral_scan import blank_fences, blank_spans
 
 DEFAULT_AGED_DAYS = 45
 VOLUME_THRESHOLD = 20
@@ -87,6 +87,7 @@ NOTE_RE = re.compile(
     r'(?:[ \t]+(?P<date>\d{4}-\d{2}-\d{2})(?!\d))?'
 )
 MD_PATH_RE = re.compile(r'[\w./-]+\.md(?!\w)')
+NOTE_LINE_RE = re.compile(r'^[ \t]*→', re.MULTILINE)
 
 STATE_KINDS = frozenset({'held', 'triggered', 'planned'})
 WATCH_LINE = 'Revisit if:'
@@ -152,8 +153,17 @@ def _mask_code(text: str) -> str:
     deferral scan's own rules decide where code ends: a fence closes on a run at
     least as long as its opener, and a span closes only on a backtick run of its
     opening run's length, so a longer run inside a span does not end it.
+
+    Code never runs from one note line into the next: the text is masked in
+    span pieces that each start at a line opening with a note outside a fence. So
+    a note that quotes a lone backtick cannot pair it with a backtick in a later
+    note and hide that note. Fences are masked over the whole text first, and the
+    item's own text, before its first note line, stays one piece.
     '''
-    return blank_code(text)
+    fenced = blank_fences(text)
+    starts = [match.start() for match in NOTE_LINE_RE.finditer(fenced) if match.start() > 0]
+    bounds = [0, *starts, len(fenced)]
+    return ''.join(blank_spans(fenced[start:end]) for start, end in zip(bounds, bounds[1:]))
 
 
 def _find_notes(text: str, masked: str) -> list[tuple[int, int, Note]]:

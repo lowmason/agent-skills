@@ -1192,3 +1192,8 @@ Closed deferred items:
 - "A `SCANNER_VERSION` newer than the `uv.toml` freeze date (`exclude-newer`) does not resolve, because" (deferred by 118-portability-lints-and-skill-checks): `build/CLAUDE.md` names the freeze-date step of a scanner bump.
 - "The scanner reads environment variables and config files that this wrapper does not check, so an analyzer key" (deferred by 118-portability-lints-and-skill-checks): no variable alone turns on an analyzer in 2.3.2; the wrapper clears the analyzer variables anyway.
 - "**`task-start` and `task-done` refuse a moved plan's ledger (plan 117 final review, Declined" (deferred by 117-executing-plans-gates-and-tests): `ledger-owner` accepts the `completed/` path of its plan.
+
+## /deferred — 2026-12-01
+
+Closed deferred items:
+- "The note scanner reads a code span across note lines, so an odd backtick count in one note hides every" (deferred by deferred-2026-12-01): code spans pair within each note line's piece, so a stray backtick no longer hides later notes, in the stats or the history draft.
