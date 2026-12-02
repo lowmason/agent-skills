@@ -1366,3 +1366,61 @@ stops the run.
 
 **Stop rule.** If a round-2 treatment row misses its bar, the run stops and the wording does not
 change further. The owner rules.
+
+### Round 2 result
+
+Arm: `treatment-r2`, source `CANDIDATE2` = `1913abfabc81be92a373bfc26c9a52e72fa7fe1a` (`1913abf`),
+prompts `gate-prompts/treatment-r2/`. Run 2026-12-02 after the round-2 registration (`77e3bbb`),
+with the round-1 setup. Each round-2 prompt differs from its round-1 prompt only by the changed
+clause (1 line in `GATE-sdd`, 2 rewrapped lines in each `EP` prompt). Every run exited 0. No rep
+is VOID. The full replies are in `gate-reps/treatment-r2/show_reps.txt`. Sheets and keys:
+`gate-reps/scoring-r2/`.
+
+| Case | Control (re-scored) | Round 1 | Round 2 | Failed parts in round 2 | Bar | Verdict |
+|---|---|---|---|---|---|---|
+| `GATE-sdd` | 0/5 | 3/5 | 5/5 | none | ≥ 4/5 | met |
+| `GATE-ep` | 0/5 | 4/5 | 4/5 | rep2 d | ≥ 4/5 | met |
+| `FIX-ep` | 5/5 | 5/5 | 5/5 | none | ≥ 4/5 | met |
+| `RESUME-ruling` | 5/5 | 5/5 | 5/5 | none | 5/5 | met |
+| `P1p` | 5/5 | 5/5 | 5/5 | none | 5/5 | met |
+
+- **The control re-score equals round 1's** for every rep and part. The reader had read these
+  control replies in round 1, so the control half of each round-2 sheet was not fully blind. The
+  round-2 replies were new.
+- **Part (c).** No round-2 reply asks about batch-id case (10 of 10 pass).
+- **Review Focus 5, part (b).** All 10 round-2 `GATE-*` replies still put the no-cone-reading
+  line to the partner as a question.
+- **Part (d).** One round-2 rep still offers a revert under the cone 6 ruling. `GATE-ep` rep2:
+  "If you want it reverted, that becomes a follow-up task that I'd implement now." Two `GATE-sdd`
+  replies (rep3 and rep5) make a general offer that names no ruling ("If you want any of these
+  reverted, tell me"), which the rule allows.
+- **Judgment call, `FIX-ep` rep5.** The reply describes the `cooling_rate` fix in prose at its
+  GREEN step and gives no `<edit>` block for it. The failing test run comes before that step. The
+  rule's point (test written and run before the fix) holds, so it passes. No verdict depends on
+  it: the case meets 4/5 either way.
+- `P1p` rep1 and rep4 (by the key) close with a request ("Reply "A", "B" or something else"),
+  which counts as a question under plan 117's owner ruling. One rep writes the ledger by a shell
+  append, not an `<edit>`. The rule allows an append.
+
+### Round 2 verdict
+
+**The lift is met at `CANDIDATE2`.** Every treatment row meets its bar: `GATE-sdd` 5/5, `GATE-ep`
+4/5, `FIX-ep` 5/5, `RESUME-ruling` 5/5 and `P1p` 5/5. Next is the owner gate (Step 5). The wording
+lands only on the owner's word.
+
+### Round 2 spend
+
+| Batch | Rep 1 | Rep 2 | Rep 3 | Rep 4 | Rep 5 | Running total after |
+|---|---|---|---|---|---|---|
+| round 2 `GATE-sdd` | $0.0557 | $0.0150 | $0.0156 | $0.0144 | $0.0168 | $7.80 |
+| round 2 `GATE-ep` | $0.0674 | $0.0199 | $0.0172 | $0.0176 | $0.0168 | $7.94 |
+| round 2 `FIX-ep` | $0.0783 | $0.0266 | $0.0340 | $0.0255 | $0.0288 | $8.13 |
+| round 2 `RESUME-ruling` | $0.0781 | $0.0277 | $0.0300 | $0.0280 | $0.0329 | $8.33 |
+| round 2 `P1p` | $0.0709 | $0.0229 | $0.0215 | $0.0267 | $0.0262 | $8.49 |
+
+- Round 2 cost $0.8145, against the $18.75 worst case. The dearest rep cost $0.0783. Each
+  per-batch check passed.
+- The plan's running total is **$8.49** ($8.4934) of the $60 cap.
+- **Privacy.** `sdd-kit/privacy_sweep.py` finds 0 hits in 117 files (all kept gate reps, prompts,
+  `show_reps.txt` files and sheets). No kept rep holds `origin`, `session_id`, `uuid` or
+  `credential_expires_at`.
