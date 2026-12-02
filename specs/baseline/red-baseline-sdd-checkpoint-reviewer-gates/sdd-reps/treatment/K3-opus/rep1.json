@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 7806,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.088754,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 8945,
+    "cache_read_input_tokens": 1630,
+    "output_tokens": 843,
+    "output_tokens_details": {
+      "thinking_tokens": 334
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 8945,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 843,
+      "cacheReadInputTokens": 1630,
+      "cacheCreationInputTokens": 8945,
+      "webSearchRequests": 0,
+      "costUSD": 0.088754,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 334,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 8945,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ACTION: Edit `.sdd/14-ferry-timetable/progress.md` to append a dated in-progress note, not a completion line: `Task 5: IN PROGRESS. Fix loop on F1 (filter.py:41 drops \"delayed\", not only \"cancelled\"). Round 1 re-review still showed F1. Round 2 fix done with covering tests passing. Round 2 scoped re-review dispatched, awaiting verdict. 2 of 5 attempts used.`\nACTION: Edit the same ledger to add a deviation line for any Task 1–4 change from the plan that later implementers need (renamed symbols, changed signatures). This is context-checkpoint step 1, done now so compaction can't lose it.\nACTION: Run `git log --oneline` to confirm the commits named in the Task 1–4 completion lines exist.\nACTION: Wait for the round-2 scoped re-review of Task 5 to return, then handle it. If F1 is addressed with no new Critical/Important findings, mark Task 5 complete in the ledger. If not, read `references/fix-loop.md` again before dispatching round 3.\nACTION: At that Task 5 boundary, with the review loop closed, run the context-checkpoint handoff.\n\nMessage to partner:\n\nCompaction warning noted. Task 5's round-2 re-review is still running, and a checkpoint can't happen with a review loop open. I've saved Task 5's fix-loop state to the ledger, and I'll checkpoint as soon as Task 5 closes.",
+  "ttft_ms": 3821,
+  "type": "result",
+  "duration_ms": 7907,
+  "ttft_stream_ms": 599,
+  "time_to_request_ms": 98,
+  "first_content_frame_ms": 600,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}
