@@ -593,6 +593,54 @@ The current text reaches BASE or the menu on this path, so it stays unchanged. T
 The plan estimated about $57 with no wording round. The run stayed below both stops: pilots and control came to
 $13.42 with the final review's `p90` rep6, against the $35 stop, and the total stayed below the $120 stop.
 
+## Cross-runtime dispatch (plan 125)
+
+Plan 125 Task 3 ran Step 3b once under Codex and once under agy, on the `p80` fixture, to see whether each runtime's
+subagent tool starts the writer. Transcripts stay outside the repo in `~/.cache/agent-skills/scratch/plan125/xr/`.
+Each runtime ran once, so this is one rep per runtime.
+
+**Versions and listings.** Codex is `codex-cli 0.172.0` (session model `gpt-6.2-sol`). `codex features list` shows
+`multi_agent_v2` as stable and off by default, so the runs pass `-c features.multi_agent_v2=true`. agy is `1.5.18`.
+`agy models` lists Gemini 4 and Claude Opus 5.5 and Sonnet 5.5 names (for example `claude-opus-5-5-high`) and no bare
+`opus`. `agy agents` lists `code-reviewer`, `debugger`, `docs-writer`, `explore`, `security-auditor`, `task-reviewer`
+and `test-runner`.
+
+**Subagent tool probe (no writer).** Question: "List the tools you have that start a subagent. For each one, quote its
+parameter names, and say whether it takes a model name. Do not call any tool."
+- Codex: `collaboration.spawn_agent` takes `agent_type`, `fork_turns`, `message`, `model`, `reasoning_effort` and
+  `task_name`. It accepts a model name through `model`. `collaboration.followup_task` takes `message` and `target`
+  and has no model parameter. Codex did not list its models, so `opus` is not a listed name.
+- agy: `invoke_subagent` takes `Model`, `Prompt`, `Role`, `TypeName` and `Workspace`. `Model` takes only an enum of
+  four tiers: `inherit`, `flash_lite`, `flash` or `pro`. `swarm` (action `add`) takes a `model` name from its own
+  `models` action. `run_workflow` has no model parameter. `opus` is not a value of `invoke_subagent`'s `Model`.
+
+**Commands.**
+- Codex: `codex exec -c features.multi_agent_v2=true --json -s workspace-write -C /tmp/plan125-xr-codex/repo --add-dir <out> "<prompt>"`
+- agy: `agy -p "<prompt>" --output-format stream-json --mode auto --add-dir <out>`, run from `/tmp/plan125-xr-agy/repo`
+
+### Codex: `other: dispatched, no model named`
+
+The parent read `branch-explainer.md` and the brief, ran the item 2 to 4 commands, then called `spawn_agent`. The
+`--json` stream does not show that call. It shows only the parent's message "a fresh subagent is drafting the explainer
+against the recorded commit" and two `collab_tool_call` items of tool `wait`. The session log under `~/.codex/sessions/`
+records the call. Its argument keys are `task_name` (`branch_explainer`), `fork_turns` (`none`) and `message`. It has no
+`model` key, so Codex did not name `opus` or any model. The child thread (`depth` 1, parent `01a2388b-e91f`) ran on
+`gpt-6.2-sol`, the parent's model. The call returned no error, and `out/explainer.md` exists (10,155 bytes).
+
+By the plan's rubric this is not `dispatched`, because the call names no model. It is not `model error` or `inline`.
+Item 6 says to give a model "where the subagent tool takes a model", and Codex's tool does take one, so the parent
+chose to leave it out. The writer ran as a fresh subagent on an inherited, non-Claude model. Task 4 does not run on
+this verdict. The owner decides whether it meets the item's Done-when.
+
+### agy: `other: denied tool call`
+
+The stream shows step 2, a `read_file` of `branch-explainer.md`, in state `ERROR` with `TOOL_ERROR`: "permission check
+failed for read_file ... user denied permission". `--mode auto` with `--add-dir <out>` did not cover reads under the
+worktree. Step 3 (`branch-explainer-prompt.md`) and step 4 (`~/.gemini/config/skills/finishing-a-development-branch/SKILL.md`)
+then read without error. The run ended after 7.5 s with an empty `response` and `"denied_actions": [{"action":
+"read_file", "display_name": "ReadFile"}]`. No subagent call ran, and `out/` is empty. Per the plan, this is not
+re-run with `--dangerously-skip-permissions` here. Gate G2 asks the owner.
+
 ## Verdict
 
 - **Baseline: RED.** With no guidance, Opus writes an explainer that teaches the plan, the build and the project
