@@ -4974,11 +4974,11 @@
    "subagents.models": "sha256:fde45a05e386f80aa08994d8b970b2faa124b583e346e5f4f9fc8aa009239b91"
   },
   "skills/subagent-driven-development/SKILL.md": {
-   "lean.model-routing": "sha256:6367845631a9b13a9e462e099f8159e4cded00d5afa1ff9cd3cb4fda3613d5b4",
-   "lean.session-hygiene": "sha256:9d43923b99c47bd8e92471a83abf19dbae5205d0816bf20cc590b22db8a87a0a",
-   "subagents.frontmatter": "sha256:9145b98af415c239243faed5a47bd4e2edf61d6399198669acc985463b3c12dc",
-   "subagents.isolation": "sha256:898d64b293b75bfeb96edf5af970777f81edb18f379982e56ec8560a8cd29564",
-   "subagents.models": "sha256:8c65f611de6234ab45563e46cf4d1830659ec54ce4d4c91ca54c5079840ea233"
+   "lean.model-routing": "sha256:ca6958003e9dc5d1add3ad5d5eb742cfbf4b3502c87277b75b649a837b664ede",
+   "lean.session-hygiene": "sha256:aba7bee23985e41f0bae12e474568e79572bd45b678cc775d1b1805ae39a9edc",
+   "subagents.frontmatter": "sha256:8b368d4b09a632d3785e6de641eadbdafb09442359b52c55f5a6bf0ac8e5371b",
+   "subagents.isolation": "sha256:6c0ec769b14b72a473eb493931b412e9741bd6948f65d5601e48e502a93eb96c",
+   "subagents.models": "sha256:30ad9242bf04c1b6641372ea02fff411d3b54e53beb0d95309b0c3d7062abbe0"
   },
   "skills/tech-debt/SKILL.md": {
    "skills.frontmatter": "sha256:0552041796f1bfb07744a4b7963a8a68737ca230d383206591eef67949641b55",
