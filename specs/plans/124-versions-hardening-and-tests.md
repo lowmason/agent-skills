@@ -35,10 +35,13 @@ The design record of the code is `specs/completed/package-versions.md` (R3.5 exi
 
 ## Decisions
 
-None.
+- **D1 (owner, 2026-12-02): F1 accepted, no spec edit.** A gate stack that cannot install counts as "cannot resolve" under R3.5, so no amendment task. F1's text below is corrected to the facts of scheduled run 46367678019.
+- **D2 (owner, 2026-12-02): F2 and F3 accepted as written.**
+- **D3 (owner, 2026-12-02): F4 accepted as written.**
+- **D4 (owner, 2026-12-02): F5 accepted as written.**
 
-Defaults that this plan settles, for the owner's review at plan review (not owner decisions yet):
-- **F1, item 1(b).** R3.5 requires exit 2 for a network failure in `drift` only. `verify` must only exit non-zero, and the module docstring promises 2. This plan adds an install-only warm-up before each gate step of `verify` and `drift`. A failed warm-up is an install failure: the step is reported as `cannot install`, the run goes on with the other steps, and the run exits 2. The `suites` step installs inside `run_suites.py`, so its install failures stay a gate failure (exit 1), and the module docstring says so. **This changes what the red weekly job reports today.** The 3.15 pass fails because `tensorstore` and `h5py` publish no cp315 wheels. Under F1 the `jax-cpu` warm-up fails there, the report shows `| jax cpu examples | cannot install |`, and `drift` exits 2 where it exits 1 now. Applied in: Task 2.
+Defaults that this plan settled, now accepted as D1 to D4:
+- **F1, item 1(b).** R3.5 requires exit 2 for a network failure in `drift` only. `verify` must only exit non-zero, and the module docstring promises 2. This plan adds an install-only warm-up before each gate step of `verify` and `drift`. A failed warm-up is an install failure: the step is reported as `cannot install`, the run goes on with the other steps, and the run exits 2. The `suites` step installs inside `run_suites.py`, so its install failures stay a gate failure (exit 1), and the module docstring says so. **Today's weekly job exits 1 with or without F1.** Scheduled run 46367678019 (2026-11-30) shows `jax cpu examples | pass` on 3.15, because `tensorstore` 0.1.87 shipped cp315 wheels on 2026-11-26. Only `suites` fails there, on an `h5py==3.16.0` source build, and a `suites` install failure stays exit 1. F1 matters when a `snippets` or `jax-cpu` stack cannot install. Applied in: Task 2.
 - **F2, item 1(d), `--no-freeze`.** `run` and `verify` with `--no-freeze` set `UV_NO_CONFIG=1`, as `drift` does, so the flag means no cutoff. The help text loses its caveat. Applied in: Task 2.
 - **F3, item 1(d), `--pin` outside the gate.** `run GATE --pin PKG==X` where `PKG` has a `[packages]` entry but is not in `GATE` is refused: exit 2, with a message that names the package and the gate. Applied in: Task 2.
 - **F4, item 1(c), version strings.** `drift` compares the leading dotted-integer release part of each version (`1.6.0.post1` compares as `1.6.0`). A version with no such part gets the row flag `cannot compare <value>`, and the run continues. The flag does not change the exit status. Applied in: Task 3.
