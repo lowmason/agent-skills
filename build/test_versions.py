@@ -524,6 +524,41 @@ def test_drift_exits_2_when_pypi_is_unreachable(tmp_path, stub_uv, monkeypatch):
     assert status == 2 and 'cannot reach https://pypi.org/pypi/' in report
 
 
+def test_drift_writes_each_finished_pass_to_the_report_file(tmp_path, stub_uv, monkeypatch):
+    drift_world(stub_uv, monkeypatch)
+    path = tmp_path / 'drift.md'
+
+    def resolver(reqs, python, cutoff):
+        if python == '3.14':
+            raise VersionsError('resolve step: boom')
+        return versions.resolve(reqs, python, cutoff)
+
+    root = make_root(tmp_path)
+    status, _ = versions.drift(root, resolver=resolver, report_path=path)
+    text = path.read_text()
+    assert status == 2 and '## Python 3.13' in text and 'drift could not finish: resolve step: boom' in text
+
+    def interrupted(argv, root, env):
+        if '3.14' in argv:
+            raise KeyboardInterrupt
+        return 0
+
+    path.unlink()
+    with pytest.raises(KeyboardInterrupt):
+        versions.drift(root, runner=interrupted, report_path=path)
+    text = path.read_text()
+    assert '## Python 3.13' in text and '| suites | pass |' in text and '## Python 3.14' not in text
+
+
+def test_drift_main_writes_the_report_option(tmp_path, stub_uv, monkeypatch, capsys):
+    drift_world(stub_uv, monkeypatch)
+    path = tmp_path / 'out' / 'drift.md'
+    path.parent.mkdir()
+    assert versions.main(['drift', '--report', str(path)], root=make_root(tmp_path)) == 0
+    printed = capsys.readouterr().out
+    assert printed.endswith(path.read_text() + '\n') and path.read_text().startswith('# Package drift')
+
+
 def test_drift_main_prints_the_report_and_returns_its_status(tmp_path, stub_uv, monkeypatch, capsys):
     drift_world(stub_uv, monkeypatch, run_rc=1)
     assert versions.main(['drift'], root=make_root(tmp_path)) == 1

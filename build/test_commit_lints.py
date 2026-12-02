@@ -202,6 +202,17 @@ def test_late_critical_section_is_refused(clone):
     assert "heading '## Red Flags' starts past the" in result.stdout + result.stderr, result.stderr
 
 
+def test_stale_version_citation_is_refused(clone):
+    skill = clone / 'skills' / 'recommend-visualization' / 'SKILL.md'
+    skill.write_text(skill.read_text() + 'Verified on Polars 0.1.\n')
+    before = head(clone)
+    result = commit(clone, '-am', 'stale citation')
+    assert result.returncode != 0, result.stderr
+    assert head(clone) == before
+    assert 'versions_check' in failed_names(result), result.stderr
+    assert 'Polars 0.1' in result.stdout + result.stderr, result.stderr
+
+
 def test_unregistered_suite_is_refused(clone):
     '''The ninth lint keeps build/suites.toml complete: a first test file in a
     directory that no suite contains needs a [[suite]] entry before it can be committed.'''
@@ -354,7 +365,10 @@ def test_workflow_bounds_the_job_and_drops_checkout_credentials():
 
 DRIFT_WORKFLOW = REPO / '.github' / 'workflows' / 'versions-drift.yml'
 GUIDE_WORKFLOW = REPO / '.github' / 'workflows' / 'cc-guide-drift.yml'
+SCAN_WORKFLOW = REPO / '.github' / 'workflows' / 'skill-scan.yml'
 SCHEDULED_WORKFLOWS = pytest.mark.parametrize('path', [DRIFT_WORKFLOW, GUIDE_WORKFLOW], ids=lambda path: path.name)
+# One minute, one hour, any day of the month, any month and one day of the week.
+WEEKLY_CRON = re.compile(r'[0-5]?\d ([01]?\d|2[0-3]) \* \* [0-6]')
 
 
 def drift_workflow(path=DRIFT_WORKFLOW):
@@ -388,12 +402,54 @@ def test_drift_workflow_pins_actions_bounds_the_job_and_matches_lints(path):
     assert checkouts and all(step.get('with', {}).get('persist-credentials') is False for step in checkouts)
 
 
-def test_drift_workflow_reports_to_the_summary_and_changes_nothing():
+def test_drift_workflow_changes_nothing():
     text = DRIFT_WORKFLOW.read_text()
-    runs = [step['run'] for job in drift_workflow()['jobs'].values() for step in job['steps'] if 'run' in step]
-    assert any('build/versions.py drift' in run and 'GITHUB_STEP_SUMMARY' in run and 'pipefail' in run
-               for run in runs), runs
     assert not re.search(r'git (commit|push)|gh (issue|pr)|issues:|pull-requests:', text)
+
+
+def test_versions_drift_summarizes_the_report_file_after_any_outcome():
+    """The summary holds the drift report file, so a timeout that kills the drift step still leaves
+    every finished pass: the drift step writes the file and a later always() step appends it."""
+    jobs = drift_workflow()['jobs'].values()
+    for job in jobs:
+        steps = job['steps']
+        drifts = [i for i, step in enumerate(steps) if 'build/versions.py drift' in step.get('run', '')]
+        assert len(drifts) == 1, steps
+        drift_step = steps[drifts[0]]
+        assert '--report "$RUNNER_TEMP/drift.md"' in drift_step['run']
+        assert 'GITHUB_STEP_SUMMARY' not in drift_step['run']
+        assert drift_step['timeout-minutes'] < job['timeout-minutes']
+        later = [step for step in steps[drifts[0] + 1:] if step.get('if') == 'always()'
+                 and '$RUNNER_TEMP/drift.md' in step.get('run', '') and '>> "$GITHUB_STEP_SUMMARY"' in step['run']]
+        assert later, steps
+
+
+@pytest.mark.parametrize('path', [DRIFT_WORKFLOW, GUIDE_WORKFLOW, SCAN_WORKFLOW], ids=lambda path: path.name)
+def test_scheduled_workflows_set_no_job_permissions(path):
+    """Only the workflow-level read-only permission applies, so no job can widen it."""
+    assert all('permissions' not in job for job in drift_workflow(path)['jobs'].values())
+
+
+@SCHEDULED_WORKFLOWS
+def test_scheduled_workflows_run_weekly(path):
+    wf = drift_workflow(path)
+    on = wf.get('on', wf.get(True))
+    crons = [entry['cron'] for entry in on['schedule']]
+    assert crons and all(WEEKLY_CRON.fullmatch(cron) for cron in crons), crons
+
+
+def test_a_piped_run_sets_pipefail_before_its_first_pipe():
+    piped = 0
+    for path in sorted((REPO / '.github' / 'workflows').glob('*.yml')):
+        for job in drift_workflow(path)['jobs'].values():
+            for step in job['steps']:
+                lines = step.get('run', '').splitlines()
+                pipes = [i for i, line in enumerate(lines) if ' | ' in line]
+                if not pipes:
+                    continue
+                piped += 1
+                assert any('set -o pipefail' in line for line in lines[:pipes[0]]), (path.name, step['run'])
+    assert piped, 'no workflow step pipes, so this test would pass empty'
 
 
 def test_versions_drift_fetches_full_history_and_keeps_tmp_off_slash_tmp():
@@ -418,7 +474,6 @@ def test_guide_drift_workflow_checks_the_checkout_and_changes_nothing():
     assert not re.search(r'git (commit|push)|gh (issue|pr)|issues:|pull-requests:', text)
 
 
-SCAN_WORKFLOW = REPO / '.github' / 'workflows' / 'skill-scan.yml'
 SCAN_WRAPPER = Path('build/skill_scan.sh')
 SCAN_RUN = 'bash build/skill_scan.sh --format summary'
 SCAN_PIN = 'cisco-ai-skill-scanner==2.3.2'
@@ -485,12 +540,10 @@ def test_skill_scan_workflow_triggers_and_permissions():
 
 
 def test_skill_scan_workflow_runs_weekly():
-    '''The plan-test above only needs one non-empty cron. This one needs each cron to be a weekly one: one
-    minute, one hour, any day of the month, any month, and one day of the week.'''
     wf = drift_workflow(SCAN_WORKFLOW)
     on = wf.get('on', wf.get(True))
     crons = [entry['cron'] for entry in on['schedule']]
-    assert crons and all(re.fullmatch(r'[0-5]?\d ([01]?\d|2[0-3]) \* \* [0-6]', cron) for cron in crons), crons
+    assert crons and all(WEEKLY_CRON.fullmatch(cron) for cron in crons), crons
 
 
 def test_skill_scan_workflow_pins_actions_and_bounds_the_job():

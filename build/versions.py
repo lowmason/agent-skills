@@ -535,9 +535,11 @@ DRIFT_LIMIT = ('Limit: `check` and this report see only the package names that b
 def drift(root: Path, user_pins: Mapping[str, str] | None = None, fetch: Fetch | None = None,
           resolver: Callable[..., dict[str, str]] | None = None,
           newest_python: Callable[[], str] | None = None,
-          runner: Callable[..., int] | None = None) -> tuple[int, str]:
+          runner: Callable[..., int] | None = None, report_path: Path | None = None) -> tuple[int, str]:
     '''The drift run: (exit status, report). Status 0 when every gate passes on the newest versions,
-    1 when a gate fails, 2 when it cannot resolve, reach the network or install a gate's stack.'''
+    1 when a gate fails, 2 when it cannot resolve, reach the network or install a gate's stack.
+    With report_path, the report so far goes to that file after the header, after each pass and at the end,
+    so a run that a timeout kills still leaves every finished pass.'''
     resolver, newest_python, runner = resolver or resolve, newest_python or newest_stable_python, runner or run_process
     fetch, cache = fetch or fetch_json, {}
 
@@ -546,8 +548,13 @@ def drift(root: Path, user_pins: Mapping[str, str] | None = None, fetch: Fetch |
             cache[url] = fetch(url)
         return cache[url]
 
+    def save(lines: Sequence[str]) -> None:
+        if report_path:
+            report_path.write_text('\n'.join(lines) + '\n')
+
     v = load(root)
     report = ['# Package drift', '', f'Freeze date {v.freeze.isoformat()}; dev Python {v.dev_python}.', '']
+    save(report)
     try:
         newest = newest_python()
         passes = [v.dev_python] + ([newest] if newest != v.dev_python else [])
@@ -563,10 +570,13 @@ def drift(root: Path, user_pins: Mapping[str, str] | None = None, fetch: Fetch |
             results = [(s.label, 'cannot install' if s.label in uninstallable
                         else 'FAIL' if s.label in failed else 'pass') for s in steps]
             report.append(render_pass(python, rows, results))
+            save(report)
     except VersionsError as exc:
         report += ['', f'drift could not finish: {exc}', '', DRIFT_LIMIT]
+        save(report)
         return 2, '\n'.join(report) + '\n'
     report += [DRIFT_LIMIT]
+    save(report)
     return (2 if uninstallable_any else 1 if failed_any else 0), '\n'.join(report) + '\n'
 
 
@@ -661,12 +671,14 @@ def cmd_verify(args, root: Path, tail: Sequence[str]) -> int:
 
 
 def add_drift(sub) -> None:
-    add_pin_options(sub.add_parser('drift', help='resolve with no freeze date and run the re-verify set'),
-                    drift_only=True)
+    parser = sub.add_parser('drift', help='resolve with no freeze date and run the re-verify set')
+    add_pin_options(parser, drift_only=True)
+    parser.add_argument('--report', type=Path, metavar='PATH',
+                        help='also write the report to PATH as each pass finishes')
 
 
 def cmd_drift(args, root: Path, tail: Sequence[str]) -> int:
-    status, report = drift(root, parse_pins(load(root), args.pin))
+    status, report = drift(root, parse_pins(load(root), args.pin), report_path=args.report)
     print(report)
     return status
 
