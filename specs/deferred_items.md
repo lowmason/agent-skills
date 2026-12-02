@@ -3244,6 +3244,7 @@ defer. Anchors are at the end of plan 59's fix wave.
       Size: plan. Done when: a normal-repo scenario for Option 1 and one for Option 4 each pass
       at least 4 of 5 reps with a control arm beside them, Option 4 checks `git status` before
       the checkout, and the record says so.
+      → planned 2026-12-02: specs/plans/125-finishing-normal-repo-and-explainer-probes.md
 - [x] Fix wording gaps in `skills/finishing-a-development-branch/SKILL.md` in one edit (plan 60
       reviews, none fixed because each needs the S1 to S8 re-run, about $2.5). (a) The force
       sentence ends Step 6's refusal paragraph with "give them the commands from that step
@@ -5384,6 +5385,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       shows the menu with no explainer. It would take a run of each runtime and, where a run fails, a wording
       that each runtime resolves. Size: plan. Done when: a Codex run and an agy run of Step 3b each dispatch
       the writer with no model error, with the text of both skills changed where a run needed it.
+      → planned 2026-12-02: specs/plans/125-finishing-normal-repo-and-explainer-probes.md
 - [ ] **Two writer paths are unprobed: a branch with no plan, and a history entry that reads `Spec: none`
       (plan 94 final review, the code-reviewer's Declined to judge; the owner asked for this item,
       2026-11-14).** All four probe fixtures were plan branches with a spec
@@ -5392,6 +5394,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       text only. It would take one fixture for each path, scored as the record scores the others. Size: plan.
       Done when: a probe rep or a recorded live run of each path meets bars B1 to B5 as the record scores
       them, or the brief changes until it does.
+      → planned 2026-12-02: specs/plans/125-finishing-normal-repo-and-explainer-probes.md
 - [ ] **The writer brief reads one plan per range (plan 94 final review, Codex finding F3; the owner asked
       for this item, 2026-11-14).** Lines 21 to 24 of
       `skills/finishing-a-development-branch/references/branch-explainer-prompt.md` ask for "the" history
