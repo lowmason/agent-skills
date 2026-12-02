@@ -270,15 +270,29 @@ def test_real_held_after_a_span_with_a_longer_run_is_not_masked():
 
 # Plan 74 loose ends: a blank line ends a paragraph, and a code span never crosses
 # one, so a stray backtick on each side of a blank line pairs with nothing.
-@pytest.mark.parametrize('gap, notes', [
-    ('\n', [Note('held', dt.date(2026, 10, 1), 'vendor fix')]),
-    ('', []),  # control: inside one paragraph the two backticks make one span
-])
-def test_backtick_pairs_only_inside_its_paragraph(gap, notes):
+# Since the /deferred 2026-12-01 note-scanner fix, a note line also starts a new
+# piece, so with no gap the note is read too.
+@pytest.mark.parametrize('gap', ['\n', ''])
+def test_backtick_pairs_only_inside_its_paragraph(gap):
     text = one_section(
         '- [ ] Work with a stray ` backtick.\n'
         f'{gap}'
         '      → held 2026-10-01: vendor fix\n'
+        '      A second ` stray.'
+    )
+    (item,) = parse_items(text)
+    assert item.notes == [Note('held', dt.date(2026, 10, 1), 'vendor fix')]
+
+
+@pytest.mark.parametrize('gap, notes', [
+    ('\n', [Note('held', dt.date(2026, 10, 1), 'vendor fix')]),
+    ('', []),  # control: inside one paragraph the two backticks make one span
+])
+def test_body_backticks_pair_only_inside_their_paragraph(gap, notes):
+    text = one_section(
+        '- [ ] Work with a stray ` backtick.\n'
+        f'{gap}'
+        '      Then → held 2026-10-01: vendor fix\n'
         '      A second ` stray.'
     )
     (item,) = parse_items(text)
@@ -852,3 +866,25 @@ def test_absent_backlog_prints_no_carryable_line(tmp_path, capsys):
     out = capsys.readouterr().out
     assert 'nothing deferred' in out
     assert 'Aged, carry unused' not in out
+
+
+# /deferred 2026-12-01 item: a code span ends at the end of a note line, so one
+# note that quotes a lone backtick does not hide the notes after it.
+def test_note_after_a_note_with_an_odd_backtick_count_sets_state():
+    text = one_section(
+        '- [ ] Work item.\n'
+        '      → progress 2026-10-01: it quotes a lone ` backtick\n'
+        "      → held 2026-10-02: vendor fix in `pkg`"
+    )
+    (item,) = parse_items(text)
+    assert Note('held', dt.date(2026, 10, 2), 'vendor fix in `pkg`') in item.notes
+    assert aging_state(item, retired) == ('held', None)
+
+
+def test_code_span_in_the_item_body_still_crosses_its_lines():
+    text = one_section(
+        '- [ ] Work item that quotes `→ held\n'
+        '      2026-10-01: x` over two lines.'
+    )
+    (item,) = parse_items(text)
+    assert item.notes == []

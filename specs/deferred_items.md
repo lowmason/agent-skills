@@ -6430,7 +6430,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       still reproduce at `b390edb3`. Size: quick-fix. Revisit if: a compare from `b390edb3` (danyuchn) or
       `cf9787b6` (prithivrajmu) to HEAD changes the linter, a rule-set file (SKILL.md or references/) or a
       LICENSE.
-- [ ] The note scanner reads a code span across note lines, so an odd backtick count in one note hides every
+- [x] The note scanner reads a code span across note lines, so an odd backtick count in one note hides every
       later note on its item. `blank_code` in `skills/writing-plans/scripts/deferred_stats.py` masks code spans
       over the item's whole text. The 2026-11-27 progress note on the code-span item of section
       `claude/deferred-a35864 Step 4b review — 2026-11-17` quotes a backtick and holds 13, so this pass's
@@ -6439,3 +6439,4 @@ review and the Plan Completion gate (2026-10-27) add the others.
       section date. A `→ held` or `→ planned` note after such a note would set no state. A fix would end an open
       span at the end of each note line, with a test. Size: quick-fix. Done when: a note after a note with an odd
       backtick count sets its state in `deferred_stats.py`, and `history_entry.py deferred` lists its item.
+      → done 2026-12-01 (/deferred quick fix): `_mask_code` masks fences over the whole item, then pairs backticks within each piece that starts at a note line. `history_entry.py` reads notes the same way. The semicolon item of the 2026-11-17 section now reads its `triggered` and `done` notes. New tests failed first, and the writing-plans suite passes.

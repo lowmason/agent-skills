@@ -47,7 +47,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from deferral_scan import blank_code
-from deferred_stats import NOTE_RE, Item, parse_items
+from deferred_stats import NOTE_RE, Item, _mask_code, parse_items
 
 PROG = 'history_entry.py'
 EXIT_BAD_INPUT = 2
@@ -362,7 +362,7 @@ def item_title(item: Item) -> str:
     first_end = item.text.find('\n')
     if first_end == -1:
         first_end = len(item.text)
-    note = NOTE_RE.search(blank_code(item.text), 0, first_end)
+    note = NOTE_RE.search(_mask_code(item.text), 0, first_end)
     return ' '.join(item.text[:note.start() if note else first_end].split())
 
 
@@ -477,7 +477,7 @@ def quick_fix_detail(item: Item, date: str) -> str | None:
     if not item.checked:
         return None
     text = item.text
-    notes = list(NOTE_RE.finditer(blank_code(text)))
+    notes = list(NOTE_RE.finditer(_mask_code(text)))
     for index, note in enumerate(notes):
         if note.group('kind') != DONE_KIND or note.group('date') != date:
             continue
