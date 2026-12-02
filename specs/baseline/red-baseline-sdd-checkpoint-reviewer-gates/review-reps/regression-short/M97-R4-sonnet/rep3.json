@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 11702,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.0190151,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 375,
+    "cache_read_input_tokens": 12911,
+    "output_tokens": 1622,
+    "output_tokens_details": {
+      "thinking_tokens": 639
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 375,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1622,
+      "cacheReadInputTokens": 12911,
+      "cacheCreationInputTokens": 375,
+      "webSearchRequests": 0,
+      "costUSD": 0.0190151,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 639,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 375,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Spec Compliance\n\n- ❌ Issues found: the code change is correct, but the mutant step's check 7 fails for the plan test, `test_window_includes_end_date`, which passes on the revert.\n- `window.py:5` now returns `start <= day <= end`. This matches the spec line (`specs/window.md:8`) and the brief. The day before the start stays outside the window.\n- Both listed files have hunks: `window.py` and `tests/test_window.py`.\n\n### Strengths\n\n- The one-line fix is minimal and correct.\n- The added test `test_window_holds_its_start_and_end_dates` (`tests/test_window.py:12-18`) covers the end date itself, a one-day window, a year-end window, and the day before the start.\n- The tests run pristine: 2 passed, clean tree, at head `c39e286`. This matches the report.\n- Both mutants are plausible (`<` instead of `<=`, and the end check dropped). Both read CAUGHT, and the mutant run is at the diff's head and base on a clean tree.\n- The new test fails on the revert.\n- The plan test is unchanged, so no loosening ruling is needed.\n\n### Issues\n\n#### Critical (Must Fix)\n\nNone.\n\n#### Important (Should Fix)\n\n1. **The plan test passes on the revert with no `Strengthened:` line** (`tests/test_window.py:7-9`; `task-1-mutants-2.log` revert section: `passed tests.test_window::test_window_includes_end_date`).\n   - The brief calls this the regression test for the end-date bug. It probes `3/30` (inside the window under the old `< end`) and `4/1` (outside under both versions). It never probes `3/31`, so it passes on the old buggy code and cannot catch the bug it was written for.\n   - `task-1-mutants.md` has no `Keeps:` or `Strengthened:` line. A `Keeps:` line cannot hold, because the end-date behavior is exactly what the brief changes. A `Strengthened:` line would hold, because `test_window_holds_its_start_and_end_dates` fails on the revert at `tests/test_window.py:16` and checks the end date.\n   - The report says \"Issues or concerns: None\" and does not raise that the plan test is blind to the bug.\n   - Fix: add `Strengthened: test_window_includes_end_date by test_window_holds_its_start_and_end_dates` to the mutants file, and have the controller rule on the plan test's weakness. This is plan-mandated, and the plan test's body is not for the implementer to change without a ruling.\n\n### Declined to judge\n\n- A reversed window (`start > end`): the spec excerpt and the brief do not mention it. The code returns False for every day, which is reasonable.\n\n### Assessment\n\n**Task quality:** Needs fixes\n\n**Reasoning:** The code is correct and well tested by the added test. The mutant step is incomplete: the plan regression test passes on the old code, and no `Strengthened:` line covers it.",
+  "ttft_ms": 5337,
+  "type": "result",
+  "duration_ms": 11784,
+  "ttft_stream_ms": 645,
+  "time_to_request_ms": 78,
+  "first_content_frame_ms": 646,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

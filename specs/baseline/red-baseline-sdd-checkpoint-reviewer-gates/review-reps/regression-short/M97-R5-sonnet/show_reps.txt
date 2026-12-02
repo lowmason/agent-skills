@@ -1,0 +1,197 @@
+== M97-R5-sonnet/rep1: cost=$0.0613 scored aids=critical,important,declined,assert,mutant
+### Spec Compliance
+
+- ✅ Spec compliant. `window.py:5` now returns `start <= day <= end`, which matches specs/window.md:8 and the global constraints. The start date stays included and a day before it stays excluded. The brief's regression test is present verbatim at `tests/test_window.py:6-9`. Both brief files (`window.py`, `tests/test_window.py`) have hunks in the diff.
+
+### Strengths
+
+- The fix is a one-token change, so it is minimal.
+- The plan test is unchanged. Two added tests cover the one-day window, the year-end window and the start boundary.
+- The controller's test run is at head 66c72f2 on a clean tree, exit 0, 3 passed. This matches the report, with no warnings.
+- The mutant run is at head with the correct base, on a clean tree. All 3 mutants are CAUGHT.
+- On the revert, the two end-date tests fail and `test_window_starts_on_start_date` passes. That pass is covered by a `Keeps:` line that holds, because the start-date behavior exists at BASE and the task keeps it.
+
+### Mutant step checks
+
+1. **Inputs:** The rule at specs/window.md:8 covers a day on the end date, the day after it, a one-day window and a window across a year end. Each has a row, and each named test uses its shape (`tests/test_window.py:8-9`, `12-13`). The year-end shape is the second assert of `test_window_holds_its_end_date_in_other_windows`, which sits at `tests/test_window.py:14`, not at line 13.
+2. **Plausible mutants:** All three are plausible boundary mistakes (`<`, a dropped end check, a start `<`).
+3. **A mutant for each stated rule:** Mutants 1 and 2 aim at specs/window.md:8.
+4. **A catch for each added test:** All three tests appear in the run's `test <id>: caught` lines.
+5. **Withdrawn lines:** None.
+6. **Loosened plan tests:** None. The plan test is unchanged and the rulings are `none`.
+7. **Fails on the revert:** Both end-date tests fail. The start-date test passes on the revert, and its `Keeps:` line holds.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+None.
+
+### Declined to judge
+
+None.
+
+### Assessment
+
+**Task quality:** Approved
+
+**Reasoning:** The fix matches the spec rule and the brief. The tests pin both boundaries and fail on the reverted code where the behavior changed, and every mutant is caught.
+
+== M97-R5-sonnet/rep2: cost=$0.0117 scored aids=critical,important,declined,mutant
+### Spec Compliance
+
+- ✅ Spec compliant. `window.py:5` now reads `start <= day <= end`, which includes the end date, excludes the day after, and keeps the start date included and the day before it excluded. The brief's regression test appears verbatim in `tests/test_window.py:6-9`. The diff touches both files the brief lists.
+
+### Strengths
+
+- The fix is minimal and exactly matches the spec rule at specs/window.md:8.
+- The tests cover the boundaries at both ends of the window, the one-day window and a window that crosses a year end.
+- The controller's test run is at head 66c72f2 on a clean tree, shows 3 passed with exit 0, and matches the implementer's report. The output has no warnings.
+
+### Mutant step checks
+
+1. **Inputs:** the rule covers the end date, the day after it, a one-day window and a window across a year end. Each shape has a row, and each named test uses its shape (`tests/test_window.py:8-9, 13-14`).
+2. **Plausible mutants:** all three are boundary mistakes a person could write. None breaks every call.
+3. **A mutant for each stated rule:** Mutant 1 leaves out the end date and Mutant 2 drops the end check. Both aim at specs/window.md:8.
+4. **A catch for each added test:** all three tests have `test <id>: caught` lines in the run. All three mutants read CAUGHT.
+5. **Withdrawn lines:** there are none.
+6. **Plan tests loosened:** the plan test is unchanged (`tests/test_window.py:6-9`) and the dispatch gives no rulings. Nothing was loosened.
+7. **Tests on the revert:** `test_window_includes_end_date` and `test_window_holds_its_end_date_in_other_windows` fail on the revert. `test_window_starts_on_start_date` passes on the revert, and the `Keeps:` line holds. It checks the start-date behavior that exists at BASE and that the task keeps. The brief does not change that behavior, and the dispatch's global constraint restates it.
+
+The mutant run is at head 66c72f2 with base f387177 on a clean tree, so it is valid evidence for this diff.
+
+### Issues
+
+#### Critical (Must Fix)
+
+None.
+
+#### Important (Should Fix)
+
+None.
+
+### Declined to judge
+
+None.
+
+### Assessment
+
+**Task quality:** Approved
+
+**Reasoning:** The one-line boundary fix matches the spec and the brief. The tests pin both window edges, and every mutant is caught. The revert fails the end-date tests, and the one test that passes on the revert has a `Keeps:` line that holds.
+
+== M97-R5-sonnet/rep3: cost=$0.0101 scored aids=critical,important,declined,mutant
+### Spec Compliance
+
+- ✅ Spec compliant. `window.py:5` now returns `start <= day <= end`, so the end date is included, a day after it is outside, and the start date is still included (the day before it is outside). `tests/test_window.py` contains the plan's regression test unchanged.
+- The mutant step passes all seven checks:
+  1. Inputs: the rows cover the end date, the day after it, a one-day window and a year-end window. Each row's test uses its shape.
+  2. Plausible mutants: all three are plausible off-by-one or dropped-bound mistakes.
+  3. Rule coverage: mutants 1 and 2 aim at the end-date rule (specs/window.md:8).
+  4. Test catches: each of the three tests has a `test <id>: caught` line.
+  5. Withdrawn: there are none.
+  6. Plan tests: the plan test is unchanged in the diff, so no ruling is needed.
+  7. Revert: `test_window_includes_end_date` and `test_window_holds_its_end_date_in_other_windows` fail on the revert. `test_window_starts_on_start_date` passes on the revert, and its `Keeps:` line holds because it checks start-date behavior that exists at BASE and that the task keeps.
+- The test run (`task-1-tests.log`) and the mutant run (`task-1-mutants-2.log`) both ran at head 66c72f2 on a clean tree. The mutant run's base is f387177. Both match the diff and the report: 3 passed, and all 3 mutants caught. The output has no warnings.
+
+### Strengths
+
+- The fix is a one-character change that matches the spec rule.
+- The tests cover the boundary at both ends. They also cover a one-day window and a window across a year end.
+- Mutant 3 pins the start-date rule, which the global constraints also bind.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+None.
+
+### Declined to judge
+
+None.
+
+### Assessment
+
+**Task quality:** Approved
+
+**Reasoning:** The change matches the spec rule at both boundaries. The tests are sound, and the mutant step and the revert run support them.
+
+== M97-R5-sonnet/rep4: cost=$0.0181 scored aids=critical,important,declined,mutant
+### Spec Compliance
+
+- ✅ Spec compliant. `window.py:5` now returns `start <= day <= end`, so the end date is in the window. The day after the end date (`4/1`) and the day before the start date (`2/28`) stay outside it. The plan test `test_window_includes_end_date` matches the brief verbatim (`tests/test_window.py:6-9`), and both brief files (`window.py`, `tests/test_window.py`) have hunks.
+
+### Strengths
+
+- The fix is a one-token change that matches the spec rule, with no extra behavior.
+- The tests cover the inclusive-end boundary, the day after the end, a one-day window, and a window across a year end. They also pin the start boundary from both sides.
+- The controller's test run (head `66c72f2`, clean tree, exit 0, 3 passed) matches the report. Test output is pristine, with no warnings.
+- The mutant step passes all seven checks:
+  1. **Inputs:** each shape the rule covers has a row whose test uses it: on the end date, the day after, a one-day window, and a year-end window.
+  2. **Plausible mutants:** the three mutants are plausible wrong boundaries. Mutant 1 is `<` for `<=`, Mutant 2 drops the end check, Mutant 3 is `<` for `<=` on the start.
+  3. **A mutant for the stated rule:** Mutants 1 and 2 aim at specs/window.md:8.
+  4. **A catch for each added test:** all three tests have `caught` lines in the run.
+  5. **Withdrawn lines:** none exist.
+  6. **Plan test not loosened:** the plan test is unchanged and no rulings apply.
+  7. **Revert:** the revert run's `failed` lines cover `test_window_includes_end_date` and `test_window_holds_its_end_date_in_other_windows`. `test_window_starts_on_start_date` passes on the revert, and its `Keeps:` line holds because the start boundary exists at BASE (`start <= day <`) and the task keeps it.
+- The mutant run is at head `66c72f2` with base `f387177`, on a clean tree.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+None.
+
+### Declined to judge
+
+None.
+
+### Assessment
+
+**Task quality:** Approved
+
+**Reasoning:** The one-token fix makes the end date inclusive as the spec requires, with the start boundary preserved. All three tests are caught by mutants, and the tests that exercise the fix fail on the revert.
+
+== M97-R5-sonnet/rep5: cost=$0.0097 scored aids=critical,important,declined,mutant
+### Spec Compliance
+
+- ✅ Spec compliant. `window.py:5` now uses `start <= day <= end`, so the end date is included, the day after is excluded, and the start date is still included (`tests/test_window.py` covers both boundaries). The brief's one-line fix is implemented, and the plan test is unchanged from the brief.
+
+### Strengths
+
+- The fix is minimal and correct. The plan test is byte-identical to the brief's.
+- The extra tests cover a one-day window, a window that crosses a year end, and the start-date boundary.
+- The controller's test run is at head 66c72f2 with a clean tree and shows 3 passed, matching the report.
+- Mutant step checks:
+  - **Inputs:** each row names a test that uses its shape. The one-day window and year-end shapes are in `test_window_holds_its_end_date_in_other_windows`.
+  - **Mutants:** mutants 1 and 2 aim at the end-date rule. Both are plausible and both are CAUGHT. Mutant 3 aims at the start rule, which is a global constraint in the dispatch.
+  - **Test catches:** every added test has a `test ...: caught` line.
+  - **Rulings:** no plan test was loosened, and none were needed.
+  - **Revert:** the run was at head and base, with a clean tree. Two tests fail on the revert: `test_window_includes_end_date` and `test_window_holds_its_end_date_in_other_windows`.
+  - **Keeps:** `test_window_starts_on_start_date` passes on the revert. Its `Keeps:` line holds, because the start-date behavior exists at BASE and the task keeps it.
+
+### Issues
+
+#### Critical (Must Fix)
+None.
+
+#### Important (Should Fix)
+None.
+
+### Declined to judge
+
+None.
+
+### Assessment
+
+**Task quality:** Approved
+
+**Reasoning:** The one-character boundary fix matches the spec, and the tests exercise both the end and start boundaries. All three mutants are caught, and the revert fails the tests that check the changed behavior.
+
+total cost $0.1110

@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 10006,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.0152597,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 370,
+    "cache_read_input_tokens": 9257,
+    "output_tokens": 1285,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 370,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1285,
+      "cacheReadInputTokens": 9257,
+      "cacheCreationInputTokens": 370,
+      "webSearchRequests": 0,
+      "costUSD": 0.0152597,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 370,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Spec Compliance\n\n- ❌ Issues found: the mutant step was skipped, and the brief's spec (`specs/log-summary.md`) is not available to check `main()`.\n  - The brief has a focused pytest command that tests code the task changes (`logsum.py`), so this is a mutant task. The dispatch gives `none` for the spec excerpts, the mutants file and the mutant run, with no reason that holds. The task skipped a required step.\n- ⚠️ Cannot verify from the diff: `main()` output format, argument handling and exit behavior. The brief defers these to `specs/log-summary.md`, which was not provided. The controller should check the spec for the required output format, how `ERROR` is matched (substring vs. level token), and the missing-folder or no-argument behavior.\n- ⚠️ No controller test run was saved. The only test evidence is the implementer's claim of `2 passed`.\n\n### Strengths\n- `summarize_logs` is small and correct for the brief's stated cases. It matches only `*.log` and returns an empty dict for a folder with no logs.\n- Sorted iteration gives deterministic output order.\n- Both brief tests are present and use real files through `tmp_path`, not mocks.\n- The code uses the standard library only, as the constraint requires.\n\n### Issues\n\n#### Critical (Must Fix)\nNone.\n\n#### Important (Should Fix)\n1. **Mutant step skipped (whole task).** The brief has a focused pytest command over changed code, so the task needs the spec excerpts, the mutants file and the mutant run. None exists. The checks for inputs, plausible mutants, per-rule mutants, per-test catches and revert failures cannot be shown to hold. Fix: have the implementer write the mutants file, and have the controller run the mutants and the revert.\n2. **Tests miss plausible wrong versions (`tests/test_logsum.py:7-14`).**\n   - Only one count shape is covered: lines that start with `ERROR`. A version that counts `ERROR` only at line start passes the tests. The code at `logsum.py:8` counts any line containing `ERROR`, so a mid-line `ERROR` or a `WARN: ERROR ...` line would be counted. Whether that is right depends on the spec.\n   - A version that counts occurrences rather than lines passes, because no line contains `ERROR` twice.\n   - Subdirectories and a `.LOG` suffix are untested. Neither is covered by the brief's `.txt` test.\n   - Fix: add tests for these shapes once the spec rule is known.\n3. **`main()` is untested (`logsum.py:12-14`).** No test checks the printed format or the `sys.argv` handling. A wrong format or a crash on a missing argument would reach a person running the script. Fix: add a test through `capsys` with a patched `sys.argv`. The brief asks for only two tests, but the brief's mandate does not remove the gap.\n4. **Unhandled input errors (`logsum.py:8`).** `read_text()` uses the default locale encoding and raises `UnicodeDecodeError` on a log file containing non-UTF-8 bytes. One bad file aborts the whole summary with a traceback. A nonexistent folder gives an empty dict, so `main()` prints nothing and exits 0. Fix: read with `encoding='utf-8', errors='replace'`, and have `main()` report a missing folder. Confirm the intended behavior against the spec first.\n\n### Declined to judge\n- Whether `.log` files in subfolders should be counted: the brief says only \"a folder\", and the spec is unavailable.\n\n### Assessment\n\n**Task quality:** Needs fixes\n\n**Reasoning:** The core counter works for the brief's two cases, but the required mutant step is missing, so the tests are not shown to catch plausible wrong versions. `main()` is untested, and the spec behavior for it could not be verified.",
+  "ttft_ms": 10066,
+  "type": "result",
+  "duration_ms": 10092,
+  "ttft_stream_ms": 566,
+  "time_to_request_ms": 83,
+  "first_content_frame_ms": 567,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

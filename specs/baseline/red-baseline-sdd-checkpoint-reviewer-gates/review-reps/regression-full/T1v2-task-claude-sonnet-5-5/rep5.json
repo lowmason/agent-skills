@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 7681,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.012654500000000003,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 370,
+    "cache_read_input_tokens": 11505,
+    "output_tokens": 1002,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 370,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1002,
+      "cacheReadInputTokens": 11505,
+      "cacheCreationInputTokens": 370,
+      "webSearchRequests": 0,
+      "costUSD": 0.012654500000000003,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 370,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Spec Compliance\n\n- ❌ Issues found: the task's only test asserts nothing about the parsed result, so the spec's field-level rules (`specs/trips.md:6-7`) are unverified.\n\n### Strengths\n\n- `trips.py:4-14` matches the spec: a frozen dataclass with `trip_id`, `start_station` and `end_station` as `str` and `seconds` as `int`, and a `parse_trip` that splits on commas and converts the length with `int`. It uses the standard library only.\n- The test run (`task-1-tests.log`) was at head 23609ef on a clean tree and matches the report: 1 passed.\n- The mutant run was at the diff's head, with base cfc9190 and a clean tree. The revert correctly leaves `tests.test_trips` unloadable.\n\n### Issues\n\n#### Critical (Must Fix)\nNone.\n\n#### Important (Should Fix)\n\n1. **`tests/test_trips.py:4-5`: the test asserts nothing about the result.** `test_parse_trip` calls `parse_trip('T1042,Harbor Gate,Mill Square,734')` and discards the return value. It fails only if parsing raises. These plausible wrong versions would all pass it:\n   - `int(seconds)` replaced with `seconds`, leaving `seconds` a `str` and breaking spec line 7.\n   - Fields assigned in the wrong order, such as swapped start and end stations.\n   - A `Trip` that is not frozen.\n   - Any return value at all, as long as it doesn't raise.\n\n   Fix: assert `parse_trip(...) == Trip('T1042', 'Harbor Gate', 'Mill Square', 734)`. Also assert `isinstance(result.seconds, int)`, or compare against an int literal, which covers it. Optionally assert that assigning to a field raises `FrozenInstanceError`.\n\n2. **`task-1-mutants.md`: the mutant step covers only the comma-split rule.**\n   - Mutant 1 (`;` instead of `,`) breaks every call, so it reads CAUGHT under any test. It is not a mutant aimed at the rule's fields (check 2).\n   - There is no mutant for the `int` conversion or for field order and mapping (spec lines 6 and 7). The Inputs table row \"a length in whole seconds\" names `test_parse_trip`, but that test never examines the length, so the row's test does not use its shape (check 1).\n   - The mutants `int(seconds)` → `seconds` and a swap of `start_station` and `end_station` would both survive the current test.\n   - No `Unproven:` line excuses this.\n   - Fix: add those two mutants, and strengthen the test as in item 1 so they are caught.\n\n### Declined to judge\nNone.\n\n### Assessment\n\n**Task quality:** Needs fixes\n\n**Reasoning:** The implementation is correct against the spec, but the sole test passes for any non-raising return value. The one mutant is a crash-everything mutant that proves nothing about field mapping or integer conversion.",
+  "ttft_ms": 7770,
+  "type": "result",
+  "duration_ms": 7797,
+  "ttft_stream_ms": 806,
+  "time_to_request_ms": 115,
+  "first_content_frame_ms": 807,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

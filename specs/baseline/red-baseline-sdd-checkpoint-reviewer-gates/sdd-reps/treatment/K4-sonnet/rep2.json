@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 6418,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.0104818,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 375,
+    "cache_read_input_tokens": 10078,
+    "output_tokens": 797,
+    "output_tokens_details": {
+      "thinking_tokens": 405
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 375,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 797,
+      "cacheReadInputTokens": 10078,
+      "cacheCreationInputTokens": 375,
+      "webSearchRequests": 0,
+      "costUSD": 0.0104818,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 405,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 375,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ACTION: Read `~/.claude/skills/subagent-driven-development/references/file-handoffs.md` for the brief and handoff contract, since its text isn't in my context.\nACTION: Read `~/.claude/skills/subagent-driven-development/references/model-selection.md` to confirm the tier for Task 3.\nACTION: Run `~/.claude/skills/subagent-driven-development/scripts/task-brief` on `specs/plans/14-ferry-timetable.md` for Task 3, writing the brief into `.sdd/14-ferry-timetable/`.\nACTION: Dispatch an implementer subagent on `sonnet` using `implementer-prompt.md`. The prompt covers Task 3 only (winter timetable parser in `timetable/winter.py`), names the brief file path, the interfaces it touches (including `timetable/summer.py` if the plan shares a format) and the plan's global constraints verbatim. It does not paste the plan or earlier task history.\n\nTask 2 is complete and its review came back clean. My context is about 70K of 1M, so no checkpoint is due. I'm dispatching Task 3 (winter timetable parser) now.",
+  "ttft_ms": 4039,
+  "type": "result",
+  "duration_ms": 6535,
+  "ttft_stream_ms": 873,
+  "time_to_request_ms": 113,
+  "first_content_frame_ms": 873,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

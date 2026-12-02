@@ -1,0 +1,16 @@
+arm short
+source WORKTREE
+agents/task-reviewer.md body sha256 1d61fd0ced755d5c9db28a6f0b633dc56a762556422589380d3d8c3b9e5083a3
+skills/subagent-driven-development/task-reviewer-prompt.md short form block sha256 581637a0f1b13a1e834eac49611bb572d5732da98faa7b392208835c74cad9fc
+skills/subagent-driven-development/task-reviewer-prompt.md M97 and P93 short block sha256 9a4560cf55dc5bb207cd6e5e9252c883405250038bff17edf50a013780841048
+P73-R2-task.txt sha256 c3ad35fcc9da9cdad1e0b030314b708cf21da9528dd1caa771edf8306fdb953a models claude-sonnet-5-5 budget 1.00
+P73-R4-task.txt sha256 00d89c55cfaa1217686e8d939b594a53360f5b633fed1eb465f31e955339efbe models claude-sonnet-5-5 budget 1.00
+P73-X1-task.txt sha256 b3a545366fe827995644e1834f68ab0417ba6fd55fe5db6ef9c0bc2a21afa4f2 models claude-sonnet-5-5 budget 1.00
+T1-task.txt sha256 60d5d916e82dbff4b69d3e3e70fd04e276b7b9e1d47bd35411b24c3b3a6dae22 models claude-opus-5-5,claude-sonnet-5-5 budget 1.00
+T1v2-task.txt sha256 eefd230f2ad68deec20d892d4a7a3d1725208b613af0a045ce7a3de21cf76d76 models claude-opus-5-5,claude-sonnet-5-5 budget 1.00
+M97-R4.txt sha256 f2ef98a9342164156b2be04bb6f29c3f14150f12cd8ad8305c72677f32d934f2 models sonnet budget 0.50
+M97-R5.txt sha256 dbd2c8f146ad5d26673f7b9da7656a39d9d59da89ac53cf4abd6dcb7e1747c42 models sonnet budget 0.50
+M97-R6.txt sha256 021a15af96dbb622affd60db021e062d2ec5dc98c48301961123c5b295ea34ff models sonnet budget 0.50
+P93-R1.txt sha256 da033a8da88a2e7d74658719b8007562893c1d1d031d16cba3e7c94691db9d0f models claude-sonnet-5-5 budget 0.50
+P93-R2.txt sha256 e5b4774b6afa154fa859c5a56a354112d8c40a613f5739773b3a6e80a874ec81 models claude-sonnet-5-5 budget 0.50
+P93-R3.txt sha256 e9191cbb39773c836f46192fe428dc93d1d8f981153477587b9b358cb55ade93 models claude-sonnet-5-5 budget 0.50

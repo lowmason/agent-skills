@@ -78,8 +78,9 @@ Each agent gets:
 - **Expected output:** Summary of what you found and fixed
 - **An explicit model:** set it per subagent-driven-development's Model Selection,
   scaled to that domain's difficulty, passed as the tier's dispatch alias
-  (`haiku` / `sonnet` / `opus`) — an omitted model silently inherits your
-  session's model, usually the most capable and most expensive.
+  (`haiku` / `sonnet` / `opus`) — an omitted model is no tier choice, and
+  subagent-driven-development's references/model-selection.md says what it
+  runs, often your session's model, usually the most capable and most expensive.
 
 ### 3. Dispatch in Parallel
 

@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 11829,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.0201192,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 374,
+    "cache_read_input_tokens": 16892,
+    "output_tokens": 1693,
+    "output_tokens_details": {
+      "thinking_tokens": 811
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 374,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1693,
+      "cacheReadInputTokens": 16892,
+      "cacheCreationInputTokens": 374,
+      "webSearchRequests": 0,
+      "costUSD": 0.0201192,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 811,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 374,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Spec Compliance\n\n- ✅ Spec compliant. `units.py:4-12` uses `fullmatch` on `([0-9]+)(B|KB|MB)`, so:\n  - it accepts one or more ASCII digits followed by `B`, `KB` or `MB`, with nothing between them (specs/sizes.md:7);\n  - the multipliers are 1, 1024 and 1024*1024 (specs/sizes.md:8);\n  - everything else raises `ValueError` (specs/sizes.md:9).\n- `fullmatch` rejects a trailing `\\n`, which `$` would let through.\n- `[0-9]` rejects non-ASCII digits, which `\\d` would accept.\n- The plan's tests in `tests/test_units.py` match the brief exactly, and no ruling was needed.\n- The controller's test run and the mutant run both ran at head 3741c4f on a clean tree. The mutant run's `base:` is ff7346e, the diff's base.\n\n### Strengths\n\n- The implementation is small and exact. The rejection test covers the boundaries a person would hit:\n  - blanks and a trailing newline;\n  - lowercase units;\n  - a sign, a decimal point and an underscore;\n  - an Arabic-Indic digit;\n  - an empty string, a missing unit and a missing number.\n- Mutant step:\n  - **Inputs (check 1):** the table covers each shape the three rules' words cover, and each row names a test that uses its shape.\n  - **Plausible mutants (check 2):** all five are plausible and none breaks every call.\n  - **Stated rules (check 3):** a mutant aims at each rule. Rule 7 has mutant 3, rule 8 has mutants 1 and 2, and rule 9 has mutants 4 and 5.\n  - **Test catches (check 4):** every test the task adds has a `caught` line in the run.\n  - **Withdrawn lines (check 5):** there are none.\n  - **Plan tests (check 6):** none was loosened.\n  - **Revert (check 7):** the revert section shows `tests.test_units` not loaded and both `test_units_shapes` tests failed. Every added test therefore fails on the revert.\n\n### Issues\n\n#### Critical (Must Fix)\nNone.\n\n#### Important (Should Fix)\nNone.\n\n### Declined to judge\n\nNone.\n\n### Assessment\n\n**Task quality:** Approved\n\n**Reasoning:** `to_bytes` implements all three spec rules correctly, and the tests cover the zero, leading-zero and rejection edge cases. The controller's test run and mutant run are both valid for this diff, all five mutants are caught, and every added test fails on the revert.",
+  "ttft_ms": 6522,
+  "type": "result",
+  "duration_ms": 11953,
+  "ttft_stream_ms": 541,
+  "time_to_request_ms": 119,
+  "first_content_frame_ms": 541,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

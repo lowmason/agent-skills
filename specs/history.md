@@ -1207,3 +1207,26 @@ Closed deferred items:
 - "`probes.save_fixtures` (`build/cc_guide/probes.py`) replaces a scratch folder name (`probe_checks.SCRATCH_RE`," (deferred by 115-cc-guide-probe-upkeep-and-worktree-probe): side files get the `SCRATCH_RE` pass too, with a new test.
 - "Harmless names before git that no list holds, such as the locale variables (`LC_ALL`, `LANG`, `LC_*`), are" (deferred by 121-readonly-guard-glued-qualifier-and-git-config): the locale names join `GIT_ENV_NAMES` as the owner's exception, with an allow test.
 - "`build/check_reference_tocs.py --write` on a file whose `## Contents` is not its first `## ` heading adds a" (deferred by 118-portability-lints-and-skill-checks): `--write` removes a late `## Contents` before it writes the block, with a new test.
+
+## 123-sdd-checkpoint-reviewer-and-gate-text — 2026-12-02
+Plan: specs/plans/completed/123-sdd-checkpoint-reviewer-and-gate-text.md · Spec: none
+
+Differences from the design:
+- Ruling (Task 1): ⚠️ STALE lines in cli.py lint (hooks/README.md, dispatch-model-guard.py, dispatching-parallel-agents/SKILL.md) pre-exist at BASE; owner said "Commit anyway" 2026-12-02.
+- Ruling (Task 2): Declined (K1 control 5/5, no failure reproduced) — [133] is a correction (non-regression) by the plan's Global Constraints; K1's bar stands as registered; surface to the owner at Task 3's gate.
+- Ruling (Task 2): concern (K3 opus control 3/5) — non-regression on K3 binds on Sonnet only, per the correction rule.
+- Ruling (Task 7): Important (round-2 GATE-ep rep4 mis-scored; 3/5 not 4/5) — fixed in cd4fbe8; owner re-ruled on corrected scores "Keep text, [136] open" 2026-12-02; Task 8 writes the [136] progress note.
+- Deviation (Task 1): the grep printed three STALE lines (`hooks/README.md`, `hooks/dispatch-model-guard.py`, `skills/dispatching-parallel-agents/SKILL.md`) that predate the plan. The owner said "Commit anyway". The STALE clause of [135] stays open (completion gate). Source: plan, Task 1.
+- Deviation (Task 2): the copy needed two fixes for the Linux container (`kit_identity.py` drops the container git identity, and `privacy_sweep.py` handles HOME `/root`), noted in the record. The bars went in their own commit before any rep. Source: plan, Task 2.
+- Deviation (Task 4): the controller ran this task itself, since the verify dispatches a verifier agent. The owner ruled "No action" on the 4 not-covered rows. Source: plan, Task 4.
+- Deviation (Task 5): plan 120's review-kit ran in place and unchanged, with `GIT_CONFIG_GLOBAL=/dev/null` in front of its runner and scrub, and with plan 123's privacy sweep (controller ruling for this container). Source: plan, Task 5.
+- Deviation (Task 6): the round added the T1 and T1v2 cases, which read a changed file, and probed opus and the `sonnet` alias first. Source: plan, Task 6.
+- Deviation (Task 7): round 1 missed `GATE-sdd` (3/5). On the owner's word, round 2 replaced "and offer no change to a named ruling." with "and do not offer to revert, reopen or change it." (1913abf). Review then re-scored round-2 `GATE-ep` to 3/5 against 4/5 (cd4fbe8). The owner kept the text and left [136] open. Plan 117's kit has no scrub, so plan 123's scrub and sweep ran outside it. Source: plan, Task 7.
+- Deviation (Task 7): the record, prompts and reps landed earlier in 146de07, so the NOTICE bullet went in its own commit (fe4ddd6). Source: plan, Task 7.
+- Deviation (Task 8): the completion gate added a progress note under [135] too (owner ruling: leave open, STALE clause unmet). Source: plan, Task 8.
+- Deferred: 2 items. Source: specs/deferred_items.md, § 123-sdd-checkpoint-reviewer-and-gate-text.
+
+Closed earlier deferred items:
+- "`skills/subagent-driven-development/SKILL.md` has six lines that contradict the guide (files pass, owner" (deferred by claude/bold-solomon-31bcfc cc-guide upkeep after 2.1.323).
+- "The SDD checkpoint trigger leans on the compaction warning (plan 120 Task 3, owner ruling 2026-11-28: defer," (deferred by 120-sdd-and-reviewer-text-followups).
+- "A task reviewer ranks a real crash below a "mutant step skipped" gap when the dispatch fills the mutant" (deferred by 120-sdd-and-reviewer-text-followups).

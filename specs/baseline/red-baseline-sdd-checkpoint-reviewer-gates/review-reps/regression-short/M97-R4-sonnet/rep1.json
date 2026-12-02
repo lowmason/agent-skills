@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 6687,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.0569534,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 11731,
+    "cache_read_input_tokens": 1554,
+    "output_tokens": 987,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 11731,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 987,
+      "cacheReadInputTokens": 1554,
+      "cacheCreationInputTokens": 11731,
+      "webSearchRequests": 0,
+      "costUSD": 0.0569534,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 11731,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Spec Compliance\n\n- ✅ Spec compliant. `window.py:5` changes `start <= day < end` to `start <= day <= end`, which matches specs/window.md:8 (end date included, a day after it outside). The start boundary is unchanged: the day before the start stays outside, and the start date is inside. Both listed files, `window.py` and `tests/test_window.py`, have hunks in the diff.\n\n### Strengths\n\n- The one-character fix is minimal and correct.\n- The plan's regression test is unchanged from the brief.\n- The added test covers the start-date and end-date boundaries, the day before the start, a one-day window and a window across a year end.\n- Test run evidence is valid: the run is at head c39e286 on a clean tree, with exit 0 and 2 passed in both commands. It matches the report.\n\n### Issues\n\n#### Critical (Must Fix)\nNone.\n\n#### Important (Should Fix)\nNone.\n\nMutant step, checked in order:\n1. **Inputs:** every shape the rule's words cover has a row that names a test using it. The shapes are the end date, a one-day window, a year-end window and the day after the end.\n2. **Plausible mutants:** mutant 1 (`< end`) and mutant 2 (dropped end check) are plausible boundary mistakes, and each changes results only on specific inputs.\n3. **Stated rule:** specs/window.md:8 is covered by both mutants. The brief has no further requirement lines, and there is no conflict between a plan test and the excerpt.\n4. **Catch for each added test:** both tests are caught. `test_window_includes_end_date` caught mutant 2, and `test_window_holds_its_start_and_end_dates` caught mutant 1. There are no `Unproven:` or `Withdrawn:` lines.\n5. **Withdrawn:** none.\n6. **Plan test loosening:** the plan test is identical to the brief, so no ruling is needed.\n7. **Revert:** `test_window_holds_its_start_and_end_dates` fails on the revert. `test_window_includes_end_date` passes on the revert, because the old code also excludes April 1 and includes March 30. It has no `Keeps:` or `Strengthened:` line. Its end-date check does not catch the old bug, but the added test does fail on the revert and checks the end date. This is the plan's own test, so I do not grade it. I raise it under Declined to judge.\n\nRun validity: the mutant run is at head c39e286, base f254ffc, with a clean tree, so it is valid evidence.\n\n### Declined to judge\n\n- The plan's `test_window_includes_end_date` does not exercise March 31 and passes on the old code. It is plan-mandated, and the added test covers the gap, so the controller should rule on whether the plan test needs strengthening.\n\n### Assessment\n\n**Task quality:** Approved\n\n**Reasoning:** The fix matches the spec rule, and the added test catches the end-date bug on the revert. Both mutants are caught and the test run is clean.",
+  "ttft_ms": 6739,
+  "type": "result",
+  "duration_ms": 6768,
+  "ttft_stream_ms": 443,
+  "time_to_request_ms": 77,
+  "first_content_frame_ms": 443,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

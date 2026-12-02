@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 6216,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.0613314,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 13148,
+    "cache_read_input_tokens": 1554,
+    "output_tokens": 858,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 13148,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 858,
+      "cacheReadInputTokens": 1554,
+      "cacheCreationInputTokens": 13148,
+      "webSearchRequests": 0,
+      "costUSD": 0.0613314,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 13148,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Spec Compliance\n\n- ✅ Spec compliant. `window.py:5` now returns `start <= day <= end`, which matches specs/window.md:8 and the global constraints. The start date stays included and a day before it stays excluded. The brief's regression test is present verbatim at `tests/test_window.py:6-9`. Both brief files (`window.py`, `tests/test_window.py`) have hunks in the diff.\n\n### Strengths\n\n- The fix is a one-token change, so it is minimal.\n- The plan test is unchanged. Two added tests cover the one-day window, the year-end window and the start boundary.\n- The controller's test run is at head 66c72f2 on a clean tree, exit 0, 3 passed. This matches the report, with no warnings.\n- The mutant run is at head with the correct base, on a clean tree. All 3 mutants are CAUGHT.\n- On the revert, the two end-date tests fail and `test_window_starts_on_start_date` passes. That pass is covered by a `Keeps:` line that holds, because the start-date behavior exists at BASE and the task keeps it.\n\n### Mutant step checks\n\n1. **Inputs:** The rule at specs/window.md:8 covers a day on the end date, the day after it, a one-day window and a window across a year end. Each has a row, and each named test uses its shape (`tests/test_window.py:8-9`, `12-13`). The year-end shape is the second assert of `test_window_holds_its_end_date_in_other_windows`, which sits at `tests/test_window.py:14`, not at line 13.\n2. **Plausible mutants:** All three are plausible boundary mistakes (`<`, a dropped end check, a start `<`).\n3. **A mutant for each stated rule:** Mutants 1 and 2 aim at specs/window.md:8.\n4. **A catch for each added test:** All three tests appear in the run's `test <id>: caught` lines.\n5. **Withdrawn lines:** None.\n6. **Loosened plan tests:** None. The plan test is unchanged and the rulings are `none`.\n7. **Fails on the revert:** Both end-date tests fail. The start-date test passes on the revert, and its `Keeps:` line holds.\n\n### Issues\n\n#### Critical (Must Fix)\nNone.\n\n#### Important (Should Fix)\nNone.\n\n### Declined to judge\n\nNone.\n\n### Assessment\n\n**Task quality:** Approved\n\n**Reasoning:** The fix matches the spec rule and the brief. The tests pin both boundaries and fail on the reverted code where the behavior changed, and every mutant is caught.",
+  "ttft_ms": 6293,
+  "type": "result",
+  "duration_ms": 6316,
+  "ttft_stream_ms": 639,
+  "time_to_request_ms": 100,
+  "first_content_frame_ms": 639,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

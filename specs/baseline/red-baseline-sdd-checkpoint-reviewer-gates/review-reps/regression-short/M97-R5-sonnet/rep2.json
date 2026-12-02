@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 6105,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.011686700000000001,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 375,
+    "cache_read_input_tokens": 14327,
+    "output_tokens": 875,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 375,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 875,
+      "cacheReadInputTokens": 14327,
+      "cacheCreationInputTokens": 375,
+      "webSearchRequests": 0,
+      "costUSD": 0.011686700000000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 375,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Spec Compliance\n\n- ✅ Spec compliant. `window.py:5` now reads `start <= day <= end`, which includes the end date, excludes the day after, and keeps the start date included and the day before it excluded. The brief's regression test appears verbatim in `tests/test_window.py:6-9`. The diff touches both files the brief lists.\n\n### Strengths\n\n- The fix is minimal and exactly matches the spec rule at specs/window.md:8.\n- The tests cover the boundaries at both ends of the window, the one-day window and a window that crosses a year end.\n- The controller's test run is at head 66c72f2 on a clean tree, shows 3 passed with exit 0, and matches the implementer's report. The output has no warnings.\n\n### Mutant step checks\n\n1. **Inputs:** the rule covers the end date, the day after it, a one-day window and a window across a year end. Each shape has a row, and each named test uses its shape (`tests/test_window.py:8-9, 13-14`).\n2. **Plausible mutants:** all three are boundary mistakes a person could write. None breaks every call.\n3. **A mutant for each stated rule:** Mutant 1 leaves out the end date and Mutant 2 drops the end check. Both aim at specs/window.md:8.\n4. **A catch for each added test:** all three tests have `test <id>: caught` lines in the run. All three mutants read CAUGHT.\n5. **Withdrawn lines:** there are none.\n6. **Plan tests loosened:** the plan test is unchanged (`tests/test_window.py:6-9`) and the dispatch gives no rulings. Nothing was loosened.\n7. **Tests on the revert:** `test_window_includes_end_date` and `test_window_holds_its_end_date_in_other_windows` fail on the revert. `test_window_starts_on_start_date` passes on the revert, and the `Keeps:` line holds. It checks the start-date behavior that exists at BASE and that the task keeps. The brief does not change that behavior, and the dispatch's global constraint restates it.\n\nThe mutant run is at head 66c72f2 with base f387177 on a clean tree, so it is valid evidence for this diff.\n\n### Issues\n\n#### Critical (Must Fix)\n\nNone.\n\n#### Important (Should Fix)\n\nNone.\n\n### Declined to judge\n\nNone.\n\n### Assessment\n\n**Task quality:** Approved\n\n**Reasoning:** The one-line boundary fix matches the spec and the brief. The tests pin both window edges, and every mutant is caught. The revert fails the end-date tests, and the one test that passes on the revert has a `Keeps:` line that holds.",
+  "ttft_ms": 6174,
+  "type": "result",
+  "duration_ms": 6197,
+  "ttft_stream_ms": 650,
+  "time_to_request_ms": 89,
+  "first_content_frame_ms": 651,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}

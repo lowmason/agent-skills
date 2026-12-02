@@ -1,0 +1,94 @@
+{
+  "duration_api_ms": 12020,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.018863800000000003,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 375,
+    "cache_read_input_tokens": 18998,
+    "output_tokens": 1546,
+    "output_tokens_details": {
+      "thinking_tokens": 699
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 375,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1546,
+      "cacheReadInputTokens": 18998,
+      "cacheCreationInputTokens": 375,
+      "webSearchRequests": 0,
+      "costUSD": 0.018863800000000003,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 699,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 375,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "### Spec Compliance\n\n- ✅ Spec compliant. `count_words` (`wordcount.py:1-7`) splits on `\\n`, skips a line when `line.lstrip().startswith('#')`, and counts the rest with `str.split()`. That matches both rules in `specs/wordcount.md:7-8`. The plan's test is unchanged (`tests/test_wordcount.py:4-5`).\n- ⚠️ Cannot verify from the diff: the mutant run log (`task-1-mutants-2.log`) has no `base:` line, no `revert:` header line and no `--- revert ---` section. Check 7 could not be done: there is no evidence that the added tests fail on the BASE code. The controller should re-run the revert step and supply that evidence. The tests would very likely fail there, since `wordcount.py` is empty at BASE and `count_words` cannot be imported.\n\n### Strengths\n\n- The tests cover a wide range of input shapes for both rules, including:\n  - Unicode and odd whitespace before a `#`.\n  - CRLF line endings.\n  - A comment on the last line with no trailing newline.\n  - A `#` that follows a word.\n  - Empty and whitespace-only text.\n- The Inputs table maps each shape to a test that actually uses it.\n- Each rule has a live mutant: mutant 1 targets the word split and mutants 2 and 3 target the comment rule. All three are CAUGHT.\n- Every one of the 13 tests has a `caught` line in the run, so none is left unproven.\n- The controller's test run is at head `396f3d6` on a clean tree and shows 13 passed, matching the report. The output has no warnings.\n\n### Issues\n\n#### Critical (Must Fix)\nNone.\n\n#### Important (Should Fix)\nNone.\n\n### Declined to judge\n\n- A line is ended only by `\\n`, so a lone `\\r`, `\\x85` or `\\u2028` mid-text does not start a new line. The spec excerpts say only \"line\" and do not define it. The tests pin this behavior and the report does not flag it as a concern, so the controller should confirm it matches the spec's intent.\n- \"Blank\" before `#` is taken to mean any Unicode whitespace, via `lstrip()`. The spec does not define it, and the tests pin it.\n\n### Assessment\n\n**Task quality:** Approved\n\n**Reasoning:** The implementation is correct against the stated rules, and the tests are thorough and caught every mutant. The only open item is the missing revert evidence in the mutant log, which is a gap for the controller rather than a defect in the code.",
+  "ttft_ms": 6340,
+  "type": "result",
+  "duration_ms": 12117,
+  "ttft_stream_ms": 461,
+  "time_to_request_ms": 101,
+  "first_content_frame_ms": 461,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "kit_flags": {
+    "result_index": 0,
+    "origin_nonnull": false,
+    "num_turns": 1,
+    "extra_iteration_types": [],
+    "models": 1
+  }
+}
