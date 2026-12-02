@@ -108,11 +108,18 @@ def _problem(text: str) -> str | None:
     return None
 
 
+NOT_UTF8 = 'is not valid UTF-8 (UnicodeDecodeError)'
+
+
 def _flagged(root: Path) -> list[tuple[Path, str]]:
-    '''(path, problem) for each references/ file that fails, in path order.'''
+    '''(path, problem) for each references/ file that fails, in path order. A file that is
+    not valid UTF-8 fails with NOT_UTF8, so it is named and not a traceback.'''
     out = []
     for path in sorted((root / 'skills').glob('*/references/**/*.md')):
-        problem = _problem(path.read_text(encoding='utf-8'))
+        try:
+            problem = _problem(path.read_text(encoding='utf-8'))
+        except UnicodeDecodeError:
+            problem = NOT_UTF8
         if problem:
             out.append((path, problem))
     return out
@@ -129,10 +136,15 @@ def main(argv: Sequence[str] | None = None, root: Path = REPO) -> int:
                         help='write or refresh the ## Contents block in each failing file')
     args = parser.parse_args(argv)
     if args.write:
-        for path, _ in _flagged(root):
+        status = 0
+        for path, problem in _flagged(root):
+            if problem == NOT_UTF8:
+                print(f'{path.relative_to(root).as_posix()}: {problem}')
+                status = 1
+                continue
             path.write_text(render_toc(path.read_text(encoding='utf-8')), encoding='utf-8')
             print(f'wrote {path.relative_to(root).as_posix()}')
-        return 0
+        return status
     problems = violations(root)
     for problem in problems:
         print(problem)

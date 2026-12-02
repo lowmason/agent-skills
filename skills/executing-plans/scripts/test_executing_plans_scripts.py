@@ -1195,6 +1195,56 @@ def test_ledger_owner_rejects_bad_arguments(repo, argv):
     assert 'usage: ledger-owner PLAN_FILE LEDGER' in result.stderr
 
 
+def retire_plan(repo):
+    """Move the committed plan to specs/plans/completed/, as protocol step 5 does.
+    Return the new path, relative to the repo root. The ledger keeps naming specs/plans/plan.md."""
+    (repo / 'specs' / 'plans' / 'completed').mkdir(parents=True)
+    (repo / 'plan.md').rename(repo / 'specs' / 'plans' / 'completed' / 'plan.md')
+    return 'specs/plans/completed/plan.md'
+
+
+def test_ledger_owner_accepts_the_retired_path_of_its_plan(repo):
+    moved = retire_plan(repo)
+    ledger = write_ledger(repo, 'Plan: specs/plans/plan.md\n')
+    result = run(LEDGER_OWNER, moved, ledger, cwd=repo)
+    assert (result.returncode, result.stdout, result.stderr) == (0, '', '')
+
+
+@pytest.mark.parametrize('line', ['Plan: specs/plans/other.md\n', 'Plan: specs/plan.md\n',
+                                  'Plan: specs/plans/completed/plan.md/x.md\n'])
+def test_ledger_owner_refuses_a_retired_path_its_ledger_does_not_name(repo, line):
+    moved = retire_plan(repo)
+    ledger = write_ledger(repo, line)
+    result = run(LEDGER_OWNER, moved, ledger, cwd=repo)
+    assert result.returncode == 3
+
+
+def test_ledger_owner_does_not_take_a_completed_line_for_the_live_plan(repo):
+    # Only the move into completed/ is the same plan; the reverse is another file.
+    (repo / 'specs' / 'plans').mkdir(parents=True)
+    (repo / 'plan.md').rename(repo / 'specs' / 'plans' / 'plan.md')
+    ledger = write_ledger(repo, 'Plan: specs/plans/completed/plan.md\n')
+    result = run(LEDGER_OWNER, 'specs/plans/plan.md', ledger, cwd=repo)
+    assert result.returncode == 3
+
+
+def test_task_start_accepts_a_ledger_that_names_its_plan_before_retirement(repo):
+    moved = retire_plan(repo)
+    write_ledger(repo, 'Plan: specs/plans/plan.md\nTask 1: complete (x)\n')
+    result = run(TASK_START, moved, 2, cwd=repo)
+    assert result.returncode == 0, result.stderr
+
+
+def test_task_done_accepts_a_ledger_that_names_its_plan_before_retirement(repo):
+    moved = retire_plan(repo)
+    ledger = write_ledger(repo, 'Plan: specs/plans/plan.md\n')
+    result = run(TASK_DONE, moved, 1, head(repo), *NO_MUTANTS, '--', 'true', cwd=repo)
+    assert result.returncode == 0, result.stderr
+    lines = ledger.read_text().splitlines()
+    assert lines[0] == 'Plan: specs/plans/plan.md'
+    assert lines[1].startswith('Task 1: complete (')
+
+
 # -- Bash 3.x ----------------------------------------------------------------
 # The scripts start with #!/usr/bin/env bash and must stay Bash 3.2-compatible
 # (macOS ships 3.2.57 as /bin/bash). A Bash 5 ahead of /bin/bash on PATH would

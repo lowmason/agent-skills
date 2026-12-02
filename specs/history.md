@@ -1180,3 +1180,15 @@ Closed earlier deferred items:
 - "**`task-start` writes into a shared workspace and `task-done` refuses an empty ledger" (deferred by 75-executing-plans-port).
 - "**Bash 3.2 checked by reading, not by the default run (plan 75 Task 4).** The" (deferred by 75-executing-plans-port).
 - "**executing-plans stop list not scoped to the run after pre-flight (plan 76 finding" (deferred by 76-whole-repo-review-fixes).
+
+## /deferred — 2026-12-01
+
+Closed deferred items:
+- "**The re-vendored ste-lint.py skips the prose after an unclosed fence in a list item (Codex [P2] at" (deferred by claude/deferred-a35864 Step 4b review): fixed upstream; `ste-lint.py` re-vendored at danyuchn `b390edb3`, with a new test.
+- "**The re-vendored ste-lint.py reads a semicolon inside a multi-line code span as prose (Codex [P2] at" (deferred by claude/deferred-a35864 Step 4b review): fixed upstream by the same re-vendor, with a new test. Added by hand: the draft missed it, because an older note on the item has an odd number of backticks.
+- "The next drift review of both STE upstreams, for `skills/write-with-asd-ste100/` and" (deferred by 114-ste-drift-and-obligation-word): danyuchn moved to `b390edb3` (linter fixes only), prithivrajmu unchanged; linter re-vendored and pins moved; next review filed.
+- "`build/check_links.py`, `build/check_helper_paths.py` and `build/check_reference_tocs.py` (lines 115 and 133)" (deferred by 118-portability-lints-and-skill-checks): each lint names a non-UTF-8 file and exits 1.
+- "`skills/bayesian-workflow/references/reporting.md` lost two informative bullet suffixes in its `## Contents`" (deferred by 118-portability-lints-and-skill-checks): the two sections now say what the suffixes said.
+- "A `SCANNER_VERSION` newer than the `uv.toml` freeze date (`exclude-newer`) does not resolve, because" (deferred by 118-portability-lints-and-skill-checks): `build/CLAUDE.md` names the freeze-date step of a scanner bump.
+- "The scanner reads environment variables and config files that this wrapper does not check, so an analyzer key" (deferred by 118-portability-lints-and-skill-checks): no variable alone turns on an analyzer in 2.3.2; the wrapper clears the analyzer variables anyway.
+- "**`task-start` and `task-done` refuse a moved plan's ledger (plan 117 final review, Declined" (deferred by 117-executing-plans-gates-and-tests): `ledger-owner` accepts the `completed/` path of its plan.

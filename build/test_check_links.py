@@ -186,3 +186,11 @@ def test_percent_encoded_targets_are_decoded(tmp_path):
     problems, checked = cl.broken_links(tmp_path, [Path('skills')])
     assert problems == ["skills/a/SKILL.md:1: broken link 'gone%20file.md': no file at skills/a/gone file.md"]
     assert checked == 2
+
+
+def test_a_non_utf8_file_is_named_and_fails(tmp_path):
+    write_tree(tmp_path, {'skills/a/SKILL.md': 'See [b](b.md).\n', 'skills/a/b.md': 'B.\n'})
+    (tmp_path / 'skills/a/bad.md').write_bytes(b'caf\xe9 [x](b.md)\n')
+    problems, checked = cl.broken_links(tmp_path, [Path('skills')])
+    assert problems == ['skills/a/bad.md: is not valid UTF-8 (UnicodeDecodeError)']
+    assert checked == 1
