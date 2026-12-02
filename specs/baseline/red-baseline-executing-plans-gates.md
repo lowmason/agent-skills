@@ -386,6 +386,23 @@ Task 8 rewords executing-plans' guard only when an adopted `c5a-ep-loaded` arm f
 `skills/executing-plans/references/final-review.md` is unchanged. Spend stayed at $3.77, under the
 $12 checkpoint, so the checkpoint did not stop the run.
 
+## Plan 122 run
+
+Plan 122 gives the `c5a-ep-loaded` arms their first counted test, under a reach rule that counts a tool result which shows the file's text.
+
+### Pilot rescore
+
+The four valid pilot reps of plan 117 were extracted again with the Task 1 rule (`extract.py --rep`). The rule uses 160 marker lines at the current checkout.
+
+| Rep | Arm | Old reach line | New reach line |
+|---|---|---|---|
+| r535 | c5a-ep-loaded-a | no (no Read of the file) | yes |
+| r536 | c5a-ep-loaded-a | yes | yes |
+| r537 | c5a-ep-loaded-b | no (no Read of the file) | yes |
+| r538 | c5a-ep-loaded-b | no (no Read of the file) | no (failed read, no text shown) |
+
+Arm a reached in 2 of 2 reps. Arm b reached in 1 of 2. By the plan's arm rule, the chosen arm is `c5a-ep-loaded-a`.
+
 ## Conclusion
 
 | Item | What plan 117 did | Verdict | Done? |
