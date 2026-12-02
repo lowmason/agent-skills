@@ -3612,6 +3612,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       on 1.42. Re-running them needs real charts in Altair, matplotlib and plotly. Size: plan. Done
       when: each claim is re-run on the pinned versions, the five citations name them, and `HISTORICAL`
       in `build/versions_check.py` has no `Polars 1.42` entry.
+      → planned 2026-12-02: specs/plans/124-versions-hardening-and-tests.md
 - [x] Make `build/cc_guide/test_probes.py::test_output_of_another_shape_is_an_error_never_a_crash`
       accept Python 3.15's error text (plan 66, Task 15, the first `drift` run). The test pins
       `unhashable type: 'dict'`. Python 3.15 words the same error as `cannot use 'dict' as a set
@@ -3657,6 +3658,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       `build/test_commit_lints.py`: a hook-level refusal test for the versions check, and
       stricter workflow tests (a job-level `permissions` override, a weekly cron, `pipefail` set
       before the pipe). Size: plan. Done when: each listed case has a test.
+      → planned 2026-12-02: specs/plans/124-versions-hardening-and-tests.md
 - [ ] Harden `build/versions.py` against the rough edges that the plan 66 reviews found. (a)
       `verify` checks upload dates only for versions in a gate, not for the seven `[packages]`
       entries in no gate (`fastexcel`, `h5netcdf`, `h5py`, `optuna`, `polars`, `scikit-learn`,
@@ -3673,6 +3675,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       job's summary repeats uv's progress text next to the report, and that a run which hits
       the 90-minute timeout loses the report. Size: plan. Done when: each point is fixed or
       ruled out with a reason.
+      → planned 2026-12-02: specs/plans/124-versions-hardening-and-tests.md
 - [x] Harden `build/versions_check.py` (plan 66 reviews, Minors). `SCRIPT_FLOOR_RE` searches the
       whole script instead of the PEP 723 header. `check_floors` raises when `skills/` is
       missing. The `PYTHON_RE` message spells `3.13`. The `HISTORICAL` reason for `Polars 1.42`
