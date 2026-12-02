@@ -145,9 +145,11 @@ that changes no behavior (wording, a typo, a wrong name or path in prose
 or docs) needs no test: ledger what you changed and that it changes no
 behavior, so no test covers it. Any other fix
 without a test that failed first is not verified; a documented suite that is not
-green after the pass means the pass is not over. Do not dispatch a
-re-review: it would re-read a diff whose covering tests already answer
-"addressed" and whose suite run already answers "broke nothing".
+green after the pass means the pass is not over. After your last fix edit,
+a fix that changes no behavior included, run the documented suite once more
+before you commit. Do not dispatch a re-review: it would re-read a diff
+whose covering tests already answer "addressed" and whose suite run already
+answers "broke nothing".
 
 A finding you decide not to fix is a ruling — `Final: Ruling: <finding> —
 <why the code stands> — <cost if wrong>` — and reaches your human partner
@@ -176,7 +178,10 @@ tag each one that contradicts spec text `contradicts spec: <spec section>` —
 decisions already taken, shown so your partner sees them, not questions —
 then fold the final review's Declined to judge lines, each for your human
 partner to rule on, into the same batch, so your human partner gets at most
-one round-trip. A tagged ruling is still a decision taken, not a question:
+one round-trip. Match each Declined to judge line against the `Ruling:`
+lines first: a line that a ruling answers is settled. Show it beside that
+ruling, ask nothing about it, and offer no change to a named ruling. A tagged
+ruling is still a decision taken, not a question:
 the plan's entry in `specs/history.md` records it in place of a spec
 amendment, so ask your partner nothing about it. If your partner asks to
 revert a ruling, tagged or not, the revert is a follow-up task, and protocol

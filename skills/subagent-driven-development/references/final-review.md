@@ -38,6 +38,9 @@ contradicts spec text `contradicts spec: <spec section>` — decisions already
 taken, shown so your partner sees them, not questions — then fold the final
 review's Declined to judge lines, each for your human partner to rule on,
 into the same batch, so your human partner gets at most one round-trip.
+Match each Declined to judge line against the `Ruling:` lines first: a line
+that a ruling answers is settled. Show it beside that ruling, ask nothing
+about it, and offer no change to a named ruling.
 A tagged ruling is still a decision taken, not a question: the plan's entry
 in `specs/history.md` records it in place of a spec amendment, so ask your
 partner nothing about it. If your partner asks to revert a ruling, tagged or
