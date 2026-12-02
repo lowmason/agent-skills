@@ -1,4 +1,4 @@
-"""Tests for task-start and task-done -- run from this directory.
+"""Tests for task-start, task-done and ledger-owner -- run from this directory.
 
 cd skills/executing-plans/scripts && uv run --with pytest python -m pytest -q
 
@@ -15,6 +15,7 @@ The mutant gate's cases are local.
 
 import hashlib
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -24,6 +25,7 @@ import pytest
 SCRIPTS = Path(__file__).resolve().parent
 TASK_START = SCRIPTS / 'task-start'
 TASK_DONE = SCRIPTS / 'task-done'
+LEDGER_OWNER = SCRIPTS / 'ledger-owner'
 # The sibling skill's scripts, by the relative path task-done uses.
 SDD_SCRIPTS = SCRIPTS / '..' / '..' / 'subagent-driven-development' / 'scripts'
 MUTANT_RUN = SDD_SCRIPTS / 'mutant-run'
@@ -90,6 +92,15 @@ def repo(tmp_path):
 def workspace(repo):
     return repo / '.sdd' / 'plan'
 
+
+
+def write_ledger(repo, text):
+    '''Write the plan's progress ledger with exactly this text. Return its path.'''
+    ws = workspace(repo)
+    ws.mkdir(parents=True, exist_ok=True)
+    ledger = ws / 'progress.md'
+    ledger.write_text(text)
+    return ledger
 
 def commit_work(repo, name='work.txt'):
     (repo / name).write_text('x\n')
@@ -230,6 +241,77 @@ def test_task_start_passes_an_unclosed_fence_refusal_through(repo):
     assert result.returncode == 4
     assert 'never closes' in result.stderr
     assert 'base:' not in result.stdout
+
+
+def test_task_start_refuses_another_plans_ledger(repo):
+    ledger = write_ledger(repo, 'Plan: specs/plans/other.md\n')
+    before = ledger.read_bytes()
+    result = run(TASK_START, 'plan.md', 1, cwd=repo)
+    assert result.returncode == 5
+    assert 'belongs to specs/plans/other.md' in result.stderr
+    assert 'no brief written' in result.stderr
+    assert 'base:' not in result.stdout
+    assert not (workspace(repo) / 'task-1-brief.md').exists()
+    assert ledger.read_bytes() == before
+
+
+def test_task_start_refuses_a_same_basename_plan_in_a_subdirectory(repo):
+    sub = repo / 'sub'
+    sub.mkdir()
+    (sub / 'plan.md').write_text(PLAN.replace('Demo', 'Other'))
+    # Both plans map to the workspace .sdd/plan; the ledger belongs to the root plan.
+    write_ledger(repo, 'Plan: plan.md\n')
+    result = run(TASK_START, 'plan.md', 1, cwd=sub)
+    assert result.returncode == 5
+    assert 'belongs to plan.md' in result.stderr
+    assert not (workspace(repo) / 'task-1-brief.md').exists()
+
+
+def test_task_start_accepts_an_absolute_plan_line_for_its_plan(repo):
+    write_ledger(repo, f'Plan: {(repo / "plan.md").resolve()}\n')
+    result = run(TASK_START, 'plan.md', 1, cwd=repo)
+    assert result.returncode == 0, result.stderr
+    assert (workspace(repo) / 'task-1-brief.md').read_text().strip()
+
+
+def test_task_start_matches_a_plan_line_with_no_trailing_newline(repo):
+    write_ledger(repo, 'Plan: plan.md')
+    result = run(TASK_START, 'plan.md', 1, cwd=repo)
+    assert result.returncode == 0, result.stderr
+    assert (workspace(repo) / 'task-1-brief.md').exists()
+
+
+def test_task_start_refuses_an_absolute_plan_line_for_another_plan(repo):
+    other = repo.resolve() / 'other.md'
+    other.write_text(PLAN)
+    write_ledger(repo, f'Plan: {other}\n')
+    result = run(TASK_START, 'plan.md', 1, cwd=repo)
+    assert result.returncode == 5
+    assert f'belongs to {other}' in result.stderr
+    assert not (workspace(repo) / 'task-1-brief.md').exists()
+
+
+def test_task_start_refuses_another_plans_ledger_with_no_trailing_newline(repo):
+    write_ledger(repo, 'Plan: specs/plans/other.md')
+    result = run(TASK_START, 'plan.md', 1, cwd=repo)
+    assert result.returncode == 5
+    assert 'belongs to specs/plans/other.md' in result.stderr
+    assert not (workspace(repo) / 'task-1-brief.md').exists()
+
+@pytest.mark.parametrize('text', ['', '\n  \n'], ids=['empty', 'whitespace-only'])
+def test_task_start_proceeds_on_a_ledger_with_no_content(repo, text):
+    write_ledger(repo, text)
+    result = run(TASK_START, 'plan.md', 1, cwd=repo)
+    assert result.returncode == 0, result.stderr
+    assert (workspace(repo) / 'task-1-brief.md').exists()
+
+
+def test_task_start_refuses_a_ledger_whose_first_line_is_not_a_plan_line(repo):
+    write_ledger(repo, 'Task 1: complete (a stray line)\nPlan: plan.md\n')
+    result = run(TASK_START, 'plan.md', 1, cwd=repo)
+    assert result.returncode == 5
+    assert 'belongs to Task 1: complete (a stray line)' in result.stderr
+    assert not (workspace(repo) / 'task-1-brief.md').exists()
 
 
 # -- task-done ---------------------------------------------------------------
@@ -399,6 +481,61 @@ def test_task_done_refuses_another_plans_ledger(repo):
     assert 'specs/other.md' in result.stderr
     assert 'plan.md' in result.stderr
 
+
+def adopted_ledger(base, tip):
+    '''The ledger task-done leaves after it records Task 1 of the demo plan on a fresh ledger.'''
+    return (
+        'Plan: plan.md\n'
+        f'Task 1: complete (commits {base[:7]}..{tip[:7]}, mutants: none: demo task, tests: true → (no output))\n'
+    )
+
+
+def test_task_done_adopts_an_empty_ledger(repo):
+    write_ledger(repo, '')
+    base = head(repo)
+    result = run(TASK_DONE, 'plan.md', 1, base, *NO_MUTANTS, '--', 'true', cwd=repo)
+    assert result.returncode == 0, result.stderr
+    assert (workspace(repo) / 'progress.md').read_text() == adopted_ledger(base, head(repo))
+
+
+def test_task_done_adopts_a_whitespace_only_ledger(repo):
+    write_ledger(repo, '\n  \n')
+    base = head(repo)
+    result = run(TASK_DONE, 'plan.md', 1, base, *NO_MUTANTS, '--', 'true', cwd=repo)
+    assert result.returncode == 0, result.stderr
+    assert (workspace(repo) / 'progress.md').read_text() == adopted_ledger(base, head(repo))
+
+
+def test_task_done_matches_a_plan_line_with_no_trailing_newline(repo):
+    ledger = write_ledger(repo, 'Plan: plan.md')
+    base = head(repo)
+    result = run(TASK_DONE, 'plan.md', 1, base, *NO_MUTANTS, '--', 'true', cwd=repo)
+    assert result.returncode == 0, result.stderr
+    assert ledger.read_text() == adopted_ledger(base, head(repo))
+
+
+def test_task_done_starts_its_line_on_a_line_of_its_own_after_a_ledger_line_with_no_newline(repo):
+    ledger = write_ledger(repo, 'Plan: plan.md\nTask 2: complete (an earlier line)')
+    result = run(TASK_DONE, 'plan.md', 1, head(repo), *NO_MUTANTS, '--', 'true', cwd=repo)
+    assert result.returncode == 0, result.stderr
+    lines = ledger.read_text().splitlines()
+    assert lines[:2] == ['Plan: plan.md', 'Task 2: complete (an earlier line)']
+    assert len(lines) == 3 and lines[2].startswith('Task 1: complete (')
+
+
+def test_task_done_leaves_a_whitespace_only_ledger_alone_when_the_command_fails(repo):
+    # A failing command still records nothing: the adopted ledger is written after the pass.
+    ledger = write_ledger(repo, '\n  \n')
+    result = run(TASK_DONE, 'plan.md', 1, head(repo), '--', 'sh', '-c', 'exit 1', cwd=repo)
+    assert result.returncode == 1
+    assert ledger.read_text() == '\n  \n'
+
+
+def test_task_done_refusal_names_the_ledgers_plan_before_its_own(repo):
+    ledger = write_ledger(repo, 'Plan: specs/other.md\n')
+    result = run(TASK_DONE, 'plan.md', 1, head(repo), '--', 'true', cwd=repo)
+    assert result.returncode == 3
+    assert f'task-done: {ledger} belongs to specs/other.md, not plan.md; Task 1 NOT recorded\n' in result.stderr
 
 def test_task_done_handles_a_plan_path_with_a_space(repo):
     (repo / 'my plan.md').write_text(PLAN)
@@ -1006,3 +1143,119 @@ def test_task_done_records_a_clean_full_run_beside_a_newer_screen_with_a_survivo
     assert result.returncode == 0, result.stdout + result.stderr
     last = (workspace(repo) / 'progress.md').read_text().splitlines()[-1]
     assert 'mutants: 1/1' in last
+
+
+# -- ledger-owner ------------------------------------------------------------
+
+
+def test_ledger_owner_is_silent_for_a_ledger_that_is_absent(repo):
+    result = run(LEDGER_OWNER, 'plan.md', repo / 'no-such-progress.md', cwd=repo)
+    assert (result.returncode, result.stdout, result.stderr) == (0, '', '')
+
+
+@pytest.mark.parametrize(
+    'text',
+    ['', '\n', ' \t\n  \n', '   ', '\r\n\f\v\n'],
+    ids=['empty', 'newline', 'blank-lines', 'no-newline', 'crlf-formfeed-vtab'],
+)
+def test_ledger_owner_is_silent_for_a_ledger_with_only_whitespace(repo, text):
+    ledger = write_ledger(repo, text)
+    result = run(LEDGER_OWNER, 'plan.md', ledger, cwd=repo)
+    assert (result.returncode, result.stdout, result.stderr) == (0, '', '')
+
+
+@pytest.mark.parametrize('text', ['Plan: plan.md\n', 'Plan: plan.md', 'Plan: plan.md\nTask 1: complete (x)\n'])
+def test_ledger_owner_accepts_its_plans_ledger(repo, text):
+    ledger = write_ledger(repo, text)
+    result = run(LEDGER_OWNER, 'plan.md', ledger, cwd=repo)
+    assert (result.returncode, result.stdout, result.stderr) == (0, '', '')
+
+
+def test_ledger_owner_accepts_an_absolute_plan_line_for_its_plan(repo):
+    ledger = write_ledger(repo, f'Plan: {(repo / "plan.md").resolve()}\n')
+    result = run(LEDGER_OWNER, 'plan.md', ledger, cwd=repo)
+    assert (result.returncode, result.stdout, result.stderr) == (0, '', '')
+
+def test_ledger_owner_names_the_other_plan_on_stdout(repo):
+    ledger = write_ledger(repo, 'Plan: specs/plans/other.md\nTask 1: complete (x)\n')
+    result = run(LEDGER_OWNER, 'plan.md', ledger, cwd=repo)
+    assert (result.returncode, result.stdout, result.stderr) == (3, 'specs/plans/other.md\n', '')
+
+
+def test_ledger_owner_prints_the_whole_first_line_when_it_is_no_plan_line(repo):
+    ledger = write_ledger(repo, 'Task 1: complete (x)\n')
+    result = run(LEDGER_OWNER, 'plan.md', ledger, cwd=repo)
+    assert (result.returncode, result.stdout) == (3, 'Task 1: complete (x)\n')
+
+
+@pytest.mark.parametrize('argv', [(), ('plan.md',), ('plan.md', 'progress.md', 'x')])
+def test_ledger_owner_rejects_bad_arguments(repo, argv):
+    result = run(LEDGER_OWNER, *argv, cwd=repo)
+    assert result.returncode == 2
+    assert 'usage: ledger-owner PLAN_FILE LEDGER' in result.stderr
+
+
+# -- Bash 3.x ----------------------------------------------------------------
+# The scripts start with #!/usr/bin/env bash and must stay Bash 3.2-compatible
+# (macOS ships 3.2.57 as /bin/bash). A Bash 5 ahead of /bin/bash on PATH would
+# hide a Bash 4-only construct, so the tests below put a directory with a
+# `bash` that is a Bash 3.x first on PATH. That decides which bash env finds
+# for these scripts and for the sibling skill's scripts they call.
+
+
+@pytest.fixture
+def bash3_path(tmp_path_factory):
+    '''An env whose PATH starts with a directory holding `bash`, a Bash 3.x.
+
+    The binary is $BASH3 when set, else /bin/bash when its --version starts
+    "GNU bash, version 3.". Skips when neither exists. The directory comes from
+    tmp_path_factory, not tmp_path: the repo fixture is tmp_path, and a shim in
+    that working tree would be an untracked path.
+    '''
+    binary = shutil.which(os.environ.get('BASH3') or '/bin/bash')
+    if binary and not os.environ.get('BASH3'):
+        version = run(binary, '--version').stdout
+        binary = binary if version.startswith('GNU bash, version 3.') else None
+    if binary is None:
+        pytest.skip('no Bash 3.x found; set BASH3 to a Bash 3.x binary')
+    shim = tmp_path_factory.mktemp('bash3-bin')
+    (shim / 'bash').symlink_to(binary)
+    return {**GIT_ENV, 'PATH': os.pathsep.join([str(shim), GIT_ENV['PATH']])}
+
+
+def test_bash3_shim_resolves_to_bash_3(bash3_path):
+    result = run('env', 'bash', '--version', env=bash3_path)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.startswith('GNU bash, version 3.')
+
+
+def test_scripts_run_under_bash_3(repo, bash3_path):
+    started = run(TASK_START, 'plan.md', 1, cwd=repo, env=bash3_path)
+    assert started.returncode == 0, started.stderr
+    lines = started.stdout.splitlines()
+    assert any(l.startswith('brief: ') for l in lines)
+    base = next(l for l in lines if l.startswith('base: '))[len('base: '):]
+
+    commit_work(repo)
+    done = run(TASK_DONE, 'plan.md', 1, base, *NO_MUTANTS, '--', 'sh', '-c', 'echo OK', cwd=repo, env=bash3_path)
+    assert done.returncode == 0, done.stderr
+    expected = (
+        f'Task 1: complete (commits {base[:7]}..{head(repo)[:7]}, mutants: none: demo task, '
+        f'tests: sh -c \'echo OK\' → OK)'
+    )
+    assert (workspace(repo) / 'progress.md').read_text().splitlines()[1:] == [expected]
+
+    write_mutants(repo, [1, 2], withdrawn=[2])
+    write_run(repo, 'task-1-mutants.log', head(repo), base, CLEAN, [1])
+    gated = run(TASK_DONE, 'plan.md', 1, base, '--', *OK_CMD, cwd=repo, env=bash3_path)
+    assert gated.returncode == 0, gated.stderr
+    last = (workspace(repo) / 'progress.md').read_text().splitlines()[-1]
+    assert ', mutants: 1/2, tests: ' in last
+
+    write_ledger(repo, 'Plan: specs/plans/other.md\n')
+    refused_done = run(TASK_DONE, 'plan.md', 1, base, '--', *OK_CMD, cwd=repo, env=bash3_path)
+    assert refused_done.returncode == 3
+    assert 'belongs to specs/plans/other.md' in refused_done.stderr
+    refused_start = run(TASK_START, 'plan.md', 1, cwd=repo, env=bash3_path)
+    assert refused_start.returncode == 5
+    assert 'belongs to specs/plans/other.md' in refused_start.stderr

@@ -98,7 +98,16 @@ notes = ['Preflight tests, stdlib only. The fetch tests clone a local bare repos
 name = 'executing-plans'
 dir = 'skills/executing-plans/scripts'
 with = ['pytest']
-notes = ['task-start and task-done tests (stdlib only; they drive the bash scripts and call SDD scripts by relative path).']
+notes = [
+    'task-start and task-done tests (stdlib only; they drive the bash scripts and call SDD scripts by relative path).',
+    'The Bash 3.x tests skip where no Bash 3.x exists (Linux CI); set BASH3 to run them.',
+]
+
+[[suite]]
+name = 'executing-plans-gates-guard-kit'
+dir = 'specs/baseline/red-baseline-executing-plans-gates/guard-kit'
+with = ['pytest']
+notes = ['Plan 117 guard kit, a copy of plan 101 guard kit (completion-triage-guard-kit) with the c5a-ep-loaded arms and the extract reach line: guard, runner (stub claude, no model) and audit tests. bash and git required.']
 
 [[suite]]
 name = 'explore-data'

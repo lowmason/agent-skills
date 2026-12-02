@@ -12,9 +12,11 @@
 #
 # task-start opens the task this script closes.
 #
-# The ledger's first line is "Plan: <plan-file-path>". A ledger that names a
-# different plan is refused before the command runs (exit 3), so one plan's
-# progress is never recorded under another's.
+# The ledger's first line is "Plan: <plan-file-path>". ledger-owner checks it,
+# and a ledger that names a different plan is refused before the command runs
+# (exit 3), so one plan's progress is never recorded under another's. A ledger
+# that is absent or holds only whitespace names no plan: the first passing run
+# starts it with that line, replacing the whitespace.
 #
 # The mutant gate. After a passing run, and before the line is written, the
 # task's newest mutant run must prove its tests: mutant-run's run file in the
@@ -73,68 +75,27 @@ else
   [ "$4" = "--" ] || usage
   shift 4
 fi
+here="$(cd "$(dirname "$0")" && pwd)"
 sdd="$(cd "$(dirname "$0")/../../subagent-driven-development/scripts" && pwd)"
+# Sourced for canon and blank_ledger only: ledger-owner stops before its check.
+. "$here/ledger-owner"
 
 git rev-parse --verify --quiet "$base" >/dev/null || { echo "bad BASE: $base" >&2; exit 2; }
 
 dir=$("$sdd/sdd-workspace" "$plan")
 ledger="$dir/progress.md"
 
-# Canonical absolute form of a path whose directory exists; fails otherwise.
-# A final component that is a symlink is followed too (plain readlink, no -f,
-# for bash 3.2), at most 40 hops.
-canon() {
-  local p=$1 d t hops=0
-  while [ -L "$p" ]; do
-    [ "$hops" -lt 40 ] || return 1
-    hops=$((hops + 1))
-    t=$(readlink "$p") || return 1
-    case "$t" in
-      /*) p=$t ;;
-      *)
-        # A relative target starts from the link's physical directory; a
-        # lexical "alias/.." would collapse before the symlink resolved.
-        d=$(cd -P "$(dirname "$p")" 2>/dev/null && pwd -P) || return 1
-        p="$d/$t"
-        ;;
-    esac
-  done
-  d=$(cd "$(dirname "$p")" 2>/dev/null && pwd -P) || return 1
-  printf '%s/%s\n' "$d" "$(basename "$p")"
-}
-
-root=$(cd "$(git rev-parse --show-toplevel)" && pwd -P)
-plan_canon=$(canon "$plan")
-
 # Refuse a ledger that belongs to another plan, before the command runs.
-if [ -f "$ledger" ]; then
-  first=$(head -n 1 "$ledger")
-  value=$first
-  matched=0
-  case "$first" in
-    "Plan: "*)
-      value=${first#Plan: }
-      case "$value" in
-        /*) candidates=$(canon "$value" || true) ;;
-        *)
-          # The ledger line is relative to the repository root, and only to
-          # it: a same-named plan elsewhere in the tree never claims this
-          # ledger, even when the root's plan has moved.
-          candidates=$(canon "$root/$value" || true)
-          ;;
-      esac
-      while IFS= read -r c; do
-        [ -n "$c" ] && [ "$c" = "$plan_canon" ] && matched=1
-      done <<EOF2
-$candidates
-EOF2
-      ;;
-  esac
-  if [ "$matched" -ne 1 ]; then
-    echo "task-done: $ledger belongs to $value, not $plan; Task $n NOT recorded" >&2
+rc=0
+owner=$("$here/ledger-owner" "$plan" "$ledger") || rc=$?
+case "$rc" in
+  0) ;;
+  3)
+    echo "task-done: $ledger belongs to $owner, not $plan; Task $n NOT recorded" >&2
     exit 3
-  fi
-fi
+    ;;
+  *) exit "$rc" ;;
+esac
 
 # test-run runs the command and keeps the run. Its stdout is the tail of the
 # output, then "run: <run file>" as the last line. A refusal prints no such
@@ -300,13 +261,17 @@ fi
 cmd=$(awk 'NR == 1 { next } /^head: / { exit } { print }' "$run_file")
 cmd=${cmd#command: }
 last=$(sed '1,/^--- output ---$/d' "$run_file" | grep -v '^[[:space:]]*$' | tail -n 1) || last="(no output)"
-if [ ! -f "$ledger" ]; then
+if blank_ledger "$ledger"; then
+  root=$(cd "$(git rev-parse --show-toplevel)" && pwd -P)
+  plan_canon=$(canon "$plan")
   case "$plan_canon" in
     "$root"/*) plan_line=${plan_canon#"$root"/} ;;
     *) plan_line=$plan_canon ;;
   esac
   printf 'Plan: %s\n' "$plan_line" > "$ledger"
 fi
+# A last line with no newline would take the completion line onto itself.
+[ -z "$(tail -c 1 "$ledger")" ] || printf '\n' >> "$ledger"
 line="Task $n: complete (commits $(git rev-parse --short=7 "$base^{commit}")..$(git rev-parse --short=7 HEAD), $mutants_field, tests: $cmd → $last)"
 printf '%s\n' "$line" >> "$ledger"
 echo "ledger: $line"

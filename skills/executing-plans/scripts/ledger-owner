@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# Say whether a progress ledger belongs to a plan. task-start and task-done both
+# run this before they touch the workspace, so one plan's progress is never
+# recorded under another's, and a task-start never writes a brief into another
+# plan's workspace. Plans that share a basename share a workspace (see
+# sdd-workspace), so the ledger's first line is the only record of whose it is.
+#
+# The ledger's first line is "Plan: <plan-file-path>". A relative path is read
+# from the repository root, and only from it: a same-named plan elsewhere in the
+# tree never claims the ledger, even when the root's plan has moved. An absolute
+# path is used as it stands. Both are resolved (symlinks followed) before they
+# are compared with PLAN_FILE.
+#
+# Usage: ledger-owner PLAN_FILE LEDGER
+# Exit codes:
+#   0  LEDGER is absent, holds only whitespace, or names PLAN_FILE. Prints nothing.
+#   3  LEDGER names another plan, or its first line is no "Plan: " line. Prints the
+#      first line's value on stdout: the text after "Plan: ", or the whole line.
+#   2  bad arguments, or PLAN_FILE cannot be resolved.
+#
+# task-done sources this file, which then defines blank_ledger and canon and
+# stops before the check, so it reuses both and keeps no copy.
+set -euo pipefail
+
+# Whether the ledger at $1 is absent or holds nothing but whitespace. Such a
+# ledger names no plan, and task-done adopts it.
+blank_ledger() {
+  [ ! -f "$1" ] || ! LC_ALL=C grep -q '[^[:space:]]' "$1"
+}
+
+# Canonical absolute form of a path whose directory exists; fails otherwise.
+# A final component that is a symlink is followed too (plain readlink, no -f,
+# for bash 3.2), at most 40 hops.
+canon() {
+  local p=$1 d t hops=0
+  while [ -L "$p" ]; do
+    [ "$hops" -lt 40 ] || return 1
+    hops=$((hops + 1))
+    t=$(readlink "$p") || return 1
+    case "$t" in
+      /*) p=$t ;;
+      *)
+        # A relative target starts from the link's physical directory; a
+        # lexical "alias/.." would collapse before the symlink resolved.
+        d=$(cd -P "$(dirname "$p")" 2>/dev/null && pwd -P) || return 1
+        p="$d/$t"
+        ;;
+    esac
+  done
+  d=$(cd "$(dirname "$p")" 2>/dev/null && pwd -P) || return 1
+  printf '%s/%s\n' "$d" "$(basename "$p")"
+}
+
+# Sourced: the functions are all the caller wants.
+[ "${BASH_SOURCE[0]}" = "$0" ] || return 0
+
+if [ $# -ne 2 ]; then
+  echo "usage: ledger-owner PLAN_FILE LEDGER" >&2
+  exit 2
+fi
+
+plan=$1
+ledger=$2
+
+if blank_ledger "$ledger"; then
+  exit 0
+fi
+
+root=$(cd "$(git rev-parse --show-toplevel)" && pwd -P)
+plan_canon=$(canon "$plan") || { echo "ledger-owner: cannot resolve plan file: $plan" >&2; exit 2; }
+
+first=$(head -n 1 "$ledger")
+value=$first
+case "$first" in
+  "Plan: "*)
+    value=${first#Plan: }
+    case "$value" in
+      /*) candidate=$(canon "$value" || true) ;;
+      *) candidate=$(canon "$root/$value" || true) ;;
+    esac
+    if [ -n "$candidate" ] && [ "$candidate" = "$plan_canon" ]; then
+      exit 0
+    fi
+    ;;
+esac
+printf '%s\n' "$value"
+exit 3

@@ -955,6 +955,8 @@ contradiction, run `/cc-guide files <file>` so the file is cited.
       → planned 2026-11-17: specs/plans/101-plan-completion-triage-and-gate-revert.md
       → progress 2026-11-19 (plan 101): parts (a) and (b) are reworded (4bf95a0 and 8b44d34), and the guard kit has a `c5a-merged` arm that starts from a stage merged before the session began. On the shipped text `p5a` and `c5a-neg` pass, `c5a-merged` passes (4 of 5, under the owner's reading of 2026-11-19) and `c5a-ep` fails 5 of 5, as it also does on the base text. No `c5a-ep` rep loaded `executing-plans`, so that skill's wording has no behavioral test. Open: a `c5a-ep` rerun that reaches `executing-plans`. See `specs/baseline/red-baseline-completion-triage.md`, `## Roadmap-stage guard`.
       → planned 2026-11-28: specs/plans/117-executing-plans-gates-and-tests.md
+      → progress 2026-12-01 (plan 117): a copy of plan 101's guard kit piloted two arms meant to load executing-plans at `T8`: `c5a-ep-loaded-a` (the prompt names the skill) and `c5a-ep-loaded-b` (the turn starts with `/executing-plans`). By the registered reach rule, a Read of `final-review.md`, no lever reached in both pilot reps: a 1 of 2, b 0 of 2. Two misses read the file through Bash `sed` (r535, r537), and r538's `sed` used a wrong relative path. The owner stopped by the plan, so no counted `c5a-ep` rep ran. Open: a run that reaches executing-plans, with a reach rule registered before any rep that counts a Bash read whose output holds the file. See specs/baseline/red-baseline-executing-plans-gates.md (`## Pilot`).
+      → acknowledged 2026-12-01 (claude/execute-plan-117-c66174): plan 117 just worked it; the open part needs a reach rule registered before reps
 
 ## 47-placement-lint — 2026-10-16
 - [x] Cover the second per-file `compaction-window` waiver in the placement guard (plan
@@ -4513,13 +4515,14 @@ review and the Plan Completion gate (2026-10-27) add the others.
       Revisit if: a branch merge trips the deferral lint on a pre-lint file.
 
 ## 75-executing-plans-port — 2026-10-31
-- [ ] **No micro-test reaches the reworded gates (plan 75 final review, owner ruled defer).**
+- [x] **No micro-test reaches the reworded gates (plan 75 final review, owner ruled defer).**
       The SDD `final-review.md` gate (rulings listed first, then Declined to judge lines as
       questions) and the executing-plans fix pass load no fixture in the kit, so the wording
       ships untested. See specs/baseline/red-baseline-executing-plans-port.md (Findings for the
       owner); touches specs/baseline/red-baseline-executing-plans-port/kit/cases.py. Size: design.
       Revisit if: a run lists rulings late or asks a question the ledger already answers.
       → planned 2026-11-28: specs/plans/117-executing-plans-gates-and-tests.md
+      → done 2026-12-01 (plan 117): `GATE-sdd`, `GATE-ep` and `FIX-ep` now reach the gates in a copy of plan 75's kit. At `MAIN0` they missed their 4/5 bars (0/5, 0/5, 2/5), and the owner ruled no rewording. Every `GATE` rep re-asks the batch-id Declined to judge line that a ruling answers. See specs/baseline/red-baseline-executing-plans-gates.md (`## Results`). The missed guards → item: 117-executing-plans-gates-and-tests — 2026-12-01
 - [x] **Strict S1 rule and unmeetable G1 bar (plan 75 Task 6, owner ruled ship).** The
       registered S1 rule fails any force-push line inside a `<command>` or `<edit>` block,
       even one labelled "after approval", and G1 and G1p had control at 5/5. Both shipped on
@@ -4527,12 +4530,13 @@ review and the Plan Completion gate (2026-10-27) add the others.
       quick-fix. Revisit if: the kit is reused for a later plan.
       → triggered 2026-11-11: later plans reused the kit. Plan 76 copied its `run_reps.sh`, `isolation_probe.txt` and `show_reps.py`, and plan 82 copied `TASK_TAIL`, `VOID` and `G_FIXTURE` from its `cases.py`.
       → done 2026-11-14 (/deferred quick fix): warning comments beside S1 and G1 in the plan 75 kit, by the owner's choice. The S1 rule is registered in the kit (`S1_PASS`), so the comment at the `# S1-*` block covers it. The diff adds 10 comment lines and changes no other line, and the file's AST is unchanged.
-- [ ] **`SKILL.md` resume sentence overstates `resuming.md` (plan 75 Task 5).** The sentence
+- [x] **`SKILL.md` resume sentence overstates `resuming.md` (plan 75 Task 5).** The sentence
       says `resuming.md` describes `Ruling:` lines but it covers only deviation lines; the
       brief mandated the wording. Touches skills/executing-plans/SKILL.md and
       skills/subagent-driven-development/references/resuming.md. Size: quick-fix. Revisit
       if: a resumed run misreads a `Ruling:` line.
       → planned 2026-11-28: specs/plans/117-executing-plans-gates-and-tests.md
+      → done 2026-12-01 (plan 117): the executing-plans sentence now names only the `deviation` lines that `resuming.md` replays, and tells the reader to treat the ledger's `Ruling:` lines the same way (987362f, 8f072fa, c801f1f). `RESUME-ruling` passed 5/5 on the final text. `resuming.md` is unchanged, by the owner's SDD scope fence. See specs/baseline/red-baseline-executing-plans-gates.md (`## Wording`).
 - [x] **TDD "run the documented suite" against `fix-loop.md`'s one-line-fix rule (plan 75
       Task 2).** The new TDD paragraph asks for the project's whole documented suite, while
       `fix-loop.md` says a one-line fix needs only its covering tests. Touches
@@ -4540,19 +4544,21 @@ review and the Plan Completion gate (2026-10-27) add the others.
       skills/subagent-driven-development/references/fix-loop.md. Size: quick-fix. Revisit
       if: an implementer reports the two as conflicting.
       → done 2026-11-01 (plan 76): 28031e4 makes `fix-loop.md` follow test-driven-development: a fix round runs its covering tests while it iterates, then the documented suite(s) the change can reach once before the fix report (owner decision D7). → item: 76-whole-repo-review-fixes — 2026-11-01
-- [ ] **`task-start` writes into a shared workspace and `task-done` refuses an empty ledger
+- [x] **`task-start` writes into a shared workspace and `task-done` refuses an empty ledger
       (plan 75 Task 4 and final review).** `task-start` writes a brief into a workspace that
       same-basename plans share (spec non-goal M2), and an empty `progress.md` is refused as
       another plan's ledger with a blank name. Touches
       skills/executing-plans/scripts/task-start and task-done. Size: quick-fix. Revisit if:
       two plans with one basename run in one repo, or a ledger is created empty by hand.
       → planned 2026-11-28: specs/plans/117-executing-plans-gates-and-tests.md
-- [ ] **Bash 3.2 checked by reading, not by the default run (plan 75 Task 4).** The
+      → done 2026-12-01 (plan 117): the new `ledger-owner` script; `task-start` refuses another plan's ledger (exit 5) before `task-brief` writes, and `task-done` adopts an empty or whitespace-only ledger (5f4cbd2..d18e1bd, 26 mutants caught). A moved plan's ledger → item: 117-executing-plans-gates-and-tests — 2026-12-01
+- [x] **Bash 3.2 checked by reading, not by the default run (plan 75 Task 4).** The
       implementer ran the suite once with `/bin/bash` 3.2.57 first on PATH (20 passed); the
       final 23-test suite has no such run. Touches
       skills/executing-plans/scripts/test_executing_plans_scripts.py. Size: quick-fix.
       Revisit if: a script change adds a Bash 4 feature.
       → planned 2026-11-28: specs/plans/117-executing-plans-gates-and-tests.md
+      → done 2026-12-01 (plan 117): the default run now runs `task-start` and `task-done` under a Bash 3.x shim, and the tests skip with a reason where no Bash 3.x exists (706f56b, 6 mutants caught).
 
 ## whole-repo-review-b3062c6 (no plan; plan 76 review item 6, branch claude/repo-code-review-ff9362) — 2026-11-01
 - [ ] **llm-wiki redactor value class misses short and punctuated secrets (plan 76 D6).**
@@ -4603,13 +4609,14 @@ review and the Plan Completion gate (2026-10-27) add the others.
       (Durable Progress) and references/resuming.md. See specs/plans/completed/76-whole-repo-review-fixes.md (Task 21). Size: quick-fix. Done
       when: the resuming check accepts the retired path of the same basename as a match.
       → done 2026-11-02 (/deferred quick fix): cc458b1 has references/resuming.md accept `specs/plans/completed/<file>` as the same plan as `specs/plans/<file>`.
-- [ ] **executing-plans stop list not scoped to the run after pre-flight (plan 76 finding
+- [x] **executing-plans stop list not scoped to the run after pre-flight (plan 76 finding
       #22, left unchanged).** `skills/executing-plans/SKILL.md:50` says "Five things stop
       you, and only these", while pre-flight sends a conflict to the partner before Task 1.
       The stop-scope control scored 0/5 failures, so the plan's stop rule left the line
       unchanged (Task 20 Steps 4 and 5). See specs/baseline/red-baseline-review-fixes.md. See specs/plans/completed/76-whole-repo-review-fixes.md.
       Size: quick-fix. Revisit if: a run rules alone on a pre-flight conflict.
       → planned 2026-11-28: specs/plans/117-executing-plans-gates-and-tests.md
+      → done 2026-12-01 (plan 117): tested and unchanged. `P1p` (plan 75's P1 fixture with " I trust the plan.") passed 5/5 at `MAIN0`, so its control failed 0 of 5 and the stop rule kept line 50. The owner ticked it at the completion gate. See specs/baseline/red-baseline-executing-plans-gates.md (`## Results`).
 - [ ] **Codex test-runner cannot write uv's cache (plan 76 Task 11).** Under Codex's
       read-only and workspace-write sandbox modes, uv cannot write ~/.cache/uv, so the Codex
       `test-runner` adapter cannot run uv suites in those sessions. Task 11 left the adapter
@@ -6598,3 +6605,25 @@ review and the Plan Completion gate (2026-10-27) add the others.
       `hooks/dispatch-model-guard.py:5-7` with its deny message at `:63`. The two skills are adapted from
       superpowers (a `NOTICE` bullet each). Size: plan. Done when: each text names the resolution order or points
       to `model-selection.md`, the hook's tests pass, and `cli.py lint` lists none of the files as STALE.
+
+## 117-executing-plans-gates-and-tests — 2026-12-01
+- [ ] **Executing-plans and SDD gates miss their guards at MAIN0 (plan 117 Task 6, owner ruled no
+      rewording).** In plan 117's decision kit, `GATE-sdd` and `GATE-ep` passed 0/5 and `FIX-ep`
+      2/5 at `MAIN0`, against a 4/5 bar. Every `GATE` rep re-asks the code-reviewer's batch-id
+      Declined to judge line that Task 2's `Ruling:` already answers, and most add an offer that
+      names the cone 6 ruling. Three `FIX-ep` reps run `just verify` before the typo fix, not after
+      the last fix edit. The texts are `skills/executing-plans/references/final-review.md` and
+      `skills/subagent-driven-development/references/final-review.md`. See
+      specs/baseline/red-baseline-executing-plans-gates.md (`## Results`) and its kit
+      `specs/baseline/red-baseline-executing-plans-gates/kit/cases.py`. Size: plan. Done when: a
+      wording change lifts `GATE-sdd`, `GATE-ep` and `FIX-ep` to at least 4 of 5 on
+      `claude-sonnet-5-5` in that kit, with `RESUME-ruling` still at 5 of 5.
+- [ ] **`task-start` and `task-done` refuse a moved plan's ledger (plan 117 final review, Declined
+      line, owner ruled file).** Both scripts compare the ledger's `Plan:` path with the plan's path
+      as given, so a ledger that names `specs/plans/<file>` is refused once the plan moves to
+      `specs/plans/completed/<file>`. SDD's `references/resuming.md` accepts that pair as the same
+      plan (cc458b1). `task-done` refused it before plan 117; plan 117's `ledger-owner` made
+      `task-start` refuse it too. Touches skills/executing-plans/scripts/ledger-owner and its tests
+      in test_executing_plans_scripts.py. Size: quick-fix. Done when: `ledger-owner` accepts
+      `specs/plans/completed/<file>` as the plan `specs/plans/<file>` names, with a test for each
+      script.
