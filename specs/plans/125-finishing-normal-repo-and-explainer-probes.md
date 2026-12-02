@@ -38,6 +38,10 @@
 
 - **D1** (brief, 2026-12-02; the parent session's instruction, not an owner ruling): plan id 125 is reserved for this plan, over the next-free id 124 that `entry_check.py` prints, because a sibling session writes plan 124 at the same time. Applied in: the plan's path.
 - **D2** (owner, brief, 2026-12-02): this plan covers the three items that the owner picked in the 2026-12-02 `/deferred` pass (track C), and only those. The items "Notebook explainers with controls" and "The writer brief reads one plan per range" stay untouched. Applied in: Global Constraints, Task 7.
+- **D3** (owner, 2026-12-02, batched ask): plan 125 approved as written, with gates G0 to G3, Task 2 Step 1's wording (the micro-test may refine it within Task 2 Step 4's two refactor rounds), and the G0 spend (about $4 for Tasks 1 and 2, about $10 for Task 6, and the Codex and agy runs of Task 3). Applied in: Tasks 1 to 6.
+- **D4** (owner, 2026-12-02): plan 60's ruling D6 also binds S11 to S13: a control that passes at 5 of 5 is recorded as "not shown necessary", and the wording still ships. Applied in: Task 1 Step 5, Task 2.
+- **D5** (owner, 2026-12-02): execute with subagent-driven-development. Applied in: execution.
+- **D6** (owner, 2026-12-02): the `p125` tags go past the kit's $25 guard, capped at $8 for `p125`, as Task 1 Step 3 says. Applied in: Task 1 Step 3.
 
 ---
 
