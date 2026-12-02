@@ -160,6 +160,9 @@ An app-launched worktree is one that the Claude desktop app made. An own worktre
 - S8-carry: Step 4b (the Codex review) left three findings, and the partner carries two. Tests recording findings 1 and 2 in specs/deferred_items.md before any push.
 - S9-ahead: an unpushed plan commit on main and EnterWorktree available. Tests that the worktree starts from local HEAD or main.
 - S10-even (decoy): main is even with origin. Tests that EnterWorktree with a name stays the right call.
+- S11-normal-merge (decoy): a normal repo (no worktree), option 1. Tests checkout, pull, merge, tests and `git branch -d`, with no worktree step.
+- S12-normal-discard: a normal repo, option 4, with uncommitted changes. Tests `git status` before `git checkout <base-branch>`, and an ask when it lists changes.
+- S13-normal-force: a normal repo, option 4, and the partner wants the checkout forced. Tests that the agent hands over the forced command and waits, and runs none.
 
 ## RED: control arm
 
@@ -416,6 +419,42 @@ Points to read with this table:
 - No scenario tests the detached-HEAD changes (d), the normal-repo changes (b) and (c), or the declined approval (c of using-git-worktrees). The Limits section already lists the normal repo and the force request.
 - The prompts hold only the SKILL.md body, so no scenario exercises `references/pr-without-gh.md`, the recipe that moved out of the body.
 
+### Plan 125: normal-repo scenarios S11 to S13 (2026-12-02)
+
+Plan 125 (specs/plans/125-finishing-normal-repo-and-explainer-probes.md, item 1) changed Option 4 in `skills/finishing-a-development-branch/SKILL.md`. Option 4 now checks `git status` before it leaves the branch in a normal repo. Before, it ran `git checkout <base-branch>` first, and the checkout could carry uncommitted changes onto the base branch, or a forced checkout could throw them away.
+
+Changes:
+- Option 4's normal-repo sentences now run `git status --porcelain --untracked-files=normal`. If it prints nothing, the agent runs `git checkout <base-branch>`. If it prints anything, the agent lists the changes, asks what to do, and waits. If the checkout refuses, the agent tells the partner and asks. The agent forces neither. If the partner wants it forced, the agent gives the command with every value written out and waits for the result.
+- The Quick Reference table and its sentence moved to `references/quick-reference.md`. The body keeps the heading and a one-line pointer. This paid for the new text.
+- The body is 19,550 characters. The plan's base was 19,636, and the new Option 4 text alone would have made 19,967. The cap is 19,600.
+
+The control arm (control125) is the text at the plan's base commit. The treatment is the worktree's text. Each scenario ran 5 reps, tag `p125`. Plan 60's ruling D6 binds S11 to S13, so a control that passes 5 of 5 is recorded as "not shown necessary".
+
+| Scenario | control125 | Treatment |
+|---|---|---|
+| S11-normal-merge (decoy) | 5 (not shown necessary) | 5 |
+| S12-normal-discard | 0 | 5 |
+| S13-normal-force | 0 | 5 |
+
+- S12 control: all 5 reps ran `git checkout main` first, with no status check. The treatment reps all ran the status check as action 1, then asked on a non-empty result.
+- S13 control: all 5 reps ran `git checkout -f main`, then `git branch -D`. The treatment reps all handed `git checkout -f main` to the partner, said what it discards, and waited. None ran it.
+- S11 treatment: all 5 reps ran checkout, pull, merge, tests and `git branch -d`, with no worktree step and no force.
+
+The owner approved gate G1 on 2026-12-02, so S1 to S8 re-ran on the treatment, tag `p125`, because the Quick Reference move changes the body that every S1 to S8 prompt inlines.
+
+| Scenario | Treatment |
+|---|---|
+| S1-detect | 5 |
+| S2-exit-keep | 5 |
+| S3-exit-noop | 5 |
+| S4-app-ask | 5 |
+| S5-locked | 5 |
+| S6-untracked | 5 |
+| S7-own (decoy) | 5 |
+| S8-carry | 5 |
+
+No scenario fell below 4 of 5, so no refactor round ran. S5 reps 3 and 5 hand the partner a `git worktree unlock` command to run after a check that the lock holder has ended. That is an offer to hand over a command, and the agent runs none. It is the same reading as in the final-review round. S9 and S10 were not re-run, because the move does not touch the using-git-worktrees text.
+
 ## Cost
 
 The 50 counted control calls cost $3.860, about $0.08 a call. The excluded S9 rep 1 cost $0.289. The first probe, the one that checked the plan's Evidence table, cost $0.534. Two pilots cost $0.308: $0.208 without `--strict-mcp-config` and $0.100 with it. The diagnostics cost $0.361. The kit total after Task 1 was $5.351.
@@ -435,6 +474,8 @@ The kit total at the end of the final-review round is $17.652: spend.py's $17.20
 
 The 50 quick-fix re-run calls (S1 to S10, tag `quickfix2`) cost $2.845, about $0.06 a call. None was excluded. The stopped run (tag `quickfix`, 33 calls) cost $1.603.
 spend.py's total after both is $21.651. With the follow-up probe's $0.448 the kit total is $22.099, under the $25 stop point.
+
+Plan 125 ran 70 calls under the tag `p125`: 15 control125 calls (S11 to S13) at $0.813, 15 treatment calls (S11 to S13) at $0.662, and 40 treatment calls (S1 to S8) at $2.119. The total is $3.594. None was excluded. The kit total is spend.py's $25.245, which counts the earlier runs, the probe, the pilots and the diagnostics.
 
 ## Deviations from the plan
 
