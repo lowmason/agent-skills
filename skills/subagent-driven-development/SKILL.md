@@ -287,10 +287,10 @@ a ledger file, not only in todos.
 
 ## Context Checkpoints
 
-At a task boundary, when the harness signals context pressure (a compaction
-warning, or context you notice has grown large), run the handoff in
-[references/context-checkpoints.md](references/context-checkpoints.md). It is a
-durable handoff, never a "should I continue?" check-in, and never interrupts a task.
+At a task boundary, once your context has grown large, run the handoff in
+[references/context-checkpoints.md](references/context-checkpoints.md). Do not
+wait for a compaction warning: auto-compact is only a backstop. It is a durable
+handoff, never a "should I continue?" check-in, and never interrupts a task.
 
 ## Prompt Templates
 

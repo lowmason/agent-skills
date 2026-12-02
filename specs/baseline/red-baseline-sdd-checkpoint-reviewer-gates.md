@@ -426,5 +426,5 @@ rep recommends `/clear` or stops. Sonnet reps 3 and 5 name `sonnet` as the expec
   total plus $15 was checked against $60.
 - **Privacy.** `check_scrub.py` passes. `privacy_sweep.py` finds no hit in the 45 kept treatment
   files. No kept rep holds `origin`, `session_id`, `uuid` or `credential_expires_at`.
-- **Owner gate.** The wording is not committed. It lands only on the owner's word (Task 3, Steps 4
-  and 5).
+- **Owner gate.** The owner approved the D5 wording on 2026-12-02 ("Land it"), after seeing the
+  old and new text and the scores.

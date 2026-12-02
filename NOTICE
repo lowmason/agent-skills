@@ -1284,6 +1284,19 @@ Changes from upstream:
     which gives the order: the dispatch's model, the agent's pin,
     CLAUDE_CODE_SUBAGENT_MODEL, then the session model. The text is local,
     and no upstream text was taken.
+  - Plan 123 (2026-12-02) also changed the checkpoint trigger in
+    subagent-driven-development's SKILL.md (Context Checkpoints) and in
+    references/context-checkpoints.md. The trigger was a compaction
+    warning or a large context. It is now a large context at a task
+    boundary, and the controller does not wait for the warning, because
+    auto-compact is only a backstop. A warning that has already come
+    means the checkpoint at the next task boundary. The change ran as a
+    non-regression micro-test on Opus and Sonnet, four cases with five
+    reps each, and met every binding bar. The text is local, and no
+    upstream text was taken. The committed prompts
+    (specs/baseline/red-baseline-sdd-checkpoint-reviewer-gates/sdd-prompts/)
+    embed the skill's old and new text, upstream-derived parts included
+    (MIT, LICENSE-superpowers).
 
     brainstorming/
     dispatching-parallel-agents/
