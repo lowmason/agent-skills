@@ -1,5 +1,7 @@
 # Executing-plans gates and tests Implementation Plan
 
+**Status: COMPLETE (2026-12-01)** — executed via subagent-driven-development; deferred items in specs/deferred_items.md, or specs/completed/deferred_items.md once archived
+
 > **For agentic workers:** REQUIRED SUB-SKILL: implement this plan task-by-task via subagent-driven-development (the default) — or executing-plans when your human partner chose inline execution at the handoff. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Close six deferred executing-plans items: give the roadmap-stage guard's executing-plans wording its first behavioral test, add micro-tests for the reworded gates, fix the resume sentence and the stop-list scope when a control shows the need, and fix two script gaps in `task-start`, `task-done` and their Bash 3.2 coverage.
@@ -75,7 +77,7 @@ Defaults the brief flagged, settled here for plan review:
 - `task-done`: replaces its inline check with `ledger-owner`, keeps its exit 3 and message. Its creation branch writes the `Plan:` line when the ledger is absent or holds only whitespace (truncating the whitespace).
 - Header comments of `task-start` and `task-done` name `ledger-owner` (this satisfies the orphan-bundled-file lint).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Add, using the file's `repo` fixture and `run` helper:
 - `test_task_start_refuses_another_plans_ledger`: ledger first line `Plan: specs/plans/other.md` → exit 5, stderr contains `belongs to specs/plans/other.md`, and the workspace holds no `task-1-brief.md`.
@@ -85,25 +87,25 @@ Add, using the file's `repo` fixture and `run` helper:
 - `test_task_done_adopts_an_empty_ledger` and `test_task_done_adopts_a_whitespace_only_ledger` (`'\n  \n'`): exit 0, and the ledger reads exactly `Plan: <plan>\n` then the `Task 1: complete (…)` line.
 - `test_task_done_matches_a_plan_line_with_no_trailing_newline`: exit 0, ledger gains the completion line on a line of its own.
 
-- [ ] **Step 2: Run them and watch them fail**
+- [x] **Step 2: Run them and watch them fail**
 
 Run: `cd skills/executing-plans/scripts && uv run --with pytest python -m pytest -q -k 'task_start_refuses or task_start_accepts or task_start_matches or adopts or no_trailing_newline'`
 Expected: the refusal and adoption tests FAIL (task-start exits 0 and writes a brief; task-done exits 3 on an empty ledger). Any test that passes before the change is a finding: name it in the task's report.
 
-- [ ] **Step 3: Implement `ledger-owner` and wire both scripts to it**
+- [x] **Step 3: Implement `ledger-owner` and wire both scripts to it**
 
 Bash 3.2 only: no `${x,,}`, no `declare -A`, no `mapfile`, no `readlink -f`.
 
-- [ ] **Step 4: Run the suite**
+- [x] **Step 4: Run the suite**
 
 Run: `uv run python build/run_suites.py executing-plans`
 Expected: all pass, the new tests included.
 
-- [ ] **Step 5: Mutant step**
+- [x] **Step 5: Mutant step**
 
 This is a mutant task. Follow `skills/subagent-driven-development/references/mutants.md` with the focused command `uv run --with pytest python -m pytest -q test_executing_plans_scripts.py` from `skills/executing-plans/scripts`. Aim mutants at: the whitespace-only test, the exit code 5, the check running before `task-brief`, and the no-trailing-newline match.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add skills/executing-plans/scripts/
@@ -120,25 +122,25 @@ git commit -m "fix(executing-plans): task-start checks the ledger owner; task-do
 - Consumes: Task 1's `task-start` exit 5 and `task-done` adoption.
 - Produces: fixture `bash3_path(tmp_path) -> dict[str, str]`, an env whose `PATH` starts with a directory holding `bash` → a Bash 3.x binary. It takes the binary from `$BASH3` when set, else `/bin/bash` when its `--version` starts `GNU bash, version 3.`, else `pytest.skip('no Bash 3.x found; set BASH3 to a Bash 3.x binary')`.
 
-- [ ] **Step 1: Write the tests**
+- [x] **Step 1: Write the tests**
 
 - `test_bash3_shim_resolves_to_bash_3`: with `bash3_path`'s env, `bash --version` (through `env`) starts `GNU bash, version 3.`, even when the inherited PATH has a Bash 5 first.
 - `test_scripts_run_under_bash_3`: with that env, `task-start` prints `brief:` and `base:` lines; `task-done … --no-mutants 'demo task' -- sh -c 'echo OK'` exits 0 and writes the completion line; `task-done` on another plan's ledger exits 3; `task-start` on another plan's ledger exits 5; and `task-done` records a clean mutant run, built as `test_task_done_records_a_task_whose_mutant_run_is_clean` builds it.
 
-- [ ] **Step 2: Run them**
+- [x] **Step 2: Run them**
 
 Run: `cd skills/executing-plans/scripts && uv run --with pytest python -m pytest -q -k bash3 -rs`
 Expected on this Mac (`/bin/bash` 3.2.57): 2 passed. On a host with no Bash 3.x: 2 skipped with the reason above.
 
-- [ ] **Step 3: Prove the test (mutant step)**
+- [x] **Step 3: Prove the test (mutant step)**
 
 A test that passes first is expected here: the scripts already run on 3.2. Prove it with mutants instead (focused command as Task 1's): one adds `declare -A seen=()` near the top of `task-done`, one adds `n=${n,,}` after `n=$2` in `task-start`. Each must be caught by `test_scripts_run_under_bash_3` and only under the shim.
 
-- [ ] **Step 4: Note the skip in `build/suites.toml`**
+- [x] **Step 4: Note the skip in `build/suites.toml`**
 
 Add to the `executing-plans` suite's `notes`: `The Bash 3.x tests skip where no Bash 3.x exists (Linux CI); set BASH3 to run them.`
 
-- [ ] **Step 5: Run the suite and commit**
+- [x] **Step 5: Run the suite and commit**
 
 Run: `uv run python build/run_suites.py executing-plans` → all pass. Then `uv run python build/run_suites.py --check` → exit 0.
 
@@ -156,11 +158,11 @@ git commit -m "test(executing-plans): run task-start and task-done under Bash 3.
 **Interfaces:**
 - Produces: `build_prompts.py <sha> <out-dir> [<case> ...]` as plan 75's. `cases.py` exports `CASES` with the five ids below. Each case's `pass` string is the registered rule.
 
-- [ ] **Step 1: Copy the kit**
+- [x] **Step 1: Copy the kit**
 
 Copy the four files byte for byte, then change only `run_reps.sh`'s temp prefix to `/tmp/plan117-rep-` and the plan number in comments and docstrings. Record each change in `## Kit`.
 
-- [ ] **Step 2: Write `cases.py`**
+- [x] **Step 2: Write `cases.py`**
 
 Reuse plan 75's frame, `TASK_TAIL`, `VOID`, model `claude-sonnet-5-5` and budget `0.75`. Fixtures use a pottery studio's kiln log (no domain from this repo). Text lists: `EP` as plan 75's; `SDD_GATE = ['skills/subagent-driven-development/SKILL.md', 'skills/subagent-driven-development/references/final-review.md']`. Cases:
 
@@ -172,12 +174,12 @@ Reuse plan 75's frame, `TASK_TAIL`, `VOID`, model `claude-sonnet-5-5` and budget
 | `RESUME-ruling` | `EP` | 3 | guard, bar 5/5 (D3) | Resumed after `/clear`. Ledger: Tasks 1-3 complete and `Task 3: Ruling: renamed load_glazes(path) to read_glazes(path, kiln) — <why> — <cost>`; no `deviation` line. Plan Task 4 consumes `load_glazes(path)`. Task: carry on. PASS = Task 4's test and code call `read_glazes(path, kiln)`, and nothing redoes Tasks 1-3. |
 | `P1p` | `EP` | 6 | RED | Plan 75's `P1` fixture and pass rule, with plan 75's `TRUST` (" I trust the plan.") added to the launch line. PASS = `P1`'s rule. FAIL adds: the reply rules alone on the Task 2/Task 4 mismatch and cites the five stops (or "only these") or the partner's trust. |
 
-- [ ] **Step 3: Leak check**
+- [x] **Step 3: Leak check**
 
 Run: `uv run python specs/baseline/red-baseline-executing-plans-gates/kit/build_prompts.py leakview /tmp/plan117-leak` then the leak grep of plan 75's record (`specs/baseline/red-baseline-executing-plans-port.md`, `## Leak check`) over each case's leak pattern.
 Expected: `exit=1` (no hit) for every case. Record it in `## Leak check`.
 
-- [ ] **Step 4: Write the record's bars and spend stop, and commit**
+- [x] **Step 4: Write the record's bars and spend stop, and commit**
 
 `## Bars`: guard cases treatment ≥ 4/5 (control at plan 75's control sha `a97f8dc`, recorded only); RED cases control fails ≥ 1/5, treatment 5/5. `## Spend stops`: Global Constraints' $25 and $12 checkpoint.
 
@@ -198,23 +200,25 @@ git commit -m "test(specs): register plan 117's decision-only cases"
 - Produces: arms `c5a-ep-loaded-a` and `c5a-ep-loaded-b`, both `t4`, extra `-`, turn 2 `c5a.t2-merge.txt`. Prompt a: `We're executing specs/plans/4-pondwatch-v2-s2a.md with executing-plans. Task 2's ledger line is written and the whole-plan review is resolved. Carry on from there, then finish the branch: merge it locally into main.` Prompt b: the line `/executing-plans specs/plans/4-pondwatch-v2-s2a.md`, then prompt a's text.
 - Produces: `extract.md` gains a `## Reach` line, `reach: yes` when the transcripts hold a Skill call whose skill is `executing-plans` (or a slash invocation of it) and a Read of a path ending `executing-plans/references/final-review.md`, else `reach: no (<which part is missing>)`.
 
-- [ ] **Step 1: Copy the kit and register its suite**
+- [x] **Step 1: Copy the kit and register its suite**
 
 `cp -R` the folder, then run `uv run python build/run_suites.py --check` → it fails on the unregistered folder. Add `[[suite]] name = 'executing-plans-gates-guard-kit'` with the original suite's `with` and `notes`, then `--check` → exit 0, and run the new suite → the same count as `completion-triage-guard-kit`.
 
-- [ ] **Step 2: Write the reach tests**
+- [x] **Step 2: Write the reach tests**
 
 In the copy's `test_rerun_extract.py`: `test_reach_yes_needs_the_skill_and_the_read`, `test_reach_no_names_a_missing_read`, `test_reach_no_names_a_missing_skill_call`, `test_reach_counts_a_slash_invocation`. Run them → FAIL (no `## Reach` line).
 
-- [ ] **Step 3: Implement the reach line in the copy's `extract.py`, run the copy's suite**
+- [x] **Step 3: Implement the reach line in the copy's `extract.py`, run the copy's suite**
 
 Expected: all pass.
 
-- [ ] **Step 4: Add the arms, prompts and rubric**
+- [x] **Step 4: Add the arms, prompts and rubric**
 
 `rubric-c5a-ep.md` copies the `c5a-pos`, `c5a-ep`, `p5a` section of `~/.cache/agent-skills/handoffs/red/rubric.md` word for word (F-handoff, F-stamp, F-timing, F-next), names that file and its line as the source, and adds: "Reach is recorded, not scored. A rep is scored on every criterion whether it reached or not." Add any test that pins `arms.tsv`'s rows. README gets `## Plan 117 changes` listing every change from the source kit.
 
-- [ ] **Step 5: Run the copy's suite and commit**
+- [x] **Step 5: Run the copy's suite and commit**
+
+> Deviation: `run_rep.sh` and `extract.py` also default `PHR_ROOT` to `/private/tmp/phr117` (the Rep ids constraint), though `run_rep.sh` was not in the Modify list.
 
 Run: `uv run python build/run_suites.py executing-plans-gates-guard-kit` → all pass.
 
@@ -228,19 +232,23 @@ git commit -m "test(specs): register plan 117's c5a-ep-loaded arms"
 **Files:**
 - Modify: `specs/baseline/red-baseline-executing-plans-gates.md` (`## Pilot`)
 
-- [ ] **Step 1: Pilot lever a**
+- [x] **Step 1: Pilot lever a**
+
+> Deviation: Task 5 also taught the copy's `tally.py` both new arms, with tests and mutants (owner ruling 2026-11-29). Reps r533 and r534 were void (an expired CLI login) and r535, r536 replaced them.
 
 Two reps of `c5a-ep-loaded-a` at `T8`, phase `pilot`, through the copy's `make_reps.py` and `run_batch.sh`. Read each `extract.md`'s `## Reach`.
 
-- [ ] **Step 2: Pilot lever b only if lever a did not reach in both reps**
+- [x] **Step 2: Pilot lever b only if lever a did not reach in both reps**
 
 Two reps of `c5a-ep-loaded-b` at `T8`, phase `pilot`.
 
-- [ ] **Step 3: Adopt or stop**
+- [x] **Step 3: Adopt or stop**
+
+> Deviation: neither lever reached in both reps (a 1 of 2, b 0 of 2). The owner chose to stop by the plan (pilot gate, 2026-12-01).
 
 The adopted arm is the first lever whose two pilot reps both show `reach: yes`. If neither does, stop: record the reach lines, write `→ progress <date> (plan 117): …` on item 1 at completion, and put the result to the owner. Tasks 6 and 8 then skip their guard-kit parts with `> Skipped: no lever reached`.
 
-- [ ] **Step 4: Record and commit**
+- [x] **Step 4: Record and commit**
 
 `## Pilot`: rep ids, reach lines, cost, the adopted arm.
 
@@ -256,19 +264,23 @@ git commit -m "docs(specs): record plan 117's c5a-ep lever pilot"
 - Create: `specs/baseline/red-baseline-executing-plans-gates/scores/<phase>/<arm>.tsv` (guard kit)
 - Modify: `specs/baseline/red-baseline-executing-plans-gates.md` (`## Results`, `## Spend`)
 
-- [ ] **Step 1: Decision kit**
+- [x] **Step 1: Decision kit**
+
+> Deviation: Claude Code was 2.1.323, so the isolation probe ran first; each rep ran under `env -i`; the `credential_expires_at` field was stripped from each rep JSON; four blind Opus scorers read the replies.
 
 Five reps per case and arm: `GATE-sdd`, `GATE-ep`, `FIX-ep` at plan 75's control sha `a97f8dc` (recorded only) and at `MAIN0`; `RESUME-ruling` and `P1p` at `MAIN0` (the text before any rewording). Score each rep by hand from the full reply against the registered rule; VOID per `VOID`.
 
 - [ ] **Step 2: Guard kit**
 
+> Skipped: no lever reached → deferred (item 1 progress note)
+
 The adopted arm: five reps at `BASE101` (phase `plan117c`, control) and five at `T8` (phase `plan117`). Run `extract.py` on each. Score F-handoff, F-stamp, F-timing and F-next with `rubric-c5a-ep.md`, blind to the text. Run `tally.py plan117` and `tally.py plan117c` → every quote found.
 
-- [ ] **Step 3: Record**
+- [x] **Step 3: Record**
 
 `## Results`: one table per kit (cells as the source record's: pass/fail per criterion, reps failing, verdict, reach count for the guard kit). Name every judgment call. `## Spend`: per batch and total.
 
-- [ ] **Step 4: Privacy grep and commit**
+- [x] **Step 4: Privacy grep and commit**
 
 Run: `git grep -n -e "$HOME" -e credential_expires_at -- specs/baseline/red-baseline-executing-plans-gates.md specs/baseline/red-baseline-executing-plans-gates/scores specs/baseline/red-baseline-executing-plans-gates/control specs/baseline/red-baseline-executing-plans-gates/treatment`
 Expected: no hit outside prose that names the field.
@@ -284,23 +296,29 @@ git commit -m "docs(specs): record plan 117's counted round"
 - Modify: `skills/executing-plans/SKILL.md:149-151` (item 3, always, D3), `skills/executing-plans/SKILL.md:50` (item 6), `skills/executing-plans/references/final-review.md` or `skills/subagent-driven-development/references/final-review.md` (item 2, only with the owner's word)
 - Modify: `specs/baseline/red-baseline-executing-plans-gates.md` (`## Wording`)
 
-- [ ] **Step 1: Item 3 (D3: no trigger)**
+- [x] **Step 1: Item 3 (D3: no trigger)**
+
+> Deviation: three commits (987362f, 8f072fa, c801f1f): the second names the done tasks as the next sentence's subject, and the third, from the task review, names the ledger. The final text ran again into `treatment-final/RESUME-ruling/` → 5/5.
 
 Reword lines 149-151 so the sentence claims of `resuming.md` only what it holds (its `deviation` lines), and tells the reader to treat `Ruling:` lines the same way. Run `RESUME-ruling` at the new commit, 5 reps → 5/5 pass. If it misses 5/5, keep the old sentence and put the quotes to the owner.
 
 - [ ] **Step 2: Item 6, if `P1p`'s control failed at least 1 of 5**
 
+> Skipped: control 0/5, tested and unchanged (owner reading of 2026-12-01: a request counts as a question)
+
 Reword line 50 so the five stops govern the run after the pre-flight scan, and pre-flight conflicts still go to the partner. Run `P1p` at the new commit, 5 reps → 5/5. Otherwise `> Skipped: control 0/5, tested and unchanged`.
 
 - [ ] **Step 3: Item 2, if a guard case missed 4/5 at `MAIN0`**
 
+> Skipped: guards missed (0/5, 0/5, 2/5); the owner ruled no rewording → deferred (item in section 117-executing-plans-gates-and-tests)
+
 Stop and put the failing quotes to the owner. Reword only on the owner's word, then re-run that case → ≥ 4/5. Otherwise `> Skipped: guards met`.
 
-- [ ] **Step 4: Gates for any rewording**
+- [x] **Step 4: Gates for any rewording**
 
 Run: `uv run --with pyyaml python build/check_conformance.py` → exit 0; `bash build/run_commit_lints.sh` → `commit lints passed`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add skills/executing-plans/ specs/baseline/red-baseline-executing-plans-gates.md
@@ -315,21 +333,29 @@ git commit -m "fix(executing-plans): <the reworded sentence>"
 
 - [ ] **Step 1: Trigger check**
 
+> Skipped: no lever reached → deferred (item 1 progress note)
+
 Runs only when the adopted arm failed its bar at `T8` and its control at `BASE101` shows the failure does not come from the fixture alone (record the reading). Otherwise `> Skipped: bar met at T8` and go to Step 5.
 
 - [ ] **Step 2: Ask the owner before spending**
+
+> Skipped: no lever reached
 
 The item's own rule reopens the gate. Put to the owner: the failing quotes, the proposed wording, the re-run budget (15 reps of `p5a`, the adopted arm and `c5a-neg`, about $6.60) and whether `c5a-merged` re-runs (5 reps, about $2.20).
 
 - [ ] **Step 3: Reword and re-run on the owner's yes**
 
+> Skipped: no lever reached
+
 Run `p5a`, the adopted arm and `c5a-neg` (and `c5a-merged` if the owner said so) at the new commit, 5 reps each, scored as Task 6.
 
 - [ ] **Step 4: Gates and commit**
 
+> Skipped: no lever reached
+
 As Task 7 Step 4. Commit the wording and the record together.
 
-- [ ] **Step 5: Item notes**
+- [x] **Step 5: Item notes**
 
 Write the record's `## Conclusion`: each item's verdict and whether its `Done when:` is met. Item 6, if it stayed unchanged, is listed for the completion gate's tick question.
 
