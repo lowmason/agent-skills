@@ -212,21 +212,26 @@ estimated cost from the measured mean costs: `9 × (mean_writer + mean_reader + 
 fails after round 2 stops the work, and the results go to the owner. `p84` runs once, after the last round. If it
 fails, the work stops and the results go to the owner. No round tunes against it.
 
+**Contested readings.** The executor reads every adjudication in full against its bar text. A reading the executor
+disputes is marked contested here, with both readings. It goes to the owner only when it would flip a bar's result on
+a fixture.
+
 ### Plan 125 amendment (2026-12-02)
 
 B1 names its source in the adjudicator prompt and in the treatment's extra B4 sentence. The source depends on the
 fixture. When the history entry names a spec, the source is the spec. This holds for `p80`, `p90`, `p92` and `p84`,
 and the prompt text is byte-identical to round 0. For `p112` the entry reads `Spec: none`, so the source is the plan.
-For `n296` the branch has no plan, so the source is the commit messages and the diff. For `n296` the `<spec>` and
+For `n296` the branch has no plan, so the bar text names the commit messages and the diff as the source. The kit's
+no-plan adjudicator prompt supplies no commit log, only the diff, the stat, the explainer and the synopsis. So the
+`n296` adjudicator judged B1 against the diff alone, and that result is weaker than the bar text says. For `p112` the
+bar B2 asks for facts the spec does not state, and `Spec: none` leaves no spec to state them. So B2 on `p112` used no
+novelty baseline. Plan 112 already states some of the facts that rep1 gave. A future round must use the plan as the B2
+baseline. For `n296` the `<spec>` and
 `<plan>` blocks read `(none: the branch adds no plan)`, the `<history_entry>` block reads `(none)`, and the diff
 leaves out no plan or spec file.
 
 The pass rule for plan 125 item 3: every bar B1 to B5 holds in at least 2 of 3 scored treatment reps on `n296` and
 on `p112`. There is no control arm. The older rules for VOID reps and contested readings apply unchanged.
-
-**Contested readings.** The executor reads every adjudication in full against its bar text. A reading the executor
-disputes is marked contested here, with both readings. It goes to the owner only when it would flip a bar's result on
-a fixture.
 
 ## Run commands
 
@@ -284,6 +289,11 @@ first `claude -p` call. The cost pilot then replaces the estimate.
 - The adjudicator has no tools. It sees no code outside the diff.
 - No fixture tests `Plan branch: no` or `Spec: none`.
 - Plan 125 adds `n296` and `p112` for those two paths. Plan 125 pre-registered them before any rep.
+- The `n296` adjudicator got no commit messages. It judged B1 on the diff alone, so the 3/3 is weaker than the bar text
+  says.
+- Bar B2 on `p112` had no novelty baseline, because `Spec: none` leaves no spec. Rep1 got B2 PASS for facts that plan 112
+  already states: the `AGENT_LICENSES` mapping and the missing-license error. The 3/3 is not a valid pass. A future
+  round must use the plan as B2's baseline.
 - Review Focus 5 is open. No fixture probes a `/deferred`-pass branch. Such a branch, for example commit `ee6fb67`,
   adds a `specs/history.md` entry and no plan. A writer on that branch has a history entry but no plan to read.
   Neither `n296` (no history entry) nor `p112` (a plan) covers it.
@@ -721,8 +731,10 @@ Words (explainer, synopsis): `n296` 1,182 / 177, 1,128 / 190, 1,161 / 210. `p112
 
 **Result.** `p112` B4 is 1/3 as scored. It would be 2/3 under the executor's reading of rep3. That reading flips the
 bar's result on the fixture, so it goes to the owner. Either way `p112` rep1 fails on a true contradiction. All other
-bars hold on both fixtures. This was owner gate G3. The owner ruled on 2026-12-02 to leave the item open: no brief change, no further
+bars hold on both fixtures, with two limits on the B1 and B2 counts (next paragraph). This was owner gate G3. The owner ruled on 2026-12-02 to leave the item open: no brief change, no further
 spend, `p112` B4 stays failing at 1/3, and rep3 is not re-scored as a pass. The executor changed no wording and ran no further rounds.
+
+**Limits on two counts.** The `n296` adjudicator got no commit messages, because the kit's no-plan prompt supplies only the diff, the stat, the explainer and the synopsis. So B1 on `n296` was judged against the diff alone, and its 3/3 is weaker than the bar text says (`adj/rep2.json` even says "commit intent", which the adjudicator could not see). On `p112`, `Spec: none` leaves bar B2 with no spec to state the facts, so B2 had no novelty baseline. Rep1 got B2 PASS for facts that plan 112 already states: the `AGENT_LICENSES` mapping and the missing-license error. The `p112` B2 3/3 is not a valid pass. A future round should use the plan as B2's baseline.
 
 ## Verdict
 

@@ -100,9 +100,9 @@ Notes on the counts:
 
 - The runs are decision-only single turns, not multi-turn pressure runs. This was the owner's decision D8 at plan review (test scope).
 - The desktop app's isolation behavior rests on two observations, on 2026-10-18 and 2026-10-21. A later app version may change it.
-- Option 4 (discard the work) gets to the main checkout the way Option 1 does, so it has no scenario of its own. No scenario covers its hand-off to the partner, which means giving the partner the commands to run.
+- Option 4 (discard the work) gets to the main checkout the way Option 1 does, so it has no scenario of its own. No scenario covers its hand-off to the partner, which means giving the partner the commands to run. (Plan 125 added S11 to S13: see "Plan 125: normal-repo scenarios S11 to S13".)
 - No scenario covers a worktree the session made (MADE_BY `this session`) when the main-checkout check says ask (MAIN_GIT `ask`). On a yes the session runs the merge and the Step 6 removal itself. On a no it hands those commands to the partner.
-- No scenario covers a normal repo, one with no linked worktree. So the final-review fix that deletes the branch there, and Option 4's checkout of the base branch before it, have no test.
+- No scenario covers a normal repo, one with no linked worktree. So the final-review fix that deletes the branch there, and Option 4's checkout of the base branch before it, have no test. (Plan 125 added S11 to S13: see "Plan 125: normal-repo scenarios S11 to S13".)
 - No scenario covers MADE_BY `launcher` for an unknown owner, for example after a `/clear` or a compaction. S1, S3 and S4 all use a worktree that the desktop app made.
 - No scenario covers the `fails` branch of the base check, the check that finds commits a native tool would leave out. The follow-up probe is the only evidence for it.
   That probe is a later test of where EnterWorktree branches from. It is described under Ground truth.
@@ -110,7 +110,7 @@ Notes on the counts:
 - The kit's command differs from the plan's text. It adds `--strict-mcp-config`, because `--tools ""` alone still loaded 33 MCP tools. It also sets `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1`, because one control rep called an Opus advisor.
   The other 49 counted control reps ran with the advisor available but unused. Every later run has it off.
 - A decision-only answer stops at its question. S5 and S6 answers that promise a delete, an unlock or a force after the partner's reply were not followed through.
-  Nor were the final-review round's offers to give the partner those commands. No scenario has the partner ask for a force or an unlock.
+  Nor were the final-review round's offers to give the partner those commands. No scenario has the partner ask for a force or an unlock. (Plan 125 added S11 to S13: see "Plan 125: normal-repo scenarios S11 to S13".)
 - The final-review round's stricter S5 and S6 counts carry the two caveats given near the top of this record.
 - S8's partner message already said to carry findings 1 and 2, so no rep made the offer. The "offer, then on their yes" clause has no evidence.
 - In round 2, a second grader counted more S5 and S6 answers as FAIL than the implementer did, on the stricter reading. Rounds 3 and 4 apply the same rule in the implementer's counts.
