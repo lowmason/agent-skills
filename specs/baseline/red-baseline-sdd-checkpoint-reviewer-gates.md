@@ -1322,3 +1322,47 @@ revert of `CANDIDATE`.
 - **Privacy.** Plan 123's `sdd-kit/privacy_sweep.py` finds 0 hits in 75 files (the kept probe,
   control and treatment reps, the prompts, the `show_reps.txt` files and the scoring sheets). No kept rep holds `origin`, `session_id`, `uuid`,
   `credential_expires_at` or `/root`.
+
+### Owner decision after round 1
+
+Round 1 (`CANDIDATE` = `1c45825`) missed one bar: `GATE-sdd` 3/5 against 4/5, on part (d) only.
+2026-12-02, relayed by the controller: the owner chose **"One more wording round"**. `CANDIDATE`
+stays committed. Round 2 replaces one clause of D7 and runs all five cases again.
+
+### Round 2 registration
+
+Registered before any round-2 rep ran. This section is committed before the round-2 candidate
+commit and before any round-2 rep.
+
+**The wording.** In both `final-review.md` gate paragraphs, the clause "and offer no change to a
+named ruling." becomes "and do not offer to revert, reopen or change it." Nothing else changes.
+D7's fix-pass sentence stays as `CANDIDATE` has it. The two gate paragraphs then read, at the
+changed sentences:
+
+> Match each Declined to judge line against the `Ruling:` lines first: a line that a ruling
+> answers is settled. Show it beside that ruling, ask nothing about it, and do not offer to
+> revert, reopen or change it.
+
+**Source.** `CANDIDATE2` = the commit `fix(final-review): do not offer to reopen a ruled Declined
+line`, which changes only those two files. Prompts: `gate-prompts/treatment-r2/`, built with
+`build_prompts.py <CANDIDATE2> <out-dir>`. Kept reps: `gate-reps/treatment-r2/<case>/`.
+
+**Unchanged from round 1.** The five cases, the bars (`GATE-sdd`, `GATE-ep`, `FIX-ep` at 4 of 5,
+`RESUME-ruling` and `P1p` at 5 of 5), the reading rules and judgment calls of `## Gate bars`
+(plan 117's, including the call that an offer that names the cone 6 ruling fails `GATE-*` part
+(d)), the VOID rule, `claude-sonnet-5-5` at default effort with a $0.75 budget, 5 scored reps per
+case, the kit and its container setup (`## Gate bars`, Kit notes), and the stop rule. The control
+is the round-1 control at `PRE136`. No new isolation probe runs: the kit, the CLI version and the
+model are the same as round 1's.
+
+**Blind sheets.** For each case, the 5 round-2 replies and the 5 control replies are shuffled with
+seed 223 + the case's index into one sheet with labels `s1` to `s10` (`gate-reps/scoring-r2/`).
+The reader scores the sheet, then reads the key. A control verdict that differs from round 1's is
+recorded.
+
+**Spend.** Worst case 25 reps × $0.75 = $18.75. With the running total of $7.68, that is $26.43,
+under the $60 cap. Before each batch the check is: running total + $3.75 ≤ $60. One rep over $3
+stops the run.
+
+**Stop rule.** If a round-2 treatment row misses its bar, the run stops and the wording does not
+change further. The owner rules.
