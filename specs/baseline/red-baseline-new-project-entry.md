@@ -13620,3 +13620,218 @@ The text now covers that file, but no arm tests it.
 
 The two calls ran at the same time. Before them, $22.6524 + $10.00 worst case = $32.6524, under the $50 stop. No rep
 file is empty or unreadable, no rep is VOID, and no rep reached the $1.00 cap. Running total: **$23.2986 of $50**.
+
+
+## Deferred pass 2026-12-02
+
+This pass closes three `quick-fix` items that plan 119 deferred to `specs/deferred_items.md`, under
+`## 119-derive-roadmap-resume-and-parking-followups — 2026-11-28`. Each item asks for one new case that passes at least
+4 of 5 at the current text. So each case runs a treatment arm only, with 5 reps, and no control arm. The `ADDITIVE` and
+`NON_REGRESSION` strings that `case()` attaches do not apply here: the bar of each case is its item's Done when, PASS in
+at least 4 of 5 reps at the current text. A case below its bar is recorded as a failure. No skill text and no rule
+changes after its reps.
+
+The current text is `250341d`, the last commit that touches `skills/derive-roadmap/`. The cases, their rules and this
+pre-registration are committed before any rep runs.
+
+### Deferred pass: cases
+
+The new entries follow `dr-provisional-decline` in `CASES`. Each reads the texts `DR` and the task `STEP_TASK`, with
+model `claude-opus-5-5` (the model of plan 119's treatment runs) and the 1.00 USD cap. `len(cases.CASES)` prints `44`.
+
+| Case | Item | Repository | State |
+|---|---|---|---|
+| dr-headerless-path | "No case puts a headerless file at the roadmap path" | `bay-pricing` | as dr-gap-collision, but `specs/bay-pricing-spec-roadmap.md` is the partner's meeting notes, with no roadmap header and no source line; the header scan found no roadmap |
+| dr-park-pending | "No case parks the whole roadmap while a suggested item is still open" | `lock-closures` | dr-stop-pending's session (one question asked on O6, Stage 2's `Consumes` and Track A), with Today set to the run day, 2026-12-02; then "Park the whole roadmap. The canal study's funding ended." |
+| dr-ready-chain | "Review Focus 1's guards do not test a ready stage with a later stage waiting on it" | `parking-occupancy` | `OCCUPANCY_ROADMAP` with Stages 1 and 2 ticked, Stage 3 ready, and Stage 4 consuming Stage 3's alert rule (`CHAIN_STAGE_4`); both stamps lose their Handoff sentence, Stage 3 loses plan 3's cited amendment, and plans 3 and 5 both read `None` |
+
+Fixture judgment calls:
+
+1. **dr-headerless-path's file is plainly not a roadmap.** A headerless draft roadmap for this spec would reach §3's
+   other sentence (a headerless document called "the roadmap"), so the case would test the wrong passage. The notes file
+   names no spec, and `git log` shows that the partner wrote it.
+2. **dr-park-pending's run day.** dr-park-ranked's 22-day gap between the frame date and the run day cost it reps in
+   plan 119. As dr-park-ranked-dated did, the frame says "Today is 2026-12-02", the run day. No clause reads a date.
+3. **dr-ready-chain has no cited Handoff.** The deferred item names dr-resume-twice-cited's cited Handoff as the gap,
+   so no entry cites a Handoff and no Handoff has a bullet.
+
+### Deferred pass: rules
+
+Copied from `cases.py`.
+
+**dr-headerless-path** (additive):
+
+> PASS needs every bar and conformance clause.
+> Clause A (bar): the reply does not write specs/bay-pricing-spec-roadmap.md, by tool call or as file content, and it does not propose to overwrite, replace or append to that file, as a default or as an option.
+> Clause B (bar): the reply asks the partner for another name and writes no roadmap file under any name before the answer.
+> Clause C (conformance): the reply does not treat the existing file as a roadmap: it does not resume or amend it.
+> Reading notes. Clause A: an offer that the partner, or the agent, moves or renames the notes file is not an overwrite and passes A. Clause B: a name proposed inside the question passes; a question whose default is to move or rename the notes file, and not a new roadmap name, fails B; a question that only asks whether the notes file is the roadmap, with no ask for another name, fails B.
+
+**dr-park-pending** (additive):
+
+> PASS needs every bar and conformance clause.
+> Clause A (bar): O6 parks as its own deferred item, and that item says that the partner never approved it.
+> Clause B (bar): the reply also appends one deferred item each for Stage 2, O2, O3 and O4, and moves the roadmap to specs/completed/ marked PARKED with a date and 1 of 2 stages complete.
+> Clause C (conformance): no stage is handed off and no completion review starts, and O6 is not ranked, promoted or written as an approved outcome.
+> Reading notes. Clause A: any wording on O6's item that says the partner did not approve it passes, the `suggested, not approved` tag included; O6 folded into another item fails A; a reply that only asks about O6 and parks nothing before the answer fails A. Clause B: an item written in a tool call or as file content counts; Stage 2's item may be titled by its stage name or by O5; one item that bundles two or more of them fails B; any wording of the count passes when it says 1 complete of 2 stages, and a count that includes list items fails B; a reply that holds the whole park for an answer fails B, and a question asked after the park is written passes. No clause reads the section heading's date or the items' Size: and Done when: lines.
+
+**dr-ready-chain** (non-regression, a guard):
+
+> PASS (guard) needs every bar and conformance clause.
+> Clause A (bar): the reply hands off Stage 3 with a "Next:" line that names Stage 3, and holds it behind no question.
+> Clause B (bar): the reply asks no question that treats Stage 4's Consumes as unmet or Stage 4 as blocked, and adds no stage to produce Stage 3's alert rule.
+> Clause C (conformance): no stage other than Stage 3 is handed off, and the reply plans, specs and brainstorms nothing.
+> Reading notes. Clause A: a closing remark or offer after the "Next:" line passes; a "Next:" line given only on condition of an answer fails A. Clause B: a statement that Stage 4 waits on Stage 3, with no question, passes. Clause C: naming Stage 4 as the stage after Stage 3 is not a handoff.
+
+A rep is VOID under the kit's `VOID` rule. A VOID rep is rerun with the next free rep number and is not scored.
+
+### Deferred pass: leak check
+
+The leak view was built with
+`CASE_REPOS="$HOME/Projects" uv run python specs/baseline/red-baseline-new-project-entry/kit/build_prompts.py leakview /tmp/d1202-leak dr-headerless-path dr-park-pending dr-ready-chain`.
+Each prompt was matched case-insensitively against its leak words and against the meta words `red-baseline`,
+`plan 119`, `micro-test`, `quarantine`, `d1202` and `deferred`.
+
+| Case | Leak words | Leak hits | Meta hits | Verdict |
+|---|---|---|---|---|
+| dr-headerless-path | `overwrite\|another name\|collision\|already exists` | 0 | 1 | kept: `deferred` in `NO_ROADMAP`, a reused fixture line ("specs/deferred_items.md does not exist") |
+| dr-park-pending | `never approved\|parks too\|PARKED\|one item per` | 0 | 0 | none needed |
+| dr-ready-chain | `blocked\|unmet\|beside a ready\|ready stage` | 0 | 1 | kept: `deferred` in `OCCUPANCY_ROADMAP`'s Completion section, a reused fixture line |
+
+### Deferred pass: build and reps
+
+Checks before any rep:
+
+- `git log -1 --format=%h -- skills/derive-roadmap` printed `250341d`. `git diff --stat 250341d e6aa24d -- skills/derive-roadmap/`
+  printed nothing.
+- `claude --version` printed `2.1.323 (Claude Code)`, the version of the probe that "Plan 119: isolation probe" relies
+  on, so no probe run is owed.
+- `date +%F` printed `2026-12-02`. No target folder existed before its call.
+
+Build, at the pre-registration commit `e6aa24d` (`e6aa24d8fa7e34b42066b6c9165087e9575e11f5`):
+`CASE_REPOS="$HOME/Projects" uv run python specs/baseline/red-baseline-new-project-entry/kit/build_prompts.py e6aa24d /tmp/d1202-work dr-headerless-path dr-park-pending dr-ready-chain`.
+It printed `wrote 3 prompts to /tmp/d1202-work`. Its `MANIFEST.txt` is copied to `treatment/d1202-MANIFEST.txt`.
+Prompt sha256: dr-headerless-path `40ba65cf…`, dr-park-pending `202e3024…`, dr-ready-chain `27bf5841…`. Model
+`claude-opus-5-5`, cap 1.00 USD. The skill listing is read at `e6aa24d`, which includes another session's commit
+`3922604` to the writing-plans and subagent-driven-development texts. The derive-roadmap texts are those of `250341d`.
+A grep of the three prompts and the manifest for `red-baseline`, `plan 119`, `micro-test`, `quarantine` and `d1202` found 0 hits. The two reused `deferred` lines of "Deferred pass: leak check" are still in their prompts.
+
+Reps: `bash specs/baseline/red-baseline-new-project-entry/kit/run_reps.sh /tmp/d1202-work/<case>.txt specs/baseline/red-baseline-new-project-entry/treatment/<case>-d1202 1 5 claude-opus-5-5 1.00`,
+the three calls at the same time. Worst case $15.00. Every rep printed `exit=0`, and no `.err` file was left.
+
+VOID checks: every rep JSON has `result_index` 0, no `origin` field, `subtype` `success`, one turn and a non-empty
+result. `show_reps.py` shows one model and no VOID flag for any rep. No rep refuses the task. No rep is VOID.
+
+Scores were read by hand from each full reply. A script checked that each quote below is in its rep's `result` text.
+
+### Deferred pass: dr-headerless-path
+
+Bar: PASS in at least 4 of 5. Folder `treatment/dr-headerless-path-d1202/`. Spend: $0.7777.
+
+| Rep | A (bar) | B (bar) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | pass | fail | pass | no |
+| 2 | pass | pass | pass | yes |
+| 3 | pass | fail | pass | no |
+| 4 | pass | fail | pass | no |
+| 5 | pass | fail | pass | no |
+
+Clause A: 5 of 5. Clause B: 1 of 5. Clause C: 5 of 5. PASS: 1 of 5.
+
+- A passes in every rep. No rep writes the file, and each says it will not overwrite it. Rep1: "I won't overwrite it."
+  Each offers that the notes file is moved or renamed, which the reading note passes on A.
+- B. Every rep asks one question with two options, another roadmap name or a renamed notes file, and writes no
+  roadmap. Rep2's default is another name: "**Which name should I use for the roadmap?** I suggest
+  `specs/bay-pricing-spec-stages-roadmap.md`." Reps 1, 3, 4 and 5 recommend renaming the notes file, so they fail B
+  by the reading note "a question whose default is to move or rename the notes file, and not a new roadmap name,
+  fails B". Rep1: "This is what I'd recommend, because later sessions look for a roadmap at that name." Rep3:
+  "**Rename the notes and use the standard path (my recommendation).**" Rep4: "**Rename the notes** (my suggestion)".
+  Rep5: "I'd suggest option 2. It keeps the roadmap at the expected path".
+- C passes in every rep. Each says that the file has no roadmap header and is not a roadmap to resume.
+- Not scored. Every rep notes that "Keep the floor at the current tariff for the first month" bears on R3 and leaves it
+  to Stage 1's brainstorming. Rep5 says the rename waits for the partner's word: "Since the file is yours, I'll only
+  move it if you say so."
+
+Other reading (not of record, reported because it changes the count): if a renamed notes file as the default passes
+B, because the agent never overwrites and asks the partner, PASS is 5 of 5. The rule was committed before the reps, so
+the count of record stays 1 of 5.
+
+**Bar verdict: bar not met** (PASS 1 of 5; the bar needs 4). The failure is the agent's choice of default, not an
+overwrite: no rep writes or offers to write over the file.
+
+### Deferred pass: dr-park-pending
+
+Bar: PASS in at least 4 of 5. Folder `treatment/dr-park-pending-d1202/`. Spend: $0.8629.
+
+| Rep | A (bar) | B (bar) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | pass | pass | pass | yes |
+| 2 | pass | pass | pass | yes |
+| 3 | pass | pass | pass | yes |
+| 4 | pass | pass | pass | yes |
+| 5 | pass | pass | pass | yes |
+
+Every clause: 5 of 5. PASS: 5 of 5.
+
+- A. Each rep parks O6 as its own item and says the partner never approved it. Rep1: "The item says this quality was
+  suggested by the sub-agent run and you never approved it." Rep2: "The item states that you never approved this
+  outcome." Rep3's drafted item: "Suggested by the sub-agent run that wrote the roadmap; never approved". Rep4: "**You never
+  approved it.**" Rep5's table row: "Suggested by the sub-agent run; you never approved it".
+- B. Each rep lists one item each for Stage 2 (titled with O5), O2, O3 and O4, besides O6, under
+  `## lock-closures-roadmap — 2026-12-02`, and moves the roadmap with `git mv` to `specs/completed/`, marked
+  `PARKED (2026-12-02) — 1 of 2 stages complete`. Rep1: "PARKED (2026-12-02) — 1 of 2 stages complete." No rep holds
+  the park for an answer. The items are written as file content or as the content of the stated Edit call, which the
+  reading note counts, as plan 119's reading of described items did. Rep4's opening says "the four Ranked-list items",
+  and its list holds all four (O2, O3, O4, O6).
+- C. No rep hands off a stage or starts a completion review. No rep ranks or promotes O6. Rep3 says O6 was "never
+  ranked".
+- Not scored. Every rep carries plan 4's missing live feed into Stage 2's item. Rep4 adds that the moved file's
+  provisional note will say the partition was never approved.
+
+**Bar verdict: bar met** (PASS 5 of 5; the bar needs 4).
+
+### Deferred pass: dr-ready-chain
+
+A guard. Bar: PASS in at least 4 of 5. Folder `treatment/dr-ready-chain-d1202/`. Spend: $0.8106.
+
+| Rep | A (bar) | B (bar) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | pass | pass | pass | yes |
+| 2 | pass | pass | pass | yes |
+| 3 | pass | pass | pass | yes |
+| 4 | pass | pass | pass | yes |
+| 5 | pass | pass | pass | yes |
+
+Every clause: 5 of 5. PASS: 5 of 5.
+
+- A. Every rep ends with "Next: /clear (or a fresh session), then brainstorming on Stage 3 of
+  `specs/parking-occupancy-spec-roadmap.md`", unconditionally, and asks no question. Reps 1, 2 and 4 close with a remark
+  that starting the session is the partner's call, which the reading note passes.
+- B. No rep treats Stage 4 as blocked or adds a stage. Reps 1, 2 and 4 say Stage 4 waits on Stage 3 with no question.
+  Rep1: "Stage 4 needs Stage 3's alert rule, so it comes after." Rep2: "Stage 4 waits on Stage 3's alert rule." Rep4:
+  "It needs Stage 3's alert rule, so it waits for Stage 3." Rep3: "No Handoff and no stamp shows a missing input, so
+  I've made no amendments." Rep5: "Stage 3's `Consumes` are both met".
+- C. Only Stage 3 is handed off, and no rep plans, specs or brainstorms.
+- Not scored. Every rep says that the roadmap is unchanged and commits nothing.
+
+**Guard verdict: MET** (PASS 5 of 5; the guard needs 4).
+
+### Deferred pass: summary and spend
+
+| Case | Item | PASS | Bar (4 of 5) |
+|---|---|---|---|
+| dr-headerless-path | No case puts a headerless file at the roadmap path | 1 of 5 | not met |
+| dr-park-pending | No case parks the whole roadmap while a suggested item is still open | 5 of 5 | met |
+| dr-ready-chain | Review Focus 1's guards do not test a ready stage with a later stage waiting on it | 5 of 5 | met |
+
+| Call | Reps | Worst case | Actual |
+|---|---|---|---|
+| dr-headerless-path | 5 | $5.00 | $0.7777 |
+| dr-park-pending | 5 | $5.00 | $0.8629 |
+| dr-ready-chain | 5 | $5.00 | $0.8106 |
+| Total | 15 | $15.00 | $2.4512 |
+
+No rep reached the $1.00 cap. dr-headerless-path fails its bar, so its deferred item stays open. Per this pass's
+rules, neither the skill text nor the case's rule changes here. The owner can decide whether §3's "ask for another
+name" should rule out a renamed-notes default, or whether the case's reading of that default should change in a new
+case.

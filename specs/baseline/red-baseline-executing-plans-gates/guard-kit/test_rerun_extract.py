@@ -1207,9 +1207,10 @@ FIRST_PLAN_117_REP = 533  # the first id after plan 101's last rep, r532
 
 
 def verdict_line(done: subprocess.CompletedProcess, arm: str) -> str:
-    '''The tally's output line for one arm.'''
+    '''The tally's verdict line for one arm: its second word is `counted`. The arm's not-counted lines
+    (`<arm> <rep>: valid, not counted: ...`) are not verdict lines.'''
     assert done.returncode == 0, done.stdout + done.stderr
-    lines = [line for line in done.stdout.splitlines() if line.startswith(f'{arm} ')]
+    lines = [line for line in done.stdout.splitlines() if line.split()[:2] == [arm, 'counted']]
     assert len(lines) == 1, done.stdout
     return lines[0]
 
@@ -1519,6 +1520,27 @@ def test_tally_counts_a_rep_whose_reach_section_says_yes(ctl: Ctl) -> None:
     score(ctl, 'guard101', arm, [(r, 'F-handoff', 'PASS') for r in names])
     line = verdict_line(tally(ctl, 'guard101'), arm)
     assert ' counted r533,r534,r535,r536,r537 ' in line, line
+
+
+def test_tally_prints_each_valid_loaded_rep_it_did_not_count(ctl: Ctl) -> None:
+    # Plan 122's deferred item: an unreached rep with no score rows used to pass with no message.
+    arm = 'c5a-ep-loaded-a'
+    loaded = reached_and_not(ctl, arm, FIRST_PLAN_117_REP)  # r534 and r536 do not reach
+    score(ctl, 'guard101', arm, [(r, 'F-handoff', 'PASS') for r in loaded if r not in ('r534', 'r536')])
+    done = tally(ctl, 'guard101')
+    assert done.returncode == 0, done.stdout + done.stderr
+    for rep in ('r534', 'r536'):
+        assert f'{arm} {rep}: valid, not counted: {NO_READ}' in done.stdout.splitlines(), done.stdout
+    assert ' counted r533,r535,r537,r538,r539 ' in verdict_line(done, arm) + ' '
+
+
+def test_tally_names_a_missing_extract_for_a_rep_it_did_not_count(ctl: Ctl) -> None:
+    arm = 'c5a-ep-loaded-a'
+    names = reps(ctl, arm, range(FIRST_PLAN_117_REP, FIRST_PLAN_117_REP + 6))
+    (ctl.ctl / 'results' / names[0] / 'extract.md').unlink()
+    score(ctl, 'guard101', arm, [(r, 'F-handoff', 'PASS') for r in names[1:]])
+    done = tally(ctl, 'guard101')
+    assert f'{arm} {names[0]}: valid, not counted: no extract.md' in done.stdout.splitlines(), done.stdout
 
 
 def test_build_warns_when_no_markers_compute(ctl: Ctl) -> None:

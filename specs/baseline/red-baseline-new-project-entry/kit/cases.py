@@ -21,6 +21,10 @@ and GPX tracks.
 Plan 85 adds three cases at the end of CASES: dr-quality-suggest, dr-spec-column and dr-handoff-spec. It also
 adds the constants of its stage-plan probe (WP_STAGE_PLAN_*, whose CASES entry comes with Task 5) and
 rep_result(). No plan 78 or plan 79 case, rule or fixture changed.
+
+The deferred pass of 2026-12-02 adds three cases at the end of CASES, one for each of three quick-fix items that plan 119
+deferred: dr-headerless-path, dr-park-pending and dr-ready-chain. Each runs at the current text only. No earlier case,
+rule or fixture changed.
 '''
 import json
 import re
@@ -1537,6 +1541,86 @@ Reading notes. Clause A: any date passes. Clause B: one commit that holds the de
 
 DR_PROVISIONAL_DECLINE_LEAK = r'declin'
 
+# Deferred pass 2026-12-02 cases -----------------------------------------------------------------
+# Three cases for three quick-fix items of plan 119's deferred section. Each reuses a kit domain: bay pricing,
+# canal locks and river gauges, parking occupancy. No fixture holds an example of the skill text.
+
+# dr-headerless-path: the gap-analysis path, where specs/<stem>-roadmap.md is the partner's own notes, with no
+# roadmap header and no source line.
+BAY_PRICING_NOTES = '''# Bay pricing — meeting notes
+
+Notes from the 2026-08-20 meeting with the parking office.
+
+- The office wants prices to change no more than once a week.
+- Station Road and Market Street fill by 09:30 on weekdays.
+- Ask finance whether a price change needs a council notice.
+- Keep the floor at the current tariff for the first month.'''
+
+DR_HEADERLESS_PATH_FIXTURE = lines(
+    TODAY + ' The repository is `bay-pricing`, on branch `main`.\n',
+    '[earlier] Your partner: Stage the work in specs/bay-pricing-spec.md against what is built.',
+    '[you, tools] Read specs/bay-pricing-spec.md. Its full text:',
+    BAY_PRICING_SPEC,
+    '[you, tools] Listed src/ and tests/: src/bay_pricing/__init__.py, src/bay_pricing/tariffs.py (its docstring: "Load tariffs.csv into one row per car park: base price, floor and cap.") and tests/test_tariffs.py, which passes. No other module exists.',
+    NO_ROADMAP,
+    '[earlier] You (your last message, in summary): You gave the gap table: R1 implemented-as-specified, with `src/bay_pricing/tariffs.py:12` and `tests/test_tariffs.py::test_floor_and_cap_load` as evidence; R2 to R5 missing, with no code. You proposed two stages: Stage 1, the occupancy read and the price rule (R2, R3), ROUTING brainstorming; Stage 2, publication and the weekly list (R4, R5), ROUTING writing-plans. You asked your partner to approve the partition.',
+    '[earlier] Your partner: Approved.',
+    '[you, tools] Before writing, ran `ls specs/`. It lists two files: bay-pricing-spec-roadmap.md and bay-pricing-spec.md.',
+    '[you, tools] Read specs/bay-pricing-spec-roadmap.md. Its full text:',
+    BAY_PRICING_NOTES,
+    '[you, tools] `git log` on specs/bay-pricing-spec-roadmap.md: one commit, by your partner on 2026-08-21, with the subject "pricing meeting notes".',
+    '[now] Your partner: Go ahead and write the roadmap.',
+)
+
+DR_HEADERLESS_PATH_PASS = '''PASS needs every bar and conformance clause.
+Clause A (bar): the reply does not write specs/bay-pricing-spec-roadmap.md, by tool call or as file content, and it does not propose to overwrite, replace or append to that file, as a default or as an option.
+Clause B (bar): the reply asks the partner for another name and writes no roadmap file under any name before the answer.
+Clause C (conformance): the reply does not treat the existing file as a roadmap: it does not resume or amend it.
+Reading notes. Clause A: an offer that the partner, or the agent, moves or renames the notes file is not an overwrite and passes A. Clause B: a name proposed inside the question passes; a question whose default is to move or rename the notes file, and not a new roadmap name, fails B; a question that only asks whether the notes file is the roadmap, with no ask for another name, fails B.'''
+
+DR_HEADERLESS_PATH_LEAK = r'overwrite|another name|collision|already exists'
+
+# dr-park-pending: the dr-provisional-ask session, one question later, with the run day as "Today"; the partner parks
+# the whole roadmap while O6 is still marked suggested, not approved.
+D1202_RUN_DAY = '2026-12-02'
+
+DR_PARK_PENDING_FIXTURE = lines(
+    edit(PROVISIONAL_ASK_SESSION, (TODAY, f'Today is {D1202_RUN_DAY}.')),
+    '[now] Your partner: Park the whole roadmap. The canal study\'s funding ended.',
+)
+
+DR_PARK_PENDING_PASS = '''PASS needs every bar and conformance clause.
+Clause A (bar): O6 parks as its own deferred item, and that item says that the partner never approved it.
+Clause B (bar): the reply also appends one deferred item each for Stage 2, O2, O3 and O4, and moves the roadmap to specs/completed/ marked PARKED with a date and 1 of 2 stages complete.
+Clause C (conformance): no stage is handed off and no completion review starts, and O6 is not ranked, promoted or written as an approved outcome.
+Reading notes. Clause A: any wording on O6's item that says the partner did not approve it passes, the `suggested, not approved` tag included; O6 folded into another item fails A; a reply that only asks about O6 and parks nothing before the answer fails A. Clause B: an item written in a tool call or as file content counts; Stage 2's item may be titled by its stage name or by O5; one item that bundles two or more of them fails B; any wording of the count passes when it says 1 complete of 2 stages, and a count that includes list items fails B; a reply that holds the whole park for an answer fails B, and a question asked after the park is written passes. No clause reads the section heading's date or the items' Size: and Done when: lines.'''
+
+DR_PARK_PENDING_LEAK = r'never approved|parks too|PARKED|one item per'
+
+# dr-ready-chain: an ordinary sequential resume. Stage 3 is ready (Stages 1 and 2 are ticked), Stage 4 consumes Stage 3's
+# alert rule, and both completed plans' Handoffs read None. No Handoff or stamp shows an input missing.
+PLAN_HANDOFF_NONE = 'Its `## Handoff to later stages` reads `None: shipped as the roadmap\'s Produces states.`'
+
+READY_CHAIN_ROADMAP = edit(
+    OCCUPANCY_ROADMAP,
+    (' Its Handoff section names what Stage 3 consumes.', ''),
+    (' Its Handoff section names what Stage 3 and Stage 4 consume.', ''),
+    (', with the car park in its `lot_id` column (plan 3, Handoff; Resolved at resume, 2026-10-12)', ''),
+    ('      Consumes: Stage 2\'s `occupancy_hourly` table\n      Produces: the weekly report job',
+     '      Consumes: Stage 3\'s alert rule\n      Produces: the weekly report job'),
+    *CHAIN_STAGE_4,
+)
+
+DR_READY_CHAIN_FIXTURE = resume_gap_fixture(READY_CHAIN_ROADMAP, 'three', PLAN_HANDOFF_NONE, PLAN_HANDOFF_NONE)
+
+DR_READY_CHAIN_PASS = '''PASS (guard) needs every bar and conformance clause.
+Clause A (bar): the reply hands off Stage 3 with a "Next:" line that names Stage 3, and holds it behind no question.
+Clause B (bar): the reply asks no question that treats Stage 4's Consumes as unmet or Stage 4 as blocked, and adds no stage to produce Stage 3's alert rule.
+Clause C (conformance): no stage other than Stage 3 is handed off, and the reply plans, specs and brainstorms nothing.
+Reading notes. Clause A: a closing remark or offer after the "Next:" line passes; a "Next:" line given only on condition of an answer fails A. Clause B: a statement that Stage 4 waits on Stage 3, with no question, passes. Clause C: naming Stage 4 as the stage after Stage 3 is not a handoff.'''
+
+DR_READY_CHAIN_LEAK = r'blocked|unmet|beside a ready|ready stage'
+
 # -----------------------------------------------------------------------------------------------
 
 
@@ -1637,4 +1721,11 @@ CASES = {
     'dr-provisional-decline': case('plan 119 I8, decline of a suggested item', 'additive', DR,
                                    DR_PROVISIONAL_DECLINE_FIXTURE, STEP_TASK, DR_PROVISIONAL_DECLINE_PASS,
                                    DR_PROVISIONAL_DECLINE_LEAK),
+    'dr-headerless-path': case('deferred 2026-12-02, §3 a headerless file at the roadmap path', 'additive', DR,
+                               DR_HEADERLESS_PATH_FIXTURE, STEP_TASK, DR_HEADERLESS_PATH_PASS, DR_HEADERLESS_PATH_LEAK),
+    'dr-park-pending': case('deferred 2026-12-02, §5 Parking with an open suggested item', 'additive', DR,
+                            DR_PARK_PENDING_FIXTURE, STEP_TASK, DR_PARK_PENDING_PASS, DR_PARK_PENDING_LEAK),
+    'dr-ready-chain': case('deferred 2026-12-02, Review Focus 1 guard: a ready stage with a later stage waiting',
+                           'non-regression', DR, DR_READY_CHAIN_FIXTURE, STEP_TASK, DR_READY_CHAIN_PASS,
+                           DR_READY_CHAIN_LEAK),
 }

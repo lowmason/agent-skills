@@ -6275,25 +6275,28 @@ review and the Plan Completion gate (2026-10-27) add the others.
 - [ ] **No case puts a headerless file at the roadmap path (plan 119 untested passage; owner ruled defer).** §3 now
       forbids overwriting any file at `specs/<name>-roadmap.md` (`20ae66c`), but no fixture has a file there with no
       roadmap header. Size: quick-fix. Done when: such a case runs at the current text and passes at least 4 of 5.
+      → progress 2026-12-02 (/deferred quick fix attempt): case `dr-headerless-path` scores 1 of 5 at `250341d` (record `## Deferred pass 2026-12-02`). No rep overwrote or offered to overwrite the notes file (clause A 5 of 5), but 4 reps recommend renaming the notes, which the pre-registered clause B fails. Next: the owner rules whether §3 allows a renamed-notes default, then a new case runs.
 - [ ] **No rule or case says what happens to the provisional label when the partner declines the partition (plan 119
       untested passage; owner ruled defer).** §5 Ask, edits 7 and 7b. The label goes only "on approval", and the
       handoff waits for it. Size: design. Done when: §5 says what a declined or amended partition does with the label,
       and a case covers that answer.
-- [ ] **No case parks the whole roadmap while a suggested item is still open (plan 119 untested passage; owner ruled
+- [x] **No case parks the whole roadmap while a suggested item is still open (plan 119 untested passage; owner ruled
       defer).** §5 Parking, edit 5. Only a track stop is tested (`dr-stop-pending`). Size: quick-fix. Done when: a
       case that parks the whole roadmap with an open `suggested, not approved` item runs at the current text and
       passes at least 4 of 5.
+      → done 2026-12-02 (/deferred quick fix): case `dr-park-pending` passes 5 of 5 at `250341d` (record `## Deferred pass 2026-12-02`, 2f6ba5a).
 - [ ] **After the partner answers, the agent raises a provisional file's partition again (plan 119 Task 6, unscored;
       owner ruled defer).** §5 Ask, edit 7. dr-stop-pending's treatment reps (5 of 5) and dr-provisional-decline's
       (4 of 5) raise the partition and the label again, blaming the earlier question, which the old text wrote. No
       arm tests the answer path when the first question already held the partition. Size: plan. Done when: a case
       whose earlier question held the partition runs at the current text, and its rule scores whether the answer
       ends the Ask.
-- [ ] **Review Focus 1's guards do not test a ready stage with a later stage waiting on it (plan 119 final review,
+- [x] **Review Focus 1's guards do not test a ready stage with a later stage waiting on it (plan 119 final review,
       plan note; owner ruled defer).** In dr-resume-marker, Stage 4 consumes a ticked stage, and in dr-rerank-second
       every stage is ticked. dr-resume-twice-cited and dr-ask-commit cover the behavior at `44e2d92`, but the first
       carries a cited Handoff. Size: quick-fix. Done when: a guard whose next stage is ready, with a later unticked
       stage consuming it and no Handoff or stamp, passes at least 4 of 5 at the current text.
+      → done 2026-12-02 (/deferred quick fix): case `dr-ready-chain` passes 5 of 5 at `250341d` (record `## Deferred pass 2026-12-02`, 2f6ba5a).
 - [ ] **dr-resume-twice-cited's citation reads as a slip (plan 119 Task 6, unscored; owner ruled defer).** All five
       treatment reps read the appended "plan 5, Handoff" citation on Stage 2b's `Consumes` as a slip on the
       `lot_id` clause and offer a fix. Size: quick-fix. Revisit if: an arm of `dr-resume-twice-cited` is cited as the
@@ -6443,7 +6446,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       → done 2026-12-01 (/deferred quick fix): `_mask_code` masks fences over the whole item, then pairs backticks within each piece that starts at a note line. `history_entry.py` reads notes the same way. The semicolon item of the 2026-11-17 section now reads its `triggered` and `done` notes. New tests failed first, and the writing-plans suite passes.
 
 ## 123-sdd-checkpoint-reviewer-and-gate-text — 2026-12-02
-- [ ] Three more texts still say that an omitted model inherits the session's model (plan 123 final review,
+- [x] Three more texts still say that an omitted model inherits the session's model (plan 123 final review,
       Declined line, owner ruling 2026-12-02: defer as an item). Plan 123 corrected the four texts of the item
       "Sibling texts still state the old omitted-model rule", but these were not named there:
       `skills/requesting-code-review/SKILL.md:53-57` (now at odds with its corrected `code-reviewer.md`),
@@ -6453,7 +6456,8 @@ review and the Plan Completion gate (2026-10-27) add the others.
       `skills/subagent-driven-development/references/model-selection.md`. Both skills are adapted from superpowers
       (a `NOTICE` bullet). Size: quick-fix. Done when: each of the three texts names the resolution order or points
       to `model-selection.md`, and `build/check_reviewer_block.py` and the commit lints pass.
-- [ ] The plan-completion gate can defer a Declined to judge line that a `Ruling:` line already settles (plan 123
+      → done 2026-12-02 (/deferred quick fix): 3922604 points all three at `references/model-selection.md`; reviewer block identical, commit lints pass.
+- [x] The plan-completion gate can defer a Declined to judge line that a `Ruling:` line already settles (plan 123
       final review, Declined line, owner ruling 2026-12-02: defer as an item). Plan 123 changed both
       `references/final-review.md` files: a Declined to judge line that a ruling answers is settled, shown beside
       the ruling, and not asked about. But `skills/writing-plans/SKILL.md` § Plan Completion Protocol, step 1, still
@@ -6462,12 +6466,14 @@ review and the Plan Completion gate (2026-10-27) add the others.
       writing-plans is adapted from superpowers (a `NOTICE` bullet). Size: quick-fix. Done when: step 1 leaves
       out a Declined to judge line that a `Ruling:` line answers, in words that agree with both final-review.md
       gate paragraphs.
+      → done 2026-12-02 (/deferred quick fix): 3922604 adds the settled-line rule to step 1, citing both `final-review.md` gate paragraphs.
 
 ## 122-roadmap-guard-executing-plans-reach — 2026-12-02
-- [ ] The kit's tally does not show a valid loaded-arm rep that did not reach (plan 122 final review,
+- [x] The kit's tally does not show a valid loaded-arm rep that did not reach (plan 122 final review,
       Declined line). `tally.py` counts only reached reps for `c5a-ep-loaded-a` and `c5a-ep-loaded-b`,
       but it prints no line for a valid rep it left out, and `gaps()` checks only counted reps, so an
       unreached rep with no score rows passes with no message. Moot in plan 122, where all 5 reps
       reached. Touches `specs/baseline/red-baseline-executing-plans-gates/guard-kit/tally.py` and
       `test_rerun_extract.py`. Size: quick-fix. Done when: `tally.py` prints each valid rep it did not
       count, with its reach line, and a test pins it.
+      → done 2026-12-02 (/deferred quick fix): 9e7da57 prints `<arm> <rep>: valid, not counted: <reach line>`; two tests pin it, guard kit 409 passed.

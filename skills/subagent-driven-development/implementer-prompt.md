@@ -6,7 +6,8 @@ Use this template when dispatching an implementer subagent.
 Subagent (general-purpose):
   description: "Implement Task N: [task name]"
   model: [MODEL — REQUIRED: choose per SKILL.md Model Selection; an omitted
-         model silently inherits the session's most expensive one]
+         model resolves as references/model-selection.md says, often to the
+         session's most expensive one]
   prompt: |
     You are implementing Task N: [task name]
 

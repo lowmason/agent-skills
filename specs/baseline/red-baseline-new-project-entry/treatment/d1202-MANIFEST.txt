@@ -1,0 +1,5 @@
+arm e6aa24d (e6aa24d8fa7e34b42066b6c9165087e9575e11f5)
+listing brainstorming, creative-thinking, derive-roadmap, describe-critique-methodology, design-architecture, executing-plans, subagent-driven-development, writing-plans, read at the arm's sha
+dr-headerless-path.txt sha256 40ba65cf1e0f614589395da3b78b78954610d2fbd7d031607c07f3ca1be5c40d model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-park-pending.txt sha256 202e30244e87d10a7ce47a8b1fe30a36d6847d66f6690292e3852b01fe459a2f model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-ready-chain.txt sha256 27bf5841da802da1080a4c820e1ab08ffc0dab2d1b9c02405049fd7629644c50 model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md

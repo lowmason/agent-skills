@@ -1241,3 +1241,12 @@ Differences from the design:
 
 Closed earlier deferred items:
 - "Settle the wording and the test gap of the reworded roadmap-stage guard (plan 46" (deferred by 46-sdd-bundle).
+
+## /deferred — 2026-12-02
+
+Closed deferred items:
+- "**No case parks the whole roadmap while a suggested item is still open (plan 119 untested passage; owner ruled" (deferred by 119-derive-roadmap-resume-and-parking-followups): case `dr-park-pending` passes 5 of 5 at `250341d` (record `## Deferred pass 2026-12-02`, 2f6ba5a).
+- "**Review Focus 1's guards do not test a ready stage with a later stage waiting on it (plan 119 final review," (deferred by 119-derive-roadmap-resume-and-parking-followups): case `dr-ready-chain` passes 5 of 5 at `250341d` (record `## Deferred pass 2026-12-02`, 2f6ba5a).
+- "Three more texts still say that an omitted model inherits the session's model (plan 123 final review," (deferred by 123-sdd-checkpoint-reviewer-and-gate-text): 3922604 points all three at `references/model-selection.md`; reviewer block identical, commit lints pass.
+- "The plan-completion gate can defer a Declined to judge line that a `Ruling:` line already settles (plan 123" (deferred by 123-sdd-checkpoint-reviewer-and-gate-text): 3922604 adds the settled-line rule to step 1, citing both `final-review.md` gate paragraphs.
+- "The kit's tally does not show a valid loaded-arm rep that did not reach (plan 122 final review," (deferred by 122-roadmap-guard-executing-plans-reach): 9e7da57 prints `<arm> <rep>: valid, not counted: <reach line>`; two tests pin it, guard kit 409 passed.
