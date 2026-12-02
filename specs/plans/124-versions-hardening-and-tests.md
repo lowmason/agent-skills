@@ -21,7 +21,7 @@ The design record of the code is `specs/completed/package-versions.md` (R3.5 exi
 - Single quotes, f-strings, 4-space indent (`rules/clean-code-python.md`). Named constants for HTTP codes (G25).
 - A test source never spells the interpreter flag and a Python version together, because `versions.py check` reads `build/`. Build such text from parts, as `FLAG = '--python'` does in `build/test_versions_check.py`.
 - Test command: `uv run python build/run_suites.py build -- <test file>[::<test name>] -q`, from the repo root. Each task states its test delta as `+N`. Never write an absolute total.
-- Out of scope: plan 66's D14 (whether the 3.15 `drift` pass may set exit 1), the `h5py` cp315 wheel, and every other deferred item. Do not change D14's rule that either `drift` pass can set exit 1.
+- Out of scope: plan 66's D14 (whether the 3.15 `drift` pass may set exit 1), the `h5py` cp315 wheel, and every other deferred item. Do not change D14's rule that either `drift` pass can set a failing exit status. F1 changes which failing status a failed install gives (2 in place of 1), and the owner reviews that under F1.
 - The freeze date and the pins in `build/versions.toml` do not change in this plan.
 - Before each commit, run `bash build/run_commit_lints.sh`. Expected: `commit lints passed`.
 
@@ -38,7 +38,7 @@ The design record of the code is `specs/completed/package-versions.md` (R3.5 exi
 None.
 
 Defaults that this plan settles, for the owner's review at plan review (not owner decisions yet):
-- **F1, item 1(b).** R3.5 requires exit 2 for a network failure in `drift` only. `verify` must only exit non-zero, and the module docstring promises 2. This plan adds an install-only warm-up before each gate step of `verify` and `drift`. A failed warm-up is an install failure: the step is reported as `cannot install`, the run goes on with the other steps, and the run exits 2. The `suites` step installs inside `run_suites.py`, so its install failures stay a gate failure (exit 1), and the module docstring says so. Applied in: Task 2.
+- **F1, item 1(b).** R3.5 requires exit 2 for a network failure in `drift` only. `verify` must only exit non-zero, and the module docstring promises 2. This plan adds an install-only warm-up before each gate step of `verify` and `drift`. A failed warm-up is an install failure: the step is reported as `cannot install`, the run goes on with the other steps, and the run exits 2. The `suites` step installs inside `run_suites.py`, so its install failures stay a gate failure (exit 1), and the module docstring says so. **This changes what the red weekly job reports today.** The 3.15 pass fails because `tensorstore` and `h5py` publish no cp315 wheels. Under F1 the `jax-cpu` warm-up fails there, the report shows `| jax cpu examples | cannot install |`, and `drift` exits 2 where it exits 1 now. Applied in: Task 2.
 - **F2, item 1(d), `--no-freeze`.** `run` and `verify` with `--no-freeze` set `UV_NO_CONFIG=1`, as `drift` does, so the flag means no cutoff. The help text loses its caveat. Applied in: Task 2.
 - **F3, item 1(d), `--pin` outside the gate.** `run GATE --pin PKG==X` where `PKG` has a `[packages]` entry but is not in `GATE` is refused: exit 2, with a message that names the package and the gate. Applied in: Task 2.
 - **F4, item 1(c), version strings.** `drift` compares the leading dotted-integer release part of each version (`1.6.0.post1` compares as `1.6.0`). A version with no such part gets the row flag `cannot compare <value>`, and the run continues. The flag does not change the exit status. Applied in: Task 3.
@@ -90,7 +90,7 @@ Item 1(a), item 1(b) (F1), item 1(d) parts 1 and 4 (F3, F2), and the item 2 gaps
   - `NO_CONFIG_ENV = {'UV_NO_CONFIG': '1'}`, which `drift`, `cmd_run --no-freeze` and `cmd_verify --no-freeze` merge into `os.environ`.
   - `drift` and `cmd_verify` exit 2 when `uninstallable` is not empty, and that beats a failed gate. `drift`'s report renders such a step as `| <label> | cannot install |`. `cmd_verify` prints `verify could not install: <labels>`.
 
-- [ ] **Step 1: Extend the stub.** The `STUB` script appends `os.environ.get('UV_NO_CONFIG', '')` and its stdin (read only for `compile`) to a second log, `uv.env`, one JSON line per call: `{"no_config": ..., "stdin": ...}`. `Stub.env()` returns those lines. Add a config key `warmup_rc`: when the argv ends with `['python', '-c', 'pass']`, the stub exits with it. Keep `calls()` unchanged, so the existing tests stay as they are.
+- [ ] **Step 1: Extend the stub.** The `STUB` script appends `os.environ.get('UV_NO_CONFIG', '')` and its stdin (read only for `compile`) to a second log, `uv.env`, one JSON line per call: `{"no_config": ..., "stdin": ...}`. `Stub.env()` returns those lines. Add a config key `warmup_rc`, default 0 and independent of `run_rc`: when the argv ends with `['python', '-c', 'pass']`, the stub exits with it. With the default, `test_drift_exits_1_when_a_gate_fails`, `test_verify_runs_every_step_and_exits_1_when_one_fails` and `test_drift_main_prints_the_report_and_returns_its_status` keep their exit 1. Keep `calls()` unchanged, so the existing tests stay as they are.
 
 - [ ] **Step 2: Write the failing tests:**
   - `test_verify_refuses_a_late_pin_of_a_package_in_no_gate`: use `GOOD` plus `epsilon = '3.0'` in `[packages]` and in no gate. A `fake_pypi` returns an upload on 2026-10-25 for `/epsilon/` and on 2026-10-01 for the rest. `main(['verify', '--pin', 'epsilon==3.1'])` returns 2. stderr holds `epsilon 3.1: uploaded 2026-10-25, after the freeze date 2026-10-19`, and `stub_uv.calls() == []`.
@@ -186,18 +186,18 @@ The item 2 gaps in `build/test_versions_check.py`. No code change is expected. `
 - Consumes: `cite(tmp_path, text, historical=None)`, `V`, `TOML` in `build/test_versions_check.py`.
 
 - [ ] **Step 1: Add the cases.** The file pins `numpyro = '0.22.0'` and `polars = '2.0.0'`.
-  - Add to the `test_a_range_that_misses_the_files_version_fails` list: `numpyro~=0.22.1` (the lower bound of `~=` at three parts), `numpyro~=0.23` (the lower bound at two parts), `polars~=1.0` (the two-part major wildcard misses a 2.x pin), and `polars!=2.0` (`!=` at coarser precision).
+  - Add to the `test_a_range_that_misses_the_files_version_fails` list: `numpyro~=0.22.1` (the lower bound of `~=` at three parts), `numpyro~=0.23` (the lower bound at two parts), `polars~=1.0` (the two-part major wildcard misses a 2.x pin), and `orbax-checkpoint!=0.12` (`!=` at coarser precision, against `0.12.8`; a pin with a non-zero last part, so zero padding cannot hide the case).
   - Add to the `test_a_range_that_holds_the_files_version_passes` list: `polars!=2.1` (`!=` at coarser precision, against a three-part pin), `Polars 1.0 or newer` and `Polars 1.0 or above`.
   - `test_a_v_prefixed_citation_is_read`: `Polars v2.0` passes, and `Polars v1.42` gives one finding that holds `'Polars v1.42'`.
   - `test_or_newer_and_or_above_below_the_file_fail`: `Polars 2.1 or newer` and `Polars 2.1 or above` each give one `outside this range` finding.
-  - `test_python_citations_follow_the_files_dev_python`: `versions.parse(TOML.replace("dev = '3.13'", "dev = '3.14'"))`. Then `Python 3.14` passes, `Python 3.13` gives one finding, and `Python 3.13+` passes.
+  - `test_python_citations_follow_the_files_dev_python`: `V314 = versions.parse(TOML.replace("dev = '3.13'", "dev = '3.14'"))`. `cite()` passes the module-level `V`, so call `vc.check_citations(root, V314, {})` directly. Then `Python 3.14` passes, `Python 3.13` gives one finding, and `Python 3.13+` passes.
 
 - [ ] **Step 2: Run them.** `uv run python build/run_suites.py build -- test_versions_check.py -q`. Expected: all pass, +3 test functions and +7 parametrized cases.
 
 - [ ] **Step 3: Prove each one bites.** Write each mutation below as a `task-5-mutant-<K>.patch` and run the subagent-driven-development `mutant-run` helper on them (`skills/subagent-driven-development/scripts/mutant-run`; usage in its header and in `skills/subagent-driven-development/references/mutants.md`). Under executing-plans, apply each mutation by hand, run the test file, and restore it. A mutation that leaves every new test green is a vacuous test: rewrite that test.
   - In `judge`, drop the `compare(current, ver) >= 0 and` half of the `~=` branch. This kills the two lower-bound cases.
-  - In `judge`, replace the `~=` prefix with `ver`. This kills `polars~=1.0`.
-  - In `judge`, make `!=` use `compare(current, ver) != 0`. This kills `polars!=2.0`.
+  - In `judge`, drop the `and (not prefix or starts_with(current, prefix))` guard of the `~=` branch. This kills `polars~=1.0`.
+  - In `judge`, make `!=` use `compare(current, ver) != 0`. This kills `orbax-checkpoint!=0.12`.
   - In `citation_regex`, drop `v?` from `\s+v?`. This kills the `v` test.
   - In `citation_regex`, drop `|newer|above`. This kills the `or newer` and `or above` cases.
   - In `current_versions`, set `current['python'] = '3.13'`. This kills the dev-Python test.
@@ -232,7 +232,7 @@ Item 3. Run this task in the main session or with a subagent that may install pa
 | P2 | plotly.md | `go` traces take `.to_list()` arrays: `Scattergl` and `Sankey` | the two blocks | no error |
 | P3 | plotly.md | `write_html` has no dependency, and `write_image` needs Kaleido | write both into the scratch dir | both files written |
 
-- [ ] **Step 1: Write and run the harness.** Expected: every row PASS.
+- [ ] **Step 1: Write and run the harness.** Run A2 first, or call `alt.data_transformers.enable('default')` right before it: the A1 box-plot block sets `max_rows=None` globally, which would make A2 pass its chart and look like a false claim. Expected: every row PASS.
 
 - [ ] **Step 2: Settle each FAIL.**
   - A FAIL that means the text is wrong on Polars 2.1 (A4 and M3 are the likeliest): rewrite the claim to what the run showed, in the house voice, and re-run that row until it passes.
