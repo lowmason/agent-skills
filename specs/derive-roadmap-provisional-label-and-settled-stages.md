@@ -1,6 +1,6 @@
 # derive-roadmap: the provisional label, settled stages and plan 119's open cases
 
-**Status:** design, awaiting owner approval (2026-12-02).
+**Status:** design, approved by the owner (2026-12-02).
 **Next:** writing-plans, in a fresh session, against this file.
 **Skill:** `skills/derive-roadmap/SKILL.md`, mainly §3 and §5 (Ask: plan 119's edits 7 and 7b).
 **Record and kit:** `specs/baseline/red-baseline-new-project-entry.md` and
