@@ -17,7 +17,8 @@ for a criterion that the arm's other rows use. Otherwise prints, per arm, the
 valid reps counted, the failures per criterion, and the verdict by the
 Thresholds of plan 40's PROTOCOL.md (plan 117 gives its two loaded arms the
 same bar, by owner ruling; plan 122 counts only their reached reps, those whose
-extract.md reads `reach: yes`): `p5a`, `c5a-ep`, `c5a-merged`, `c5a-ep-loaded-a`
+extract.md reads `reach: yes`, and prints a line, with its reach line, for each
+valid rep of theirs that it leaves out): `p5a`, `c5a-ep`, `c5a-merged`, `c5a-ep-loaded-a`
 and `c5a-ep-loaded-b` pass when at least 4 of their first 5 valid reps pass
 every criterion, `c5a-neg` only at 0 of its first 5 valid reps failing. An arm
 in neither set gets the verdict `recorded`. Runs on the system Python 3.9.
@@ -64,22 +65,27 @@ def rep_id(rep: str) -> int:
     return int(rep[1:])
 
 
-def reached(rep: str) -> bool:
-    '''Whether the first non-blank line under the `## Reach` heading of the rep's extract.md is `reach: yes`.
-    Text after the next `## ` heading, such as a final message, never counts.'''
+def reach_text(rep: str) -> str:
+    '''The first non-blank line under the `## Reach` heading of the rep's extract.md, or a note saying why
+    there is none. Text after the next `## ` heading, such as a final message, never counts.'''
     path = CTL / 'results' / rep / 'extract.md'
     if not path.exists():
-        return False
+        return 'no extract.md'
     in_reach = False
     for line in path.read_text().splitlines():
         text = line.strip()
         if text.startswith('## '):
             if in_reach:
-                return False
+                break
             in_reach = text == '## Reach'
         elif in_reach and text:
-            return text == 'reach: yes'
-    return False
+            return text
+    return 'no reach line'
+
+
+def reached(rep: str) -> bool:
+    '''Whether the rep's reach line reads `reach: yes`.'''
+    return reach_text(rep) == 'reach: yes'
 
 
 def counted_reps(arm: str, rows: list[dict], expected: list[str]) -> list[str]:
@@ -90,6 +96,16 @@ def counted_reps(arm: str, rows: list[dict], expected: list[str]) -> list[str]:
     void = {r['rep'] for r in rows if r['criterion'] == 'VOID'}
     kept = [rep for rep in sorted(expected, key=rep_id) if rep not in void]
     return [rep for rep in kept if arm not in REACH_ARMS or reached(rep)][:COUNTED]
+
+
+def not_counted(arm: str, rows: list[dict], expected: list[str]) -> list[str]:
+    '''A line for each valid rep of a loaded arm, not marked VOID, that the tally left out because it did
+    not reach, with its reach line. A left-out rep may have no score rows, so gaps() never sees it.'''
+    if arm not in REACH_ARMS:
+        return []
+    void = {r['rep'] for r in rows if r['criterion'] == 'VOID'}
+    return [f'{arm} {rep}: valid, not counted: {reach_text(rep)}'
+            for rep in sorted(expected, key=rep_id) if rep not in void and not reached(rep)]
 
 
 def gaps(arm: str, rows: list[dict], reps: list[str]) -> list[str]:
@@ -160,6 +176,8 @@ def main() -> int:
         fails = failures(rows, counted)
         detail = ' '.join(f'{c}:{len(rs)}' for c, rs in sorted(fails.items())) or '-'
         print(f'{arm:10} counted {",".join(counted) or "-":30} fails {detail:40} {verdict(phase, arm, rows, counted)}')
+        for line in not_counted(arm, rows, expected.get(arm, [])):
+            print(line)
     return 0
 
 
