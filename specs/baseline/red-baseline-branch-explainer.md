@@ -30,8 +30,16 @@ that `git rev-list --count main..HEAD` equals the commit count and that `git for
 | `p90` | `90-readonly-guard-command-starts` | `d51bf64` | `84efc99` | `claude/quirky-golick-44b138` | 24 | tuning |
 | `p92` | `92-writing-skills-guide-rewrite` | `0b6d34f` | `e382493` | `claude/compassionate-jennings-98ff45` | 15 | tuning |
 | `p84` | `84-spec-derived-acceptance-tests` | `4cae5b2` | `650e13c` | `claude/musing-dhawan-59a2d0` | 16 | held out |
+| `n296` | none | `a4a5451` | `5d96c69` | `claude/cc-guide-023fed` | 1 | plan 125 writer path |
+| `p112` | `112-superpowers-agent-license-travel` | `1ff9258` | `f620eba` | `claude/superpowers-agent-license-travel-cc63d9` | 12 | plan 125 writer path |
 
 `kit/kit.py` holds the full shas.
+
+**Plan 125 fixtures (2026-12-02).** Both exercise a writer path that the four fixtures above never reach.
+`n296` is PR #296, a `/cc-guide` verify branch. It adds no plan and no history entry, so the writer runs with
+`Plan branch: no`. Its diff is `build/cc_guide/baseline.json` and the guide. `p112` is a plan branch whose history
+entry reads `Spec: none`, so the writer has a plan but no spec. Both fixtures built on 2026-12-02 and passed the
+commit-count and ref checks. The older four fixtures carry `Plan branch: yes`.
 
 **Why `p84` is the held-out fixture (plan, C1).** It must have a spec, a plan and a history entry, and be of a kind
 other than the three tuning fixtures. Those are a script plus skill text (80), hook code plus tests (90), and mostly
@@ -204,6 +212,18 @@ estimated cost from the measured mean costs: `9 × (mean_writer + mean_reader + 
 fails after round 2 stops the work, and the results go to the owner. `p84` runs once, after the last round. If it
 fails, the work stops and the results go to the owner. No round tunes against it.
 
+### Plan 125 amendment (2026-12-02)
+
+B1 names its source in the adjudicator prompt and in the treatment's extra B4 sentence. The source depends on the
+fixture. When the history entry names a spec, the source is the spec. This holds for `p80`, `p90`, `p92` and `p84`,
+and the prompt text is byte-identical to round 0. For `p112` the entry reads `Spec: none`, so the source is the plan.
+For `n296` the branch has no plan, so the source is the commit messages and the diff. For `n296` the `<spec>` and
+`<plan>` blocks read `(none: the branch adds no plan)`, the `<history_entry>` block reads `(none)`, and the diff
+leaves out no plan or spec file.
+
+The pass rule for plan 125 item 3: every bar B1 to B5 holds in at least 2 of 3 scored treatment reps on `n296` and
+on `p112`. There is no control arm. The older rules for VOID reps and contested readings apply unchanged.
+
 **Contested readings.** The executor reads every adjudication in full against its bar text. A reading the executor
 disputes is marked contested here, with both readings. It goes to the owner only when it would flip a bar's result on
 a fixture.
@@ -263,6 +283,10 @@ first `claude -p` call. The cost pilot then replaces the estimate.
 - The reader is a model, not the owner.
 - The adjudicator has no tools. It sees no code outside the diff.
 - No fixture tests `Plan branch: no` or `Spec: none`.
+- Plan 125 adds `n296` and `p112` for those two paths. Plan 125 pre-registered them before any rep.
+- Review Focus 5 is open. No fixture probes a `/deferred`-pass branch. Such a branch, for example commit `ee6fb67`,
+  adds a `specs/history.md` entry and no plan. A writer on that branch has a history entry but no plan to read.
+  Neither `n296` (no history entry) nor `p112` (a plan) covers it.
 - The `p90` and `p92` fixture heads hold `specs/history.md` with plan 84's entry, because both merged after plan 84.
   A writer that reads earlier history entries as part of the project map can read it. If an explainer quotes plan 84,
   this record names it as an exposure of the held-out fixture.
