@@ -189,11 +189,16 @@ def test_an_invalid_file_exits_2_with_the_cause(tmp_path, capsys):
 
 STUB = '''\
 #!{python}
-import json, sys
+import json, os, sys
 cfg = json.load(open({config!r}))
 args = sys.argv[1:]
 with open({log!r}, 'a') as log:
     log.write(json.dumps(args) + '\\n')
+stdin = sys.stdin.read() if 'compile' in args else None
+with open({env_log!r}, 'a') as env_log:
+    env_log.write(json.dumps({{'no_config': os.environ.get('UV_NO_CONFIG', ''), 'stdin': stdin}}) + '\\n')
+if args[-3:] == ['python', '-c', 'pass']:
+    sys.exit(cfg.get('warmup_rc', 0))
 if 'compile' in args:
     sys.stdout.write(cfg.get('compile_out', ''))
     sys.stderr.write(cfg.get('compile_err', ''))
@@ -211,9 +216,10 @@ sys.exit(cfg.get('run_rc', 0))
 def stub_uv(tmp_path, monkeypatch):
     bin_dir = tmp_path / 'stub-bin'
     bin_dir.mkdir()
-    config, log = tmp_path / 'stub.json', tmp_path / 'uv.log'
+    config, log, env_log = tmp_path / 'stub.json', tmp_path / 'uv.log', tmp_path / 'uv.env'
     uv = bin_dir / 'uv'
-    uv.write_text(STUB.format(python=sys.executable, config=str(config), log=str(log)))
+    uv.write_text(STUB.format(python=sys.executable, config=str(config), log=str(log),
+                                env_log=str(env_log)))
     uv.chmod(0o755)
     monkeypatch.setenv('PATH', f'{bin_dir}:/usr/bin:/bin')
 
@@ -223,6 +229,9 @@ def stub_uv(tmp_path, monkeypatch):
 
         def calls(self):
             return [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
+
+        def env(self):
+            return [json.loads(line) for line in env_log.read_text().splitlines()] if env_log.exists() else []
 
     stub = Stub()
     stub.set()
@@ -357,6 +366,14 @@ def fake_pypi(uploaded='2026-10-01T10:00:00.000000Z', newest='9.9.9'):
     return fetch
 
 
+WARMUP_TAIL = ['python', '-c', 'pass']
+
+
+def real_calls(stub_uv):
+    '''The uv calls that are not a gate step's warm-up.'''
+    return [call for call in stub_uv.calls() if call[-3:] != WARMUP_TAIL]
+
+
 def test_a_pin_uploaded_after_the_cutoff_names_the_package_and_the_dates():
     v = versions.parse(GOOD)
     late = versions.late_pins(v, ['alpha==1.2.0'], fake_pypi('2026-10-20T00:00:00.000000Z'))
@@ -428,7 +445,7 @@ def test_verify_runs_every_step_and_exits_1_when_one_fails(tmp_path, stub_uv, mo
     monkeypatch.setattr(versions, 'fetch_json', fake_pypi())
     stub_uv.set(run_rc=1)
     assert versions.main(['verify'], root=root) == 1
-    assert len(stub_uv.calls()) == 4          # a failure does not stop the next step
+    assert len(real_calls(stub_uv)) == 4      # a failure does not stop the next step
     err = capsys.readouterr().err
     assert 'verify failed: tier 2 (--api), tier 3 (--run), jax cpu examples, suites' in err
 
@@ -438,18 +455,18 @@ def test_verify_passes_when_every_step_passes(tmp_path, stub_uv, monkeypatch, ca
     monkeypatch.setattr(versions, 'fetch_json', fake_pypi())
     assert versions.main(['verify', '--pin', 'gamma==0.4'], root=root) == 0
     assert capsys.readouterr().out.rstrip().endswith('verify passed')
-    assert stub_uv.calls()[3][-5:] == ['build/run_suites.py', '--all', '--extras', '--pin', 'gamma==0.4']
+    assert real_calls(stub_uv)[3][-5:] == ['build/run_suites.py', '--all', '--extras', '--pin', 'gamma==0.4']
 
 
 def test_verify_runs_the_cpu_examples_of_all_three_jax_skills(tmp_path, stub_uv, monkeypatch):
     monkeypatch.setattr(versions, 'fetch_json', fake_pypi())
     assert versions.main(['verify'], root=make_root(tmp_path)) == 0
-    assert stub_uv.calls()[2][-4:] == ['build/check_jax_examples.py', 'skills/deep-learning/',
+    assert real_calls(stub_uv)[2][-4:] == ['build/check_jax_examples.py', 'skills/deep-learning/',
                                        'skills/evaluate-deep-learning/', 'skills/optimize-jax/']
 
 
-def drift_world(stub_uv, monkeypatch, run_rc=0, compile_rc=0):
-    stub_uv.set(compile_out='alpha==1.5.0\nbeta-two==2.0.0\ngamma==0.5\n', compile_rc=compile_rc,
+def drift_world(stub_uv, monkeypatch, run_rc=0, compile_rc=0, warmup_rc=0):
+    stub_uv.set(warmup_rc=warmup_rc, compile_out='alpha==1.5.0\nbeta-two==2.0.0\ngamma==0.5\n', compile_rc=compile_rc,
                 compile_err='no route to host\n', run_rc=run_rc,
                 pythons=[python_item('3.14.1'), python_item('3.13.9')])
     monkeypatch.setattr(versions, 'fetch_json', fake_pypi(newest='1.5.0'))
@@ -469,7 +486,7 @@ def test_drift_exits_0_when_every_gate_passes_on_both_pythons(tmp_path, stub_uv,
 def test_drift_runs_the_steps_with_the_resolved_pins_and_no_freeze(tmp_path, stub_uv, monkeypatch):
     drift_world(stub_uv, monkeypatch)
     versions.drift(make_root(tmp_path))
-    runs = [call for call in stub_uv.calls() if call[0] == 'run']
+    runs = [call for call in real_calls(stub_uv) if call[0] == 'run']
     assert len(runs) == 8                        # four steps in each of two passes
     first = runs[0]
     assert first[:3] == ['run', '--python', '3.13'] and '--exclude-newer' not in first
@@ -515,6 +532,7 @@ def test_drift_gives_each_step_its_interpreter_and_the_no_config_environment(tmp
         return 0
 
     versions.drift(make_root(tmp_path), runner=runner)
+    seen = [(argv, env) for argv, env in seen if list(argv[-3:]) != WARMUP_TAIL]
     assert len(seen) == 8
     for index, (argv, env) in enumerate(seen):
         assert argv[:3] == ('uv', 'run', '--python') and argv[3] == ('3.13', '3.14')[index // 4]
@@ -535,9 +553,9 @@ def test_verify_with_no_freeze_and_a_python_skips_the_upload_check_and_the_cutof
 
     monkeypatch.setattr(versions, 'fetch_json', offline)
     assert versions.main(['verify', '--python', '3.14', '--no-freeze'], root=make_root(tmp_path)) == 0
-    calls = stub_uv.calls()
+    calls = real_calls(stub_uv)
     assert len(calls) == 4 and all(call[:3] == ['run', '--python', '3.14'] for call in calls)
-    assert all('--exclude-newer' not in call for call in calls)
+    assert all('--exclude-newer' not in call for call in stub_uv.calls())
     assert calls[3][-4:] == ['--extras', '--python', '3.14', '--no-freeze']
 
 
@@ -620,3 +638,78 @@ def test_first_upload_skips_a_file_without_an_upload_time():
         2026, 10, 1, 10, 0, tzinfo=datetime.timezone.utc)
     with pytest.raises(VersionsError, match='PyPI lists no upload time'):
         versions.first_upload([{}], 'alpha==1.2.0')
+
+
+def test_verify_refuses_a_late_pin_of_a_package_in_no_gate(tmp_path, stub_uv, monkeypatch, capsys):
+    root = make_root(tmp_path, GOOD.replace("gamma = '0.5'\n", "gamma = '0.5'\nepsilon = '3.0'\n"))
+    early, late = fake_pypi('2026-10-01T10:00:00.000000Z'), fake_pypi('2026-10-25T10:00:00.000000Z')
+    monkeypatch.setattr(versions, 'fetch_json', lambda url: (late if '/epsilon/' in url else early)(url))
+    assert versions.main(['verify', '--pin', 'epsilon==3.1'], root=root) == 2
+    assert 'epsilon 3.1: uploaded 2026-10-25, after the freeze date 2026-10-19' in capsys.readouterr().err
+    assert stub_uv.calls() == []
+
+
+def test_upload_specs_cover_every_package_and_each_override():
+    assert versions.parse(WITH_OVERRIDE).upload_specs() == [
+        'alpha==1.1.0', 'alpha==1.2.0', 'beta-two==2.0.0', 'gamma==0.5']
+
+
+def test_run_refuses_a_pin_outside_its_gate(tmp_path, stub_uv, monkeypatch, capsys):
+    monkeypatch.setattr(versions, 'fetch_json', fake_pypi())
+    assert versions.main(['run', 'snippets', '--pin', 'gamma==0.6', '--', 'python', 'x.py'],
+                         root=make_root(tmp_path)) == 2
+    err = capsys.readouterr().err
+    assert 'gamma' in err and 'snippets' in err
+    assert stub_uv.calls() == []
+
+
+def test_run_names_an_unknown_gate(tmp_path, stub_uv, capsys):
+    assert versions.main(['run', 'nope', '--', 'python', 'x.py'], root=make_root(tmp_path)) == 2
+    assert "unknown gate 'nope'" in capsys.readouterr().err
+
+
+def test_run_process_reports_a_missing_uv(tmp_path, monkeypatch, capsys):
+    empty = tmp_path / 'empty-bin'
+    empty.mkdir()
+    monkeypatch.setenv('PATH', str(empty))
+    assert versions.run_process(['uv', 'run'], tmp_path) == 2
+    assert capsys.readouterr().err.startswith('cannot start uv')
+
+
+def test_run_with_no_freeze_and_a_python_through_main(tmp_path, stub_uv, monkeypatch):
+    def offline(url):
+        raise AssertionError(f'run --no-freeze must not fetch {url}')
+
+    monkeypatch.setattr(versions, 'fetch_json', offline)
+    argv = ['run', 'snippets', '--python', '3.14', '--no-freeze', '--', 'python', 'x.py']
+    assert versions.main(argv, root=make_root(tmp_path)) == 0
+    calls = stub_uv.calls()
+    assert len(calls) == 1 and calls[0][:4] == ['run', '--python', '3.14', '--with']
+    assert '--exclude-newer' not in calls[0]
+
+
+def test_no_freeze_sets_uv_no_config_for_every_uv_call(tmp_path, stub_uv, monkeypatch):
+    monkeypatch.delenv('UV_NO_CONFIG', raising=False)
+    monkeypatch.setattr(versions, 'fetch_json', fake_pypi())
+    root = make_root(tmp_path)
+    assert versions.main(['verify', '--no-freeze'], root=root) == 0
+    assert versions.main(['run', 'snippets', '--no-freeze', '--', 'python', 'x.py'], root=root) == 0
+    frozen = len(stub_uv.env())
+    assert frozen > 0 and all(line['no_config'] == '1' for line in stub_uv.env())
+    assert versions.main(['run', 'snippets', '--', 'python', 'x.py'], root=root) == 0
+    assert [line['no_config'] for line in stub_uv.env()[frozen:]] == ['']
+
+
+def test_verify_exits_2_when_a_stack_cannot_install(tmp_path, stub_uv, monkeypatch, capsys):
+    monkeypatch.setattr(versions, 'fetch_json', fake_pypi())
+    stub_uv.set(warmup_rc=1)
+    assert versions.main(['verify'], root=make_root(tmp_path)) == 2
+    assert 'verify could not install: tier 2 (--api), tier 3 (--run), jax cpu examples' in capsys.readouterr().err
+    assert len(real_calls(stub_uv)) == 1 and 'build/run_suites.py' in real_calls(stub_uv)[0]   # suites still ran
+
+
+def test_drift_reports_a_stack_it_cannot_install_and_exits_2(tmp_path, stub_uv, monkeypatch):
+    drift_world(stub_uv, monkeypatch, warmup_rc=1)
+    status, report = versions.drift(make_root(tmp_path))
+    assert status == 2
+    assert '| jax cpu examples | cannot install |' in report
