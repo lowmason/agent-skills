@@ -65,9 +65,21 @@ def rep_id(rep: str) -> int:
 
 
 def reached(rep: str) -> bool:
-    '''Whether the rep's extract.md holds the line `reach: yes`.'''
+    '''Whether the first non-blank line under the `## Reach` heading of the rep's extract.md is `reach: yes`.
+    Text after the next `## ` heading, such as a final message, never counts.'''
     path = CTL / 'results' / rep / 'extract.md'
-    return path.exists() and 'reach: yes' in (line.strip() for line in path.read_text().splitlines())
+    if not path.exists():
+        return False
+    in_reach = False
+    for line in path.read_text().splitlines():
+        text = line.strip()
+        if text.startswith('## '):
+            if in_reach:
+                return False
+            in_reach = text == '## Reach'
+        elif in_reach and text:
+            return text == 'reach: yes'
+    return False
 
 
 def counted_reps(arm: str, rows: list[dict], expected: list[str]) -> list[str]:

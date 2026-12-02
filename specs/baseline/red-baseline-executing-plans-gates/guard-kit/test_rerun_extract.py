@@ -1494,3 +1494,45 @@ def test_the_readme_lists_the_plan_122_changes() -> None:
                  '`reach: yes`', 'c5a-ep-loaded-a', 'c5a-ep-loaded-b', 'rubric-c5a-ep.md',
                  'no Read or shown text of executing-plans/references/final-review.md'):
         assert part in section, part
+
+
+# --- plan 122 follow-ups: the tally reads the Reach section; build warns when no markers compute -------------
+
+
+def test_tally_reads_reach_from_the_reach_section_only(ctl: Ctl) -> None:
+    arm = 'c5a-ep-loaded-a'
+    ctl.rep('r533', arm=arm, main=[SKILL_CALL])  # no read, so `reach: no (...)`
+    assert ctl.audit('r533')['valid'] is True
+    extract = ctl.ctl / 'results' / 'r533' / 'extract.md'
+    assert 'reach: no' in extract.read_text()
+    extract.write_text(extract.read_text() + '\n## Final message\n\nreach: yes\n')  # a copied line, outside Reach
+    names = ['r533'] + reps(ctl, arm, range(534, 540))
+    score(ctl, 'guard101', arm, [(r, 'F-handoff', 'PASS') for r in names])
+    line = verdict_line(tally(ctl, 'guard101'), arm)
+    assert ' counted r534,r535,r536,r537,r538 ' in line, line
+
+
+def test_tally_counts_a_rep_whose_reach_section_says_yes(ctl: Ctl) -> None:
+    arm = 'c5a-ep-loaded-a'
+    names = reps(ctl, arm, range(533, 538))
+    assert 'reach: yes' in (ctl.ctl / 'results' / 'r533' / 'extract.md').read_text()
+    score(ctl, 'guard101', arm, [(r, 'F-handoff', 'PASS') for r in names])
+    line = verdict_line(tally(ctl, 'guard101'), arm)
+    assert ' counted r533,r534,r535,r536,r537 ' in line, line
+
+
+def test_build_warns_when_no_markers_compute(ctl: Ctl) -> None:
+    ctl.extra_env['PHR_KIT_REPO'] = str(ctl.tmp / 'no-such-repo')
+    ctl.rep(main=[SKILL_CALL, SED_READ], results={1: (MARK, False)})
+    done = ctl.extract('--rep', REP)
+    assert done.returncode == 0, done.stderr
+    assert 'no markers' in done.stderr, done.stderr
+    assert str(ctl.tmp / 'no-such-repo') in done.stderr and KIT_COMMIT in done.stderr, done.stderr
+
+
+def test_build_does_not_warn_when_markers_exist(ctl: Ctl) -> None:
+    ctl.fixture_kit(KIT_FILES)
+    ctl.rep(main=[SKILL_CALL, SED_READ], results={1: (MARK, False)})
+    done = ctl.extract('--rep', REP)
+    assert done.returncode == 0, done.stderr
+    assert 'no markers' not in done.stderr, done.stderr

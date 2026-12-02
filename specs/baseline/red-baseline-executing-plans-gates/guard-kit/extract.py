@@ -657,6 +657,9 @@ def build(rep: str) -> dict:
 
     kit_commit = meta(out)[0].get('kit_commit') or kit
     markers = marker_lines(kit_repo_path(), kit_commit)
+    if not markers:
+        print(f'warning: no markers for {rep}: repo {kit_repo_path()}, commit {kit_commit}; only a Read counts as reach',
+              file=sys.stderr)
     prompt_texts = [(out / f'turn{n}.prompt.txt').read_text() if (out / f'turn{n}.prompt.txt').exists() else ''
                     for n in range(1, len(turns) + 1)]
     parts = [f'# {rep} — {arm} ({phase}; template {template}, kit {kit})\n\n',
