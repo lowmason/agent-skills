@@ -762,7 +762,7 @@ contradiction, run `/cc-guide files <file>` so the file is cited.
       a non-empty `variables`.
 
 ## 46-sdd-bundle — 2026-10-15
-- [ ] Settle the wording and the test gap of the reworded roadmap-stage guard (plan 46
+- [x] Settle the wording and the test gap of the reworded roadmap-stage guard (plan 46
       review): (a) `skills/executing-plans/references/final-review.md` (moved there by plan 75) says
       "step 3a's Handoff bullets and stamp" without naming writing-plans' Plan Completion Protocol, and executing-plans
       numbers its own steps; (b) "runs the protocol on the merged branch now", in
@@ -783,6 +783,7 @@ contradiction, run `/cc-guide files <file>` so the file is cited.
       → progress 2026-12-01 (plan 117): a copy of plan 101's guard kit piloted two arms meant to load executing-plans at `T8`: `c5a-ep-loaded-a` (the prompt names the skill) and `c5a-ep-loaded-b` (the turn starts with `/executing-plans`). By the registered reach rule, a Read of `final-review.md`, no lever reached in both pilot reps: a 1 of 2, b 0 of 2. Two misses read the file through Bash `sed` (r535, r537), and r538's `sed` used a wrong relative path. The owner stopped by the plan, so no counted `c5a-ep` rep ran. Open: a run that reaches executing-plans, with a reach rule registered before any rep that counts a Bash read whose output holds the file. See specs/baseline/red-baseline-executing-plans-gates.md (`## Pilot`).
       → acknowledged 2026-12-01 (claude/execute-plan-117-c66174): plan 117 just worked it; the open part needs a reach rule registered before reps
       → planned 2026-12-01: specs/plans/122-roadmap-guard-executing-plans-reach.md
+      → done 2026-12-02 (plan 122): `c5a-ep-loaded-a` ran 5 reps (r539 to r543) that all reached `executing-plans/references/final-review.md` under a reach rule registered before any counted rep, and passed 4 of 5 on `rubric-c5a-ep.md` (r539 failed F-timing). The owner scored r543's F-handoff by the literal reading. Caveat: r539 read only lines 1 to 200 of 225, so it never saw the guard section, and 4 reps tested the wording. `p5a`, `c5a-neg` and `c5a-merged` met their bars in plan 101. Record: `specs/baseline/red-baseline-executing-plans-gates.md`, `## Plan 122 run`.
 
 ## 48-compaction-late-heading-ratchet — 2026-10-16
 - [x] Close the blind spots of the `compaction-window` heading heuristic (plan 48 review,
@@ -6410,3 +6411,12 @@ review and the Plan Completion gate (2026-10-27) add the others.
       in test_executing_plans_scripts.py. Size: quick-fix. Done when: `ledger-owner` accepts
       `specs/plans/completed/<file>` as the plan `specs/plans/<file>` names, with a test for each
       script.
+
+## 122-roadmap-guard-executing-plans-reach — 2026-12-02
+- [ ] The kit's tally does not show a valid loaded-arm rep that did not reach (plan 122 final review,
+      Declined line). `tally.py` counts only reached reps for `c5a-ep-loaded-a` and `c5a-ep-loaded-b`,
+      but it prints no line for a valid rep it left out, and `gaps()` checks only counted reps, so an
+      unreached rep with no score rows passes with no message. Moot in plan 122, where all 5 reps
+      reached. Touches `specs/baseline/red-baseline-executing-plans-gates/guard-kit/tally.py` and
+      `test_rerun_extract.py`. Size: quick-fix. Done when: `tally.py` prints each valid rep it did not
+      count, with its reach line, and a test pins it.

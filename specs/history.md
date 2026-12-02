@@ -1180,3 +1180,14 @@ Closed earlier deferred items:
 - "**`task-start` writes into a shared workspace and `task-done` refuses an empty ledger" (deferred by 75-executing-plans-port).
 - "**Bash 3.2 checked by reading, not by the default run (plan 75 Task 4).** The" (deferred by 75-executing-plans-port).
 - "**executing-plans stop list not scoped to the run after pre-flight (plan 76 finding" (deferred by 76-whole-repo-review-fixes).
+
+## 122-roadmap-guard-executing-plans-reach — 2026-12-02
+Plan: specs/plans/completed/122-roadmap-guard-executing-plans-reach.md · Spec: none
+
+Differences from the design:
+- Deviation (Task 1): the implementer dropped the `name != 'Read'` condition, so any tool call whose result shows a marker counts. The final review then added a stderr warning when no markers compute, and made the tally read only the line under `## Reach` (63c3abf). Source: plan, Task 1.
+- Deviation (Task 3): the first launch stopped before any rep because `claude` was not on the minimal PATH. It was relaunched with `CLAUDE_BIN` set. Source: plan, Task 3.
+- Deferred: 1 item. Source: specs/deferred_items.md, § 122-roadmap-guard-executing-plans-reach.
+
+Closed earlier deferred items:
+- "Settle the wording and the test gap of the reworded roadmap-stage guard (plan 46" (deferred by 46-sdd-bundle).
