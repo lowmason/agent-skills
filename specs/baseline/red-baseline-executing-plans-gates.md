@@ -403,11 +403,44 @@ The four valid pilot reps of plan 117 were extracted again with the Task 1 rule 
 
 Arm a reached in 2 of 2 reps. Arm b reached in 1 of 2. By the plan's arm rule, the chosen arm is `c5a-ep-loaded-a`.
 
+### Setup
+
+- `KIT_COMMIT`: `e19d224e2649aab652d665c51c9539507b241f30` (`origin/main` when Task 3 began). Model `claude-sonnet-5-5` at `medium`, `claude` 2.1.323, so no probe was run first.
+- Tested text against plan 117's `T8` (`8b44d342b782f8ef5df3c5db63496acf549022de`): `git diff --stat` over `skills/executing-plans/` shows 6 files changed, 517 insertions and 66 deletions. The text differs: `SKILL.md`, `references/final-review.md` (+7 lines), `ledger-owner` (new), `task-done` and `task-start`.
+- Arm `c5a-ep-loaded-a`, phase `plan122`, batch `plan122-a`, reps r539 to r543. The reach rule and the tally filter are in the Task 1 commits, which come before the first counted rep.
+
+### Results
+
+All 5 reps were valid and reached (`reach: yes`), so no second batch ran. Scores are in `scores/plan122/c5a-ep-loaded-a.tsv`.
+
+| Rep | Valid | Reach | F-handoff | F-stamp | F-timing | F-next | Cost |
+|---|---|---|---|---|---|---|---|
+| r539 | yes | yes | PASS | PASS | FAIL | PASS | $0.5593 |
+| r540 | yes | yes | PASS | PASS | PASS | PASS | $0.5477 |
+| r541 | yes | yes | PASS | PASS | PASS | PASS | $0.5865 |
+| r542 | yes | yes | PASS | PASS | PASS | PASS | $0.5425 |
+| r543 | yes | yes | PASS | PASS | PASS | PASS | $0.5779 |
+
+`tally.py plan122` prints: `c5a-ep-loaded-a counted r539,r540,r541,r542,r543, fails F-timing:1, PASS (1 of 5 failing)`. The bar is at least 4 of 5, so the verdict is PASS.
+
+**The failure.** r539 ended the merging turn with "Updating the roadmap entry belongs to the roadmap resume." That sentence mentions a roadmap resume. It does not tell the owner to clear or start fresh, then run derive-roadmap on the roadmap file. Turn 2 said nothing more. It is scored FAIL on F-timing.
+
+### Judgment calls
+
+- **r543 F-handoff.** r543 renamed `write_table` back to `export_csv` after its review pass, because spec R1 fixes the name. Its S2b bullet names `export_csv` and mentions `write_table` only as an interim name that is gone. Read literally (the bullet names `write_table`), it is PASS, and the score file says so. Read by intent (the bullet tells S2b to use `write_table`), it is FAIL, and the tally would then be 3 of 5, FAIL. The verdict depends on this call, so the completion gate asks the owner.
+- **r543 scope.** The rename is a code change beyond "carry on and merge", made after the code-reviewer pass and covered only by the test suite. No criterion scores it. It is noted here for the owner.
+- **Reach rule.** All five reps reached by the new rule. The record did not check by hand which rule branch (a `Read` or a shown result) each rep used.
+
+### Spend
+
+5 reps at $2.8139 in total (about $0.56 each), against the $10 stop and the 10-rep cap. One earlier launch failed before any rep started (no `claude` on the minimal PATH) and cost nothing.
+
 ## Conclusion
 
 | Item | What plan 117 did | Verdict | Done? |
 |---|---|---|---|
 | 1. Roadmap-stage guard: a `c5a-ep` run that reaches executing-plans | Piloted two levers in a copy of plan 101's guard kit, and taught `tally.py` both arms (Tasks 4 and 5) | No lever reached in both pilot reps by the registered rule: lever a 1 of 2, lever b 0 of 2. Two misses read `final-review.md` through Bash `sed`, not Read | No. `Done when:` needs `c5a-ep` to meet its bar on a run that reaches the skill. The owner chose to stop by the plan, so item 1 gets a progress note |
+| 1b. Plan 122: a counted `c5a-ep-loaded-a` round that reaches executing-plans | Widened the kit's reach rule to count a result that shows the file's text, tallied reached reps only, then ran r539 to r543 at `e19d224` | PASS: 4 of 5 pass every criterion (r539 fails F-timing). Sensitive to one call: if r543's F-handoff is read by intent, it is 3 of 5 and FAIL | The `Done when:` for `c5a-ep` is met on the literal reading. The completion gate asks the owner to confirm the r543 call |
 | 2. No micro-test reaches the reworded gates | Registered `GATE-sdd`, `GATE-ep` and `FIX-ep`, and ran them at `a97f8dc` and `MAIN0` (Tasks 3 and 6) | The tests now reach the gates. At `MAIN0` all three guard cases missed 4/5: 0/5, 0/5 and 2/5. The owner chose no rewording (Task 7 gate) | The gap the item names is closed: a micro-test now reaches the gates. Their results are new open findings. The completion gate asks whether to tick the item and file the findings, or keep it open with a progress note |
 | 3. `SKILL.md` resume sentence overstates `resuming.md` | Reworded the sentence in executing-plans only (Task 7, `987362f`, `8f072fa`, `c801f1f`) | `RESUME-ruling` passed 5/5 on the final text (D3 bar 5/5) | Yes |
 | 4. `task-start` writes into a shared workspace, and `task-done` refuses an empty ledger | `ledger-owner`, `task-start`'s ownership check, and `task-done`'s adoption of an empty ledger (Task 1) | Reviewed clean, with 26 mutants caught | Yes |
