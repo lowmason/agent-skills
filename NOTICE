@@ -1312,6 +1312,22 @@ Changes from upstream:
     (specs/baseline/red-baseline-sdd-checkpoint-reviewer-gates/review-prompts/)
     embed the reviewer's old and new text, upstream-derived parts included
     (MIT, LICENSE-superpowers).
+  - Plan 123 (2026-12-02) also changed the plan-completion gate paragraph
+    of references/final-review.md in subagent-driven-development and in
+    executing-plans, both adapted from superpowers. Each gained a
+    sentence: match each Declined to judge line against the Ruling: lines
+    first. A line that a ruling answers is settled. It is shown beside
+    that ruling, nothing is asked about it, and no revert, reopening or
+    change of it is offered. The executing-plans fix pass also gained a
+    sentence: after the last fix edit, a fix that changes no behavior
+    included, run the documented suite once more before the commit. Two
+    wording rounds ran as micro-tests on Sonnet, five cases with five
+    reps each. The second round met every bar, and the owner approved it
+    on 2026-12-02. The text is local, and no upstream text was taken. The
+    committed prompts
+    (specs/baseline/red-baseline-sdd-checkpoint-reviewer-gates/gate-prompts/)
+    embed the skills' old and new text, upstream-derived parts included
+    (MIT, LICENSE-superpowers).
 
     brainstorming/
     dispatching-parallel-agents/

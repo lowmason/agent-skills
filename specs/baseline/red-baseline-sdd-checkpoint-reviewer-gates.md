@@ -1424,3 +1424,10 @@ lands only on the owner's word.
 - **Privacy.** `sdd-kit/privacy_sweep.py` finds 0 hits in 117 files (all kept gate reps, prompts,
   `show_reps.txt` files and sheets). No kept rep holds `origin`, `session_id`, `uuid` or
   `credential_expires_at`.
+
+### Owner ruling
+
+2026-12-02, relayed by the controller: **"Land it."** The owner saw the round-2 text, the control,
+round 1 and round 2 scores, the note that `FIX-ep` shows no measured lift, and the note that the
+control half of the round-2 sheets was not fully blind. `CANDIDATE` (`1c45825`) and `CANDIDATE2`
+(`1913abf`) stay as committed, and `NOTICE` gains one bullet (Task 7 Step 6).
