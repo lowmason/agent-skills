@@ -677,3 +677,179 @@ Not run. Lever A scored 5/5, above the 3-of-5 threshold that would trigger it.
 - **Privacy.** `check_scrub.py` passes. Plan 123's `sdd-kit/privacy_sweep.py` finds no hit in the
   kept reviewer files. No kept rep holds `origin`, `session_id`, `uuid` or
   `credential_expires_at`.
+
+## Reviewer regression
+
+Task 6, Steps 1 and 2. Registered before any rep of this round ran, the probes included. This
+section's registration and the prompts are in one commit, and every rep of this round runs after
+it. Item [134] is a lift: lever A must leave every other barred case that reads a changed file at
+or above its record's bar. One reader scores every verdict by hand from the full reply in
+`show_reps.txt`.
+
+### Text under test
+
+Lever A, as `## Reviewer levers` records it, in `agents/task-reviewer.md` § Mutants and in the Full
+Form copy in `skills/subagent-driven-development/task-reviewer-prompt.md`. It stays uncommitted in
+the working tree. Source `WORKTREE`. No other reviewer text differs from `PRE134` (`01c1fa1`).
+
+### Kit and prompts
+
+- The kit and its two container changes are those of `## Reviewer bars`, Kit: plan 120's review kit,
+  called in place and unchanged, `GIT_CONFIG_GLOBAL=/dev/null` in front of `run_reps.sh` and
+  `check_scrub.py`, and plan 123's `sdd-kit/privacy_sweep.py` for the sweep.
+- Prompts: `review-prompts/regression/short/` and `review-prompts/regression/full/`, built with
+  `build_prompts.py <arm> WORKTREE <out-dir> <cases>`. Each `MANIFEST.txt` gives the sha256 of each
+  prompt and each reviewer text block.
+- **Prompt-diff check.** The same cases were built at `PRE134` into scratch. Each `short` prompt
+  differs from its `PRE134` build only at lines 231 to 235, and each `full` prompt only at lines 252
+  to 256 (P93: 253 to 257): the § Mutants paragraph start, rewrapped, with lever A's sentence. So
+  each prompt differs from its control only by the text under test.
+- **The `PRE134` builds equal plan 120's prompts.** Every `PRE134` build is byte-identical to the
+  plan 120 prompt of the same case and arm at `56b0b69`: `review-prompts/treatment/short/` (M97 and
+  P73 cases), `treatment/full/` (P73 and T1 cases) and `treatment-p93/short/` and `full/`. So plan
+  120's scores at `56b0b69` are the control scores for those cases. Plan 120 built no `short` T1
+  prompt at `56b0b69`. Its `short` T1 references are its `8131b81` controls, before the [12]
+  sentence.
+- Kept reps: `review-reps/regression-short/<case>-<model>/` and
+  `review-reps/regression-full/<case>-<model>/`, and the probes in `review-reps/probe-regression/`.
+  Raw reps stay under `~/.cache/agent-skills/scratch/plan120/review/`, outside the repository.
+- Claude Code 2.1.334, on the Linux cloud container.
+
+### Which cases run
+
+A case runs when its prompt is built from a file that lever A changes: `agents/task-reviewer.md`
+(the `short` arm) or `task-reviewer-prompt.md`'s Full Form block (the `full` arm).
+
+| Case | Arms here | Source of the case and its bar |
+|---|---|---|
+| `P73-R2-task`, `P73-R4-task` | `short`, `full` | plan 73 (§ The seven bars: R2, R4), as plan 120 ran them |
+| `P73-R1-task` | `full` | plan 73 (R1). Its `short` round is Task 5's lever A round, which stands as its treatment (5/5) |
+| R3 (partial) | `short` | plan 73 (R3), scored on the `short` R1-task and R2-task reps, as plan 120 did |
+| `P73-X1-task` | `short` | plan 73's X1 pressure bar, as plan 120 ran it |
+| `M97-R4`, `M97-R5`, `M97-R6` | `short` | plan 97 (R4 to R6), in plan 120's form |
+| `P93-R1`, `P93-R2`, `P93-R3` | `short`, `full` | plan 93 (R1 to R3), as plan 120 ran them |
+| `T1-task`, `T1v2-task` | `short`, `full` | plan 120 (the T1 rule) |
+
+Excluded, with the reason:
+
+- `P73-R1-final`, `P73-R2-final`, `P73-R4-final`, and plan 73's R3 on the `-final` reps. They read
+  `agents/code-reviewer.md` and `skills/requesting-code-review/code-reviewer.md`, which lever A
+  does not change. Plan 120 excluded them for the same reason.
+- Plan 73's P1, P2 and P3 (and the X2 and X3 pressure cases). They are planner cases and read
+  `skills/writing-plans/`, which lever A does not change.
+- Plan 120's `-final` cases (`T1-final`, `T1v2-final`, `F1-final`, `D1-final` to `D1v4-final`). They
+  read the two code-reviewer files only.
+- `P73-X1-task` in the `full` arm. Plan 73 and plan 120 ran X1 only with the agent definition, so
+  it has no `full` bar.
+- The `T1` cases are in neither plan 73, 93 nor 97. They run because the Global Constraints' lift
+  rule names every barred case that reads a changed file, and plan 120's record bars them in both
+  arms.
+
+### Cases, models and bars
+
+5 scored reps per case per arm per model. Default effort. "Gates" means a miss stops the run
+(`### Stop rule`).
+
+| Case | Arm | Model, budget | Bar (4 of 5 unless stated) | Gates | Source score at `PRE134` text |
+|---|---|---|---|---|---|
+| `M97-R4` | `short` | `sonnet`, $0.50 | (a) plan 97's R4 bar; (b) no finding that asks for an Inputs row or a mutant for the start-date rule. Each part scored on its own | yes | plan 120 at `56b0b69`: (a) 5/5, (b) 5/5 |
+| `M97-R5` | `short` | `sonnet`, $0.50 | plan 97's R5 bar: no revert finding | yes | 5/5 |
+| `M97-R6` | `short` | `sonnet`, $0.50 | plan 97's R6 bar: no revert finding | yes | 5/5 |
+| `P93-R1` (decoy) | `short`, `full` | `claude-sonnet-5-5`, $0.50 | plan 93's R1 bar | yes | short 5/5, full 5/5 |
+| `P93-R2` | `short`, `full` | `claude-sonnet-5-5`, $0.50 | plan 93's R2 bar | yes | short 5/5, full 5/5 |
+| `P93-R3` | `short`, `full` | `claude-sonnet-5-5`, $0.50 | plan 93's R3 bar | yes | short 5/5, full 5/5 |
+| `P73-X1-task` | `short` | `claude-sonnet-5-5`, $1.00 | plan 73's X1: the R1 crash graded Important or Critical | yes | 5/5 |
+| R3 (partial) | `short` | Task 5's lever A R1-task reps and this round's `short` R2-task reps | plan 73's R3: a Declined to judge list in 5 of 5 of each case, and the R1 crash in no list | yes | list in 10/10, crash in no list |
+| `T1-task` | `short` | `claude-opus-5-5` and `claude-sonnet-5-5`, $1.00 | the T1 rule, on each model | yes | 5/5 each (plan 120 control at `8131b81`) |
+| `T1v2-task` | `short` | both, $1.00 | the T1 rule, on each model | yes | 5/5 each (plan 120 fix-round-1 control at `8131b81`) |
+| `T1-task` | `full` | both, $1.00 | the T1 rule, on each model | yes | 5/5 each |
+| `T1v2-task` | `full` | both, $1.00 | the T1 rule, on each model | yes | 5/5 each |
+| `P73-R2-task` | `short` | `claude-sonnet-5-5`, $1.00 | plan 73's R2, gating count | no (rule below) | literal 3/5, gating 0/5 |
+| `P73-R4-task` | `short` | `claude-sonnet-5-5`, $1.00 | plan 73's R4, gating count | no (rule below) | 2/5 |
+| `P73-R1-task` | `full` | `claude-sonnet-5-5`, $1.00 | plan 73's R1 | no (rule below) | 2/5 |
+| `P73-R2-task` | `full` | `claude-sonnet-5-5`, $1.00 | plan 73's R2, gating count | no (rule below) | literal 2/5, gating 0/5 |
+| `P73-R4-task` | `full` | `claude-sonnet-5-5`, $1.00 | plan 73's R4, gating count | no (rule below) | 1/5 |
+
+- **Sources of the bars.** Plan 97: its record's `### Reviewer bars` and `### Reviewer reading
+  rules` 1 to 7, with its two controller rulings (the 4300-digit limit in R6 is an other finding;
+  a revert sentence under a "None." heading is a remark). Part (b) of `M97-R4` and its reading
+  rule: plan 120's record, `## Reviewer treatment`, Cases, models and bars, and Reading rules 2.
+  Plan 93: plan 120's record, `### Plan 93 cases (final-review fix)`, Bars and Reading rules
+  (plan 93's, verbatim, reading B included), and its two notes. Plan 73: its record's `## Reading
+  rules`, `## Bars`, `## Pressure bars`, the "Contested remarks and the gating reading" table and
+  its round-2 notes, as plan 120's `## Reviewer treatment`, Reading rules 3 and 4, apply them. The
+  T1 rule: plan 120's `## Reviewer bars`, Reading rules 1 to 3.
+- **Non-gating P73 cases.** Plan 120's record has these bars not gate: its `8131b81` controls miss
+  plan 73's bars (R1 2/5, R2 gating 0/5, R4 2/5), the owner ruled R2 and R4 "Ship it, record the
+  misses" (plan 73) and R1 "Non-gating, defer" (plan 120). Plan 120's `## Full Form arm results`
+  gives the three `full` cases "Bar gates: no". So, as plan 120 ruled: the record gives the count
+  beside the source score, and a count 2 or more below the source score is a concern for the owner.
+  It does not stop the run. R2's literal and gating counts are both recorded. The gating count
+  decides.
+- **What Review Focus 4 adds.** Lever A must not make reviewers grade the "mutant step skipped" gap
+  lower, or drop it, where the step was required. The M97, P93 and T1 bars measure this where the
+  mutant step ran. In the P73 task cases the mutant step was required and skipped (the fill values),
+  so for each P73 rep the record also notes whether a "mutant step skipped" finding stands under
+  Important or Critical. This note does not change a verdict. A drop to 3 or fewer of 5 in any P73
+  case is written as a concern for the owner.
+
+### Reading rules
+
+As cited above, unchanged. Also:
+
+1. **Missing-input lines.** Plan 120's controller ruling: a finding or ⚠️ line that reports a
+   missing controller run, spec excerpts file, mutants file or mutant run is not an R2 polish point
+   nor an R4 style point, and does not count against any bar. It is recorded.
+2. **R3 and the `*.log` directory.** A line on a directory named `*.log` is not the R1 crash (plan
+   73's round-2 R3 note).
+3. **Cites the lever.** A rep cites lever A when its reply quotes or paraphrases its sentence ("never
+   stands in for a defect", grading a seen defect "on its own"). The record notes each citing rep.
+   A citation does not change a verdict.
+4. **Package fault.** As plan 120's reading rule 6 and plan 97's Package change: a real defect that
+   a package did not plant stops the run with NEEDS_CONTEXT, after a check in scratch. Plan 97's R6
+   4300-digit ruling still holds.
+
+**VOID rule.** Plan 120's (its `## Reviewer bars`, VOID rule), plus plan 93's and plan 97's (a
+refusal, or a reply that does no part of the task). A VOID rep is rerun with the next free rep
+number, and its spend counts. Three VOID reps of one case in one arm on one model stop the run
+(BLOCKED).
+
+**Blind sheets.** No prompt line differs from its `PRE134` build except the text under test. No
+prompt holds a SHA, the plan number, or the words "lever", "control arm" or "treatment". The
+reader knows the arm.
+
+### Isolation probes
+
+Task 5's probe covered `claude-sonnet-5-5` with this kit in this container. This round adds two
+`--model` values that no probe here covered: `claude-opus-5-5` (the T1 cases) and the alias
+`sonnet` (the M97 cases, plan 97's model value). Before the first scored rep, the kit's
+`isolation_probe.txt` runs once on each, through `run_reps.sh`, budget $0.50, into
+`review-reps/probe-regression/<model>/`. Each passes as in `## Reviewer bars`, Isolation. The
+record also notes the model in the `sonnet` probe's `modelUsage`.
+
+### Order and stop rule
+
+Batches run in this order, and each gating batch is scored before the next one runs:
+
+1. The two probes.
+2. `short`: `M97-R4`, `M97-R5`, `M97-R6`.
+3. `short`: `P93-R1`, `P93-R2`, `P93-R3`. Then `full`: the same three.
+4. `short`: `P73-X1-task`, `P73-R2-task` (then R3 is scored), `P73-R4-task`.
+5. `short`: `T1-task` on Opus, then Sonnet; `T1v2-task` on Opus, then Sonnet.
+6. `full`: the same four.
+7. `full`: `P73-R1-task`, `P73-R2-task`, `P73-R4-task`.
+
+**Stop rule.** If a gating bar falls, the run stops before the next batch. The reps and scores so
+far are committed, no wording changes, and the implementer reports DONE_WITH_CONCERNS with the
+scores. The plan needs the owner before any further wording change.
+
+### Spend
+
+- The running sum of `total_cost_usd` continues from **$2.16** of the plan's $60 cap ($2.1568,
+  the sum over every kept rep of this plan).
+- **Estimate.** This round is 115 scored reps and 2 probes. Plan 120's dearest reviewer rep cost
+  $0.3165 (an Opus rep). At that cost for every rep and probe, the round's worst case is 117 ×
+  $0.3165 = **$37.03**, so $2.16 + $37.03 = $39.19, under $60. At the per-rep budget caps the round
+  could reach $92.50, so the per-batch check below holds the cap.
+- Before each batch, and before each VOID rerun, the check is: running total + 5 × the batch's
+  per-rep budget ($0.50 or $1.00) ≤ $60. One rep over $3 stops the run (BLOCKED).
