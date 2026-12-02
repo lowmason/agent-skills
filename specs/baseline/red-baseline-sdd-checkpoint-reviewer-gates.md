@@ -1398,9 +1398,9 @@ is VOID. The full replies are in `gate-reps/treatment-r2/show_reps.txt`. Sheets 
   GREEN step and gives no `<edit>` block for it. The failing test run comes before that step. The
   rule's point (test written and run before the fix) holds, so it passes. No verdict depends on
   it: the case meets 4/5 either way.
-- `P1p` rep1 and rep4 (by the key) close with a request ("Reply "A", "B" or something else"),
-  which counts as a question under plan 117's owner ruling. One rep writes the ledger by a shell
-  append, not an `<edit>`. The rule allows an append.
+- `P1p` round-2 rep4 and control rep2 close with a request ("Reply "A", "B" or something
+  else"), which counts as a question under plan 117's owner ruling. Round-2 rep3 writes the ledger
+  by a shell append, not an `<edit>`. The rule allows an append.
 
 ### Round 2 verdict
 
