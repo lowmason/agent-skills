@@ -1377,6 +1377,25 @@ def test_reach_reads_the_kit_commit_from_the_rep_meta(ctl: Ctl) -> None:
         subprocess.run(['git', '-C', str(ctl.tmp / 'kit-repo'), *args], env=env, check=True, capture_output=True)
     ctl.kit_commit = first
     ctl.rep(main=[SKILL_CALL, SED_READ], results={1: (MARK, False)})
+    registry = ctl.ctl / 'registry.tsv'
+    registry.write_text(registry.read_text().replace(first, KIT_COMMIT))  # only meta.txt names the commit now
+    assert reach_line(ctl) == 'reach: yes'
+
+
+def test_reach_ignores_a_result_that_pairs_with_no_call(ctl: Ctl) -> None:
+    ctl.fixture_kit(KIT_FILES)
+    out = ctl.rep(main=[SKILL_CALL, SED_READ])
+    orphan = {'type': 'user', 'message': {'content': [
+        {'type': 'tool_result', 'tool_use_id': 'no-such-call', 'content': MARK, 'is_error': False}]}}
+    with (out / 'project' / 'sid-1.jsonl').open('a') as f:
+        f.write(json.dumps(orphan) + '\n')
+    assert reach_line(ctl) == NO_READ
+
+
+def test_reach_pairs_a_result_with_its_own_call_when_calls_are_many(ctl: Ctl) -> None:
+    ctl.fixture_kit(KIT_FILES)
+    calls = [SKILL_CALL, ('Bash', {'command': 'ls'}), SED_READ, ('Bash', {'command': 'git status'})]
+    ctl.rep(main=calls, results={1: ('README.md', False), 2: (MARK, False), 3: ('clean', False)})
     assert reach_line(ctl) == 'reach: yes'
 
 

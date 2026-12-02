@@ -393,7 +393,7 @@ def reach_line(transcripts: list[Path], markers: set[str]) -> str:
     '''Whether the rep reached executing-plans (plans 117, 122): `reach: yes` when any transcript, a subagent's
     included, holds a Skill call of executing-plans (or a user turn that invokes it as a slash command) and a
     read of its final-review.md. The read is a Read of a path ending executing-plans/references/final-review.md,
-    as a whole path or after a slash, or any other tool call whose result is no error and no denial and holds a
+    as a whole path or after a slash, or any tool call whose result is no error and no denial and holds a
     marker (marker_lines). Otherwise `reach: no (...)`, naming each part that is missing. A call that only names
     the file, with no result that shows its text, is no read.'''
     loaded = read = False
@@ -406,7 +406,7 @@ def reach_line(transcripts: list[Path], markers: set[str]) -> str:
                 loaded = loaded or (name == 'Skill' and data.get('skill') == REACH_SKILL)
                 path = str(data.get('file_path', ''))
                 read = read or (name == 'Read' and (path == REACH_READ or path.endswith('/' + REACH_READ)))
-                read = read or (name != 'Read' and shows_a_marker(use_id, results, markers))
+                read = read or shows_a_marker(use_id, results, markers)
     missing = ([] if loaded else [REACH_NO_SKILL]) + ([] if read else [REACH_NO_READ])
     return f'reach: no ({"; ".join(missing)})' if missing else 'reach: yes'
 
