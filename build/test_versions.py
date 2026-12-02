@@ -595,6 +595,37 @@ def test_drift_flags_a_version_it_cannot_compare_and_still_runs_the_gates(packag
     assert f' | {newest} | ' in row and row.endswith(f'| {flag} |')
 
 
+@pytest.mark.parametrize('text, expected', [
+    ('1.6.0', '1.6.0'), ('2', '2'), ('1.6.0.post1', '1.6.0'), ('1.2.x', '1.2'), ('3.0rc1', '3.0'),
+    ('latest', None), ('', None), ('v1.2', None),
+])
+def test_release_part_is_the_leading_dotted_integers(text, expected):
+    assert versions.release_part(text) == expected
+
+
+@pytest.mark.parametrize('pinned, newest, flag', [
+    ('6.2', '6.2.4', ''), ('6.2', '6.2', ''), ('6.2', '6.2.0', ''), ('6', '6.9.1', ''), ('6.2.1', '6.2.1', ''),
+    ('6.2', '6.3.0', 'a newer release exists'), ('6', '7.0', 'a newer release exists'),
+    ('6.2', '6.3.0rc1', 'a newer release exists'), ('6.2', '6.10', 'a newer release exists'),
+    ('6.2.1', '6.2', 'cited above the newest release'), ('6.2', '6.1.9', 'cited above the newest release'),
+    ('6', '5.9', 'cited above the newest release'),
+    ('6.2', 'latest', 'cannot compare latest'),
+])
+def test_a_cited_row_flags_a_newer_release_at_the_cited_precision(pinned, newest, flag):
+    assert versions.drift_flag('cited', pinned, '-', newest) == flag
+
+
+@pytest.mark.parametrize('got, newest, flag', [
+    ('1.5.0', '1.5.0', ''), ('1.5', '1.5.0', ''), ('1.6.0', '1.5.0', ''), ('1.10', '1.9', ''),
+    ('1.4.0', '1.5.0', 'resolves below its newest release'), ('1.9', '1.10', 'resolves below its newest release'),
+    ('1.5.0', '1.5.0.post1', ''), ('1.4.0', '1.5.0.post1', 'resolves below its newest release'),
+    ('-', '1.5.0', ''), ('-', 'latest', ''),
+    ('1.5.0', 'latest', 'cannot compare latest'), ('dev', '1.5.0', 'cannot compare dev'),
+])
+def test_a_packages_row_flags_a_resolve_below_the_newest_release(got, newest, flag):
+    assert versions.drift_flag('packages', '1.2.0', got, newest) == flag
+
+
 def test_drift_fetches_each_package_once(tmp_path, stub_uv, monkeypatch):
     drift_world(stub_uv, monkeypatch)
     fetched = []
