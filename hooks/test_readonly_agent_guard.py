@@ -1275,6 +1275,16 @@ def test_listed_assignments_before_git_stay_allowed():
         assert guard.classify(line) is None, line
 
 
+def test_locale_assignments_before_git_are_allowed():
+    for line in ('LC_ALL=C git log', 'LANG=C.UTF-8 git status',
+                 'LANGUAGE=en git log', 'LC_MESSAGES=C git diff',
+                 'LC_CTYPE=C.UTF-8 git log', 'LC_COLLATE=C git ls-files',
+                 'LC_TIME=C git log', 'LC_NUMERIC=C git log',
+                 'LC_MONETARY=C git log', 'env LC_ALL=C git log',
+                 'LC_ALL=C TZ=UTC GIT_PAGER=cat git log'):
+        assert guard.classify(line) is None, line
+
+
 def test_program_naming_assignments_before_git_are_denied():
     for line in ('GIT_EXTERNAL_DIFF=rm git diff', 'GIT_PAGER=rm git log',
                  'PAGER=rm git log', 'GIT_EXEC_PATH=/tmp/x git status',

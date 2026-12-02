@@ -95,6 +95,17 @@ def test_check_range_end_passes_when_the_next_page_holds_no_entry():
     check_range_end({}, last=25)
 
 
+def test_check_range_end_passes_a_number_only_body_line():
+    # A body line such as `12 34` parses as an entry with no title. Only a titled
+    # entry shows that the contents run on past the range.
+    check_range_end(parse_toc('12 34\n'), last=25)
+
+
+def test_check_range_end_names_a_titled_entry_beside_a_number_only_line():
+    with pytest.raises(ValueError, match=r'page 23 \(20 Late chapter\)'):
+        check_range_end({'1': '', '20': 'Late chapter'}, last=22)
+
+
 def test_check_range_end_refuses_contents_that_run_past_the_range():
     # A range that stops early still passes check_complete: its chapters run from 1
     # without a gap. The page after the range is where the missing tail shows.

@@ -235,10 +235,15 @@ GIT_CONFIG_PROGRAM_VALUES = {
 # names whose value names a program or points git at config, each with the only
 # values allowed. A name in neither denies. GIT_COMMON is no git variable: scripts
 # hold `git rev-parse --git-common-dir` in it. The lists came from a sweep of the
-# commands agents ran; add a name only from such evidence (hooks/README.md).
+# commands agents ran; add a name only from such evidence (hooks/README.md). The
+# locale names (LANG, LANGUAGE, LC_ALL and the POSIX LC_* categories) are the one
+# exception: the owner allowed them without a sighting, since they set only the
+# language and character handling of git's output.
 GIT_ENV_NAMES = frozenset({
     'GIT_COMMON', 'GIT_COMMON_DIR', 'GIT_CONFIG_NOSYSTEM', 'GIT_DIR', 'GIT_INDEX_FILE',
     'GIT_OPTIONAL_LOCKS', 'GIT_TERMINAL_PROMPT', 'GIT_WORK_TREE', 'TZ',
+    'LANG', 'LANGUAGE', 'LC_ALL', 'LC_COLLATE', 'LC_CTYPE', 'LC_MESSAGES',
+    'LC_MONETARY', 'LC_NUMERIC', 'LC_TIME',
 })
 GIT_ENV_PROGRAM_VALUES = {
     'GIT_CONFIG_GLOBAL': frozenset({'/dev/null'}),

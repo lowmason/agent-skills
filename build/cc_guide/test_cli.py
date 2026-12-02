@@ -1194,6 +1194,16 @@ def test_cite_stamps_each_file_at_its_sections_highest_changed_and_writes_only_t
     assert capsys.readouterr() == ('', '')
 
 
+def test_cite_keeps_a_crlf_files_line_endings(world, capsys):
+    repo, cache, _ = world
+    cited(repo, {'hooks/gate.sh': '#!/bin/sh\r\n# cc-guide: alpha.overview @2.1.0\r\nexit 0\r\n'})
+    assert main(cache, 'baseline', 'cite', 'hooks/gate.sh') == 0
+    data = (repo / 'hooks/gate.sh').read_bytes()
+    assert data.count(b'\r\n') == 3 and data.count(b'\n') == 3
+    assert b'@2.1.0' not in data
+    capsys.readouterr()
+
+
 def test_an_editorial_accept_leaves_its_citers_fresh(world, capsys):
     '''F6: an editorial accept moves each citer's recorded hash that matched
     the old text_hash to the new one, so it flags no citer.'''

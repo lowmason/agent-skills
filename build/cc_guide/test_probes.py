@@ -1378,6 +1378,18 @@ def test_save_fixtures_scrubs_a_recorded_run_and_the_replay_reads_it_like_the_ru
         probes.save_fixtures(run_dir, 'guard-liveness', dest)
 
 
+def test_save_fixtures_replaces_a_scratch_folder_name_in_a_side_file(tmp_path):
+    '''A side file is scrubbed of a scratch folder's name as a stream is, so no random suffix reaches a fixture.'''
+    scratch = 'cc-guide-probe-worktree-isolation-ab12cd34'
+    assert probe_checks.SCRATCH_RE.fullmatch(scratch)
+    run_dir, dest = tmp_path / 'run', tmp_path / 'fixtures'
+    write_tree(run_dir, {'worktrees.json': json.dumps({'path': f'<private>/{scratch}/wt'}) + '\n'})
+    probes.save_fixtures(run_dir, 'worktree-isolation', dest)
+    saved = (dest / 'worktree-isolation.sightings.json').read_text(encoding='utf-8')
+    assert scratch not in saved
+    assert json.loads(saved) == {'path': f'<private>/{probe_checks.SCRATCH_MARK}/wt'}
+
+
 def saved_inputs(dest: Path, fixture: str) -> list[dict]:
     '''The input of each Bash call in a saved fixture stream.'''
     events = probe_checks.parse_stream((dest / fixture).read_text(encoding='utf-8'))

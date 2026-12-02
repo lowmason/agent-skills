@@ -462,7 +462,7 @@
       files against the guide (56 rows) and restamped the citation. That was the last file that `cli.py lint`
       listed as STALE, and the lint now prints no `STALE` line. The review table is in
       specs/baseline/red-baseline-writing-skills-guide.md.
-- [ ] Newline handling in the citation reader (plan 43's final review, issue 4, folding in the
+- [x] Newline handling in the citation reader (plan 43's final review, issue 4, folding in the
       CRLF note from Task 5's review). `build/cc_guide/guide.py` (`file_citation`, near line
       306) strips both ends, so a trailing space or `\r` is reported as "an indented citation;
       it starts at column 0". Working-tree reads go through `read_utf8`, which turns CRLF into
@@ -473,6 +473,7 @@
       indentation test, a message of its own for trailing whitespace, one decoding on both read
       paths, and `newline=''` in the `cite` write. Size: quick-fix. Revisit if: a tracked CRLF
       file or a citation line with trailing whitespace appears.
+      → done 2026-12-02 (/deferred quick fix): `file_citation` (`build/cc_guide/guide.py`) reads a `\r` before `\n` as part of the line ending, tests indentation with `lstrip()` and reports trailing whitespace in a message of its own. `Source.read` (`build/cc_guide/state.py`) decodes the working tree and a commit the same way, with no newline translation, and `baseline cite` writes with `newline=''`, so a CRLF file keeps its line endings. New tests in `test_citations.py`, `test_state.py` and `test_cli.py` failed first, and the `cc_guide` suite and `cli.py lint` pass.
 
 ## 44-claude-code-drift-automation — 2026-10-13
 - [x] Split settle.py's report grammar into its own module (plan 44's fix wave, item 14; owner
@@ -4723,7 +4724,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       decides layer 4 for subagent-driven-development and executing-plans, and its plan lands.
       → planned 2026-11-12: specs/plans/93-mutant-checked-tests.md
       → done 2026-11-13 (plan 93): `specs/completed/mutant-checked-tests.md` decides layer 4 for both executors (Design 1, 5 and 7), and plan 93 built it. The subagent-driven controller writes `task-N-spec.md`, the excerpts that the task rests on, before each dispatch (`references/file-handoffs.md`). The implementer prompt's `## Plan Tests and the Spec` has the implementer leave a conflicting plan test as written and report it as DONE_WITH_CONCERNS with both quotes. The controller rules only on a quoted spec sentence, or ledgers `Ruling: (unclear)` for the owner at the completion gate. executing-plans' SKILL.md carries the same case for the inline agent. Fixture F4 of `specs/baseline/red-baseline-mutant-checked-tests.md` met its bar in 5 of 5 treatment reps, against 0 of 5 in the control.
-- [ ] **The statement-readings kit's scorer accepts adjudicator rulings that quote no words (plan 83, final
+- [x] **The statement-readings kit's scorer accepts adjudicator rulings that quote no words (plan 83, final
       review, Codex's finding).** Spec Design 7 in `specs/completed/statement-level-readings.md` has the
       adjudicator quote the words that decide each case, or rule `unclear`. The kit's scorer
       (`specs/baseline/red-baseline-statement-readings/kit/measure.py`, with `parse_rulings` and `resolve` in
@@ -4735,6 +4736,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       re-score. The fix: score a ruling other than `unclear` whose quote is empty as `unclear`, with a selftest
       that fails first. Size: quick-fix. Revisit if: a plan copies `specs/baseline/red-baseline-statement-readings/kit/`,
       as plan 83 copied plan 81's kit.
+      → done 2026-12-02 (/deferred quick fix): `resolve` in the kit's `compare.py` scores a ruling other than `unclear` whose quote is empty as `unclear`. A new `compare.py selftest` case failed first, and the four kit selftests pass. Plan 83's runs were not re-scored, so no recorded verdict changes.
 
 ## mutant-checked-tests follow-up (no plan; owner request, branch claude/backlog-base-revert-mutant) — 2026-11-12
 - [x] **A "change reverted" mutant, so that a task's new tests must fail on the pre-change code (owner, 2026-11-12,
@@ -5529,7 +5531,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       `50e0f52`, `168da46` or `audit_5-7-26`, each uses the copies' value for it, and the llm-wiki suite
       passes (313 passed on 2026-11-15).
       → done 2026-11-17 (/deferred quick fix): `test_lint_wiki.py` and `schema-template.md` now use the copies' values (`abc0001`, `abc0002`, `abc0004`, `abc0007` and `audit_1-1-26`), taken from the `7370e13` map. No live file under `skills/llm-wiki/` holds the five old values, and the llm-wiki suite passes (313 passed).
-- [ ] **`check_range_end` can stop a book build on a number-only body line (final code review of the
+- [x] **`check_range_end` can stop a book build on a number-only body line (final code review of the
       2026-11-14 `/deferred` pass, Declined to judge; the owner carried it as a watch item).** Since the
       2026-11-14 quick fix, `TOC_LINE_RE` in `build/extract_structure.py` accepts a numbered contents line
       with a page and no title, so `check_complete` can refuse it. `check_range_end` reads page `last + 1`
@@ -5540,6 +5542,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       with a case in `build/test_extract_structure.py`. Size: quick-fix. Revisit if: an
       `extract_structure.py` run stops with "widen the range" and the entry it names on page `last + 1` has
       no title.
+      → done 2026-12-02 (/deferred quick fix): `check_range_end` (`build/extract_structure.py`) counts only entries with a title, so a number-only body line such as `12 34` no longer stops a build. Two new cases in `build/test_extract_structure.py` failed first and pass. The two local book builds were not rerun, since their PDFs are not in this checkout.
 
 ## 99-cc-guide-sections-after-init — 2026-11-15
 - [ ] `baseline drop` leaves the `groups` entry of a group that has left `manifest.toml` (plan 99, spec S2,
@@ -6229,13 +6232,14 @@ review and the Plan Completion gate (2026-10-27) add the others.
       the tool calls, and the case still passes at 4 of 5.
 
 ## 115-cc-guide-probe-upkeep-and-worktree-probe — 2026-11-27
-- [ ] `probes.save_fixtures` (`build/cc_guide/probes.py`) replaces a scratch folder name (`probe_checks.SCRATCH_RE`,
+- [x] `probes.save_fixtures` (`build/cc_guide/probes.py`) replaces a scratch folder name (`probe_checks.SCRATCH_RE`,
       `cc-guide-probe-<id>-<suffix>`) only in `.jsonl` streams, not in side files such as `canaries.json` or a
       sightings file (Task 4 review of plan 115, Declined to judge; the controller deferred it). No committed side
       fixture holds one today, and the `worktree-isolation` sightings file holds no path by test. A name left behind
       is a random suffix, not a private string. Size: quick-fix (run the `SCRATCH_RE` pass in the side-file branch of
       `save_fixtures`). Revisit if: a committed file under `build/cc_guide/probe_streams/` other than a `.jsonl`
       holds a `cc-guide-probe-` name.
+      → done 2026-12-02 (/deferred quick fix): `save_fixtures` runs the `SCRATCH_RE` pass on side files too, so a scratch folder's name becomes `<scratch>` in every fixture. A new test in `build/cc_guide/test_probes.py` failed first, and the `cc_guide` suite passes.
 
 ## 119-derive-roadmap-resume-and-parking-followups — 2026-11-28
 - [ ] **A provisional file loses its label on partition approval while a §1 questions block may still be open (plan
@@ -6295,11 +6299,12 @@ review and the Plan Completion gate (2026-10-27) add the others.
       treats each such shape before a command, then either a wider match in `_classify_assignment`'s callers or a
       README "Not caught" line. Size: plan. Revisit if: a review or a transcript sweep shows such a word before git
       that zsh exports to git.
-- [ ] Harmless names before git that no list holds, such as the locale variables (`LC_ALL`, `LANG`, `LC_*`), are
+- [x] Harmless names before git that no list holds, such as the locale variables (`LC_ALL`, `LANG`, `LC_*`), are
       denied by the read-only guard: `GIT_ENV_NAMES` (`hooks/readonly-agent-guard.py`) lists only `TZ` among them
       (plan 121 final review, Declined to judge; the owner ruled defer at the completion gate). Plan 121's sweep saw
       no such use. It would take adding the names to `GIT_ENV_NAMES`, with an allow test. Size: quick-fix. Revisit
       if: a guarded agent's command is denied for a locale name before git.
+      → done 2026-12-02 (/deferred quick fix): `GIT_ENV_NAMES` (`hooks/readonly-agent-guard.py`) now holds `LANG`, `LANGUAGE`, `LC_ALL` and the POSIX `LC_*` categories, and `hooks/README.md` records them as the owner's exception to the sighting rule. A new allow test failed first, and the `hooks` suite passes under both Pythons.
 
 ## 118-portability-lints-and-skill-checks — 2026-11-28
 - [x] `build/check_links.py`, `build/check_helper_paths.py` and `build/check_reference_tocs.py` (lines 115 and 133)
@@ -6309,10 +6314,11 @@ review and the Plan Completion gate (2026-10-27) add the others.
       catch `UnicodeDecodeError` and print one error line with the path. Size: quick-fix. Done when: each of the
       three lints prints the file's path and exits 1 on a non-UTF-8 file, with a test each.
       → done 2026-12-01 (/deferred quick fix): each lint now names a non-UTF-8 file as `<path>: is not valid UTF-8 (UnicodeDecodeError)` and exits 1, and `check_reference_tocs.py --write` skips such a file, names it and exits 1. One test for each lint (two for the TOC lint) failed first.
-- [ ] `build/check_reference_tocs.py --write` on a file whose `## Contents` is not its first `## ` heading adds a
+- [x] `build/check_reference_tocs.py --write` on a file whose `## Contents` is not its first `## ` heading adds a
       second Contents block and leaves the old one (plan 118 final review, Declined to judge; the owner ruled defer).
       No repo file has this shape, and the lint passes after the write. Size: quick-fix. Revisit if: a `references/`
       file gets a `## Contents` that is not its first `## ` heading.
+      → done 2026-12-02 (/deferred quick fix): `render_toc` (`build/check_reference_tocs.py`) removes a `## Contents` section that is not the first `## ` heading before it writes the new block, so the file keeps one. A new test failed first, and the lint passes on the repo.
 - [x] `skills/bayesian-workflow/references/reporting.md` lost two informative bullet suffixes in its `## Contents`
       (`<slug>/report.md`, and legacy / inline) under the TOC lint's exact-match rule (plan 118 Task 8, controller
       leftover; the owner ruled defer). It would take moving that detail into the headings or the first lines of

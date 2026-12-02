@@ -293,6 +293,12 @@ def test_the_probe_log_header_names_the_four_log_columns():
     assert not state.is_probe_header('Date Version Probe Outcome')
 
 
+def test_a_source_decodes_the_working_tree_and_a_commit_alike(tmp_path):
+    crlf = 'one\r\ntwo\r\n'
+    repo = fixture_repo(tmp_path / 'repo', {'crlf.txt': crlf})
+    assert state.Source(repo).read('crlf.txt') == state.Source(repo, 'main').read('crlf.txt') == crlf
+
+
 def test_a_source_reads_the_working_tree_or_a_commit(tmp_path):
     repo = fixture_repo(tmp_path / 'repo', {'a.txt': 'committed\n', 'sub/b.txt': 'b\n'})
     (repo / 'a.txt').write_text('edited\n')
