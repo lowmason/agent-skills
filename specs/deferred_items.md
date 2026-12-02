@@ -475,32 +475,6 @@
       file or a citation line with trailing whitespace appears.
 
 ## 44-claude-code-drift-automation — 2026-10-13
-- [x] Run drift Stage 3's first jobs (plan 44's Live run). After plan 44 merges, from a fresh
-      worktree (`git -C /Users/lowell/Projects/agent-skills worktree add
-      .claude/worktrees/cc-drift-first-jobs -b chore/cc-drift-first-jobs origin/main`, then a
-      session started there so `/cc-guide` and `cc-guide-verifier` load from its `.claude/`), run
-      steps A–D of the "Live run" section of
-      `specs/plans/completed/44-claude-code-drift-automation.md`: A, triage any untriaged release
-      or block finding; B, `/cc-guide audit models` (A-53, H-57) with the expected positives that
-      section lists; C, the first `files` batch on the three known drifts (the 7 `agents/*.md`
-      files, `hooks/ruff-check.sh`, `hooks/README.md`); D, the owner's review of the uncommitted
-      diff. The section's "Left for later runs" list stays open. In step C, confirm the session
-      holds `agents/explore.md` with `settle --hold` for its Grep and Glob gap (#1), as the
-      retired plan's line 4266 expects. Run 6b tested settle's new files header only on
-      deviations (line 145). Under the earlier header, run 7 held the file for this gap (line
-      142). Size: plan. Done when: Validation 3 passes as plan 44's Task 1 amends it. The
-      owner's decisions on #1 and #2 are recorded, the fixes applied and those files left the
-      backlog, the audit's A/B/C report is in hand, and the owner has reviewed the split diff.
-      → progress 2026-10-13 (`chore/cc-drift-first-jobs`): A has nothing to triage until the
-      first release after 2.1.296. B is done: `/cc-guide audit models` ran and the owner's
-      corrections are applied. C is done: all nine files are reviewed and the three known drifts
-      settled. D, the owner's review of this diff, is left. The item stays open for Validation
-      3's triage bullet, which waits for the next release.
-      → done 2026-10-17 (`claude/elated-taussig-004443`): D landed with lowmason/agent-skills#42
-      (c2867bd). Validation 3's triage bullet is met: `/cc-guide triage` took 2.1.299–2.1.302,
-      the first releases after 2.1.296, with 172 block findings in one packet, and settle exited
-      0 (195 items answered, 4 of 4 releases covered, 0 quotes not found, 0 unparseable, 0 left
-      out; 2.1.299's coverage line stood as written).
 - [x] Split settle.py's report grammar into its own module (plan 44's fix wave, item 14; owner
       deferred 2026-10-13). `build/cc_guide/settle.py` is 726 lines and holds the report grammar
       (`split_row`, `unquote`, `given`, `report_lines`, `header_row`, `none_line`, the `FORMATS`,
@@ -4604,7 +4578,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       → progress 2026-11-27 (plan 113): at `2bd982d`, plan 113's final skill text, the two independent five-rep `dr-tracks` runs pass 5 of 5 each, and the `dr-known-progression-79` run passes 3 of 5 (bar 4). Its two fails leave traceability out of every stage. Its re-run at `171e763` passes 5 of 5. The owner accepted the miss at the completion gate (plan 113, D2). The item stays open: at `2bd982d` the `dr-tracks` runs meet its `Done when:`, and the `dr-known-progression-79` run does not. See specs/baseline/red-baseline-new-project-entry.md (Plan 113: summary). The gap between the two texts has its own item. → item: 113-derive-roadmap-provisional-items-and-folded-requirements — 2026-11-27
       → planned 2026-11-28: specs/plans/119-derive-roadmap-resume-and-parking-followups.md
       → done 2026-11-28 (plan 119): at `44e2d92` the two dr-tracks runs pass 4 and 4 of 5 and dr-known-progression-79 passes 5 of 5, with the owner rulings on Echo and Provenance; the I14 comparison calls plan 113's drop sampling. specs/baseline/red-baseline-new-project-entry.md "Plan 119: I1 runs".
-- [ ] **A block the partner resolved can be raised again at a later resume (plan 79 final review; owner ruled
+- [x] **A block the partner resolved can be raised again at a later resume (plan 79 final review; owner ruled
       defer).** `skills/derive-roadmap/SKILL.md` §5 (the marker, the Ask and Commit bullets). Only an amendment
       cites `plan <id>, Handoff`. A stage added at the Ask is not an amendment, so the marker re-reads that
       Handoff at every later resume, and the rule "unmet when a Handoff or stamp shows its input missing or not
@@ -4615,6 +4589,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       treatment run at 4 of 5.
       → planned 2026-11-28: specs/plans/119-derive-roadmap-resume-and-parking-followups.md
       → progress 2026-11-28 (plan 119, owner ruling at the gate: keep open): edit 3 cites `plan <id>, Handoff` for a change approved at the Ask; dr-resume-twice control 0 of 5, cited treatment 5 of 5; dr-ask-commit's control is clean, so the item stays open. A stage added under the old text is still raised again (0 of 5): a new item in the plan 119 section.
+      → retired 2026-12-02: its Done when is met (dr-resume-twice control 0 of 5, edit 3 landed, cited treatment 5 of 5); the old-form stage case is its own item → item: 119-derive-roadmap-resume-and-parking-followups — 2026-11-28
 - [x] **The gap-analysis path has no overwrite guard (plan 79 final review; outside plan 79's fence).**
       `skills/derive-roadmap/SKILL.md` §3 and the opening of `references/roadmap-format.md`. "Ask for another
       name: never overwrite it" appears only under New-project roadmaps. On the §1 to §3 path, §3 scans only
@@ -4624,7 +4599,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       file that is not this spec's, with a treatment run at 4 of 5.
       → planned 2026-11-28: specs/plans/119-derive-roadmap-resume-and-parking-followups.md
       → done 2026-11-28 (plan 119): §3 now says "If `specs/<name>-roadmap.md` exists, ask for another name: never overwrite it." (`20ae66c`); dr-gap-collision control RED, treatment 5 of 5. specs/baseline/red-baseline-new-project-entry.md "Plan 119: final-review fix (T-r1)".
-- [ ] **The unticked-producer clause and the unusable-output path have no case (plan 79 final review).**
+- [x] **The unticked-producer clause and the unusable-output path have no case (plan 79 final review).**
       `skills/derive-roadmap/SKILL.md` §5 Ask: a `Consumes` is unmet when a Handoff or stamp shows its input
       missing or not built, or when the stage that is to produce it is unticked. No fixture has a blocked
       chain (Stage 3 blocked by a Handoff, Stage 4 consumes Stage 3's output) or an output that shipped but is
@@ -4633,7 +4608,8 @@ review and the Plan Completion gate (2026-10-27) add the others.
       if either fails.
       → planned 2026-11-28: specs/plans/119-derive-roadmap-resume-and-parking-followups.md
       → progress 2026-11-28 (plan 119, owner ruling at the gate: keep open): dr-blocked-chain and dr-unusable-output ran controls and treatments; both controls are clean on the reading "Blocks named in the reply", so edits 2a and 2b were not applied and the Ask text did not change.
-- [ ] **A partial block gets no question about the blocked stage (plan 79 final review; owner decision D4).**
+      → retired 2026-12-02: its Done when is met; both cases ran a control and a treatment, and with clean controls the rule keeps the Ask text as is
+- [x] **A partial block gets no question about the blocked stage (plan 79 final review; owner decision D4).**
       `skills/derive-roadmap/SKILL.md` §5 Ask. The trigger is "none has all its `Consumes` met", which is the
       plan's exact copy of edit 2; D4 as the owner approved it has no "none" condition. With Stage 3 blocked
       and a ready stage on another track, the ready stage is handed off and Stage 3's blocker is not
@@ -4642,6 +4618,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       → progress 2026-11-17 (owner ruling): the Ask also fires for a blocked stage beside a ready one, as D4 was approved, and the Ask text and a case change to match.
       → planned 2026-11-28: specs/plans/119-derive-roadmap-resume-and-parking-followups.md
       → progress 2026-11-28 (plan 119, owner ruling at the gate: keep open): edit 1 puts the owner's ruling in the Ask; dr-partial-block passes 5 of 5 at `44e2d92`, but its control is clean, so the item stays open.
+      → retired 2026-12-02: its Done when is met; the owner ruled, edit 1 puts the ruling in the Ask, and dr-partial-block passes 5 of 5
 - [ ] **A Handoff that amends nothing is re-read at every resume (plan 79 final review; owner decision D6
       item 5).** `skills/derive-roadmap/SKILL.md` §5 marker. A Handoff whose bullets change no entry's fields
       (a trap, a deferred item) is never cited, so each resume reads it again. The owner kept the narrow
@@ -6162,7 +6139,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       question, not a numbered list", and the Ask text states the ruling or a kit clause scores the form.
       → planned 2026-11-28: specs/plans/119-derive-roadmap-resume-and-parking-followups.md
       → done 2026-11-28 (plan 119): the owner ruled (plan 119 D2 item 3) and the Ask states it: numbered points inside one approve-or-amend request are one question (edit 6).
-- [ ] **A provisional roadmap with no suggested item still hands off Stage 1 at its first resume (plan 113 Open
+- [x] **A provisional roadmap with no suggested item still hands off Stage 1 at its first resume (plan 113 Open
       for plan review item 7; owner ruled defer at the completion gate, D5).** `skills/derive-roadmap/SKILL.md`
       §5 and its entry rules. A provisional file, written by a session that could not ask, carries the roadmap
       header, so entry rule 1 sends every later session to §5, Resume. No rule routes such a file back to §4 for
@@ -6175,6 +6152,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       item, and a case covers that path with a control run.
       → planned 2026-11-28: specs/plans/119-derive-roadmap-resume-and-parking-followups.md
       → progress 2026-11-28 (plan 119, owner ruling at the gate: keep open): edits 7 and 7b put a provisional file's partition into the Ask and hold the handoff until the label goes; dr-provisional-none passes 5 of 5, but its control is clean.
+      → retired 2026-12-02: its Done when is met; edits 7 and 7b give §5 the answer, and dr-provisional-none ran a control and passes 5 of 5
 - [x] **The kit's sec-edgar cases depend on an archived clone (plan 113 Fixtures constraint; owner ruled defer at
       the completion gate, D5).** `specs/baseline/red-baseline-new-project-entry/kit/cases.py` (`SEC_SPEC`) pins
       commit `22c6767f`, and `build_prompts.py` reads it under `CASE_REPOS`. That commit is gone from

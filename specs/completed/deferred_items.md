@@ -2943,6 +2943,32 @@ declined as YAGNI (zero instances in a one-page wiki).
       → done 2026-10-13 (/deferred quick fix): step 4 now says to run them in order and one at a
       time, never in a parallel batch, since each `baseline` command rewrites the file.
       `test_skill_files.py` and `check_frontmatter.py` pass.
+- [x] Run drift Stage 3's first jobs (plan 44's Live run). After plan 44 merges, from a fresh
+      worktree (`git -C /Users/lowell/Projects/agent-skills worktree add
+      .claude/worktrees/cc-drift-first-jobs -b chore/cc-drift-first-jobs origin/main`, then a
+      session started there so `/cc-guide` and `cc-guide-verifier` load from its `.claude/`), run
+      steps A–D of the "Live run" section of
+      `specs/plans/completed/44-claude-code-drift-automation.md`: A, triage any untriaged release
+      or block finding; B, `/cc-guide audit models` (A-53, H-57) with the expected positives that
+      section lists; C, the first `files` batch on the three known drifts (the 7 `agents/*.md`
+      files, `hooks/ruff-check.sh`, `hooks/README.md`); D, the owner's review of the uncommitted
+      diff. The section's "Left for later runs" list stays open. In step C, confirm the session
+      holds `agents/explore.md` with `settle --hold` for its Grep and Glob gap (#1), as the
+      retired plan's line 4266 expects. Run 6b tested settle's new files header only on
+      deviations (line 145). Under the earlier header, run 7 held the file for this gap (line
+      142). Size: plan. Done when: Validation 3 passes as plan 44's Task 1 amends it. The
+      owner's decisions on #1 and #2 are recorded, the fixes applied and those files left the
+      backlog, the audit's A/B/C report is in hand, and the owner has reviewed the split diff.
+      → progress 2026-10-13 (`chore/cc-drift-first-jobs`): A has nothing to triage until the
+      first release after 2.1.296. B is done: `/cc-guide audit models` ran and the owner's
+      corrections are applied. C is done: all nine files are reviewed and the three known drifts
+      settled. D, the owner's review of this diff, is left. The item stays open for Validation
+      3's triage bullet, which waits for the next release.
+      → done 2026-10-17 (`claude/elated-taussig-004443`): D landed with lowmason/agent-skills#42
+      (c2867bd). Validation 3's triage bullet is met: `/cc-guide triage` took 2.1.299–2.1.302,
+      the first releases after 2.1.296, with 172 block findings in one packet, and settle exited
+      0 (195 items answered, 4 of 4 releases covered, 0 quotes not found, 0 unparseable, 0 left
+      out; 2.1.299's coverage line stood as written).
 
 ## cc-drift-triage-2026-10-13 (no plan; /cc-guide triage, branch chore/cc-drift-triage-2026-10-13) — 2026-10-13
 
