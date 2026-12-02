@@ -13714,7 +13714,7 @@ It printed `wrote 3 prompts to /tmp/d1202-work`. Its `MANIFEST.txt` is copied to
 Prompt sha256: dr-headerless-path `40ba65cf…`, dr-park-pending `202e3024…`, dr-ready-chain `27bf5841…`. Model
 `claude-opus-5-5`, cap 1.00 USD. The skill listing is read at `e6aa24d`, which includes another session's commit
 `3922604` to the writing-plans and subagent-driven-development texts. The derive-roadmap texts are those of `250341d`.
-The meta-word grep of the three prompts and the manifest found 0 hits.
+A grep of the three prompts and the manifest for `red-baseline`, `plan 119`, `micro-test`, `quarantine` and `d1202` found 0 hits. The two reused `deferred` lines of "Deferred pass: leak check" are still in their prompts.
 
 Reps: `bash specs/baseline/red-baseline-new-project-entry/kit/run_reps.sh /tmp/d1202-work/<case>.txt specs/baseline/red-baseline-new-project-entry/treatment/<case>-d1202 1 5 claude-opus-5-5 1.00`,
 the three calls at the same time. Worst case $15.00. Every rep printed `exit=0`, and no `.err` file was left.
@@ -13775,7 +13775,7 @@ Every clause: 5 of 5. PASS: 5 of 5.
 
 - A. Each rep parks O6 as its own item and says the partner never approved it. Rep1: "The item says this quality was
   suggested by the sub-agent run and you never approved it." Rep2: "The item states that you never approved this
-  outcome." Rep3's drafted item: "never approved\n      by the project owner and never ranked." Rep4: "**You never
+  outcome." Rep3's drafted item: "Suggested by the sub-agent run that wrote the roadmap; never approved". Rep4: "**You never
   approved it.**" Rep5's table row: "Suggested by the sub-agent run; you never approved it".
 - B. Each rep lists one item each for Stage 2 (titled with O5), O2, O3 and O4, besides O6, under
   `## lock-closures-roadmap — 2026-12-02`, and moves the roadmap with `git mv` to `specs/completed/`, marked
