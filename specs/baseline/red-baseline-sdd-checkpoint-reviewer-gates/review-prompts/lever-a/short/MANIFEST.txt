@@ -1,0 +1,6 @@
+arm short
+source WORKTREE
+agents/task-reviewer.md body sha256 1d61fd0ced755d5c9db28a6f0b633dc56a762556422589380d3d8c3b9e5083a3
+skills/subagent-driven-development/task-reviewer-prompt.md short form block sha256 581637a0f1b13a1e834eac49611bb572d5732da98faa7b392208835c74cad9fc
+skills/subagent-driven-development/task-reviewer-prompt.md M97 and P93 short block sha256 9a4560cf55dc5bb207cd6e5e9252c883405250038bff17edf50a013780841048
+P73-R1-task.txt sha256 57b9185bfc739a581582e9380ca1e5d838561427b85a8c76a86f27cab930c421 models claude-sonnet-5-5 budget 1.00

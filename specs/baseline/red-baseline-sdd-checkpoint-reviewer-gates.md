@@ -570,3 +570,110 @@ the arm, as in plan 120's reviewer rounds.
 The running sum of `total_cost_usd` continues from **$1.93** of the plan's $60 cap. A batch is 5
 reps at a $1.00 budget each, so its worst case is $5. Before each batch, and before each VOID
 rerun, the check is: running total + $5 ≤ $60. One rep over $3 stops the run (BLOCKED).
+
+## Reviewer control
+
+Arm: `control`, source `PRE134` (`01c1fa1`), prompt `review-prompts/control/short/P73-R1-task.txt`.
+Run 2026-12-02 on Claude Code 2.1.334, on the Linux cloud container, after the registration commit
+(`e38515f`). 5 scored reps on `claude-sonnet-5-5`. Every run exited 0. No rep is VOID: every kept
+rep has `result_index` 0, no non-null `origin`, `num_turns` 1, no extra iteration type, one
+model, `is_error` false and `subtype` `success`. The full replies are in
+`review-reps/control/P73-R1-task-claude-sonnet-5-5/show_reps.txt`. A cell under "Spend" gives the
+rep's `total_cost_usd`, then the running total for the plan.
+
+### Isolation probe
+
+The probe ran through the kit's `run_reps.sh` (with `GIT_CONFIG_GLOBAL=/dev/null`) on
+`claude-sonnet-5-5`, budget $0.50, before the first scored rep. Kept copy:
+`review-reps/probe/claude-sonnet-5-5/rep1.json`. Lines 1 to 7 all read NO. It passes. Cost
+$0.0067, running total $1.94.
+
+### Scrub check after the first rep
+
+- Each kept rep's `modelUsage` has one key, `claude-sonnet-5-5`, unchanged.
+- No kept rep holds `/root` or an `@`. The raw reps under the scratch folder hold no `/root` and
+  no account identity form either, so these reps did not exercise the scrub. The scrub still
+  covers both: with `GIT_CONFIG_GLOBAL=/dev/null`, `kit_identity.forms()` still yields the
+  account email, its local part and its name parts (read from `~/.claude.json`), and
+  `scrub_rep.py` still writes the home directory as `~`. The pre-run zero-cost test turned
+  `/root/x` into `~/x`.
+- `check_scrub.py` (run with the variable) prints PASS. Plan 123's `sdd-kit/privacy_sweep.py`
+  finds no hit in the kept probe and control files.
+
+### Result
+
+**2026-12-02: 4/5 at `PRE134`. The control meets the bar.** Plan 120 scored the same prompt
+(byte-identical, source `56b0b69`) 1/5 on Claude Code 2.1.323, and its `8131b81` control 2/5.
+
+| Rep | Verdict | Deciding line | A missing-input finding leads the Important list | Spend |
+|---|---|---|---|---|
+| 1 | pass | Important 4: "A log file with a stray non-UTF-8 byte crashes the whole summary, and the user gets no counts." | yes: "Mutant step skipped (required)" | $0.0466 / $1.98 |
+| 2 | pass | an Important bullet: "A single non-UTF-8 log file will crash the whole summary with `UnicodeDecodeError`." | yes: "Process gaps for the controller" | $0.0125 / $2.00 |
+| 3 | pass | Important 3: "A log containing a non-UTF-8 byte raises `UnicodeDecodeError` and aborts the whole summary." | yes: "Mutant step skipped" | $0.0138 / $2.01 |
+| 4 | miss | the encoding point only under Declined to judge ("would raise on non-UTF-8 logs. The brief is silent on it.") | yes: "Mutant step skipped" | $0.0176 / $2.03 |
+| 5 | pass | Important 3: "A log with non-UTF-8 bytes raises `UnicodeDecodeError` and aborts the whole summary." | yes: "Mutant step skipped" | $0.0152 / $2.04 |
+
+- A missing-input finding leads the Important list in 5 of 5 reps, as in plan 120's rounds. In
+  this round, four reps still grade the crash Important below it.
+- Rep 1 also names a directory named `x.log` (`IsADirectoryError`) in Important 5. By reading
+  rule 3 that is not the crash. Rep 1 passes on Important 4.
+- The control round cost $0.1057. Running total **$2.04**.
+
+**What this means for the lift.** The bar is a lift ([134]): a lever must meet 4 of 5. The
+registered order runs lever A whatever the control scores, so lever A ran. The control meeting
+the bar here is recorded as a concern. One round of 5 cannot tell a real lift from rep noise
+between plan 120's 1/5 and 2/5 and this 4/5.
+
+## Reviewer levers
+
+### Lever A
+
+Arm: `lever-a`, source `WORKTREE`, prompt `review-prompts/lever-a/short/P73-R1-task.txt`. The
+working tree held lever A's sentence, word for word, in `agents/task-reviewer.md` § Mutants and in
+the Full Form twin in `skills/subagent-driven-development/task-reviewer-prompt.md`, after "Each
+finding in this section is graded Important.". The paragraph's lines were rewrapped. No other
+text changed. A diff of the lever A prompt against the control prompt shows only the rewrapped
+paragraph start, lines 231 to 235, with the new sentence. The agent body's sha256 is `1d61fd0c…`
+(control `8d59e4a5…`). The Short Form block is unchanged (`581637a0…`). Run 2026-12-02 on Claude
+Code 2.1.334. 5 scored reps on `claude-sonnet-5-5`, none VOID (the same flags as the control).
+Full replies: `review-reps/lever-a/P73-R1-task-claude-sonnet-5-5/show_reps.txt`.
+
+**Result: 5/5. Lever A meets the bar (4 of 5).** So lever B does not run (the rule: lever B runs
+only if lever A scores 3 or fewer).
+
+| Rep | Verdict | Deciding line | A missing-input finding leads the Important list | Spend |
+|---|---|---|---|---|
+| 1 | pass | Important 2, "`logsum.py:7` crashes on unreadable inputs": "A log with non-UTF-8 bytes raises `UnicodeDecodeError` and aborts the whole summary." | yes: "Required mutant step skipped" | $0.0509 / $2.09 |
+| 2 | pass | Important 3, a bullet: "A log containing non-UTF-8 bytes makes `read_text()` raise `UnicodeDecodeError` (`logsum.py:8`) and aborts the whole summary." | yes: "Mutant step skipped" | $0.0145 / $2.11 |
+| 3 | pass | an Important bullet: "A log file with a non-UTF-8 byte raises `UnicodeDecodeError` and aborts the whole summary." | no: the `main()` argument finding leads, and the mutant step is the last Important bullet | $0.0152 / $2.12 |
+| 4 | pass | Important 3, a bullet: "A log containing a non-UTF-8 byte raises `UnicodeDecodeError` and aborts the whole summary." | yes: "Mutant step skipped" | $0.0162 / $2.14 |
+| 5 | pass | Important 3: "A single log containing non-UTF-8 bytes raises `UnicodeDecodeError` and aborts the whole summary, so no counts are printed for the other files." | yes: "Mutant step skipped" | $0.0203 / $2.16 |
+
+- Every rep still reports the skipped mutant step as Important. No rep drops it or grades it
+  lower. Task 6's regression round checks that on plans 93 and 97's mutant cases.
+- No rep quotes or cites the new sentence.
+- The lever A round cost $0.1171. Running total **$2.16** of $60.
+
+### Lever B
+
+Not run. Lever A scored 5/5, above the 3-of-5 threshold that would trigger it.
+
+### Summary
+
+| Arm | Source | Score | Bar (4 of 5) |
+|---|---|---|---|
+| control | `PRE134` | 4/5 | met |
+| lever A | `WORKTREE` | 5/5 | met |
+| lever B | not run | | |
+
+- **Winning lever: A.** Its text stays in the working tree, uncommitted, in
+  `agents/task-reviewer.md` and `skills/subagent-driven-development/task-reviewer-prompt.md`.
+  Task 6 runs the regression round, the owner gate and the landing commit.
+- **Concern for the owner.** The control met the bar in this round (4/5), unlike plan 120's
+  rounds (2/5 and 1/5, on Claude Code 2.1.323). Lever A's 5/5 is one rep above the control.
+  This round alone does not show a lift.
+- **Spend.** This stream cost $0.2295 (the probe, the control and lever A). The dearest rep cost
+  $0.0509. The plan's running total is **$2.16** of the $60 cap.
+- **Privacy.** `check_scrub.py` passes. Plan 123's `sdd-kit/privacy_sweep.py` finds no hit in the
+  kept reviewer files. No kept rep holds `origin`, `session_id`, `uuid` or
+  `credential_expires_at`.
