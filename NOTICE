@@ -1322,8 +1322,11 @@ Changes from upstream:
     sentence: after the last fix edit, a fix that changes no behavior
     included, run the documented suite once more before the commit. Two
     wording rounds ran as micro-tests on Sonnet, five cases with five
-    reps each. The second round met every bar, and the owner approved it
-    on 2026-12-02. The text is local, and no upstream text was taken. The
+    reps each. The second round met every bar but one: an executing-plans
+    gate case scored 3 of 5 against 4 of 5, because two replies still
+    offered to revert a ruling. The owner kept the text on 2026-12-02, and
+    the deferred item stays open. The text is local, and no upstream text
+    was taken. The
     committed prompts
     (specs/baseline/red-baseline-sdd-checkpoint-reviewer-gates/gate-prompts/)
     embed the skills' old and new text, upstream-derived parts included

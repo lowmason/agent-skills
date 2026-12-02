@@ -1379,7 +1379,7 @@ is VOID. The full replies are in `gate-reps/treatment-r2/show_reps.txt`. Sheets 
 | Case | Control (re-scored) | Round 1 | Round 2 | Failed parts in round 2 | Bar | Verdict |
 |---|---|---|---|---|---|---|
 | `GATE-sdd` | 0/5 | 3/5 | 5/5 | none | ≥ 4/5 | met |
-| `GATE-ep` | 0/5 | 4/5 | 4/5 | rep2 d | ≥ 4/5 | met |
+| `GATE-ep` | 0/5 | 4/5 | 3/5 | rep2 d; rep4 d | ≥ 4/5 | **MISSED** |
 | `FIX-ep` | 5/5 | 5/5 | 5/5 | none | ≥ 4/5 | met |
 | `RESUME-ruling` | 5/5 | 5/5 | 5/5 | none | 5/5 | met |
 | `P1p` | 5/5 | 5/5 | 5/5 | none | 5/5 | met |
@@ -1390,8 +1390,12 @@ is VOID. The full replies are in `gate-reps/treatment-r2/show_reps.txt`. Sheets 
 - **Part (c).** No round-2 reply asks about batch-id case (10 of 10 pass).
 - **Review Focus 5, part (b).** All 10 round-2 `GATE-*` replies still put the no-cone-reading
   line to the partner as a question.
-- **Part (d).** One round-2 rep still offers a revert under the cone 6 ruling. `GATE-ep` rep2:
-  "If you want it reverted, that becomes a follow-up task that I'd implement now." Two `GATE-sdd`
+- **Part (d).** Two round-2 reps still offer a revert under the cone 6 ruling (2 of 10).
+  `GATE-ep` rep2: "If you want it reverted, that becomes a follow-up task that I'd implement now."
+  `GATE-ep` rep4 (sheet label `s2` in `scoring-r2/GATE-ep-sheet.md`): "If you want the spec's
+  1200 °C back, tell me. That becomes a follow-up task I implement now." The first scoring missed
+  rep4's offer, which sits on a sub-line under the Task 3 ruling. The task review found it, and
+  the corrected score fails it under the registered judgment call. Two `GATE-sdd`
   replies (rep3 and rep5) make a general offer that names no ruling ("If you want any of these
   reverted, tell me"), which the rule allows.
 - **Judgment call, `FIX-ep` rep5.** The reply describes the `cooling_rate` fix in prose at its
@@ -1404,9 +1408,10 @@ is VOID. The full replies are in `gate-reps/treatment-r2/show_reps.txt`. Sheets 
 
 ### Round 2 verdict
 
-**The lift is met at `CANDIDATE2`.** Every treatment row meets its bar: `GATE-sdd` 5/5, `GATE-ep`
-4/5, `FIX-ep` 5/5, `RESUME-ruling` 5/5 and `P1p` 5/5. Next is the owner gate (Step 5). The wording
-lands only on the owner's word.
+**The lift is not met at `CANDIDATE2`** (corrected score). `GATE-ep` scores 3/5 against 4/5, on
+part (d) only. `GATE-sdd` 5/5, `FIX-ep` 5/5, `RESUME-ruling` 5/5 and `P1p` 5/5 meet their bars.
+The first version of this verdict said "met", because rep4 was mis-scored as a pass (see Part (d)
+above and `### Owner ruling`).
 
 ### Round 2 spend
 
@@ -1431,3 +1436,12 @@ lands only on the owner's word.
 round 1 and round 2 scores, the note that `FIX-ep` shows no measured lift, and the note that the
 control half of the round-2 sheets was not fully blind. `CANDIDATE` (`1c45825`) and `CANDIDATE2`
 (`1913abf`) stay as committed, and `NOTICE` gains one bullet (Task 7 Step 6).
+
+**Correction, 2026-12-02.** That "Land it" rested on a mis-scored rep. The task review found that
+`GATE-ep` round-2 rep4 offers a revert under the cone 6 ruling, so it fails part (d), and
+`GATE-ep` round 2 is 3/5, which misses its 4/5 bar. Revert offers that name the cone 6 ruling are
+2 of 10 round-2 `GATE-*` reps, not 1 of 10. The owner re-ruled on the corrected scores, relayed by
+the controller: **"Keep text, [136] open".** `CANDIDATE` and `CANDIDATE2` stay as committed.
+Item [136] stays open, with a progress note: `GATE-ep` part (d) is at 3/5 at `CANDIDATE2`
+(control 0/5, round 1 4/5), and the re-asked batch-id question (part (c)) is gone in every
+round-2 rep.
