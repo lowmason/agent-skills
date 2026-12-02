@@ -654,6 +654,13 @@ def test_upload_specs_cover_every_package_and_each_override():
         'alpha==1.1.0', 'alpha==1.2.0', 'beta-two==2.0.0', 'gamma==0.5']
 
 
+def test_upload_specs_apply_a_pin_to_its_package_in_a_gate_and_out_of_one():
+    v = versions.parse(WITH_OVERRIDE.replace("gamma = '0.5'\n", "gamma = '0.5'\nepsilon = '3.0'\n"))
+    specs = v.upload_specs({'Beta_Two': '2.5', 'epsilon': '3.1'})
+    assert 'beta-two==2.5' in specs and 'epsilon==3.1' in specs
+    assert 'beta-two==2.0.0' not in specs and 'epsilon==3.0' not in specs
+
+
 def test_run_refuses_a_pin_outside_its_gate(tmp_path, stub_uv, monkeypatch, capsys):
     monkeypatch.setattr(versions, 'fetch_json', fake_pypi())
     assert versions.main(['run', 'snippets', '--pin', 'gamma==0.6', '--', 'python', 'x.py'],
@@ -702,14 +709,29 @@ def test_no_freeze_sets_uv_no_config_for_every_uv_call(tmp_path, stub_uv, monkey
 
 def test_verify_exits_2_when_a_stack_cannot_install(tmp_path, stub_uv, monkeypatch, capsys):
     monkeypatch.setattr(versions, 'fetch_json', fake_pypi())
-    stub_uv.set(warmup_rc=1)
+    stub_uv.set(warmup_rc=1, run_rc=1)            # the suites step fails too; an install failure still wins
     assert versions.main(['verify'], root=make_root(tmp_path)) == 2
-    assert 'verify could not install: tier 2 (--api), tier 3 (--run), jax cpu examples' in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert 'verify failed: suites' in err
+    assert 'verify could not install: tier 2 (--api), tier 3 (--run), jax cpu examples' in err
     assert len(real_calls(stub_uv)) == 1 and 'build/run_suites.py' in real_calls(stub_uv)[0]   # suites still ran
 
 
 def test_drift_reports_a_stack_it_cannot_install_and_exits_2(tmp_path, stub_uv, monkeypatch):
-    drift_world(stub_uv, monkeypatch, warmup_rc=1)
+    drift_world(stub_uv, monkeypatch, warmup_rc=1, run_rc=1)   # a failed suites step does not outrank it
     status, report = versions.drift(make_root(tmp_path))
     assert status == 2
-    assert '| jax cpu examples | cannot install |' in report
+    assert '| jax cpu examples | cannot install |' in report and '| suites | FAIL |' in report
+
+
+def test_run_steps_prints_the_label_of_a_stack_it_cannot_install_and_skips_its_command(capsys):
+    ran = []
+
+    def runner(argv, root, env):
+        ran.append(argv)
+        return 1 if argv == ('warm',) else 0
+
+    steps = [versions.Step('first', ('go',), ('warm',)), versions.Step('second', ('go2',))]
+    assert versions.run_steps(steps, runner=runner) == ([], ['first'])
+    assert ran == [('warm',), ('go2',)]
+    assert '== first: cannot install its stack' in capsys.readouterr().err
