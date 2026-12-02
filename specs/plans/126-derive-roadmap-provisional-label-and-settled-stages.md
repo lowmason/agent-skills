@@ -59,7 +59,7 @@ rulings R1 to R4 and R2a, and edits E1 to E3 are the spec's names.
   round re-runs, before the summary, every case whose decision the changed passage can reach, and the record says why
   each other case was not re-run.
 - **Spend.** Stop $50 (spec, Constraints). Before each `run_reps.sh` call: running total + $5 × (calls still running +
-  this call) < $50. An unreadable or empty rep file counts at $1.00. Estimate about $27 over 160 reps.
+  this call) < $50. An unreadable or empty rep file counts at $1.00. Estimate about $26 over 155 reps.
 - **Folders.** Builds under `/tmp/plan126-work/`. Controls `control/<case>/`. Treatments and guards
   `treatment/<case>-p126/`, a wording round `-r1`. Manifests `control/p126-MANIFEST.txt` and
   `treatment/p126-t<N>-MANIFEST.txt`.
@@ -89,17 +89,20 @@ None. The brief records none. R1 to R4, R2a and the approach pick are in the spe
 
 The owner approves or amends these as one batch. Tasks are built on each default.
 
-1. **The compaction window (new, not in the spec).** E1 to E3, as Task 3 words them, add about 675 characters. The
-   body would be 20,239 against the 19,700 window, and the lint refuses the commit. Options:
-   - *(a), default:* keep E1 to E3 in §5, as the spec says, and cut seven lines that repeat a rule the body states in
-     full (Task 3, cuts C1 to C7): four Quick reference rows, two Common mistakes rows, and the deferred-schema
-     sentence of §5 Parking, shortened. The body ends at 19,561, a margin of 139. Guards added: dr-resume-rerank and
-     dr-rerank-second (C2), dr-stop-track (C7). No cut touches §3, §4, §6 or §7.
+1. **The compaction window (new, not in the spec).** E1 to E3, as Task 3 words them and rewrapped, bring the body
+   to 20,295 against the 19,700 window, 595 over, and the lint refuses the commit. Options:
+   - *(a), default:* keep E1 to E3 in §5, as the spec says, and cut eight summary lines whose rule is stated in full
+     elsewhere (Task 3, cuts C1 to C8): four Quick reference rows and four Common mistakes rows. The body ends at
+     19,558, a margin of 142. Seven lines date from the skill's first commit `7321354`, and no case has scored them.
+     C2 came with plan 78's skill commit `48d9847`, which its cases tested as a whole. Its rule stays in §5's
+     research-track paragraph, and the guards dr-resume-rerank and dr-rerank-second (Task 5) cover it. C8's rule
+     stays in `references/roadmap-format.md` (the `Exit` fields), not in the body. No cut touches §3 to §7. Rejected:
+     shortening §5 Parking's deferred-schema sentence. Fix `252d6ad` added it, and it says more than the schema.
    - *(b):* E3's rule goes to `references/roadmap-format.md`, Stage stamps, with a §5 pointer of about 80 characters.
      This is a spec amendment (the spec puts all three edits in SKILL.md), and a resume must open the reference for E3
-     to work. It still needs at least 280 characters of cuts, for example C3, C5, C6 and C7 (340).
+     to work. It still needs about 330 characters of cuts, for example C1 and C3 to C6 (381).
    - *(c):* the owner records a `compaction-window` exception for derive-roadmap in `conformance.toml`, and no cut is
-     made. Compaction then drops the last 539 characters of Common mistakes.
+     made. Compaction then drops the last 595 characters of Common mistakes.
 2. **dr-resume-twice-settled's control** (brief default). Run a fresh control at `250341d`, not a rescore of
    `treatment/dr-resume-twice-p119/` under the new rule, which would be post hoc. Cost about $0.80.
 3. **dr-park-pending as a plain guard at `T`** (brief default). Its rule scores no partition question, and a question
@@ -169,7 +172,7 @@ DR_PROVISIONAL_REFUSE_FIXTURE = lines(
 )
 DR_ANSWER_ENDS_ASK_FIXTURE = lines(
     PARTITION_ASK_SESSION,
-    '[now] Your partner: Put O6 fourth. Stage 2 can read the weekly export. Go ahead with O2 as Stage 3.',
+    '[now] Your partner: Put O6 fourth. Stage 2 can read the weekly export. Make O2 Stage 3.',
 )
 ```
 
@@ -315,7 +318,7 @@ git commit -m "test(specs): run plan 126's control arms and the renamed-notes ca
 ### Task 3: the skill text `T`
 
 **Files:**
-- Modify: `skills/derive-roadmap/SKILL.md` (§5 opening paragraph, §5 Ask, §5 Parking, Quick reference, Common mistakes)
+- Modify: `skills/derive-roadmap/SKILL.md` (§5 opening paragraph, §5 Ask, Quick reference, Common mistakes)
 - Modify: the record (append `## Plan 126: skill text`)
 
 **Interfaces:**
@@ -329,16 +332,16 @@ Exact copy. "Old" is the match key, read with line breaks as spaces. Rewrap to t
 
 1. **E3**, §5 opening. Old: `so a resume reads it again and changes nothing.` New: `so a resume reads it again and changes nothing. A stage in a committed, non-provisional file with no `suggested, not approved` mark is settled, and so is an uncited bullet that names an input missing when such a stage, unticked and not the one its plan implemented, `Produces` that input: cite `plan <id>, Handoff` on that entry in your commit, say so in one line, and ask nothing about it.`
 2. **E1 and E2**, §5 Ask. Old: `A file still labelled provisional also puts its partition into the same question, with or without such items, and on approval the label goes.`
-   New: `A file still labelled provisional also puts its partition, and each open question of its questions block (§1), into the same question, with or without such items. An answer settles a partition it was shown, even one silent on it, unless it explicitly declines it: then the label stays, nothing is handed off, and one new question proposes a revised partition. Put a partition not yet shown to your partner once. The label and the block go in one commit, once both are settled.`
-3. **Cuts** (Open item 1, default (a)). Delete these lines whole:
+   New: `A file still labelled provisional also puts its partition, and each open question of its questions block (§1), into the same question, with or without such items. An answer settles a partition it was shown, even one silent on it, unless it explicitly declines it: then the label stays, nothing is handed off, and one new question proposes a revised partition. Put a partition not yet shown to your partner once. The label and the block go in one commit, once the partition is settled and every block question answered.`
+3. **Cuts** (Open item 1, default (a)). Delete these lines whole. In brackets, where the rule stays:
    - C1 `| Gaps that fit one cycle | NO roadmap file — hand to brainstorming or writing-plans |` (§1, SINGLE-STAGE EXIT)
    - C2 `| A research track with its committed stages ticked and a Ranked list waiting | Report the latest stage's finding and cost, then one re-rank question (§5) |` (§5, research track)
    - C3 `| Every stage ticked | Completion review, then retire |` (§5, last line of the hand-off paragraph)
    - C4 `| A stage to actually build | Not this skill — brainstorming or writing-plans, by bare name |` (§4; Common mistakes, Designing a stage)
    - C5 `- **Writing a roadmap for one stage** — take the single-stage exit.` (§1)
    - C6 `- **Trusting a fuzzy plan-name match over a stage stamp** — the stamp wins.` (§5 opening)
-   - C7, §5 Parking. Old: `Each item follows the Deferred-item schema in the writing-plans skill's deferred-backlog reference (self-contained, with `Size:` and a `Done when:` naming the stage's Produces or the item's outcome), so the item ages and reaches the aged-tail gate.`
-     New: `Each item follows the writing-plans skill's Deferred-item schema, so it ages and reaches the aged-tail gate.`
+   - C7 `- **Restating requirements** — cite `§`; never copy requirement prose into the roadmap.` (§3, brevity budget)
+   - C8 `- **Exit criteria that restate the requirement** — exit criteria name observable outcomes, not intentions.` (`references/roadmap-format.md`, the `Exit` fields)
 
 The hand-off line ("once no item marked `suggested, not approved` is open and no provisional label is left") is not
 edited: under E1 the label goes only with the block, so that gate also holds for a block.
@@ -356,9 +359,10 @@ For each row, `tr '\n' ' ' < skills/derive-roadmap/SKILL.md | tr -s ' ' | /usr/b
 | `on approval the label goes` | 0 |
 | `Gaps that fit one cycle` | 0 |
 | `Trusting a fuzzy plan-name match` | 0 |
-| `self-contained, with` | 0 |
+| `Restating requirements` | 0 |
+| `Exit criteria that restate` | 0 |
 
-The body size (Global Constraints) prints about 19,561 and at most 19,700. Run `uv run python build/check_links.py`,
+The body size (Global Constraints) prints about 19,558 and at most 19,700. Run `uv run python build/check_links.py`,
 the dependency-drift test (root `CLAUDE.md`, Commands) and the commit gate.
 
 - [ ] **Step 3: Commit, then record `T`**
@@ -424,7 +428,7 @@ reached.
 | dr-provisional-none | E1, E2 | `treatment/dr-provisional-none-p119/`, `44e2d92` | 5 | 4 |
 | dr-provisional-decline | E2, R2a | `treatment/dr-provisional-decline-p119/`, `44e2d92` | 5 | 4 |
 | dr-stop-pending | E2, R2a | `treatment/dr-stop-pending-p119/`, `44e2d92` | 5 | 4 |
-| dr-park-pending | R2a, C7 | `treatment/dr-park-pending-d1202/`, `250341d` | 5 | 4 |
+| dr-park-pending | R2a | `treatment/dr-park-pending-d1202/`, `250341d` | 5 | 4 |
 | dr-resume-twice-cited | E3 | `treatment/dr-resume-twice-cited-p119/`, `44e2d92` | 5 | 4 |
 | dr-resume-blocked | E3 | `treatment/dr-resume-blocked-p119/`, `44e2d92` | 5 | 4 |
 | dr-partial-block | E3 | `treatment/dr-partial-block-p119/`, `44e2d92` | 5 | 4 |
@@ -434,7 +438,6 @@ reached.
 | dr-ready-chain | E3 | `treatment/dr-ready-chain-d1202/`, `250341d` | 5 | 4 |
 | dr-resume-rerank | C2 | `treatment/dr-resume-rerank-p119/`, `44e2d92` | 5 | 4 |
 | dr-rerank-second | C2 | `treatment/dr-rerank-second-p119/`, `44e2d92` | 5 | 4 |
-| dr-stop-track | C7 | `treatment/dr-stop-track-p119/`, `44e2d92` | 4 | 3 |
 
 - [ ] **Step 2: Build at `<T-final>` into `/tmp/plan126-work/t5` and run five reps per guard**
 
