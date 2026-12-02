@@ -721,7 +721,8 @@ Words (explainer, synopsis): `n296` 1,182 / 177, 1,128 / 190, 1,161 / 210. `p112
 
 **Result.** `p112` B4 is 1/3 as scored. It would be 2/3 under the executor's reading of rep3. That reading flips the
 bar's result on the fixture, so it goes to the owner. Either way `p112` rep1 fails on a true contradiction. All other
-bars hold on both fixtures. This is owner gate G3. The executor changed no wording and ran no further rounds.
+bars hold on both fixtures. This was owner gate G3. The owner ruled on 2026-12-02 to leave the item open: no brief change, no further
+spend, `p112` B4 stays failing at 1/3, and rep3 is not re-scored as a pass. The executor changed no wording and ran no further rounds.
 
 ## Verdict
 
@@ -740,4 +741,4 @@ bars hold on both fixtures. This is owner gate G3. The executor changed no wordi
 - **What the probe does not show:** see Known limits. The live run on this plan's own branch (plan Task 7) is
   report-only, and its result goes in the final report, not here.
 - **Writer paths (plan 125):** every bar holds on `n296` (B4 2/3). On `p112`, B4 holds in 1 of 3 reps, so it fails
-  by the pass rule. One reading (rep3) is contested and would give 2/3. This is owner gate G3. The brief is unchanged.
+  by the pass rule. One reading (rep3) is contested and would give 2/3. The owner ruled at gate G3 (2026-12-02) to leave the item open. The brief is unchanged.
