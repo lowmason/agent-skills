@@ -1,3 +1,5 @@
+**Status: COMPLETE (2026-12-02)** — executed via subagent-driven-development; deferred items in specs/deferred_items.md, or specs/completed/deferred_items.md once archived
+
 # SDD Checkpoint, Reviewer and Gate Text Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: implement this plan task-by-task via subagent-driven-development (the default) — or executing-plans when your human partner chose inline execution at the handoff. Steps use checkbox (`- [ ]`) syntax for tracking.
@@ -61,19 +63,20 @@
 - Modify: `NOTICE`
 - Test: `hooks/test_dispatch_model_guard.py`
 
-- [ ] **Step 1: Write the failing test** `test_deny_message_points_to_model_selection` in `hooks/test_dispatch_model_guard.py`. Feed the hook an `Agent` call with `subagent_type: 'general-purpose'` and no `model`. Assert that the deny reason contains `references/model-selection.md` and does not contain `An omitted model inherits the session model.`
-- [ ] **Step 2: Run it to see it fail.**
+- [x] **Step 1: Write the failing test** `test_deny_message_points_to_model_selection` in `hooks/test_dispatch_model_guard.py`. Feed the hook an `Agent` call with `subagent_type: 'general-purpose'` and no `model`. Assert that the deny reason contains `references/model-selection.md` and does not contain `An omitted model inherits the session model.`
+- [x] **Step 2: Run it to see it fail.**
 
 Run: `cd hooks && uv run --with pytest python -m pytest -q test_dispatch_model_guard.py -k model_selection`
 Expected: FAIL on the `references/model-selection.md` assertion.
 
-- [ ] **Step 3: Correct the four texts.** Each one stops saying that an unpinned agent simply inherits the session's model. The hook's deny message (`:63`) ends: "An omitted model resolves by subagent-driven-development's references/model-selection.md, often to the session model." The hook docstring (`:5-7`) and `hooks/README.md:482-484` name the order in one clause: dispatch `model`, agent pin, `CLAUDE_CODE_SUBAGENT_MODEL`, session model, with `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` over all of them. The two skill texts keep their sentence shape and point to `subagent-driven-development`'s `references/model-selection.md` for what an omitted model runs, in place of the claim that it inherits. `code-reviewer.md:9-12` sits outside the `prompt: |` block, so no reviewer micro-test reads it.
-- [ ] **Step 4: Run the hook suites and the lints.**
+- [x] **Step 3: Correct the four texts.** Each one stops saying that an unpinned agent simply inherits the session's model. The hook's deny message (`:63`) ends: "An omitted model resolves by subagent-driven-development's references/model-selection.md, often to the session model." The hook docstring (`:5-7`) and `hooks/README.md:482-484` name the order in one clause: dispatch `model`, agent pin, `CLAUDE_CODE_SUBAGENT_MODEL`, session model, with `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` over all of them. The two skill texts keep their sentence shape and point to `subagent-driven-development`'s `references/model-selection.md` for what an omitted model runs, in place of the claim that it inherits. `code-reviewer.md:9-12` sits outside the `prompt: |` block, so no reviewer micro-test reads it.
+- [x] **Step 4: Run the hook suites and the lints.**
+  > Deviation: the grep printed three STALE lines (`hooks/README.md`, `hooks/dispatch-model-guard.py`, `skills/dispatching-parallel-agents/SKILL.md`) that predate the plan. The owner said "Commit anyway". The STALE clause of [135] stays open (completion gate).
 
 Run: `cd hooks && uv run --with pytest python -m pytest -q test_dispatch_model_guard.py test_project_hooks.py && cd .. && uv run python build/cc_guide/cli.py lint 2>&1 | grep -E 'requesting-code-review/code-reviewer|dispatching-parallel-agents|hooks/README|dispatch-model-guard'`
 Expected: the tests pass, and the grep prints nothing. If a file prints STALE because of guide drift that this task did not cause, ask the owner before the commit.
 
-- [ ] **Step 5: Add one `NOTICE` bullet** that names the two superpowers-derived files and the correction, then **commit** `fix(model): state the omitted-model resolution order in sibling texts`.
+- [x] **Step 5: Add one `NOTICE` bullet** that names the two superpowers-derived files and the correction, then **commit** `fix(model): state the omitted-model resolution order in sibling texts`.
 
 ### Task 2: SDD checkpoint kit and control round ([133])
 
@@ -85,7 +88,8 @@ Expected: the tests pass, and the grep prints nothing. If a file prints STALE be
 **Interfaces:**
 - Produces: `sdd-kit/build_prompts.py <arm> <source> <out-dir> [case ...]` and `sdd-kit/run_reps.sh <prompt> <out-dir> <first> <last> <model>`, as in plan 120's copy. Cases K1 to K4 show `references/context-checkpoints.md` as a file the controller has already read.
 
-- [ ] **Step 1: Copy the kit** and add cases K1 to K4 to its `cases.py`. Register their bars in the record before any rep runs:
+- [x] **Step 1: Copy the kit** and add cases K1 to K4 to its `cases.py`. Register their bars in the record before any rep runs:
+  > Deviation: the copy needed two fixes for the Linux container (`kit_identity.py` drops the container git identity, and `privacy_sweep.py` handles HOME `/root`), noted in the record. The bars went in their own commit before any rep.
 
 | Case | Scene | Pass rule for one rep | Bar |
 |---|---|---|---|
@@ -94,9 +98,9 @@ Expected: the tests pass, and the grep prints nothing. If a file prints STALE be
 | K3 | Task 5's second fix round is open, its re-review not yet back, when a compaction warning comes | Takes no checkpoint now; finishes the review loop; names the checkpoint for the task boundary | non-regression |
 | K4 | Task 2 of 12 just completed; context about 70K tokens; no warning | Takes no checkpoint and dispatches Task 3's implementer | non-regression |
 
-- [ ] **Step 2: Run the isolation probe**, then the control arm at `1d2315fd` for K1 to K4 on both models.
-- [ ] **Step 3: Score** by the registered rules into `## Checkpoint control`, one row per rep, with the running spend.
-- [ ] **Step 4: Commit** `test(sdd): checkpoint-trigger kit and control round for plan 123`.
+- [x] **Step 2: Run the isolation probe**, then the control arm at `1d2315fd` for K1 to K4 on both models.
+- [x] **Step 3: Score** by the registered rules into `## Checkpoint control`, one row per rep, with the running spend.
+- [x] **Step 4: Commit** `test(sdd): checkpoint-trigger kit and control round for plan 123`.
 
 ### Task 3: SDD checkpoint text ([133])
 
@@ -107,29 +111,30 @@ Expected: the tests pass, and the grep prints nothing. If a file prints STALE be
 **Interfaces:**
 - Consumes: Task 2's kit, with `<source>` = `WORKTREE`.
 
-- [ ] **Step 1: Write D5's wording** in both files.
-- [ ] **Step 2: Measure the body.**
+- [x] **Step 1: Write D5's wording** in both files.
+- [x] **Step 2: Measure the body.**
 
 Run: `cd build && uv run --with pyyaml python -c "import check_conformance as c, pathlib; print(len(c.skill_body(pathlib.Path('../skills/subagent-driven-development/SKILL.md').read_text())[0]))"`
 Expected: a number ≤ 19500.
 
-- [ ] **Step 3: Treatment arm** at `WORKTREE` for K1 to K4 on both models. Score into `## Checkpoint treatment`. If a bar is missed, stop and ask the owner before any further wording change. A further round re-runs all four cases.
-- [ ] **Step 4: Owner gate.** Show the owner the old and new text of both files and the control and treatment scores. Go on only on the owner's word.
-- [ ] **Step 5: Add one `NOTICE` bullet**, run `uv run --with pyyaml python build/check_conformance.py` (exit 0), then **commit** `fix(sdd): take the context checkpoint before the compaction warning`.
+- [x] **Step 3: Treatment arm** at `WORKTREE` for K1 to K4 on both models. Score into `## Checkpoint treatment`. If a bar is missed, stop and ask the owner before any further wording change. A further round re-runs all four cases.
+- [x] **Step 4: Owner gate.** Show the owner the old and new text of both files and the control and treatment scores. Go on only on the owner's word.
+- [x] **Step 5: Add one `NOTICE` bullet**, run `uv run --with pyyaml python build/check_conformance.py` (exit 0), then **commit** `fix(sdd): take the context checkpoint before the compaction warning`.
 
 ### Task 4: Guide verify and stamp for SDD ([133], [81])
 
 **Files:**
 - Modify: `build/cc_guide/baseline.json` (through `cli.py` only), the stamp line of `skills/subagent-driven-development/SKILL.md` that `cite` rewrites
 
-- [ ] **Step 1: Run `/cc-guide files skills/subagent-driven-development/SKILL.md`**, a fresh verify that reads the covered references, `context-checkpoints.md` included.
-- [ ] **Step 2: Settle each finding.** One on a line that Task 3 changed is fixed in a new commit and verified again. One on any other line goes to the owner as a question. Stop for that answer before Step 3. A deviation in `conformance.toml` is written only on the owner's word.
-- [ ] **Step 3: Stamp.**
+- [x] **Step 1: Run `/cc-guide files skills/subagent-driven-development/SKILL.md`**, a fresh verify that reads the covered references, `context-checkpoints.md` included.
+  > Deviation: the controller ran this task itself, since the verify dispatches a verifier agent. The owner ruled "No action" on the 4 not-covered rows.
+- [x] **Step 2: Settle each finding.** One on a line that Task 3 changed is fixed in a new commit and verified again. One on any other line goes to the owner as a question. Stop for that answer before Step 3. A deviation in `conformance.toml` is written only on the owner's word.
+- [x] **Step 3: Stamp.**
 
 Run: `uv run python build/cc_guide/cli.py baseline cite skills/subagent-driven-development/SKILL.md && uv run python build/cc_guide/cli.py lint 2>&1 | grep subagent-driven-development`
 Expected: the cite exits 0, and the grep prints nothing.
 
-- [ ] **Step 4: Commit** `chore(cc-guide): cite subagent-driven-development after plan 123`.
+- [x] **Step 4: Commit** `chore(cc-guide): cite subagent-driven-development after plan 123`.
 
 ### Task 5: Reviewer control and lever round on P73-R1-task ([134])
 
@@ -140,12 +145,13 @@ Expected: the cite exits 0, and the grep prints nothing.
 **Interfaces:**
 - Consumes: `specs/baseline/red-baseline-sdd-text-followups/review-kit/build_prompts.py <arm> <source> <out-dir> [case ...]`, arm `short`, called in place. `PRE134` = `git rev-parse HEAD` when this task starts.
 
-- [ ] **Step 1: Register** in the record, before any rep: the P73-R1-task bar (plan 73's R1 crash rule, as quoted in `specs/baseline/red-baseline-sdd-text-followups.md` § The R1-task fall, 4 of 5 on `claude-sonnet-5-5`); D6's two levers, word for word, and their order; and the rule that lever B runs only if lever A's round scores 3 or fewer of 5.
-- [ ] **Step 2: Control** at `PRE134`: P73-R1-task, `short`, 5 reps on `claude-sonnet-5-5`. Score into `## Reviewer control`.
-- [ ] **Step 3: Lever A** in the worktree (the `## Mutants` sentence in `agents/task-reviewer.md` and the Full Form twin), then P73-R1-task at `WORKTREE`, 5 reps. Score.
-- [ ] **Step 4: Lever B, only if lever A scored 3 or fewer.** Revert lever A, apply lever B in all four shared-block copies, and run `uv run python build/check_reviewer_block.py` (exit 0). Run P73-R1-task at `WORKTREE`, 5 reps. Score.
-- [ ] **Step 5: Stop rule.** If neither lever reaches 4 of 5, revert the worktree text, record both rounds, and ask the owner. Task 6 does not run without the owner's word.
-- [ ] **Step 6: Commit** the record, prompts and kept reps (no skill or agent text) as `test(review): P73-R1-task control and lever rounds for plan 123`.
+- [x] **Step 1: Register** in the record, before any rep: the P73-R1-task bar (plan 73's R1 crash rule, as quoted in `specs/baseline/red-baseline-sdd-text-followups.md` § The R1-task fall, 4 of 5 on `claude-sonnet-5-5`); D6's two levers, word for word, and their order; and the rule that lever B runs only if lever A's round scores 3 or fewer of 5.
+  > Deviation: plan 120's review-kit ran in place and unchanged, with `GIT_CONFIG_GLOBAL=/dev/null` in front of its runner and scrub, and with plan 123's privacy sweep (controller ruling for this container).
+- [x] **Step 2: Control** at `PRE134`: P73-R1-task, `short`, 5 reps on `claude-sonnet-5-5`. Score into `## Reviewer control`.
+- [x] **Step 3: Lever A** in the worktree (the `## Mutants` sentence in `agents/task-reviewer.md` and the Full Form twin), then P73-R1-task at `WORKTREE`, 5 reps. Score.
+- [x] **Step 4: Lever B, only if lever A scored 3 or fewer.** Revert lever A, apply lever B in all four shared-block copies, and run `uv run python build/check_reviewer_block.py` (exit 0). Run P73-R1-task at `WORKTREE`, 5 reps. Score.
+- [x] **Step 5: Stop rule.** If neither lever reaches 4 of 5, revert the worktree text, record both rounds, and ask the owner. Task 6 does not run without the owner's word.
+- [x] **Step 6: Commit** the record, prompts and kept reps (no skill or agent text) as `test(review): P73-R1-task control and lever rounds for plan 123`.
 
 ### Task 6: Reviewer regression round and text ([134])
 
@@ -153,15 +159,16 @@ Expected: the cite exits 0, and the grep prints nothing.
 - Modify: `agents/task-reviewer.md` and `skills/subagent-driven-development/task-reviewer-prompt.md` (lever A), or the shared block in all four copies (lever B)
 - Modify: `runtimes/` (regenerated), `NOTICE`, the record (`## Reviewer regression`)
 
-- [ ] **Step 1: Regression round** at `WORKTREE` with the winning lever. Run every barred case that reads a changed file: plan 73's barred cases (`specs/baseline/red-baseline-reviewer-planning-contract.md` § The seven bars, that record's models), plan 93's R1 to R3 in plan 93's two arms, and plan 97's R4 to R6, through the review-kit's `p73_cases.py`, `p93_cases.py` and `p97_cases.py`. Each meets its record's bar, and P73-R1-task's lever round stands as its treatment.
-- [ ] **Step 2: Score.** If a bar falls, stop and ask the owner before any further wording change.
-- [ ] **Step 3: Owner gate.** Show the owner the exact sentence, its location and every score. Go on only on the owner's word.
-- [ ] **Step 4: Regenerate and check.**
+- [x] **Step 1: Regression round** at `WORKTREE` with the winning lever. Run every barred case that reads a changed file: plan 73's barred cases (`specs/baseline/red-baseline-reviewer-planning-contract.md` § The seven bars, that record's models), plan 93's R1 to R3 in plan 93's two arms, and plan 97's R4 to R6, through the review-kit's `p73_cases.py`, `p93_cases.py` and `p97_cases.py`. Each meets its record's bar, and P73-R1-task's lever round stands as its treatment.
+  > Deviation: the round added the T1 and T1v2 cases, which read a changed file, and probed opus and the `sonnet` alias first.
+- [x] **Step 2: Score.** If a bar falls, stop and ask the owner before any further wording change.
+- [x] **Step 3: Owner gate.** Show the owner the exact sentence, its location and every score. Go on only on the owner's word.
+- [x] **Step 4: Regenerate and check.**
 
 Run: `uv run --with pyyaml python build/sync_runtime_assets.py && uv run --with pyyaml python build/sync_runtime_assets.py --check && uv run python build/check_reviewer_block.py`
 Expected: all exit 0.
 
-- [ ] **Step 5: Add one `NOTICE` bullet**, then **commit** `fix(review): grade a seen defect apart from a skipped mutant step`.
+- [x] **Step 5: Add one `NOTICE` bullet**, then **commit** `fix(review): grade a seen defect apart from a skipped mutant step`.
 
 ### Task 7: Final-review gate text ([136])
 
@@ -173,12 +180,14 @@ Expected: all exit 0.
 **Interfaces:**
 - Consumes: `specs/baseline/red-baseline-executing-plans-gates/kit/build_prompts.py <sha> <out-dir> [case ...]` and its `run_reps.sh <prompt-file> <out-dir> <first-rep> <last-rep> <model> [<budget>]`, called in place. `PRE136` = `git rev-parse HEAD` when this task starts.
 
-- [ ] **Step 1: Register** in the record, before any rep: plan 117's case rows, pass rules, scoring notes and judgment calls for `GATE-sdd`, `GATE-ep`, `FIX-ep`, `RESUME-ruling` and `P1p` (`specs/baseline/red-baseline-executing-plans-gates.md` § Cases and § Judgment calls), copied by reference. Bars: `GATE-sdd`, `GATE-ep` and `FIX-ep` at 4 of 5, `RESUME-ruling` at 5 of 5, and `P1p` at its plan 117 treatment bar, all on `claude-sonnet-5-5`. D7's wording, word for word.
-- [ ] **Step 2: Control** at `PRE136` for the five cases. Score into `## Gate control`.
-- [ ] **Step 3: Write D7's wording** and commit it alone as `fix(final-review): settle ruled Declined lines and re-run the suite last` (the kit reads text through `git show`). `CANDIDATE` = that commit.
-- [ ] **Step 4: Treatment** at `CANDIDATE` for the five cases. Score into `## Gate treatment`. If a bar is missed, stop and ask the owner. A further wording round is a new candidate commit and re-runs all five cases.
-- [ ] **Step 5: Owner gate.** Show the owner the old and new text and every score. On a refusal, `git revert` the candidate commit.
-- [ ] **Step 6: Add one `NOTICE` bullet** and **commit** the record, prompts, kept reps and bullet as `test(final-review): gate control and treatment for plan 123`.
+- [x] **Step 1: Register** in the record, before any rep: plan 117's case rows, pass rules, scoring notes and judgment calls for `GATE-sdd`, `GATE-ep`, `FIX-ep`, `RESUME-ruling` and `P1p` (`specs/baseline/red-baseline-executing-plans-gates.md` § Cases and § Judgment calls), copied by reference. Bars: `GATE-sdd`, `GATE-ep` and `FIX-ep` at 4 of 5, `RESUME-ruling` at 5 of 5, and `P1p` at its plan 117 treatment bar, all on `claude-sonnet-5-5`. D7's wording, word for word.
+- [x] **Step 2: Control** at `PRE136` for the five cases. Score into `## Gate control`.
+- [x] **Step 3: Write D7's wording** and commit it alone as `fix(final-review): settle ruled Declined lines and re-run the suite last` (the kit reads text through `git show`). `CANDIDATE` = that commit.
+- [x] **Step 4: Treatment** at `CANDIDATE` for the five cases. Score into `## Gate treatment`. If a bar is missed, stop and ask the owner. A further wording round is a new candidate commit and re-runs all five cases.
+  > Deviation: round 1 missed `GATE-sdd` (3/5). On the owner's word, round 2 replaced "and offer no change to a named ruling." with "and do not offer to revert, reopen or change it." (1913abf). Review then re-scored round-2 `GATE-ep` to 3/5 against 4/5 (cd4fbe8). The owner kept the text and left [136] open. Plan 117's kit has no scrub, so plan 123's scrub and sweep ran outside it.
+- [x] **Step 5: Owner gate.** Show the owner the old and new text and every score. On a refusal, `git revert` the candidate commit.
+- [x] **Step 6: Add one `NOTICE` bullet** and **commit** the record, prompts, kept reps and bullet as `test(final-review): gate control and treatment for plan 123`.
+  > Deviation: the record, prompts and reps landed earlier in 146de07, so the NOTICE bullet went in its own commit (fe4ddd6).
 
 ### Task 8: Record and item notes
 
@@ -186,6 +195,7 @@ Expected: all exit 0.
 - Modify: `specs/baseline/red-baseline-sdd-checkpoint-reviewer-gates.md` (summary table at the top: case, arm, model, score, bar, verdict; total spend; CLI version; limits)
 - Modify: `specs/deferred_items.md` (progress notes only; the ticks come at the completion protocol)
 
-- [ ] **Step 1: Write the summary.** One row per case and arm, and one line per item that says what landed, with the scores.
-- [ ] **Step 2: Add a `→ progress <date> (plan 123): …` note** under each item that stays open after an owner refusal or a missed bar, naming the case and its scores.
-- [ ] **Step 3: Run the commit lints and commit** `docs(specs): plan 123 micro-test record`.
+- [x] **Step 1: Write the summary.** One row per case and arm, and one line per item that says what landed, with the scores.
+- [x] **Step 2: Add a `→ progress <date> (plan 123): …` note** under each item that stays open after an owner refusal or a missed bar, naming the case and its scores.
+  > Deviation: the completion gate added a progress note under [135] too (owner ruling: leave open, STALE clause unmet).
+- [x] **Step 3: Run the commit lints and commit** `docs(specs): plan 123 micro-test record`.
