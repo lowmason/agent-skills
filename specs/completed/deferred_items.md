@@ -1455,6 +1455,24 @@ declined as YAGNI (zero instances in a one-page wiki).
       Size: plan. Done when: `check_snippets.py skills/` exits 0 and the invocation is in
       the root `CLAUDE.md` Commands block alongside the three bayesian-workflow tiers.
 
+## 31-skill-model-pin-removal — 2026-09-28
+- [x] Watch the two `effort: xhigh` skill pins (`skills/bayesian-workflow/SKILL.md`,
+      `skills/tune-hyperparameters/SKILL.md`), which plan 31 kept (its spec's "Out of scope",
+      specs/completed/skill-model-pin-removal.md). Auto mode does not restrict effort, and
+      their rationale (effort composes with a Sonnet session) still holds, but the evidence
+      is split, one informative case each way: on 2.1.266 a load moved a max-effort session
+      to xhigh for the rest of the turn (a pin can lower effort as well as raise it), and on
+      2.1.281 a load left it at max. On the owner's default as of 2026-09-28 (Opus 5.5 with a
+      persisted `effortLevel: "xhigh"`) both pins are no-ops. Acting on it is a one-line
+      frontmatter edit per skill (drop or change its `effort:` line). Recorded at the plan-31
+      completion gate (the owner's call) so /deferred keeps seeing it after the spec retired.
+      Size: quick-fix. Revisit if: the session default moves off xhigh, or a skill turn is
+      seen running at a lower effort than its session because of a pin.
+      → done 2026-10-15 (/deferred quick fix): kept both pins, by the owner's decision. The
+      watch fired when settings.json moved Opus 5.5 to `effortLevel: "medium"` (Sonnet 5.5 stays
+      `xhigh`), so on Opus the pins now raise these two heavy skills to xhigh. That raise is
+      deliberate, and on Sonnet the pins are no-ops. Frontmatter unchanged.
+
 ## deferred-triage (no plan; /deferred pass, branch deferred-triage-2026-09-28) — 2026-09-28
 - [x] Calibration diagnosis labels: precedence misreads a pure location shift on a
       minority of seeds, and a PIT-only shape failure is given a direction that is sign
@@ -1612,6 +1630,31 @@ declined as YAGNI (zero instances in a one-page wiki).
       (`@requires_stack`, added in f7b68af on 2026-10-05) runs the preamble and the comparison
       fixture directly in a subprocess, not through `check_snippets.run_errors`, both extra fits
       included, and asserts it exits 0.
+- [x] Named fixtures have no mechanical honesty pin.
+      `test_every_fixture_var_is_carried_by_the_fixture_idata` (`build/test_check_snippets.py`)
+      checks `FIXTURE_VARS` only against the preamble's `idata`. There are two gaps, and
+      neither is exposed today.
+      (a) A named fixture's `Fixture.variables` (`NAMED_FIXTURES` in
+      `build/snippet_preamble.py`) is unchecked. `comparison` registers `frozenset()`.
+      (b) The `comparison` fixture builds `idata_1..3` with bare
+      `az.from_numpyro(..., log_likelihood=True)`, so they have no prior, posterior_predictive
+      or log_prior group. The sample_stats of `idata_2` and `idata_3` carry only `diverging`;
+      plan 33's final review verified this on the pinned stack. A future `fixture=comparison`
+      block reading `idata_2.prior["beta"]` would therefore be admitted, because `beta` is in
+      `FIXTURE_VARS`, and would then raise: a loud failure, but a false doc defect.
+      Fix: parametrise the honesty test over `NAMED_FIXTURES`. Run PREAMBLE plus the fixture,
+      then check each declared variable against the fixture's idata objects. Also decide
+      whether `_required_vars` should be judged per idata object.
+      Size: quick-fix. Revisit if: a named fixture declares a non-empty `variables`, or a
+      `fixture=comparison` block reads a group other than posterior or log_likelihood.
+      → done 2026-10-15 (/deferred quick fix), gap (a): the new
+      `test_every_named_fixture_var_is_carried_by_the_fixtures_idata` is parametrised over
+      `NAMED_FIXTURES` and checks each declared variable against the InferenceData objects the
+      fixture itself binds (the preamble's `idata` counts only when rebound). A negative control
+      shows the check discriminates, and declaring an uncarried variable on `comparison` failed
+      the parametrised case on its assertion (checked, then reverted). Gap (b), judging
+      `_required_vars` per idata object, was not decided here; it is carried below under
+      `deferred-quick-fixes-2026-10-15`.
 
 ## 34-calibration-check-verdicts — 2026-10-03
 - [x] `calibration_check.py` never guards against non-finite inputs (plan 34 final-review
@@ -2199,6 +2242,16 @@ declined as YAGNI (zero instances in a one-page wiki).
       account default, and to implement a written plan on Sonnet-class at half the price; the
       `TODO(owner)` comment is gone. `build/cc_guide/conformance.toml`'s settings comment no
       longer excepts the bullet, and the drift spec's Out of scope list notes it is settled.
+- [x] Add the `managed-only-keys` conformance check (plan 35 audit §6, d19, seat check H#2):
+      `enforceAvailableModels` in non-managed settings (H-51). It needs guide note H-57
+      settled first. Size: quick-fix. Blocked until guide note H-57 settles whether the key
+      is managed-only. Done when: the check is in `CHECKS` in `build/check_conformance.py`,
+      with a `[[check]]` entry in `build/cc_guide/conformance.toml` and red-first tests.
+      → retired 2026-10-15: H-57 settled the premise the other way. The guide's line 428
+      (`lean.model-routing`) now says `enforceAvailableModels` is "honoured in any settings
+      file", so the check would have nothing to flag, and 3c10cb4 (plan 44's live run)
+      removed exception `enforce-available-models-project`. The same line makes
+      `deniedModels` managed-only; a check for that key would be a new item, not this one.
 
 ## 37-recommend-causal-design (merge review) — 2026-10-04
 - [x] Point `recommend-probabilistic-model` back to `recommend-causal-design` for design and
@@ -3009,6 +3062,173 @@ declined as YAGNI (zero instances in a one-page wiki).
       trivial-fix exception, tightened once after C2b scored 0/5; (3) tested against a control
       and dropped, because the control recovered 5/5 (stop rule D3). Results:
       `specs/baseline/red-baseline-sdd-compaction.md`.
+- [x] The two frontmatter lints split an agent's `tools` string on every comma
+      (`build/check_conformance.py:324`, `tool_list`; `build/check_frontmatter.py:158`).
+      The guide's `Agent(worker, researcher)` entry (`subagents.frontmatter`) then becomes
+      two tokens. `check_frontmatter.py` also flags any name outside its eight known tools,
+      which rejects that entry and every MCP tool name. No agent here uses either form yet,
+      so no result is wrong today. Size: quick-fix. Done when: both lints split only on
+      commas outside parentheses, `check_frontmatter.py` accepts `Agent(...)` and `mcp__`
+      names, each fix has a test that fails without it, and both files' contradictions
+      are cleared.
+      → done 2026-10-15 (/deferred quick fix): `split_tools` in `build/check_frontmatter.py`
+      splits on commas outside parentheses, and `check_conformance.py`'s `tool_list` uses it;
+      `known_agent_tool` accepts bare `Agent`, `Agent(...)` and `mcp__` names. Red first: the
+      new `test_tool_list_splits_only_on_commas_outside_parentheses` and the two
+      `test_agent_tools_*` tests failed before the fix. That clears this item's contradiction
+      in both files. Neither file is ready for `/cc-guide files` yet (this section's header):
+      `check_frontmatter.py` still has the key-set item below, and `check_conformance.py` the
+      stop-hook guard design and its not-covered rows.
+- [x] Two `hook-scripts-executable` messages leave out the condition on failing open
+      (`build/check_conformance.py:1023`, `:1028`). They say a non-executable hook script
+      "fails open", but since 2.1.295 a hook that sets `"onFailure": "block"` blocks instead
+      (`hooks.pitfalls`). `build/test_check_conformance.py:1726` and `:1739` assert both
+      messages verbatim, so the change touches both files. Size: quick-fix. Done when: both
+      messages say the hook fails open by default (unless it sets `onFailure: block`), and
+      the tests assert the new wording.
+      → done 2026-10-15 (/deferred quick fix): both messages now say the hook fails open by
+      default and that one setting `"onFailure": "block"`, on an event that honours it, blocks
+      instead (the guide's `hooks.pitfalls` exempts Stop-class and async hooks; PR #47's review);
+      the two tests were changed to the new wording first and failed against the old messages.
+- [x] `unquoted_operators` (`build/check_conformance.py`, about line 1100) does not detect a
+      newline, although the guide (`rules.settings`) lists newlines among the separators
+      that an allow rule must match on every side. The docstring now says so; the
+      `allow-rule-compound-operators` check stays blind to a multi-line rule. Size:
+      quick-fix. Done when: an unquoted newline in a `Bash(...)` rule is reported, with a
+      test, and the docstring's caveat is gone.
+      → done 2026-10-15 (/deferred quick fix): an unquoted newline is reported as `newline`,
+      and the finding prints the rule with `\n` escaped. A quoted newline or a
+      backslash-newline continuation passes. Red first: the new parametrize case and
+      `test_allow_rule_compound_operators_flag_an_unquoted_newline` failed before the fix, and
+      the docstring's caveat is gone.
+
+## 46-sdd-bundle — 2026-10-15
+- [x] Fit the subagent-driven-development and bayesian-workflow bodies inside the
+      compaction window (plan 46 D1): the critical sections now end inside the first
+      20,000 body characters, but the bodies are still about 30k and 33k characters, so
+      exception `skill-body-past-compaction` in `build/cc_guide/conformance.toml` stays.
+      Moving about 10k and 13k characters of body text into `references/` would let it go.
+      Move first the two end-of-plan bullets of subagent-driven-development's Constructing
+      Reviewer Prompts ("The final whole-branch review has two seats…", "dispatch ONE fix
+      subagent"): plan 46's D4 reorder pushed them from offsets 16.6k and 17.4k to 20.3k
+      and 21.0k, so a compaction late in a plan can drop them. subagent-driven-development
+      is a discipline skill, so its moves are micro-tested under writing-skills. Removing
+      the exception fails `test_real_skill_spans_match_the_compaction_waiver` by design
+      (plan 47): in the same change, remove the two files' rows from `CRITICAL_SPANS` in
+      `build/test_check_conformance.py` and `test_late_critical_section_is_refused` from
+      `build/test_commit_lints.py`. While `writing-skills-late-critical-headings` stays, so
+      does the `critical_placement` commit lint (plan 48). When the last `compaction-window`
+      exception goes, retire the lint too: its runner line, its `CHECKS` entry and
+      `test_late_heading_in_acknowledged_file_is_refused` in `build/test_commit_lints.py`,
+      the "Critical-section placement" block in `CLAUDE.md`, the `test_real_skill_*` tests
+      and `ACKNOWLEDGED_LATE`, and set the lint count back to seven. Size: plan.
+      Done when: both bodies are at most 20,000 characters and the exception is removed with
+      `build/check_conformance.py` passing.
+      → progress 2026-10-28 (superpowers drift review, branch claude/practical-hugle-86bb56):
+      upstream v7.0.1 (#2565) did the subagent-driven-development half for its own copy. It
+      moved seven situational parts into `references/`, each read from disk at the step that
+      needs it. Drift finding 17 (`specs/completed/superpowers-drift-spec-v7-0-1.md`) maps them onto our
+      sections. They move about 11,200 characters, but pointers bring the body back to about
+      20,400, so File Handoffs or Context Checkpoints must move too. Port the map and our own
+      text, not upstream's files, which differ from ours in five ways that finding 17 lists.
+      → progress 2026-10-28 (owner decision, "I approve your recommendations"): this item runs
+      first, as a plan without a spec on upstream's map. The item "Split writing-skills along
+      upstream v7.0.1's map" follows it. No execution starts before plan 69's execution ends.
+      → done in plan 71 (2026-10-29): subagent-driven-development body 18,921 characters and
+      bayesian-workflow body 18,424, both under the 19,500 gate; exception
+      `skill-body-past-compaction` removed and `build/check_conformance.py` passing.
+      `test_late_critical_section_is_refused` was replaced (not removed) so the unwaived state
+      stays guarded; `CRITICAL_SPANS` is empty; the `critical_placement` lint stays because
+      `writing-skills-late-critical-headings` remains.
+- [x] Run the placement tests in a commit lint (plan 46 review): `apply_waivers`
+      (`build/check_conformance.py`) waives per check and file, so exception
+      `skill-body-past-compaction` also covers a critical heading that slips past the window
+      in either skill, and the only guard is `test_real_skill_*` in
+      `build/test_check_conformance.py`, which neither `build/run_commit_lints.sh` nor
+      `.github/workflows/lints.yml` runs. An edit that moves Red Flags or Critical rules back
+      past 20,000 characters passes the hook and CI. Either an eighth commit lint runs the
+      tests (touching the runner, the workflow, `build/test_commit_lints.py` and the "seven
+      lints" text in `CLAUDE.md` and `build/CLAUDE.md`), or the register learns to waive only
+      the length finding. Size: plan. Done when: a test that moves Red Flags past 20,000
+      characters fails a commit lint or the conformance check with the exception in place; or
+      the previous item removes the exception.
+      → done in plan 47 (2026-10-16): `critical_placement`, the eighth commit lint in
+      `build/run_commit_lints.sh`, runs the `test_real_skill_*` tests, and
+      `test_late_critical_section_is_refused` moves Red Flags past 20,000 characters and
+      expects only that lint to fail. The waiver semantics are unchanged, so the exception
+      stays until the previous item removes it.
+
+## deferred-2026-10-15 (no plan; /deferred pass, branch chore/deferred-2026-10-15) — 2026-10-15
+- [x] `build/check_frontmatter.py`'s `check_agent_file` reads a YAML-list `tools` through
+      `str(tools)`, so `tools: [Read, Grep]` is reported as `unknown tools ["['Read'",
+      "'Grep']"]` (reproduced 2026-10-15), while `check_conformance.py`'s `tool_list`
+      accepts the list form. No agent here uses it. Found in review of this pass's
+      `split_tools` fix, which left it out of scope. Size: quick-fix: take a list as is and
+      split only a string, with a test that fails without it. Revisit if: an agent adopts
+      the list form, or the next edit to `check_agent_file`.
+      → done 2026-10-15 (/deferred quick fix): `split_tools` now takes a YAML list as is and
+      splits only a string, so all three readers (`check_agent_file`, `check_conformance.py`'s
+      `tool_list`, `sync_runtime_assets.py`'s `canonical_tools`) share it. Red first with
+      `test_agent_tools_accept_a_yaml_list` and its unknown-tool twin.
+- [x] `build/sync_runtime_assets.py`'s `canonical_tools` (line 75) still splits a `tools` string
+      on every comma, so an agent the lints now accept with `Agent(worker, researcher)` would
+      fail the adapter check with the token `'Agent(worker'`, and the generator has no Gemini
+      mapping for `Agent` or `mcp__` names. Latent: no agent uses either form, and
+      `sync_runtime_assets.py --check` passes. Found by PR #47's code review. Size: quick-fix:
+      reuse `check_frontmatter.split_tools`, and decide how Gemini maps the two forms (map,
+      drop with a note, or refuse). Revisit if: an agent adopts `Agent(...)` or an MCP tool,
+      or with the YAML-list item above, since one shared helper could serve all three.
+      → done 2026-10-15 (/deferred quick fix): `canonical_tools` reuses `split_tools`, and the
+      Gemini adapter drops `Agent`/`Agent(...)` and `mcp__` names (owner's choice), recording
+      them in a `# Claude-only tools dropped (no Gemini mapping): …` frontmatter comment; any
+      other unmapped tool is still refused. Red first with
+      `test_canonical_tools_keeps_an_agent_restriction_whole` and
+      `test_gemini_agent_adapter_drops_claude_only_tools_with_a_note`; `--check` is unchanged.
+
+## 47-placement-lint — 2026-10-16
+- [x] Cover the second per-file `compaction-window` waiver in the placement guard (plan
+      47 review, reviewer recommendation; deferred at the completion gate by the owner,
+      and out of scope under D1): exception `writing-skills-late-critical-headings` in
+      `build/cc_guide/conformance.toml` waives `compaction-window` for
+      `skills/writing-skills/SKILL.md` per file, as `skill-body-past-compaction` does for
+      the two skills `critical_placement` guards. A late `## Iron Law` or `## STOP` added
+      to that file therefore passes every commit lint, and
+      `test_real_skill_spans_match_the_compaction_waiver`, which is keyed to one exception
+      id, would not notice. The file's existing late `STOP: Before Moving to Next Skill`
+      is the owner's accepted gap (decision 2026-10-05, tracked in portability Stage D),
+      so a guard must acknowledge it, not fail on it. One shape: assert that every
+      `compaction-window` exception's `artifacts` are in `CRITICAL_SPANS` or on an
+      explicit acknowledged list. Size: design. Done when: the owner decides whether the
+      guard widens, and either a late critical heading added to
+      `skills/writing-skills/SKILL.md` fails a commit lint or the item is dropped with the
+      reason recorded.
+      → done in plan 48 (2026-10-16): the owner chose to ratchet the two accepted late
+      headings by text. `ACKNOWLEDGED_LATE` and
+      `test_real_skill_late_headings_match_the_acknowledged_set` in
+      `build/test_check_conformance.py` fail unless exactly those two start past the
+      window, `test_real_skill_spans_match_the_compaction_waiver` now covers every
+      `compaction-window` exception, and `test_late_heading_in_acknowledged_file_is_refused`
+      appends a `## Warning` to `skills/writing-skills/SKILL.md` in a clone and expects only
+      `critical_placement` to fail. The exception stays until portability Stage D moves
+      the STOP section inside the window.
+
+## 48-compaction-late-heading-ratchet — 2026-10-16
+- [x] Pin the `_late_headings` parse with a positive control (plan 48 review, reviewer
+      Minor; deferred at the completion gate as unneeded today): `_late_headings` in
+      `build/test_check_conformance.py` reads the heading out of the check's message with
+      `split`, `rsplit` and `ast.literal_eval`. While a row is non-empty, a reworded
+      message fails closed (the parsed list is empty, or the parse raises). Once
+      `ACKNOWLEDGED_LATE['skills/writing-skills/SKILL.md']` is empty while its exception
+      stays, a reworded message passes vacuously. `test_compaction_window_flags_a_critical_heading_past_the_window`
+      pins the wording, but only in the full suite, not in the `-k test_real_skill` commit
+      lint. Fix: give `_late_headings` `root` and `params` arguments, and add a
+      `test_real_skill_…` test on a `tmp_path` skill with a known late heading, so the
+      lint selects it. Size: quick-fix. Revisit if: the writing-skills rewrite (deferred
+      item "Split and rewrite writing-skills against the guide") empties a row while its
+      exception stays, or the check's message wording changes.
+      → done in plan 72 (2026-10-29): moot. Task 3 (7c09ef3) deleted `_late_headings`,
+      `ACKNOWLEDGED_LATE`, `CRITICAL_SPANS` and the four `test_real_skill_*` tests, together with
+      the `critical_placement` lint, once the writing-skills body fit the compaction window.
 
 ## audit-3-10-26 routing (no plan; re-verification pass, branch claude/quizzical-hermann-814d89) — 2026-10-18
 - [x] Add the Oct 1–Nov 12, 2025 lapse in appropriations to bls-data-context (audit-3-10-26 F1,
