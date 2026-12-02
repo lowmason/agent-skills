@@ -5600,7 +5600,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       → done 2026-11-27 (plan 114): danyuchn's compare `70736273...d714e536` has 2 commits. `65c8ab6e` (#72, Anton, `v-anton`) changes only `scripts/ste-lint.py`: it skips bare URLs and finds phrases that a line break splits. `d714e536` (#73) adds a version to `.claude-plugin/plugin.json`, which the skill does not adapt. No rule-set file or LICENSE changed, and prithivrajmu is still at `cf9787b6`. The owner chose to re-vendor: `scripts/ste-lint.py` is byte-identical to `d714e536` (blob `0b48290f`, mode kept 100644), in commit `0c2eb44`. Two new tests failed on the `70736273` copy, and the suite passes under 3.13 and `/usr/bin/python3` 3.9.6. NOTICE and both sources files move the pin and credit #72. The linter counts of `SKILL.md` and the rule do not change. The next review is filed → item: 114-ste-drift-and-obligation-word — 2026-11-27
 
 ## claude/deferred-a35864 Step 4b review — 2026-11-17
-- [ ] **The re-vendored ste-lint.py skips the prose after an unclosed fence in a list item (Codex [P2] at
+- [x] **The re-vendored ste-lint.py skips the prose after an unclosed fence in a list item (Codex [P2] at
       `12c6bac`, carried by the owner).** `skills/write-with-asd-ste100/scripts/ste-lint.py:1977-1980` (upstream
       danyuchn `70736273`, from commit `c304e801`) lets a fence open on a list-marker line, but the main pass does
       not end that fence when the list item ends. CommonMark ends it at the first outdented line. Take a list item
@@ -5614,7 +5614,9 @@ review and the Plan Completion gate (2026-10-27) add the others.
       danyuchn's HEAD changes how the main pass ends a fence opened on a list-marker line, or the case is reported
       fixed upstream.
       → progress 2026-11-27 (plan 114): rechecked at danyuchn `d714e536`. The main-pass fence code moved from lines 1977-1980 to 2024-2027 with no change, and the item's reproduction still gives no finding on both copies. Not fixed upstream; the next compare starts from `d714e536`.
-- [ ] **The re-vendored ste-lint.py reads a semicolon inside a multi-line code span as prose (Codex [P2] at
+      → triggered 2026-12-01: danyuchn's compare `d714e536...b390edb3` (4 commits) changes how the main pass opens and tracks a fence on a list-marker line (`fence_item_indent`, commits `a9997c04`, `e3ecbee6` and `b390edb3`).
+      → done 2026-12-01 (/deferred quick fix): fixed upstream. `scripts/ste-lint.py` is re-vendored byte-identical at danyuchn `b390edb3` (blob `c4aafbe1`), the item's reproduction now gives the semicolon at 5:8, and `test_unclosed_fence_in_a_list_item_ends_with_the_item` failed on the `d714e536` copy.
+- [x] **The re-vendored ste-lint.py reads a semicolon inside a multi-line code span as prose (Codex [P2] at
       `12c6bac`, carried by the owner).** `skills/write-with-asd-ste100/scripts/ste-lint.py:271-276` (upstream
       danyuchn `70736273`, from the commit of the same name) never lets a backtick after a backslash, or inside
       text that looks like an autolink, close a code span. Inside a span that opened on an earlier line, that text
@@ -5627,6 +5629,8 @@ review and the Plan Completion gate (2026-10-27) add the others.
       changes how a backtick after a backslash or in autolink-like text is read inside an open span, or the case
       is reported fixed upstream.
       → progress 2026-11-27 (plan 114): rechecked at danyuchn `d714e536`. #72 fills autolink ranges after `_gfm_autolinks`, but `_run_in_autolink` (line 246) and the span scan (lines 271-276) are unchanged. The item's reproduction, and the same span closed by a backtick inside `<https://x.io/`>`, both still give a `semicolon` finding at 2:5 with exit 1 on both copies. Not fixed upstream; the next compare starts from `d714e536`.
+      → triggered 2026-12-01: danyuchn's compare `d714e536...b390edb3` removes `_run_in_autolink` and lets a backslash or autolink-like text before a backtick close an open code span (commit `4d5da5a1`).
+      → done 2026-12-01 (/deferred quick fix): fixed upstream. The `b390edb3` re-vendor reports nothing on the item's reproduction, and `test_escaped_backtick_closes_a_code_span_open_from_an_earlier_line` failed on the `d714e536` copy.
 
 ## cc-guide-2.1.326-worktree-isolation (no plan; /cc-guide pass and the worktree-isolation owner ruling, branch claude/keen-khorana-08c3a1) — 2026-11-17
 - [x] Watch the probe-backed facts of the guide's worktree-isolation section with a registered probe.
@@ -6217,12 +6221,14 @@ review and the Plan Completion gate (2026-10-27) add the others.
       startup warning, and the result is noted here.
 
 ## 114-ste-drift-and-obligation-word — 2026-11-27
-- [ ] The next drift review of both STE upstreams, for `skills/write-with-asd-ste100/` and
+- [x] The next drift review of both STE upstreams, for `skills/write-with-asd-ste100/` and
       `rules/write-with-asd-ste100.md`. Compare from the pins in NOTICE. The review of 2026-11-27 (plan 114) read
       danyuchn/asd-ste100-skill through `d714e536` and prithivrajmu/asd-ste100 through `cf9787b6`, and the owner
       re-vendored `scripts/ste-lint.py` at `d714e536`. Size: quick-fix. Revisit if: a compare from `d714e536`
       (danyuchn) or `cf9787b6` (prithivrajmu) to HEAD changes the linter, a rule-set file (SKILL.md or
       references/) or a LICENSE.
+      → triggered 2026-12-01: danyuchn's HEAD `b390edb3` is 4 commits past `d714e536` and changes `scripts/ste-lint.py` (+162/−42) and `SKILL.md`. prithivrajmu is still at `cf9787b6`.
+      → done 2026-12-01 (/deferred quick fix): danyuchn's compare `d714e536...b390edb3` has 4 commits by "t" (no pull request), which fix list, fence and code-span reading in `scripts/ste-lint.py`. Its `SKILL.md` and `.claude-plugin/plugin.json` change only the version, and no LICENSE changed. prithivrajmu is still at `cf9787b6`. `scripts/ste-lint.py` is re-vendored at `b390edb3`, NOTICE and both sources files move the pin (the existing "t" credit covers the new fixes), the suite passes on 3.13 and `/usr/bin/python3` 3.9.6, and the linter counts of `SKILL.md` and the rule do not change. The two front-matter items still reproduce. The next review is filed → item: deferred-2026-12-01 (no plan; /deferred pass, branch claude/deferred-8562ef) — 2026-12-01
 - [ ] **Agent-mode rewrites guess an actor that the source does not name (plan 114, D9).** In plan 114's
       micro-test, Sonnet 5.5 named "the upstream job" as the producer of partial artifacts in 2 of 5 treatment
       `agent-instruction` replies, where the source is passive, and "the system" as the processing actor in 2 of 5
@@ -6317,36 +6323,40 @@ review and the Plan Completion gate (2026-10-27) add the others.
       if: a guarded agent's command is denied for a locale name before git.
 
 ## 118-portability-lints-and-skill-checks — 2026-11-28
-- [ ] `build/check_links.py`, `build/check_helper_paths.py` and `build/check_reference_tocs.py` (lines 115 and 133)
+- [x] `build/check_links.py`, `build/check_helper_paths.py` and `build/check_reference_tocs.py` (lines 115 and 133)
       read Markdown with a bare `read_text(encoding='utf-8')`, so a non-UTF-8 file stops each with a traceback that
       names no file (plan 118 Task 1 re-review and final review, Declined to judge; the owner ruled defer at the
       completion gate). The gate fails closed. It would take the `read_utf8` pattern of `build/check_frontmatter.py`:
       catch `UnicodeDecodeError` and print one error line with the path. Size: quick-fix. Done when: each of the
       three lints prints the file's path and exits 1 on a non-UTF-8 file, with a test each.
+      → done 2026-12-01 (/deferred quick fix): each lint now names a non-UTF-8 file as `<path>: is not valid UTF-8 (UnicodeDecodeError)` and exits 1, and `check_reference_tocs.py --write` skips such a file, names it and exits 1. One test for each lint (two for the TOC lint) failed first.
 - [ ] `build/check_reference_tocs.py --write` on a file whose `## Contents` is not its first `## ` heading adds a
       second Contents block and leaves the old one (plan 118 final review, Declined to judge; the owner ruled defer).
       No repo file has this shape, and the lint passes after the write. Size: quick-fix. Revisit if: a `references/`
       file gets a `## Contents` that is not its first `## ` heading.
-- [ ] `skills/bayesian-workflow/references/reporting.md` lost two informative bullet suffixes in its `## Contents`
+- [x] `skills/bayesian-workflow/references/reporting.md` lost two informative bullet suffixes in its `## Contents`
       (`<slug>/report.md`, and legacy / inline) under the TOC lint's exact-match rule (plan 118 Task 8, controller
       leftover; the owner ruled defer). It would take moving that detail into the headings or the first lines of
       the two sections. Size: quick-fix. Done when: the two sections say what the suffixes said and the lint passes.
+      → done 2026-12-01 (/deferred quick fix): the Canonical report artifact section now names `<slug>/report.md`, and the Analysis report template section says it is the legacy, inline form. The TOC lint passes.
 - [ ] The Cisco skill-scanner 2.3.2 pinned in `build/skill_scan.sh` requires Python `<3.15`, and the wrapper runs it
       on the dev Python of `.python-version` (plan 118 Task 9, declined line; the owner ruled defer). A dev Python
       bump to 3.15 would fail the advisory scan. It would take a scanner bump or a separate interpreter pin for the
       scan. Size: quick-fix. Revisit if: `build/versions.toml` sets a dev Python of 3.15 or later.
-- [ ] A `SCANNER_VERSION` newer than the `uv.toml` freeze date (`exclude-newer`) does not resolve, because
+- [x] A `SCANNER_VERSION` newer than the `uv.toml` freeze date (`exclude-newer`) does not resolve, because
       `build/skill_scan.sh` passes `--config-file uv.toml` (plan 118 final review, Declined to judge; the owner
       ruled defer). `build/CLAUDE.md` says only that the owner bumps `SCANNER_VERSION` by hand. It would take one
       sentence there: move the date with `build/versions.py bump` first. Size: quick-fix. Done when: `build/CLAUDE.md`
       names the freeze-date step of a scanner bump.
-- [ ] The scanner reads environment variables and config files that this wrapper does not check, so an analyzer key
+      → done 2026-12-01 (/deferred quick fix): `build/CLAUDE.md` says that a scanner release newer than the freeze date needs `versions.py bump` first.
+- [x] The scanner reads environment variables and config files that this wrapper does not check, so an analyzer key
       or endpoint set there could turn on a non-static analyzer (plan 118 final re-review, Declined to judge; the
       owner chose "Keep, defer env check" at the completion gate). The CI runner sets none. `--use-behavioral` and
       `--use-trigger` stay refused, because the scanner's help does not say whether they run offline. It would take
       reading the scanner 2.3.2 source for the variables it reads, and clearing or refusing them in
       `build/skill_scan.sh`. Size: quick-fix. Done when: the wrapper runs the scanner with the analyzer-enabling
       variables cleared or refused, with a test.
+      → done 2026-12-01 (/deferred quick fix): a read of the 2.3.2 wheel showed that no variable alone turns on an analyzer (each needs its refused flag, the `ENABLE_*` toggles feed a `Config` that the scan path never reads, and no config file is found on its own). The wrapper still clears `ENABLE_*`, `SKILL_SCANNER_*`, `VIRUSTOTAL_*`, `AI_DEFENSE_*`, `ANTHROPIC_API_KEY` and `GEMINI_API_KEY` before the run, `build/CLAUDE.md` records the finding, and a new test that failed first checks the clear.
 - [ ] Close paraphrases across two skills' queries can fall on both sides of the seeded train/validation split of
       `specs/baseline/trigger-evals-data-modeling/kit/split.py` (plan 118 Task 11, declined line; the owner ruled
       defer). Tuning a description on train could then leak into validation. It would take a paraphrase check across
@@ -6401,7 +6411,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       `specs/baseline/red-baseline-executing-plans-gates/kit/cases.py`. Size: plan. Done when: a
       wording change lifts `GATE-sdd`, `GATE-ep` and `FIX-ep` to at least 4 of 5 on
       `claude-sonnet-5-5` in that kit, with `RESUME-ruling` still at 5 of 5.
-- [ ] **`task-start` and `task-done` refuse a moved plan's ledger (plan 117 final review, Declined
+- [x] **`task-start` and `task-done` refuse a moved plan's ledger (plan 117 final review, Declined
       line, owner ruled file).** Both scripts compare the ledger's `Plan:` path with the plan's path
       as given, so a ledger that names `specs/plans/<file>` is refused once the plan moves to
       `specs/plans/completed/<file>`. SDD's `references/resuming.md` accepts that pair as the same
@@ -6410,3 +6420,22 @@ review and the Plan Completion gate (2026-10-27) add the others.
       in test_executing_plans_scripts.py. Size: quick-fix. Done when: `ledger-owner` accepts
       `specs/plans/completed/<file>` as the plan `specs/plans/<file>` names, with a test for each
       script.
+      → done 2026-12-01 (/deferred quick fix): `ledger-owner` accepts a ledger that names `<dir>/<file>` for the plan `<dir>/completed/<file>`, and not the reverse. New tests for `ledger-owner`, `task-start` and `task-done` failed first, and the executing-plans suite passes.
+
+## deferred-2026-12-01 (no plan; /deferred pass, branch claude/deferred-8562ef) — 2026-12-01
+- [ ] The next drift review of both STE upstreams, for `skills/write-with-asd-ste100/` and
+      `rules/write-with-asd-ste100.md`. Compare from the pins in NOTICE: danyuchn/asd-ste100-skill
+      `b390edb3` (the linter re-vendored on 2026-12-01) and prithivrajmu/asd-ste100 `cf9787b6`. Recheck the two
+      open front-matter items of section `claude/peaceful-gauss-1ce419 Step 4b review — 2026-11-12`, which
+      still reproduce at `b390edb3`. Size: quick-fix. Revisit if: a compare from `b390edb3` (danyuchn) or
+      `cf9787b6` (prithivrajmu) to HEAD changes the linter, a rule-set file (SKILL.md or references/) or a
+      LICENSE.
+- [ ] The note scanner reads a code span across note lines, so an odd backtick count in one note hides every
+      later note on its item. `blank_code` in `skills/writing-plans/scripts/deferred_stats.py` masks code spans
+      over the item's whole text. The 2026-11-27 progress note on the code-span item of section
+      `claude/deferred-a35864 Step 4b review — 2026-11-17` quotes a backtick and holds 13, so this pass's
+      `→ triggered` and `→ done` notes on that item read as code. `history_entry.py deferred` then left the item
+      out of the 2026-12-01 draft (its line was added by hand), and `archive_deferred.py` dates its tick by the
+      section date. A `→ held` or `→ planned` note after such a note would set no state. A fix would end an open
+      span at the end of each note line, with a test. Size: quick-fix. Done when: a note after a note with an odd
+      backtick count sets its state in `deferred_stats.py`, and `history_entry.py deferred` lists its item.

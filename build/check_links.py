@@ -94,7 +94,12 @@ def broken_links(root: Path, dirs: list[Path]) -> tuple[list[str], int]:
     '''Return (one message per broken link, number of relative links checked).'''
     problems, checked = [], 0
     for md in sorted(p for d in dirs for p in (root / d).rglob('*.md')):
-        for n, target in links(md.read_text(encoding='utf-8')):
+        try:
+            text = md.read_text(encoding='utf-8')
+        except UnicodeDecodeError:
+            problems.append(f'{md.relative_to(root).as_posix()}: is not valid UTF-8 (UnicodeDecodeError)')
+            continue
+        for n, target in links(text):
             if SCHEME.match(target) or target.startswith('#'):
                 continue
             checked += 1

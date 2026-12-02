@@ -21,6 +21,14 @@ for arg in "$@"; do
       ;;
   esac
 done
+# Clear the variables that name a non-static analyzer's toggle, key or endpoint. In the pinned scanner each such
+# analyzer also needs its flag, refused above, so this only keeps a later version from turning one on from
+# the environment (build/CLAUDE.md). The prefixes cover names a later version adds.
+for name in $(compgen -e); do
+  case "${name}" in
+    ENABLE_*|SKILL_SCANNER_*|VIRUSTOTAL_*|AI_DEFENSE_*|ANTHROPIC_API_KEY|GEMINI_API_KEY) unset "${name}" ;;
+  esac
+done
 # The interpreter comes from .python-version, the repo's one pin, which build/versions.py writes.
 python_pin="$(cat .python-version)"
 # uv tool run ignores a project's uv.toml, so this run names it with a config-file flag. Its freeze date

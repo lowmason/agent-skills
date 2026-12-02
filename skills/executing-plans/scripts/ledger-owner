@@ -9,7 +9,10 @@
 # from the repository root, and only from it: a same-named plan elsewhere in the
 # tree never claims the ledger, even when the root's plan has moved. An absolute
 # path is used as it stands. Both are resolved (symlinks followed) before they
-# are compared with PLAN_FILE.
+# are compared with PLAN_FILE. A plan that has retired since the ledger began is
+# still the same plan: when the ledger names <dir>/<file> and PLAN_FILE is
+# <dir>/completed/<file>, the ledger is its own (SDD's references/resuming.md).
+# The reverse pair is two files, not one plan.
 #
 # Usage: ledger-owner PLAN_FILE LEDGER
 # Exit codes:
@@ -78,8 +81,11 @@ case "$first" in
       /*) candidate=$(canon "$value" || true) ;;
       *) candidate=$(canon "$root/$value" || true) ;;
     esac
-    if [ -n "$candidate" ] && [ "$candidate" = "$plan_canon" ]; then
-      exit 0
+    if [ -n "$candidate" ]; then
+      if [ "$candidate" = "$plan_canon" ] ||
+        [ "$(dirname "$candidate")/completed/$(basename "$candidate")" = "$plan_canon" ]; then
+        exit 0
+      fi
     fi
     ;;
 esac
