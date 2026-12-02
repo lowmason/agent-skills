@@ -137,6 +137,17 @@ def test_a_contents_after_the_first_heading_does_not_count(tmp_path):
     assert crt.toc_entries(crt.render_toc(text)) == ['One', 'Two']
 
 
+def test_write_replaces_a_late_contents_and_keeps_only_one():
+    intro = '# Title\n\nIntro.\n\n'
+    late = '## Contents\n- One\n- Stale\n\n'
+    text = intro + '## One\nBody.\n\n' + late + '## Two\nBody.\n' + 'filler\n' * 100
+    fixed = crt.render_toc(text)
+    assert crt.headings(fixed).count('Contents') == 1
+    assert fixed == (intro + '## Contents\n- One\n- Two\n\n## One\nBody.\n\n## Two\nBody.\n'
+                     + 'filler\n' * 100)
+    assert crt.render_toc(fixed) == fixed
+
+
 MATCHING_FORMS = {
     'tight': '## Contents\n- A\n- B\n\n',
     'blank line after the heading': '## Contents\n\n- A\n- B\n\n',
@@ -239,3 +250,20 @@ def test_main_write_rewrites_only_the_failing_files(tmp_path, capsys):
     assert crt.main([], root=tmp_path) == 0
     assert crt.main(['--write'], root=tmp_path) == 0
     assert capsys.readouterr().out == ''
+
+
+def test_a_non_utf8_file_is_named_and_fails(tmp_path, capsys):
+    (tmp_path / FIX).mkdir(parents=True)
+    (tmp_path / FIX / 'bad.md').write_bytes(b'caf\xe9\n')
+    assert crt.main([], root=tmp_path) == 1
+    assert capsys.readouterr().out == f'{FIX}/bad.md: is not valid UTF-8 (UnicodeDecodeError)\n'
+
+
+def test_write_names_a_non_utf8_file_and_fails(tmp_path, capsys):
+    write_tree(tmp_path, {f'{FIX}/long.md': doc(120, ['A', 'B'])})
+    (tmp_path / FIX / 'bad.md').write_bytes(b'caf\xe9\n')
+    assert crt.main(['--write'], root=tmp_path) == 1
+    out = capsys.readouterr().out
+    assert f'{FIX}/bad.md: is not valid UTF-8 (UnicodeDecodeError)' in out
+    assert f'wrote {FIX}/long.md' in out
+    assert crt.main([], root=tmp_path) == 1  # bad.md still fails; long.md is fixed

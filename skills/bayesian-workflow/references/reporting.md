@@ -11,7 +11,7 @@
 
 ## Canonical report artifact
 
-After every full analysis run, generate `report.md` inside a dedicated results folder. Static descriptions are verbatim — copy them as-is. `<placeholders>` are dynamic — fill them in from the actual run.
+After every full analysis run, generate `report.md` inside a dedicated results folder, as `<slug>/report.md` (the folder name is set below). Static descriptions are verbatim — copy them as-is. `<placeholders>` are dynamic — fill them in from the actual run.
 
 ### Results folder naming
 
@@ -248,7 +248,7 @@ Bayesian results are inherently richer than frequentist results -- use that rich
 
 ## Analysis report template
 
-Use this structure for written reports. Adapt sections as needed.
+This is the legacy, inline form: use it for a report written in place, not the canonical `<slug>/report.md` artifact above. Adapt sections as needed.
 
 ```markdown
 # [Analysis Title]

@@ -47,6 +47,15 @@ class SetupError(Exception):
     '''A missing or invalid input: exit 2, so a broken setup never looks clean.'''
 
 
+def _decode_utf8(data: bytes, where: str) -> str:
+    '''data as UTF-8 text, with no newline translation. Text that is not
+    UTF-8 is a SetupError naming where it came from.'''
+    try:
+        return data.decode('utf-8')
+    except UnicodeDecodeError as exc:
+        raise SetupError(f'{where}: not UTF-8 text ({exc.reason} at byte {exc.start})') from None
+
+
 class Source:
     '''Reads repo files from the working tree (ref None) or from a commit
     through `git cat-file` (R6.1).'''
@@ -65,18 +74,17 @@ class Source:
 
     def read(self, path: str) -> str | None:
         '''The file's text, or None when no file is there; a directory is no
-        file. A file that is not UTF-8 is a SetupError naming it.'''
+        file. A file that is not UTF-8 is a SetupError naming it. Both reads
+        decode the bytes as they are, line endings included, so a CRLF file
+        reads the same from the working tree and from a commit.'''
         if self.ref is None:
             p = self.repo / path
-            return read_utf8(p) if p.is_file() else None
+            return _decode_utf8(p.read_bytes(), str(p)) if p.is_file() else None
         proc = subprocess.run(['git', 'cat-file', 'blob', f'{self.ref}:{path}'], cwd=self.repo,
                               capture_output=True)
         if proc.returncode != 0:
             return None
-        try:
-            return proc.stdout.decode('utf-8')
-        except UnicodeDecodeError as exc:
-            raise SetupError(f'{self.ref}:{path}: not UTF-8 text ({exc.reason} at byte {exc.start})') from None
+        return _decode_utf8(proc.stdout, f'{self.ref}:{path}')
 
     def require(self, path: str) -> str:
         text = self.read(path)

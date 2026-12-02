@@ -38,14 +38,20 @@ then bounds the scanner's dependencies, litellm included, and the wrapper spells
 approval covers that package at that version, run through `uv tool run` with the static analyzers
 only (plan 118, D4). The static-only rule means that the wrapper never turns on the LLM, VirusTotal,
 AI Defense, meta, OSV or adjudicate analyzer: each one calls an LLM or an outside service. The
-wrapper spells none of their six flags, and `test_commit_lints.py` fails if it does. It also refuses
+wrapper spells none of their six flags, and `test_commit_lints.py` fails if it does. Before the run, it
+clears the environment variables that give an analyzer its toggle, key or endpoint (`ENABLE_*`,
+`SKILL_SCANNER_*`, `VIRUSTOTAL_*`, `AI_DEFENSE_*`, `ANTHROPIC_API_KEY` and `GEMINI_API_KEY`). A read of
+the 2.3.2 source showed that these variables alone turn on no analyzer: each one also needs its flag,
+and the scanner finds no config file on its own. So the clear guards a later version only. It also refuses
 every other argument that starts with a dash, except the output and reporting options and `--help`:
 one line on stderr, exit status 2, and no scanner run. It is an allowed list because argparse, the
 format of the scanner's help, takes a unique prefix of a long option. `SCAN_ALLOWED_FLAGS` in the
 test repeats the list. The scanner is not a commit lint, so no commit and no test clone downloads
 it. It is not in `versions.toml` either: `versions.py bump` re-pins every `[packages]` entry by one
 joint resolve, and the scanner's tree would join the JAX and NumPyro resolve. So the weekly version
-drift does not watch it, and the owner bumps `SCANNER_VERSION` by hand. Its static rules alone catch
+drift does not watch it, and the owner bumps `SCANNER_VERSION` by hand. A scanner release newer
+than the `exclude-newer` freeze date in `../uv.toml` does not resolve through `--config-file uv.toml`,
+so for such a bump, first move the freeze date with `versions.py bump`. Its static rules alone catch
 only a small part of malicious skills (the project's own figure is about 8% of a held-out set), so a
 clean run is not a safety proof.
 

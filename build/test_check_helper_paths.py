@@ -50,3 +50,9 @@ def test_an_unanchored_mutant_run_mention_fails(tmp_path):
 def test_no_reference_at_all_means_the_pattern_is_stale(tmp_path):
     write_tree(tmp_path, {'skills/a/SKILL.md': 'Nothing to see.\n'})
     assert check(tmp_path) == (['no helper reference under skills/; the pattern is stale'], 0)
+
+
+def test_a_non_utf8_file_is_named_and_fails(tmp_path):
+    write_tree(tmp_path, {'skills/a/SKILL.md': 'Run `<this-skill-dir>/scripts/task-brief PLAN N`.\n'})
+    (tmp_path / 'skills/a/bad.md').write_bytes(b'caf\xe9\n')
+    assert check(tmp_path) == (['skills/a/bad.md: is not valid UTF-8 (UnicodeDecodeError)'], 1)

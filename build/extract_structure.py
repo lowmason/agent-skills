@@ -81,10 +81,12 @@ def check_range_end(after: dict[str, str], last: int) -> None:
 
     `after` is parse_toc's map for page `last + 1`. A range that stops early passes
     check_complete, since its chapters still run from 1 without a gap, so the missing
-    tail shows only here.
+    tail shows only here. Only entries with a title count: a number-only body line,
+    such as `12 34`, parses as an untitled entry and says nothing about the range.
     '''
-    if after:
-        first = min(after, key=lambda n: [int(p) for p in n.split('.')])
+    titled = {number: title for number, title in after.items() if title}
+    if titled:
+        first = min(titled, key=lambda n: [int(p) for p in n.split('.')])
         raise ValueError(
             f'contents continue on page {last + 1} ({first} {after[first]}): widen the range')
 

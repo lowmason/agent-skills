@@ -304,7 +304,10 @@ entry only from evidence that an agent ran a read-only command that needs it.
 - **Assignments before git**, plain or as the operands of `env`. `GIT_ENV_NAMES` holds
   the names allowed with any value. `GIT_ENV_PROGRAM_VALUES` holds the names that name a
   program or point git at config, such as `GIT_PAGER`, each with the only values allowed
-  (`GIT_PAGER=cat`). A `+=` never matches a listed value. The guard denies any other
+  (`GIT_PAGER=cat`). `GIT_ENV_NAMES` also holds `TZ` and the locale names (`LANG`,
+  `LANGUAGE`, `LC_ALL` and the POSIX `LC_*` categories). The owner allowed the locale
+  names without a sighting, because they change only the language and the character
+  handling of git's output. A `+=` never matches a listed value. The guard denies any other
   name, `GIT_EXEC_PATH` among them, even a harmless one that no list holds.
 - **Lasting assignments.** The guard checks these whether or not git follows. They are a
   standalone assignment, an `env` operand with no command, and an assignment among the

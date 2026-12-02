@@ -29,7 +29,12 @@ def check(root: Path) -> tuple[list[str], int]:
     found = 0
     for path in sorted((root / 'skills').rglob('*.md')):
         name = path.relative_to(root).as_posix()
-        for number, line in enumerate(path.read_text(encoding='utf-8').split('\n'), start=1):
+        try:
+            text = path.read_text(encoding='utf-8')
+        except UnicodeDecodeError:
+            problems.append(f'{name}: is not valid UTF-8 (UnicodeDecodeError)')
+            continue
+        for number, line in enumerate(text.split('\n'), start=1):
             for mention in MENTION.finditer(line):
                 found += 1
                 if not ANCHOR.search(line[:mention.start()]):

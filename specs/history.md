@@ -1181,6 +1181,33 @@ Closed earlier deferred items:
 - "**Bash 3.2 checked by reading, not by the default run (plan 75 Task 4).** The" (deferred by 75-executing-plans-port).
 - "**executing-plans stop list not scoped to the run after pre-flight (plan 76 finding" (deferred by 76-whole-repo-review-fixes).
 
+## /deferred — 2026-12-01
+
+Closed deferred items:
+- "**The re-vendored ste-lint.py skips the prose after an unclosed fence in a list item (Codex [P2] at" (deferred by claude/deferred-a35864 Step 4b review): fixed upstream; `ste-lint.py` re-vendored at danyuchn `b390edb3`, with a new test.
+- "**The re-vendored ste-lint.py reads a semicolon inside a multi-line code span as prose (Codex [P2] at" (deferred by claude/deferred-a35864 Step 4b review): fixed upstream by the same re-vendor, with a new test. Added by hand: the draft missed it, because an older note on the item has an odd number of backticks.
+- "The next drift review of both STE upstreams, for `skills/write-with-asd-ste100/` and" (deferred by 114-ste-drift-and-obligation-word): danyuchn moved to `b390edb3` (linter fixes only), prithivrajmu unchanged; linter re-vendored and pins moved; next review filed.
+- "`build/check_links.py`, `build/check_helper_paths.py` and `build/check_reference_tocs.py` (lines 115 and 133)" (deferred by 118-portability-lints-and-skill-checks): each lint names a non-UTF-8 file and exits 1.
+- "`skills/bayesian-workflow/references/reporting.md` lost two informative bullet suffixes in its `## Contents`" (deferred by 118-portability-lints-and-skill-checks): the two sections now say what the suffixes said.
+- "A `SCANNER_VERSION` newer than the `uv.toml` freeze date (`exclude-newer`) does not resolve, because" (deferred by 118-portability-lints-and-skill-checks): `build/CLAUDE.md` names the freeze-date step of a scanner bump.
+- "The scanner reads environment variables and config files that this wrapper does not check, so an analyzer key" (deferred by 118-portability-lints-and-skill-checks): no variable alone turns on an analyzer in 2.3.2; the wrapper clears the analyzer variables anyway.
+- "**`task-start` and `task-done` refuse a moved plan's ledger (plan 117 final review, Declined" (deferred by 117-executing-plans-gates-and-tests): `ledger-owner` accepts the `completed/` path of its plan.
+
+## /deferred — 2026-12-01
+
+Closed deferred items:
+- "The note scanner reads a code span across note lines, so an odd backtick count in one note hides every" (deferred by deferred-2026-12-01): code spans pair within each note line's piece, so a stray backtick no longer hides later notes, in the stats or the history draft.
+
+## /deferred — 2026-12-02
+
+Closed deferred items:
+- "Newline handling in the citation reader (plan 43's final review, issue 4, folding in the" (deferred by 43-claude-code-drift-automation): a CRLF file reads the same on both read paths, trailing whitespace has its own message, and `baseline cite` keeps line endings, with new tests.
+- "**The statement-readings kit's scorer accepts adjudicator rulings that quote no words (plan 83, final" (deferred by 83-statement-level-readings): an empty-quote ruling other than `unclear` scores as `unclear`, with a new selftest case; plan 83's runs not re-scored.
+- "**`check_range_end` can stop a book build on a number-only body line (final code review of the" (deferred by claude/deferred-07da07 Step 4b review): `check_range_end` counts only titled entries, with two new cases; the book builds were not rerun.
+- "`probes.save_fixtures` (`build/cc_guide/probes.py`) replaces a scratch folder name (`probe_checks.SCRATCH_RE`," (deferred by 115-cc-guide-probe-upkeep-and-worktree-probe): side files get the `SCRATCH_RE` pass too, with a new test.
+- "Harmless names before git that no list holds, such as the locale variables (`LC_ALL`, `LANG`, `LC_*`), are" (deferred by 121-readonly-guard-glued-qualifier-and-git-config): the locale names join `GIT_ENV_NAMES` as the owner's exception, with an allow test.
+- "`build/check_reference_tocs.py --write` on a file whose `## Contents` is not its first `## ` heading adds a" (deferred by 118-portability-lints-and-skill-checks): `--write` removes a late `## Contents` before it writes the block, with a new test.
+
 ## 122-roadmap-guard-executing-plans-reach — 2026-12-02
 Plan: specs/plans/completed/122-roadmap-guard-executing-plans-reach.md · Spec: none
 

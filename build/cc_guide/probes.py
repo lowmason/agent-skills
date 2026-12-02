@@ -614,7 +614,8 @@ def save_fixtures(run_dir: Path, pid: str, dest: Path) -> list[Path]:
     each stream cut down and scrubbed of the home directory, the temporary
     directory and the login name, and each other file scrubbed of the same,
     and of each one's JSON-escaped forms, since a side file is JSON text
-    (owner, plan 58 decision D3). A stream keeps a Bash command only when
+    (owner, plan 58 decision D3). A scratch folder's name becomes <scratch>
+    in every file. A stream keeps a Bash command only when
     the probe reads commands.'''
     probe, private = PROBE_RUNS[pid], private_strings()
     written = []
@@ -627,6 +628,7 @@ def save_fixtures(run_dir: Path, pid: str, dest: Path) -> list[Path]:
             text = probe_checks.scrub_events(events, private, keep_commands=probe.reads_commands)
         else:
             text = probe_checks.redact(text, probe_checks.private_forms(private))
+            text = probe_checks.SCRATCH_RE.sub(probe_checks.SCRATCH_MARK, text)
         dest.mkdir(parents=True, exist_ok=True)
         (dest / fixture).write_text(text, encoding='utf-8')
         written.append(dest / fixture)

@@ -441,13 +441,14 @@ SCAN_ALLOWED_FLAGS = ('--format', '--output', '--output-json', '--output-sarif',
                       '--no-render-markdown', '--compact', '--verbose', '--help', '-h')
 
 
-def run_skill_scan(tmp_path, *args, python_version='3.99\n', stub_exit=0, uv_toml='# stub\n'):
+def run_skill_scan(tmp_path, *args, python_version='3.99\n', stub_exit=0, uv_toml='# stub\n', extra_env=None):
     '''Run a copy of the wrapper from a subfolder of a throwaway repository.
 
     A stub uv, first on PATH, records the working directory and the arguments it gets and
     exits with stub_exit. Returns the result, the repository, and what the stub recorded
     (None when it never ran). A python_version of None leaves .python-version out, and
-    uv_toml is the text of the repository's uv.toml.
+    uv_toml is the text of the repository's uv.toml. extra_env adds variables to the wrapper's
+    environment, and the stub writes the environment it sees to the record's env file.
     '''
     repo = tmp_path / 'repo'
     (repo / 'build').mkdir(parents=True)
@@ -461,11 +462,11 @@ def run_skill_scan(tmp_path, *args, python_version='3.99\n', stub_exit=0, uv_tom
     stubs.mkdir()
     record.mkdir()
     uv = stubs / 'uv'
-    uv.write_text('#!/bin/sh\npwd -P > "$STUB_RECORD/cwd"\nprintf \'%s\\n\' "$@" > "$STUB_RECORD/args"\n'
-                  'exit "$STUB_EXIT"\n')
+    uv.write_text('#!/bin/sh\npwd -P > "$STUB_RECORD/cwd"\nenv > "$STUB_RECORD/env"\n'
+                  'printf \'%s\\n\' "$@" > "$STUB_RECORD/args"\nexit "$STUB_EXIT"\n')
     uv.chmod(0o755)
     env = clean_env(PATH=f"{stubs}{os.pathsep}{os.environ['PATH']}", STUB_RECORD=str(record),
-                    STUB_EXIT=str(stub_exit))
+                    STUB_EXIT=str(stub_exit), **(extra_env or {}))
     result = subprocess.run(['bash', str(repo / SCAN_WRAPPER), *args], cwd=repo / 'sub' / 'dir',
                             capture_output=True, text=True, env=env)
     ran = (record / 'args').exists()
@@ -546,6 +547,26 @@ def test_skill_scan_wrapper_passes_extra_arguments_after_the_fixed_ones(tmp_path
     assert seen[1][-len(SCAN_FIXED_ARGS):] == SCAN_FIXED_ARGS
     _, _, seen = run_skill_scan(tmp_path / 'b', '--format', 'a b', '')
     assert seen[1][-3:] == ['--format', 'a b', '']
+
+
+# The variables that cisco-ai-skill-scanner 2.3.2 reads for a non-static analyzer: the ENABLE_
+# toggles of its Config, and the keys and endpoints of the LLM, meta, System One, VirusTotal and
+# AI Defense analyzers. In 2.3.2 each analyzer also needs its flag, which the wrapper refuses, so
+# the wrapper clears them only so that no later version can turn one on from the environment.
+SCAN_CLEARED_VARS = ('ENABLE_LLM_ANALYZER', 'ENABLE_BEHAVIORAL_ANALYZER', 'ENABLE_AIDEFENSE',
+                     'SKILL_SCANNER_LLM_API_KEY', 'SKILL_SCANNER_LLM_BASE_URL', 'SKILL_SCANNER_LLM_MODEL',
+                     'SKILL_SCANNER_META_LLM_API_KEY', 'SKILL_SCANNER_SYSTEM_ONE_API_KEY',
+                     'VIRUSTOTAL_API_KEY', 'VIRUSTOTAL_UPLOAD_FILES', 'AI_DEFENSE_API_KEY', 'AI_DEFENSE_API_URL',
+                     'ANTHROPIC_API_KEY', 'GEMINI_API_KEY')
+
+
+def test_skill_scan_wrapper_clears_the_analyzer_variables(tmp_path):
+    extra = {name: 'x' for name in SCAN_CLEARED_VARS} | {'SKILL_SCANNER_FUTURE_KEY': 'x', 'KEEP_ME': 'kept'}
+    result, _, seen = run_skill_scan(tmp_path, extra_env=extra)
+    assert result.returncode == 0, result.stderr
+    names = {line.split('=', 1)[0] for line in (tmp_path / 'record' / 'env').read_text().splitlines() if '=' in line}
+    assert sorted(names & {*SCAN_CLEARED_VARS, 'SKILL_SCANNER_FUTURE_KEY'}) == []
+    assert 'KEEP_ME' in names
 
 
 def assert_scan_refused(result, seen, flag):

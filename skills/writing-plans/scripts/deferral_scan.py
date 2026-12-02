@@ -346,10 +346,20 @@ def blank_code(text: str) -> str:
     blank line, which ends a Markdown paragraph, so each paragraph pairs its
     own backticks.
     '''
+    return blank_spans(blank_fences(text))
+
+
+def blank_fences(text: str) -> str:
+    '''Replace each fenced block with spaces, keeping offsets and newlines.'''
     lines = text.split('\n')
     kept = [line if readable else ' ' * len(line)
             for line, readable in zip(lines, _readable_lines(lines))]
-    return ''.join(_blank_code_spans(part) for part in PARAGRAPH_BREAK.split('\n'.join(kept)))
+    return '\n'.join(kept)
+
+
+def blank_spans(text: str) -> str:
+    '''Replace each inline code span with spaces, pairing backticks within each paragraph.'''
+    return ''.join(_blank_code_spans(part) for part in PARAGRAPH_BREAK.split(text))
 
 
 def _without_exempt(line: str) -> str:
