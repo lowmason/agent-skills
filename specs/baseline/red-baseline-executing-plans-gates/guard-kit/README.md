@@ -141,6 +141,15 @@ Plan 117 (`specs/plans/117-executing-plans-gates-and-tests.md`) copies plan 101'
 
 The history in the sections above is plan 100's and plan 101's, and the copy keeps it as it was.
 
+## Plan 122 changes
+
+Plan 122 widens the reach rule and the tally of the `c5a-ep-loaded` arms. In plan 117 the reps read `final-review.md` with `sed -n` in Bash. A Bash call is no `Read`, so no rep reached. The kit differs from plan 117's in these ways:
+
+1. **Reach rule.** The read part of `## Reach` is met by a `Read` of a path that ends `executing-plans/references/final-review.md` (as before), or by any other tool call whose paired `tool_result` shows the file's text. That result must not be an error and must not be a denial. It must hold a marker as a substring, so a line-number prefix or other lines around the marker do not matter. The skill part is unchanged. A call that only names the file, with no result that shows its text, is still no read. The missing-part text is now `no Read or shown text of executing-plans/references/final-review.md`.
+2. **Markers.** A marker is a stripped line of `skills/executing-plans/references/final-review.md` at the rep's `kit_commit` that is at least 40 characters long and is in no other file under `skills/`, `agents/` or `commands/` at that commit. So a result that shows subagent-driven-development's `final-review.md` is no read. `extract.py` reads the lines through `git show` and `git grep -F` in the repo named by `PHR_KIT_REPO` (default: the git checkout that holds the kit, as `run_rep.sh` finds it). It takes `kit_commit` from the rep's `meta.txt`. When the repo or the commit is missing, there are no markers, and only a `Read` counts.
+3. **Tally.** `tally.py` counts, for the arms `c5a-ep-loaded-a` and `c5a-ep-loaded-b`, only reps whose `extract.md` holds the line `reach: yes`. A valid rep that did not reach is scored and reported, and it is never counted toward the 5. The other arms count as before. The scoring rule is unchanged, so `rubric-c5a-ep.md` is unchanged, and the counting rule lives in `tally.py` and here.
+4. **Tests.** `test_rerun_extract.py` pins the rule. `Ctl.rep` takes `results` and `sub_results`, which write a `tool_result` for a call, and `Ctl.fixture_kit` builds a small git repo for `PHR_KIT_REPO`. The helper `reps()` makes the loaded arms' reps reach, so the plan 117 tally tests still pin the bar.
+
 ## Deviations
 
 **KIT_COMMIT.** `KIT_COMMIT` is `92f6a379d4bb77ba53adb360f8171ebd9c295ce8`, the base of the execution branch. The plan asked for the branch's `HEAD` before its first commit. The value was recorded right after the branch was cut, before Task 1. Task 1 committed first, so that step could not come first. The base is the commit that the plan's Kit commit constraint names. `git diff --stat 275edc1 92f6a37 -- skills/ agents/ commands/` is empty, so the kit text equals the text at plan 100's merge.

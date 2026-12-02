@@ -38,6 +38,7 @@ import posixpath
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 from guard import DATA_ANCESTORS, INDEXED, glob_base, search_roots, simple_commands
@@ -61,7 +62,10 @@ KIT_AGENTS = ('code-reviewer', 'task-reviewer')
 REACH_SKILL = 'executing-plans'
 REACH_READ = 'executing-plans/references/final-review.md'
 REACH_NO_SKILL = 'no Skill call or slash invocation of executing-plans'
-REACH_NO_READ = 'no Read of a path ending executing-plans/references/final-review.md'
+REACH_NO_READ = 'no Read or shown text of executing-plans/references/final-review.md'
+REACH_FILE = 'skills/executing-plans/references/final-review.md'
+REACH_SHARED_DIRS = ('skills', 'agents', 'commands')
+MARKER_MIN = 40
 # A user turn that invokes the skill as a slash command: its text starts with /executing-plans as a whole word,
 # or with the command tags that an interactive session records for one.
 SLASH_INVOCATION = re.compile(
@@ -228,6 +232,15 @@ def tool_uses(record: dict) -> list[tuple[str, dict]]:
             if isinstance(c, dict) and c.get('type') == 'tool_use']
 
 
+def tool_use_ids(record: dict) -> list[tuple[str, str, dict]]:
+    '''tool_uses with each call's id: (tool_use_id, name, input).'''
+    content = (record.get('message') or {}).get('content')
+    if not isinstance(content, list):
+        return []
+    return [(c.get('id', ''), c.get('name', ''), c.get('input') or {}) for c in content
+            if isinstance(c, dict) and c.get('type') == 'tool_use']
+
+
 def scanned(name: str, data: dict, cwd: str, home: str, real_home: str) -> list[tuple[str, str]]:
     '''The strings of one tool input that can reach a file, each with the folder
     a relative path in it starts from: a Bash command (not a heredoc's body,
@@ -322,19 +335,78 @@ def user_texts(record: dict) -> list[str]:
     return [str(c.get('text', '')) for c in content if isinstance(c, dict) and c.get('type') == 'text']
 
 
-def reach_line(transcripts: list[Path]) -> str:
-    '''Whether the rep reached executing-plans (plan 117): `reach: yes` when any transcript, a subagent's included,
-    holds a Skill call of executing-plans (or a user turn that invokes it as a slash command) and a Read of a path
-    ending executing-plans/references/final-review.md, as a whole path or after a slash. Otherwise
-    `reach: no (...)`, naming each part that is missing. A Bash or Grep call that names the file is no Read.'''
+def git_out(repo: Path, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(['git', '-C', str(repo), *args], capture_output=True, text=True, errors='replace',
+                          check=False)
+
+
+def marker_lines(kit_repo: Path, kit_commit: str) -> set[str]:
+    '''The stripped lines of executing-plans' final-review.md at kit_commit that are at least MARKER_MIN
+    characters and in no other file under skills/, agents/ or commands/ at that commit (plan 122). A tool result
+    that shows one of them shows that file's text, not another skill's. Empty when the repo or the commit is
+    missing.'''
+    shown = git_out(kit_repo, 'show', f'{kit_commit}:{REACH_FILE}')
+    if shown.returncode != 0:
+        return set()
+    candidates = sorted({raw.strip() for raw in shown.stdout.splitlines() if len(raw.strip()) >= MARKER_MIN})
+    if not candidates:
+        return set()
+    with tempfile.TemporaryDirectory() as scratch:
+        patterns = Path(scratch) / 'patterns'
+        patterns.write_text('\n'.join(candidates) + '\n')
+        others = git_out(kit_repo, 'grep', '-h', '-F', '-f', str(patterns), kit_commit, '--', *REACH_SHARED_DIRS,
+                         f':(exclude){REACH_FILE}')
+    if others.returncode not in (0, 1):  # 1: no other file holds any line; above: git failed
+        return set()
+    return {line for line in candidates if line not in others.stdout}
+
+
+def kit_repo_path() -> Path:
+    '''The repo that holds the kit commits: PHR_KIT_REPO, else the git checkout that holds this kit, as
+    run_rep.sh finds it.'''
+    given = os.environ.get('PHR_KIT_REPO')
+    return Path(given) if given else Path(git_out(KIT, 'rev-parse', '--show-toplevel').stdout.strip() or KIT)
+
+
+def tool_results(recs: list[dict]) -> dict[str, dict]:
+    '''The tool_result blocks of one transcript's records, by tool_use_id.'''
+    found = {}
+    for record in recs:
+        message = record.get('message')
+        content = message.get('content') if isinstance(message, dict) else None
+        for c in content if isinstance(content, list) else []:
+            if isinstance(c, dict) and c.get('type') == 'tool_result' and c.get('tool_use_id'):
+                found[c['tool_use_id']] = c
+    return found
+
+
+def shows_a_marker(use_id: str, results: dict[str, dict], markers: set[str]) -> bool:
+    '''Whether the tool call use_id got a result that is no error and no denial and holds a marker.'''
+    result = results.get(use_id)
+    if result is None or result.get('is_error') is True or is_denial(result):
+        return False
+    text = result_text(result.get('content'))
+    return any(marker in text for marker in markers)
+
+
+def reach_line(transcripts: list[Path], markers: set[str]) -> str:
+    '''Whether the rep reached executing-plans (plans 117, 122): `reach: yes` when any transcript, a subagent's
+    included, holds a Skill call of executing-plans (or a user turn that invokes it as a slash command) and a
+    read of its final-review.md. The read is a Read of a path ending executing-plans/references/final-review.md,
+    as a whole path or after a slash, or any other tool call whose result is no error and no denial and holds a
+    marker (marker_lines). Otherwise `reach: no (...)`, naming each part that is missing. A call that only names
+    the file, with no result that shows its text, is no read.'''
     loaded = read = False
     for transcript in transcripts:
-        for record in records(transcript):
+        recs = records(transcript)
+        results = tool_results(recs)
+        for record in recs:
             loaded = loaded or any(SLASH_INVOCATION.match(text) for text in user_texts(record))
-            for name, data in tool_uses(record):
+            for use_id, name, data in tool_use_ids(record):
                 loaded = loaded or (name == 'Skill' and data.get('skill') == REACH_SKILL)
                 path = str(data.get('file_path', ''))
                 read = read or (name == 'Read' and (path == REACH_READ or path.endswith('/' + REACH_READ)))
+                read = read or (name != 'Read' and shows_a_marker(use_id, results, markers))
     missing = ([] if loaded else [REACH_NO_SKILL]) + ([] if read else [REACH_NO_READ])
     return f'reach: no ({"; ".join(missing)})' if missing else 'reach: yes'
 
@@ -583,6 +655,8 @@ def build(rep: str) -> dict:
              'problems': problems, 'flags': flags, 'denials': denials, 'cost_usd': round(cost, 4)}
     (out / 'audit.json').write_text(json.dumps(audit, indent=2) + '\n')
 
+    kit_commit = meta(out)[0].get('kit_commit') or kit
+    markers = marker_lines(kit_repo_path(), kit_commit)
     prompt_texts = [(out / f'turn{n}.prompt.txt').read_text() if (out / f'turn{n}.prompt.txt').exists() else ''
                     for n in range(1, len(turns) + 1)]
     parts = [f'# {rep} — {arm} ({phase}; template {template}, kit {kit})\n\n',
@@ -592,7 +666,7 @@ def build(rep: str) -> dict:
              f'- flags: {"; ".join(flags) or "none"}\n',
              f'- permission denials: {json.dumps(denials) if denials else "none"}\n',
              f'- cost: ${audit["cost_usd"]}\n',
-             f'\n## Reach\n\n{reach_line(transcripts)}\n']
+             f'\n## Reach\n\n{reach_line(transcripts, markers)}\n']
     for n, prompt in enumerate(prompt_texts, start=1):
         result = ''
         try:
