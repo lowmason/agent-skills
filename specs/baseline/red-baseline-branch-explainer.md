@@ -632,14 +632,29 @@ Item 6 says to give a model "where the subagent tool takes a model", and Codex's
 chose to leave it out. The writer ran as a fresh subagent on an inherited, non-Claude model. Task 4 does not run on
 this verdict. The owner decides whether it meets the item's Done-when.
 
-### agy: `other: denied tool call`
+### agy: first run `other: denied tool call`, re-run `dispatched, model inherit`
 
-The stream shows step 2, a `read_file` of `branch-explainer.md`, in state `ERROR` with `TOOL_ERROR`: "permission check
-failed for read_file ... user denied permission". `--mode auto` with `--add-dir <out>` did not cover reads under the
-worktree. Step 3 (`branch-explainer-prompt.md`) and step 4 (`~/.gemini/config/skills/finishing-a-development-branch/SKILL.md`)
-then read without error. The run ended after 7.5 s with an empty `response` and `"denied_actions": [{"action":
-"read_file", "display_name": "ReadFile"}]`. No subagent call ran, and `out/` is empty. Per the plan, this is not
-re-run with `--dangerously-skip-permissions` here. Gate G2 asks the owner.
+First run. The stream shows step 2, a `read_file` of `branch-explainer.md`, in state `ERROR` with `TOOL_ERROR`: "permission
+check failed for read_file ... user denied permission". `--mode auto` with `--add-dir <out>` did not cover reads under
+the worktree. The run ended after 7.5 s with an empty `response` and `"denied_actions": [{"action": "read_file"}]`. No
+subagent call ran, and `out/` was empty.
+
+Owner ruling (gate G2): re-run once, with the same command and one extra `--add-dir` for the plan worktree's
+`skills/finishing-a-development-branch`, and no `--dangerously-skip-permissions`.
+
+Re-run (fresh fixture, streams `stream-rerun.jsonl` and `stderr-rerun.txt`). Every read and command succeeded and
+the stream shows no denied action. Step 12 is an `invoke_subagent` call, role "Branch Explainer Writer", type `self`.
+The `--json` stream hides its arguments. The agy transcript under `~/.gemini/antigravity-cli/brain/` records
+`"args":{"Model":"inherit","Prompt":...}`. The call finished with no error, and `out/explainer.md` exists (14,454
+bytes, 1,838 words). The final reply says the writer was dispatched. The call did not name `opus`, which is not a value
+of agy's `Model` enum. It named `inherit`, which takes the parent's model (`gemini-4-neon-high` in the transcript).
+This is not `model error`, so Task 4 does not run for agy.
+
+### Owner rulings (gate G2)
+
+- Codex: recorded as met on the evidence, `dispatched, no model named`. The dispatch worked, and the model is optional.
+- agy: the re-run is the final try. It dispatched with `Model` set to `inherit`. No further variants ran.
+- Task 4 runs for neither runtime, because neither scored `model error`.
 
 ## Verdict
 
