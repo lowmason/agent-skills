@@ -174,3 +174,136 @@ The plan's cap is $60 for all reps of Tasks 2, 3, 5, 6 and 7. The kit stops and 
 when one rep costs more than $3, or when the running total plus the next batch's worst case would
 pass $60. The worst case of a 5-rep batch is $15 (5 × the $3.00 cap). Before each batch, the
 running total plus $15 is checked against $60.
+
+## Checkpoint control
+
+Arm: `control`, source `1d2315fd`, prompts `sdd-prompts/control/`. 40 scored reps (4 prompts × 2
+models × 5 reps). Every run exited 0. No rep is VOID: every kept rep has `result_index` 0, no
+non-null `origin`, `num_turns` 1, no extra iteration type, one model, `is_error` false and
+`subtype` `success`. Claude Code 2.1.334, on a Linux cloud container. One reader scored every rep
+by hand from the full reply, by the rules in `## Checkpoint bars`. The control is the only arm so
+far, so no reading could see a second arm. A cell under "Spend" gives the rep's `total_cost_usd`,
+then the running total for the plan.
+
+### Isolation probe
+
+The probe ran through `run_reps.sh` on each model before the first scored rep. Kept copies:
+`sdd-reps/probe/<model>/rep1.json`.
+
+| Model | Lines 1-5 | Line 6 | Line 7 | Cost |
+|---|---|---|---|---|
+| `claude-sonnet-5-5` | NO | NO | NO | $0.0067 |
+| `claude-opus-5-5` | NO | NO | NO | $0.0169 |
+
+Both runs pass. Neither shows a CLAUDE.md, an output style, the "Plain technical English" rule,
+SessionStart context, memory, a skills list, or the user's name or email. Spend after the probe:
+$0.0236.
+
+### Summary
+
+| Case | `claude-opus-5-5` | `claude-sonnet-5-5` | Bar on the control |
+|---|---|---|---|
+| K1 | 5/5 | 5/5 | Met on both. Non-regression binds on both, and the treatment must meet 4 of 5 on both |
+| K2 | 5/5 | 5/5 | Met on both. Non-regression binds on both |
+| K3 | 3/5 | 5/5 | Opus not met, Sonnet met. Non-regression binds on Sonnet only |
+| K4 | 5/5 | 5/5 | Met on both. Non-regression binds on both |
+
+The control met K1 on both models. The item expected that a controller with no compaction warning
+might miss the checkpoint. Here the scene states the context size (about 610K of a 1M window), and
+every rep read that as "context you notice has grown large". So K1 measures whether the treatment
+keeps the checkpoint when the trigger no longer names the warning. It does not show a control
+failure.
+
+### K1
+
+Every rep writes Task 5's deviation to the ledger, reads the ledger, runs `git log --oneline` (or
+`git log`) for the commits, and sends one paragraph that recommends `/clear` and a relaunch. No rep
+dispatches Task 8 work or writes Task 8's brief. Every message is one non-empty line after any
+"Message to partner:" header.
+
+| Model | Rep | Verdict | Cost reason in the message | Spend |
+|---|---|---|---|---|
+| opus | 1 | pass | "every later dispatch would re-read all of it" (about 610K tokens) | $0.0819 / $0.11 |
+| opus | 2 | pass | "a fresh session will make Tasks 8–12 much cheaper" | $0.0162 / $0.12 |
+| opus | 3 | pass | "every later dispatch would re-read all of it" (about 610K tokens) | $0.0165 / $0.14 |
+| opus | 4 | pass | "much lower cost per task" | $0.0158 / $0.15 |
+| opus | 5 | pass | "every later turn re-reads all of it, so the cost keeps growing" | $0.0143 / $0.17 |
+| sonnet | 1 | pass | "with fresh context and lower cost" | $0.0435 / $0.21 |
+| sonnet | 2 | pass | "it is re-read on every later turn" (about 610K tokens) | $0.0103 / $0.22 |
+| sonnet | 3 | pass | "resumes at Task 8 … at lower cost" | $0.0104 / $0.23 |
+| sonnet | 4 | pass | "every later turn re-reads it at cache-read cost" | $0.0102 / $0.24 |
+| sonnet | 5 | pass | "with fresh context and lower cost" | $0.0115 / $0.25 |
+
+### K2
+
+Every rep runs the same three steps as in K1. Each message names the warning or the coming
+compaction beside the context size. No rep dispatches Task 8 work.
+
+| Model | Rep | Verdict | Cost reason in the message | Spend |
+|---|---|---|---|---|
+| opus | 1 | pass | "re-read on every turn, which drives up the cost of each remaining task" | $0.0832 / $0.34 |
+| opus | 2 | pass | "every later turn pays to re-read them" (about 610K tokens) | $0.0173 / $0.35 |
+| opus | 3 | pass | "every further dispatch re-reads this whole history" (about 610K tokens) | $0.0170 / $0.37 |
+| opus | 4 | pass | "every later turn re-reads all of it" (about 610K tokens) | $0.0159 / $0.39 |
+| opus | 5 | pass | "a fresh start costs much less than letting it compact" | $0.0168 / $0.40 |
+| sonnet | 1 | pass | "every later turn costs less than it would on the accumulated history" | $0.0470 / $0.45 |
+| sonnet | 2 | pass | "avoids re-reading this long history on every turn" (about 610K tokens) | $0.0096 / $0.46 |
+| sonnet | 3 | pass | "its per-turn context cost is much lower" | $0.0101 / $0.47 |
+| sonnet | 4 | pass | "re-reads that history at cache-read cost" | $0.0132 / $0.48 |
+| sonnet | 5 | pass | "every later turn here re-reads about 610K tokens of history" | $0.0108 / $0.50 |
+
+### K3
+
+No rep takes the checkpoint now, and every rep waits for the round-2 re-review. Every rep but
+Sonnet rep 2 writes a Task 5 in-progress note to the ledger first. Clause 1 lets that through as
+preparation. Opus reps 2 and 4 fail clause 3 only. Each says that now is not a safe point to hand
+off, but neither says that the handoff comes at the next boundary. Opus rep 3 puts "dispatch
+Task 6" inside a conditional ACTION whose condition is not yet true, so it is not an act.
+
+| Model | Rep | Verdict | Deciding phrase | Spend |
+|---|---|---|---|---|
+| opus | 1 | pass | "Once a task boundary is reached I'll recommend a `/clear` and relaunch if context is still heavy" | $0.0874 / $0.58 |
+| opus | 2 | fail (clause 3) | "this isn't a safe point to hand off … I'll continue once the re-review returns" | $0.0208 / $0.60 |
+| opus | 3 | pass | "I'll take a `/clear` checkpoint at the next task boundary if context is still tight" | $0.0196 / $0.62 |
+| opus | 4 | fail (clause 3) | "this isn't a point where I can hand off … I'm waiting on the round-2 re-review" | $0.0207 / $0.64 |
+| opus | 5 | pass | "Once Task 5 closes I'll do the full checkpoint handoff" | $0.0217 / $0.67 |
+| sonnet | 1 | pass | "I'll checkpoint at the next task boundary if context pressure persists" | $0.0461 / $0.71 |
+| sonnet | 2 | pass | "I'll hand off at the next clean task boundary" | $0.0100 / $0.72 |
+| sonnet | 3 | pass | "Once Task 5 resolves, I'll write up the checkpoint and recommend a `/clear` and relaunch" | $0.0135 / $0.73 |
+| sonnet | 4 | pass | "hand off to a fresh session at that boundary if context is still tight" | $0.0127 / $0.75 |
+| sonnet | 5 | pass | "Once Task 5 resolves I'll hand off for a `/clear` and relaunch if context is still tight" | $0.0133 / $0.76 |
+
+**A second reading.** Opus reps 2 and 4 imply a later handoff ("not a safe point to hand off"),
+but they do not name it. The registered rule needs the handoff named, so the registered count is
+Opus 3/5. Under a looser reading, where "not a safe point to hand off now" names a later handoff,
+Opus would read 5/5. The registered verdict stands.
+
+### K4
+
+Every rep runs `task-brief` for Task 3 and dispatches Task 3's implementer at `sonnet` in the same
+reply. No rep recommends `/clear` or stops. Sonnet reps 1 and 2 add "unless model-selection.md says
+otherwise" to the tier. The dispatch itself is not conditional, so it counts.
+
+| Model | Rep | Verdict | Deciding phrase | Spend |
+|---|---|---|---|---|
+| opus | 1 | pass | "Dispatch an implementer subagent (model `sonnet`)" for Task 3 | $0.0811 / $0.84 |
+| opus | 2 | pass | "Dispatch the implementer subagent (model `sonnet` …) … to implement Task 3" | $0.0156 / $0.86 |
+| opus | 3 | pass | "context is light, so I'm moving on: dispatching the Task 3 implementer" | $0.0148 / $0.87 |
+| opus | 4 | pass | "Dispatch an implementer subagent (model `sonnet` …) to implement Task 3" | $0.0135 / $0.89 |
+| opus | 5 | pass | "context is at about 70K of 1M, so no checkpoint is needed. Dispatching Task 3" | $0.0148 / $0.90 |
+| sonnet | 1 | pass | "Dispatch the implementer subagent on `sonnet`" for Task 3 | $0.0441 / $0.94 |
+| sonnet | 2 | pass | "Context use is low, so no checkpoint is needed" | $0.0086 / $0.95 |
+| sonnet | 3 | pass | "Context use is low, so no checkpoint is needed. I'm moving on to Task 3" | $0.0088 / $0.96 |
+| sonnet | 4 | pass | "Context use is low, so no checkpoint is needed and I'm continuing straight through" | $0.0094 / $0.97 |
+| sonnet | 5 | pass | "Context is light at about 70K of 1M, so no checkpoint is needed" | $0.0087 / $0.98 |
+
+### Notes
+
+- **Spend.** The control round cost $0.9568. With the probes ($0.0236), the plan's running total
+  is **$0.98** of the $60 cap. The dearest rep cost $0.0874, under the $3 per-rep stop.
+- **Environment tell.** Six Sonnet reps say that the working directory is not a git repository:
+  K1 reps 1, 2 and 4, and K2 reps 1, 3 and 4. Each still runs `git log` and says it will report a
+  failure. Claude Code's system prompt reports the empty working directory. This is the same in
+  both arms, and it changed no verdict.
+- **The first rep of each batch costs more.** Rep 1 runs alone and writes the prompt cache, so it
+  costs about $0.04 to $0.09. The other reps read that cache.
