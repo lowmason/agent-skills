@@ -2,9 +2,12 @@
 bump, verify and drift flows against a stub uv. Nothing here uses the network or a real uv: the stub
 is a script first on PATH, as hooks/test_project_hooks.py does it.'''
 import datetime
+import io
 import json
 import re
 import sys
+import urllib.error
+import urllib.request
 
 import pytest
 
@@ -557,3 +560,63 @@ def test_drift_exits_2_when_the_resolve_omits_a_package(tmp_path, stub_uv, monke
     assert status == 2
     assert 'drift could not finish: resolve step: the joint resolve did not return gamma' in report
     assert [call for call in stub_uv.calls() if call[0] == 'run'] == []   # no gate ran
+
+
+URL = 'https://pypi.org/pypi/alpha/1.2.0/json'
+
+
+def raising_urlopen(exc):
+    def urlopen(request, timeout):
+        raise exc
+    return urlopen
+
+
+def test_fetch_json_names_a_missing_release(monkeypatch):
+    monkeypatch.setattr(urllib.request, 'urlopen',
+                        raising_urlopen(urllib.error.HTTPError(URL, 404, 'Not Found', {}, None)))
+    with pytest.raises(VersionsError, match=r'PyPI has no such release \(HTTP 404\)') as caught:
+        versions.fetch_json(URL)
+    assert 'cannot reach' not in str(caught.value)
+
+
+def test_fetch_json_names_another_http_status(monkeypatch):
+    monkeypatch.setattr(urllib.request, 'urlopen',
+                        raising_urlopen(urllib.error.HTTPError(URL, 503, 'Unavailable', {}, None)))
+    with pytest.raises(VersionsError) as caught:
+        versions.fetch_json(URL)
+    assert str(caught.value).endswith('HTTP 503')
+
+
+def test_fetch_json_wraps_a_network_failure(monkeypatch):
+    monkeypatch.setattr(urllib.request, 'urlopen', raising_urlopen(urllib.error.URLError('timed out')))
+    with pytest.raises(VersionsError) as caught:
+        versions.fetch_json(URL)
+    assert str(caught.value).startswith('cannot reach https://')
+    assert 'timed out' in str(caught.value)
+
+
+def test_fetch_json_wraps_bad_json(monkeypatch):
+    class Response:
+        def __enter__(self):
+            return io.BytesIO(b'not json')
+
+        def __exit__(self, *exc_info):
+            return False
+
+    monkeypatch.setattr(urllib.request, 'urlopen', lambda request, timeout: Response())
+    with pytest.raises(VersionsError) as caught:
+        versions.fetch_json(URL)
+    assert str(caught.value).startswith('cannot reach')
+
+
+def test_first_upload_of_an_empty_list_names_the_release():
+    with pytest.raises(VersionsError, match='alpha==1.2.0: PyPI lists no files'):
+        versions.first_upload([], 'alpha==1.2.0')
+
+
+def test_first_upload_skips_a_file_without_an_upload_time():
+    entries = [{}, {'upload_time_iso_8601': '2026-10-01T10:00:00.000000Z'}]
+    assert versions.first_upload(entries, 'alpha==1.2.0') == datetime.datetime(
+        2026, 10, 1, 10, 0, tzinfo=datetime.timezone.utc)
+    with pytest.raises(VersionsError, match='PyPI lists no upload time'):
+        versions.first_upload([{}], 'alpha==1.2.0')

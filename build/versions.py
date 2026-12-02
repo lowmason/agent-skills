@@ -28,6 +28,7 @@ import re
 import subprocess
 import sys
 import tomllib
+import urllib.error
 import urllib.request
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
@@ -302,12 +303,18 @@ RUNNER = 'uv run python build/versions.py run'
 
 Fetch = Callable[[str], dict]
 
+HTTP_NOT_FOUND = 404
+
 
 def fetch_json(url: str) -> dict:
     request = urllib.request.Request(url, headers={'User-Agent': 'agent-skills-versions'})
     try:
         with urllib.request.urlopen(request, timeout=30) as response:
             return json.load(response)
+    except urllib.error.HTTPError as exc:
+        if exc.code == HTTP_NOT_FOUND:
+            raise VersionsError(f'{url}: PyPI has no such release (HTTP {exc.code})') from exc
+        raise VersionsError(f'{url}: HTTP {exc.code}') from exc
     except (OSError, ValueError) as exc:
         raise VersionsError(f'cannot reach {url}: {exc}') from exc
 
@@ -317,9 +324,11 @@ def parse_time(text: str) -> datetime.datetime:
 
 
 def first_upload(urls: Sequence[Mapping], what: str) -> datetime.datetime:
-    times = [parse_time(entry['upload_time_iso_8601']) for entry in urls]
-    if not times:
+    if not urls:
         raise VersionsError(f'{what}: PyPI lists no files')
+    times = [parse_time(entry['upload_time_iso_8601']) for entry in urls if 'upload_time_iso_8601' in entry]
+    if not times:
+        raise VersionsError(f'{what}: PyPI lists no upload time')
     return min(times)
 
 
