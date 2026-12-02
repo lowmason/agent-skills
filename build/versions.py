@@ -499,8 +499,7 @@ def drift_flag(table: str, pinned: str, got: str, newest: str) -> str:
         return 'resolves below its newest release' if compare(got_release, newest_release) < 0 else ''
     if newest_release is None:
         return f'cannot compare {newest}'
-    cited, order = pinned, compare(newest_release, pinned)
-    wanted = version_tuple(cited)
+    order, wanted = compare(newest_release, pinned), version_tuple(pinned)
     at_cited_precision = (version_tuple(newest_release) + (0,) * len(wanted))[:len(wanted)] == wanted
     if order > 0 and not at_cited_precision:
         return 'a newer release exists'
