@@ -707,21 +707,25 @@ def test_no_freeze_sets_uv_no_config_for_every_uv_call(tmp_path, stub_uv, monkey
     assert [line['no_config'] for line in stub_uv.env()[frozen:]] == ['']
 
 
-def test_verify_exits_2_when_a_stack_cannot_install(tmp_path, stub_uv, monkeypatch, capsys):
+@pytest.mark.parametrize('run_rc', [0, 1])   # the other steps pass, or the suites step fails too
+def test_verify_exits_2_when_a_stack_cannot_install(run_rc, tmp_path, stub_uv, monkeypatch, capsys):
     monkeypatch.setattr(versions, 'fetch_json', fake_pypi())
-    stub_uv.set(warmup_rc=1, run_rc=1)            # the suites step fails too; an install failure still wins
+    stub_uv.set(warmup_rc=1, run_rc=run_rc)
     assert versions.main(['verify'], root=make_root(tmp_path)) == 2
-    err = capsys.readouterr().err
-    assert 'verify failed: suites' in err
-    assert 'verify could not install: tier 2 (--api), tier 3 (--run), jax cpu examples' in err
+    captured = capsys.readouterr()
+    assert 'verify could not install: tier 2 (--api), tier 3 (--run), jax cpu examples' in captured.err
+    assert ('verify failed: suites' in captured.err) == bool(run_rc)
+    assert 'verify passed' not in captured.out
     assert len(real_calls(stub_uv)) == 1 and 'build/run_suites.py' in real_calls(stub_uv)[0]   # suites still ran
 
 
-def test_drift_reports_a_stack_it_cannot_install_and_exits_2(tmp_path, stub_uv, monkeypatch):
-    drift_world(stub_uv, monkeypatch, warmup_rc=1, run_rc=1)   # a failed suites step does not outrank it
+@pytest.mark.parametrize('run_rc', [0, 1])
+def test_drift_reports_a_stack_it_cannot_install_and_exits_2(run_rc, tmp_path, stub_uv, monkeypatch):
+    drift_world(stub_uv, monkeypatch, warmup_rc=1, run_rc=run_rc)
     status, report = versions.drift(make_root(tmp_path))
     assert status == 2
-    assert '| jax cpu examples | cannot install |' in report and '| suites | FAIL |' in report
+    assert '| jax cpu examples | cannot install |' in report
+    assert ('| suites | FAIL |' if run_rc else '| suites | pass |') in report
 
 
 def test_run_steps_prints_the_label_of_a_stack_it_cannot_install_and_skips_its_command(capsys):
@@ -735,3 +739,30 @@ def test_run_steps_prints_the_label_of_a_stack_it_cannot_install_and_skips_its_c
     assert versions.run_steps(steps, runner=runner) == ([], ['first'])
     assert ran == [('warm',), ('go2',)]
     assert '== first: cannot install its stack' in capsys.readouterr().err
+
+
+def assert_each_gate_step_warms_up_with_its_own_argv(calls, passes):
+    '''Per pass: warm-up, step, warm-up, step, warm-up, step, then the suites step with no warm-up.'''
+    assert len(calls) == 7 * passes
+    for start in range(0, len(calls), 7):
+        for warm, real in ((start, start + 1), (start + 2, start + 3), (start + 4, start + 5)):
+            warmup, step = calls[warm], calls[real]
+            assert warmup[-3:] == WARMUP_TAIL and step[-3:] != WARMUP_TAIL
+            assert step[:len(warmup) - 3] == warmup[:-3] and step[len(warmup) - 3] == 'python'
+        assert 'build/run_suites.py' in calls[start + 6]
+
+
+def test_verify_gives_each_gate_step_a_warmup_of_its_own_stack_and_interpreter(tmp_path, stub_uv):
+    assert versions.main(['verify', '--python', '3.14', '--no-freeze', '--pin', 'alpha==1.0'],
+                         root=make_root(tmp_path)) == 0
+    calls = stub_uv.calls()
+    assert_each_gate_step_warms_up_with_its_own_argv(calls, 1)
+    assert calls[0][:3] == ['run', '--python', '3.14'] and 'alpha==1.0' in calls[0]
+
+
+def test_drift_gives_each_gate_step_a_warmup_of_its_own_stack_and_interpreter(tmp_path, stub_uv, monkeypatch):
+    drift_world(stub_uv, monkeypatch)
+    versions.drift(make_root(tmp_path))
+    calls = [call for call in stub_uv.calls() if call[0] == 'run']
+    assert_each_gate_step_warms_up_with_its_own_argv(calls, 2)
+    assert calls[7][:3] == ['run', '--python', '3.14'] and 'alpha==1.5.0' in calls[7]
