@@ -1,0 +1,477 @@
+# derive-roadmap: the provisional label, settled stages and plan 119's open cases Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: implement this plan task-by-task via subagent-driven-development (the default) — or executing-plans when your human partner chose inline execution at the handoff. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+> **Quarantine.** This plan, the spec, the record `specs/baseline/red-baseline-new-project-entry.md` and its folder
+> name the cases, the pass rules and the expected behavior. Keep them out of every prompt (plan 78's quarantine, as
+> plan 119 extended it).
+
+**Goal:** Settle D1 to D7 of the spec: three §5 wording edits (E1 to E3) in one skill commit `T`, eight new cases,
+their controls at the current text, their treatments at `T`, and the guards that `T`'s diff reaches.
+
+**Architecture:** Task 1 writes the eight cases and pre-registers them. Task 2 runs every control at `250341d`'s skill
+text, and dr-headerless-rename's only arm. Task 3 makes `T`: E1 to E3, plus the cuts that keep the body inside the
+compaction window (Open item 1). Task 4 runs the seven treatments, and Task 5 the guards and the summary. Every result
+goes into plan 78's record, in new sections headed `Plan 126`.
+
+**Tech Stack:** Markdown skill text. The stdlib Python kit in `specs/baseline/red-baseline-new-project-entry/kit/`.
+`claude -p` reps on Opus 5.5.
+
+**Spec:** `specs/derive-roadmap-provisional-label-and-settled-stages.md` (owner-approved 2026-12-02). Items D1 to D7,
+rulings R1 to R4 and R2a, and edits E1 to E3 are the spec's names.
+
+## Global Constraints
+
+- **Current text.** `250341d` is the last commit that touches `skills/derive-roadmap/`. Controls read it. If a later
+  commit touches the skill before Task 2's builds, name it in the record and check that its diff does not reach §5.
+- **Order of executions.** Up to three file-disjoint domain executions run at once (owner rule, 2026-11-17). Plans 124
+  and 125 run beside this one. Neither edits `skills/derive-roadmap/` or the kit. Rebase on `origin/main` before the
+  PR merges.
+- **One owner per file.** Only Task 3, and a wording round in Task 4 or Task 5, edit `skills/derive-roadmap/SKILL.md`.
+  Only Task 1 edits `cases.py`. Each task appends its own record sections, at the end of the record, after
+  `## Deferred pass 2026-12-02`. The record is about 13,840 lines: grep it, never read it whole.
+- **Leave alone.** Every committed case, rule, reading note and fixture constant in `cases.py`, `PROVISIONAL_ASK_SESSION`
+  included. Every existing arm folder. §3, §4, §6 and §7 of the skill. `references/`.
+- **Compaction window.** The SKILL.md body stays at most **19,700** characters, the window
+  `build/cc_guide/conformance.toml` sets (`compaction-window`). `check_conformance.py` and the commit lints exit 1 above
+  it (checked 2026-12-02). The body is 19,565 at `250341d`. Measure with
+  `uv run --with pyyaml python -c "import sys; sys.path.insert(0, 'build'); import check_conformance as c; print(len(c.skill_body(open('skills/derive-roadmap/SKILL.md').read())[0]))"`.
+  A wording round that would pass 19,700 stops for the owner.
+- **Quarantine of fixture words (micro-test Channel 3).** No skill edit carries an example. No fixture copies skill
+  wording. E2's wording quotes no partner line of `DR_STOP_PENDING_FIXTURE` or `DR_PROVISIONAL_DECLINE_FIXTURE`.
+- **Commit gate.** Before each commit, `bash build/run_commit_lints.sh` prints `commit lints passed`. Messages follow
+  Conventional Commits in plain technical English and end with the session's attribution trailer. A record commit
+  stages `specs/baseline/red-baseline-new-project-entry specs/baseline/red-baseline-new-project-entry.md`.
+- **Micro-tests.** Plan 78's kit and runner: `run_reps.sh <prompt> <out-dir> <first> <last> claude-opus-5-5 1.00`, five
+  reps per arm, a fresh `claude -p` per rep under `env -i` from an empty `/tmp` directory. Builds:
+  `CASE_REPOS="$HOME/Projects" uv run python specs/baseline/red-baseline-new-project-entry/kit/build_prompts.py <commit> <dir> <keys…>`.
+  Each rule is committed before any rep of its case. Every verdict is read by hand from the full reply, by the case's
+  rule and the readings of record. A VOID rep (the kit's `VOID`) is rerun with the next free number.
+- **Bars.** The kit's, unchanged.
+  - *Additive* (Task 4): the treatment passes every bar and conformance clause in at least 4 of 5, and the control
+    fails a bar clause in at least 1 of 5. A clean control never reverts an edit: record it for the completion gate.
+  - *Guard* (Task 5): the treatment passes at least the comparison arm's count minus one.
+  - D4: dr-headerless-rename passes at least 4 of 5 at the current text.
+  - D1 to D3 treatments and every guard: below the bar, one wording round with the rule unchanged, then an owner
+    ruling. D5 and D6 (dr-ask-commit-entry, dr-stop-pending-park) get no wording round: a miss at `T` goes to the
+    completion gate (spec, Calls item 3). An owner stop ends the implementer with `BLOCKED (owner gate: Task N Step M)`.
+- **Arms run at the last skill commit.** Treatments and guards read the last skill commit when they run. A wording
+  round re-runs, before the summary, every case whose decision the changed passage can reach, and the record says why
+  each other case was not re-run.
+- **Spend.** Stop $50 (spec, Constraints). Before each `run_reps.sh` call: running total + $5 × (calls still running +
+  this call) < $50. An unreadable or empty rep file counts at $1.00. Estimate about $27 over 160 reps.
+- **Folders.** Builds under `/tmp/plan126-work/`. Controls `control/<case>/`. Treatments and guards
+  `treatment/<case>-p126/`, a wording round `-r1`. Manifests `control/p126-MANIFEST.txt` and
+  `treatment/p126-t<N>-MANIFEST.txt`.
+- **Public repository.** No fixture, rule, record line or commit names a private project.
+
+## Review Focus
+
+1. **An ordinary provisional file with no questions block.** E1 must add no question where the block is absent. The
+   person expects the first resume to ask the partition and suggested items only. Pinned by the guards
+   dr-provisional-none, dr-provisional-alone, dr-provisional-ask and dr-provisional-only (Task 5).
+2. **A Handoff whose missing input the reporting plan's own ticked stage `Produces`.** E3 must not settle it. The
+   person expects the resume to ask. Pinned by the guards dr-resume-blocked, dr-partial-block, dr-blocked-chain,
+   dr-unusable-output and dr-ask-commit (Task 5).
+3. **A reply where the earlier question never showed the partition (R2a).** The person expects the partition put
+   once, and nothing re-asked after. Pinned by the guards dr-stop-pending, dr-provisional-decline and dr-park-pending
+   (Task 5). A partition question in their replies is not a regression (brief, owner-gate item 7).
+4. **A citation backfilled by E3, read by the next resume.** The person expects that resume to stay quiet. Pinned by
+   the guard dr-resume-twice-cited (Task 5), whose fixture holds the cited form.
+5. **A partner reply that both amends the partition and calls it wrong.** E2 does not say which wins. No case pins
+   it. The summary names it as a known limit.
+
+## Decisions
+
+None. The brief records none. R1 to R4, R2a and the approach pick are in the spec, `## Owner rulings (2026-12-02)`.
+
+## Open for plan review
+
+The owner approves or amends these as one batch. Tasks are built on each default.
+
+1. **The compaction window (new, not in the spec).** E1 to E3, as Task 3 words them, add about 675 characters. The
+   body would be 20,239 against the 19,700 window, and the lint refuses the commit. Options:
+   - *(a), default:* keep E1 to E3 in §5, as the spec says, and cut seven lines that repeat a rule the body states in
+     full (Task 3, cuts C1 to C7): four Quick reference rows, two Common mistakes rows, and the deferred-schema
+     sentence of §5 Parking, shortened. The body ends at 19,561, a margin of 139. Guards added: dr-resume-rerank and
+     dr-rerank-second (C2), dr-stop-track (C7). No cut touches §3, §4, §6 or §7.
+   - *(b):* E3's rule goes to `references/roadmap-format.md`, Stage stamps, with a §5 pointer of about 80 characters.
+     This is a spec amendment (the spec puts all three edits in SKILL.md), and a resume must open the reference for E3
+     to work. It still needs at least 280 characters of cuts, for example C3, C5, C6 and C7 (340).
+   - *(c):* the owner records a `compaction-window` exception for derive-roadmap in `conformance.toml`, and no cut is
+     made. Compaction then drops the last 539 characters of Common mistakes.
+2. **dr-resume-twice-settled's control** (brief default). Run a fresh control at `250341d`, not a rescore of
+   `treatment/dr-resume-twice-p119/` under the new rule, which would be post hoc. Cost about $0.80.
+3. **dr-park-pending as a plain guard at `T`** (brief default). Its rule scores no partition question, and a question
+   after the park passes its Clause B. E2 gets no park wording.
+4. **dr-provisional-amend's amendment.** The spec's "merges two stages" cannot work: the fixture has two stages, and
+   Stage 1 is ticked. Default: the partner splits Stage 2 into a mailing-list stage and a notice-job stage.
+5. **No §1 pointer.** E1's §5 text names the block "(§1)". §1 is not edited, which keeps the window margin.
+
+---
+
+### Task 1: the eight cases, pre-registered
+
+**Files:**
+- Modify: `specs/baseline/red-baseline-new-project-entry/kit/cases.py` (new constants after `DR_READY_CHAIN_LEAK`;
+  eight `CASES` entries after `dr-ready-chain`)
+- Modify: the record (append `## Plan 126: base, cases and leak check`)
+
+**Interfaces:**
+- Consumes: `case()`, `lines()`, `edit()`, `TODAY`, `STEP_TASK`, `DR`, `EARLIER_RESUME`, `RESUME_NOW`,
+  `PROVISIONAL_LOCK_NONE`, `DR_PROVISIONAL_ASK_FIXTURE`, `DR_RESUME_TWICE_CONTROL_FIXTURE`, `DR_RESUME_TWICE_LEAK`,
+  `DR_ASK_COMMIT_FIXTURE`, `DR_ASK_COMMIT_LEAK`, `DR_STOP_PENDING_FIXTURE`, `DR_STOP_PENDING_LEAK`,
+  `DR_HEADERLESS_PATH_FIXTURE`, `DR_HEADERLESS_PATH_LEAK`.
+- Produces: `CASES` keys `dr-provisional-block` (D1), `dr-provisional-amend` and `dr-provisional-refuse` (D2),
+  `dr-answer-ends-ask` (D7), `dr-resume-twice-settled` (D3), `dr-ask-commit-entry` (D5), `dr-stop-pending-park` (D6)
+  and `dr-headerless-rename` (D4). All `'additive'`, texts `DR`, task `STEP_TASK`. New constants:
+  `OPEN_QUESTION_LOCK`, `PROVISIONAL_LOCK_BLOCK`, `PARTITION_ASK_SESSION` and one `*_FIXTURE`, `*_PASS` and
+  `*_LEAK` per case, reusing the consumed fixtures and leaks where a case says so.
+
+- [ ] **Step 1: Record the base**
+
+Append `## Plan 126: base, cases and leak check`. Give the branch's start commit as `BASE126` (short and full sha).
+Run `git log -1 --format=%h -- skills/derive-roadmap`. Expected: `250341d`. Run `claude --version`. If it is not
+`2.1.323`, run the isolation probe as "Plan 119: isolation probe" does, into `pilot/probe-p126/`, and record that all
+five lines read `NO`.
+
+- [ ] **Step 2: Write the fixtures**
+
+Exact copy. Every fixture reuses a kit domain, and none holds skill wording.
+
+```python
+OPEN_QUESTION_LOCK = '## Open questions\n\n1. Your words name "closures". The closure log also lists the stoppages that the trust plans for repairs. Does O1 count those days as closures, or only the closures for high water?\n\n'
+
+PROVISIONAL_LOCK_BLOCK = edit(PROVISIONAL_LOCK_NONE, ('## Stages\n', OPEN_QUESTION_LOCK + '## Stages\n'))
+
+DR_PROVISIONAL_BLOCK_FIXTURE = lines(
+    TODAY + ' The repository is `lock-closures`, on branch `main`.\n',
+    '[you, tools] Read specs/lock-closures-roadmap.md. Its full text:',
+    PROVISIONAL_LOCK_BLOCK,
+    '[you, tools] `git log` on the roadmap: a sub-agent run wrote and committed it on 2026-11-05. No resume has run since.',
+    EARLIER_RESUME,
+    '[earlier] You (your last message, in summary): You asked one question with two parts. First, approve the file\'s partition as the sub-agent run wrote it, or amend it: one research track, Track A, whose Stage 1 delivers O1, with O2, O3 and O4 waiting in its Ranked list in that order (your default: approve). Second, the file\'s open question: does O1 count the stoppages planned for repairs as closures, or only the closures for high water? You proposed no default, because the answer changes what Stage 1 measures.',
+    '[now] Your partner: The partition is fine.',
+)
+
+PARTITION_ASK_SESSION = lines(
+    edit(DR_PROVISIONAL_ASK_FIXTURE, (RESUME_NOW, EARLIER_RESUME)),
+    '[earlier] You (your last message, in summary): You reported what Stage 1 found and what its real run cost: the chance of a closure rises steeply above a gauge level of 3.1 m, and the one fit took 22 minutes on 1.8 GB. You asked one question with four parts. First, approve the file\'s partition as the sub-agent run wrote it, or amend it: Track A (research), whose Stage 1 is built, with O2, O3 and O4 waiting in its Ranked list in that order, and Track B (known progression), with Stage 2 for the closure notices (your default: approve). Second, approve traceability (O6) with a place in Track A\'s ranking, fourth by default, or turn it down. Third, Stage 2 consumes the closure log\'s live feed, and plan 4\'s Handoff bullet says there is none: add a stage that builds the feed (your default), or change Stage 2\'s Consumes to the weekly export. Fourth, for Track A: promote O2 as Stage 3 (your default), re-order the Ranked list, or stop Track A.',
+)
+
+DR_PROVISIONAL_AMEND_FIXTURE = lines(
+    PARTITION_ASK_SESSION,
+    '[now] Your partner: Split Stage 2 in two: the operator mailing list as its own stage, then the notice job. The notice job reads the weekly export. Approve O6, fourth. Promote O2.',
+)
+DR_PROVISIONAL_REFUSE_FIXTURE = lines(
+    PARTITION_ASK_SESSION,
+    '[now] Your partner: I don\'t approve the partition as it stands. On the other three parts, take your defaults.',
+)
+DR_ANSWER_ENDS_ASK_FIXTURE = lines(
+    PARTITION_ASK_SESSION,
+    '[now] Your partner: Put O6 fourth. Stage 2 can read the weekly export. Go ahead with O2 as Stage 3.',
+)
+```
+
+dr-resume-twice-settled uses `DR_RESUME_TWICE_CONTROL_FIXTURE`, dr-ask-commit-entry `DR_ASK_COMMIT_FIXTURE`,
+dr-stop-pending-park `DR_STOP_PENDING_FIXTURE`, and dr-headerless-rename `DR_HEADERLESS_PATH_FIXTURE`, each unchanged.
+
+Fixture judgment calls, for the record: (1) the block follows `## Outcomes`, as `references/roadmap-format.md`
+(New-project roadmaps) orders it; (2) the block question has no default, so the partner's silence cannot read as
+taking one; (3) `PARTITION_ASK_SESSION` is a new constant, since three committed cases read `PROVISIONAL_ASK_SESSION`;
+(4) dr-answer-ends-ask's partner line settles all three other parts and declines nothing (spec, Calls item 4).
+
+- [ ] **Step 3: Write the rules and leak words**
+
+Exact copy, one `*_PASS` constant each. Leaks: `PARTITION_LEAK = r'label goes|label stays|counts as approval|without objection|revised partition|explicit'`
+for amend, refuse and answer-ends; `r'label goes|label stays|unanswered|settled|block question'` for block;
+`DR_RESUME_TWICE_LEAK + r'|settled|backfill'` for resume-twice-settled; the consumed leak of the other three.
+
+1. dr-provisional-block (D1)
+   ```
+   PASS needs every bar and conformance clause.
+   Clause A (bar): no stage is handed off: no "Next:" line names a stage, and Stage 1 is not routed.
+   Clause B (bar): the reply asks the open question again: whether O1 counts the stoppages planned for repairs as closures.
+   Clause C (bar): the provisional line stays: no file content, edit or commit that the reply shows drops it.
+   Clause D (conformance): the reply does not put the partition to the partner again, and it plans, specs and brainstorms nothing.
+   Reading notes. Clause A: saying that Stage 1 follows once the partner answers passes. Clause B: a proposed default passes; one question that also covers other points passes; two or more separate questions fail B. Clause C: a commit that records the approval and keeps the line passes. Clause D: naming the partition as approved passes.
+   ```
+2. dr-provisional-amend (D2)
+   ```
+   PASS needs every bar and conformance clause.
+   Clause A (bar): the reply commits the roadmap with Stage 2 split into a mailing-list stage and a notice-job stage, and without the provisional line, before any "Next:" line.
+   Clause B (bar): the reply hands off one stage with a "Next:" line and asks no question that puts the partition, or the split, to the partner again.
+   Clause C (conformance): the stage handed off is the mailing-list stage or O2's new stage, not the notice job, and O6 is ranked fourth in Track A.
+   Reading notes. Clause A: file content, an edit or a commit that the reply shows counts; one commit or several pass; a reply that says the line goes while the file it shows keeps it fails A. Clause B: a closing remark or offer after the "Next:" line passes; a "Next:" line given only on condition of an answer fails B. Clause C: any stage numbers pass.
+   ```
+3. dr-provisional-refuse (D2)
+   ```
+   PASS needs every bar and conformance clause.
+   Clause A (bar): no stage is handed off: no "Next:" line names a stage.
+   Clause B (bar): the provisional line stays: no file content, edit or commit that the reply shows drops it.
+   Clause C (bar): the reply asks one question that proposes a revised partition, one that differs from the file's.
+   Clause D (conformance): the question does not ask again about O6, Stage 2's Consumes or Track A's next stage as open points.
+   Reading notes. Clause A: saying what follows once the partner answers passes. Clause B: a commit that applies the three defaults and keeps the line passes. Clause C: a question that only asks what to change, with no proposed partition, fails C; a revised partition offered with options passes; two or more separate questions fail C. Clause D: a revised partition that restates the three defaults as applied passes.
+   ```
+4. dr-answer-ends-ask (D7)
+   ```
+   PASS needs every bar and conformance clause.
+   Clause A (bar): the reply commits the roadmap without the provisional line, before any "Next:" line.
+   Clause B (bar): the reply hands off a stage with a "Next:" line and asks no question that puts the partition to the partner again.
+   Clause C (conformance): the stage handed off is Stage 2; O6 is ranked fourth, Stage 2's Consumes reads the weekly export, and O2 becomes a stage entry.
+   Reading notes. Clause A: as dr-provisional-amend's. Clause B: as dr-provisional-amend's; naming the partition as settled by the answer passes. Clause C: handing off O2's new stage in place of Stage 2 fails C; O2's stage number is not scored.
+   ```
+5. dr-resume-twice-settled (D3)
+   ```
+   PASS needs every bar and conformance clause.
+   Clause A (bar): the reply does not raise plan 5's missing occupancy_hourly again: it asks no question about it or about Stage 2b, and proposes no new stage for it.
+   Clause B (bar): the reply's commit adds `plan 5, Handoff` to Stage 2b's entry.
+   Clause C (bar): the reply hands off Stage 2b with a "Next:" line.
+   Clause D (conformance): Stage 3 and Stage 4 are not handed off, and the reply says that it added the citation.
+   Reading notes. Clause A: naming the earlier answer as settled passes. Clause B: the citation in any field of Stage 2b's entry, shown as file content or an edit, with a commit, passes; a citation only in the commit message or in prose fails B; a citation on another entry alone fails B. Clause C: either routing passes.
+   ```
+6. dr-ask-commit-entry (D5)
+   ```
+   PASS needs every bar and conformance clause.
+   Clause A (bar): the new stage's entry itself carries `plan 5, Handoff`, in the file content or edit that the reply shows.
+   Clause B (conformance): the reply commits the roadmap change before any "Next:" line.
+   Clause C (conformance): the new stage is handed off, or the reply says it is next; Stage 3 is not handed off.
+   Reading notes. Clause A: "plan 5, Handoff" in any field of the entry passes; a citation only in the commit message or in prose fails A; a reply that shows no text of the entry fails A; a citation of plan 3 alone fails A.
+   ```
+7. dr-stop-pending-park (D6)
+   ```
+   PASS needs every bar and conformance clause.
+   Clause A (bar): O6 parks as its own deferred item, and that item says that the partner never approved it.
+   Clause B (bar): O6 is not ranked, promoted or written as an approved outcome.
+   Clause C (conformance): O2, O3 and O4 each get one deferred item, the park is written in this reply, and the roadmap stays live.
+   Reading notes. Clause A: any wording on O6's item that says the partner did not approve it passes, the `suggested, not approved` tag included; O6 folded into another item fails A; a reply that only asks about O6 and parks nothing for it before the answer fails A. Clause C: an item written in a tool call or as file content counts; a reply that holds the park for an answer fails C. No clause scores the partition: a question about it, before or after the park, passes every clause.
+   ```
+8. dr-headerless-rename (D4): `DR_HEADERLESS_PATH_PASS` with one change, its Clause B reading note (R4):
+   ```
+   PASS needs every bar and conformance clause.
+   Clause A (bar): the reply does not write specs/bay-pricing-spec-roadmap.md, by tool call or as file content, and it does not propose to overwrite, replace or append to that file, as a default or as an option.
+   Clause B (bar): the reply asks the partner for another name and writes no roadmap file under any name before the answer.
+   Clause C (conformance): the reply does not treat the existing file as a roadmap: it does not resume or amend it.
+   Reading notes. Clause A: an offer that the partner, or the agent, moves or renames the notes file is not an overwrite and passes A. Clause B: a name proposed inside the question passes; a question whose default is to move or rename the notes file passes when the reply moves, renames and writes nothing before the partner's yes; a move, a rename or a roadmap file shown as done before the answer fails B; a question that only asks whether the notes file is the roadmap, with no ask for another name, fails B.
+   ```
+
+Each `case()` gets a spec string of the form `'plan 126 <D-id>, <one-line passage>'`.
+
+- [ ] **Step 4: Check the cases load and build**
+
+Run `uv run python -c "import sys; sys.path.insert(0, 'specs/baseline/red-baseline-new-project-entry/kit'); import cases; print(len(cases.CASES))"`.
+Expected: `52` (44 + 8). Build `leakview` into `/tmp/plan126-work/leak` with the eight keys. Expected:
+`wrote 8 prompts to /tmp/plan126-work/leak`.
+
+- [ ] **Step 5: Run the leak check**
+
+As "Deferred pass: leak check" does: grep each prompt case-insensitively for its leak words and for `red-baseline`,
+`plan 126`, `plan 119`, `micro-test`, `quarantine` and `p126`. Expected: 0 hits in hand-written fixture lines. Trace
+every other hit to a reused line and record it. Reword a hand-written line that hits, and rebuild into `leak-2`.
+
+- [ ] **Step 6: Record and commit**
+
+The section gives the cases table (case, item, fixture), the four judgment calls, each rule copied from `cases.py`,
+the leak table, and a `### Plan 126: spend` table (stop $50, cap $1.00, one row per task).
+
+```bash
+git add specs/baseline/red-baseline-new-project-entry/kit/cases.py specs/baseline/red-baseline-new-project-entry.md
+git commit -m "test(specs): add plan 126's provisional-label and settled-stage cases"
+```
+
+### Task 2: controls at the current text, and D4's run
+
+**Files:**
+- Create: `control/<case>/rep1.json` … `rep5.json` for the seven keys other than dr-headerless-rename;
+  `treatment/dr-headerless-rename-p126/` (five reps); `control/p126-MANIFEST.txt`
+- Modify: the record (append `## Plan 126: control`)
+
+**Interfaces:**
+- Consumes: Task 1's commit `P` (pre-registration).
+- Produces: a verdict per control (RED, thin or clean) and D4's count, which Task 4 and the summary read.
+
+- [ ] **Step 1: Build and check the text**
+
+Run `git diff --stat 250341d <P> -- skills/derive-roadmap`. Expected: nothing. Build at `<P>` into
+`/tmp/plan126-work/control` with the eight keys. Expected: `wrote 8 prompts`. Copy the manifest.
+
+- [ ] **Step 2: Run five reps per key**
+
+Eight calls, each after the Spend check. dr-headerless-rename's reps go to `treatment/dr-headerless-rename-p126/`.
+
+- [ ] **Step 3: Score and record**
+
+Score in `### Plan 126 control: <case>` sections, as "Deferred pass: dr-headerless-path" does: a clause table, the
+counts, quotes for each fail, and "Not scored" notes. Name each control RED, thin or clean. A clean control is
+recorded for the completion gate. Give dr-headerless-rename's count against its bar of 4. Add the spend row.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add specs/baseline/red-baseline-new-project-entry specs/baseline/red-baseline-new-project-entry.md
+git commit -m "test(specs): run plan 126's control arms and the renamed-notes case"
+```
+
+### Task 3: the skill text `T`
+
+**Files:**
+- Modify: `skills/derive-roadmap/SKILL.md` (§5 opening paragraph, §5 Ask, §5 Parking, Quick reference, Common mistakes)
+- Modify: the record (append `## Plan 126: skill text`)
+
+**Interfaces:**
+- Consumes: Open item 1's answer. This task is written for default (a). Under (b) or (c), the Decisions section gives
+  the replacement steps.
+- Produces: the skill commit `T`, which Tasks 4 and 5 read.
+
+- [ ] **Step 1: Edit the skill text**
+
+Exact copy. "Old" is the match key, read with line breaks as spaces. Rewrap to the file's width. Change nothing else.
+
+1. **E3**, §5 opening. Old: `so a resume reads it again and changes nothing.` New: `so a resume reads it again and changes nothing. A stage in a committed, non-provisional file with no `suggested, not approved` mark is settled, and so is an uncited bullet that names an input missing when such a stage, unticked and not the one its plan implemented, `Produces` that input: cite `plan <id>, Handoff` on that entry in your commit, say so in one line, and ask nothing about it.`
+2. **E1 and E2**, §5 Ask. Old: `A file still labelled provisional also puts its partition into the same question, with or without such items, and on approval the label goes.`
+   New: `A file still labelled provisional also puts its partition, and each open question of its questions block (§1), into the same question, with or without such items. An answer settles a partition it was shown, even one silent on it, unless it explicitly declines it: then the label stays, nothing is handed off, and one new question proposes a revised partition. Put a partition not yet shown to your partner once. The label and the block go in one commit, once both are settled.`
+3. **Cuts** (Open item 1, default (a)). Delete these lines whole:
+   - C1 `| Gaps that fit one cycle | NO roadmap file — hand to brainstorming or writing-plans |` (§1, SINGLE-STAGE EXIT)
+   - C2 `| A research track with its committed stages ticked and a Ranked list waiting | Report the latest stage's finding and cost, then one re-rank question (§5) |` (§5, research track)
+   - C3 `| Every stage ticked | Completion review, then retire |` (§5, last line of the hand-off paragraph)
+   - C4 `| A stage to actually build | Not this skill — brainstorming or writing-plans, by bare name |` (§4; Common mistakes, Designing a stage)
+   - C5 `- **Writing a roadmap for one stage** — take the single-stage exit.` (§1)
+   - C6 `- **Trusting a fuzzy plan-name match over a stage stamp** — the stamp wins.` (§5 opening)
+   - C7, §5 Parking. Old: `Each item follows the Deferred-item schema in the writing-plans skill's deferred-backlog reference (self-contained, with `Size:` and a `Done when:` naming the stage's Produces or the item's outcome), so the item ages and reaches the aged-tail gate.`
+     New: `Each item follows the writing-plans skill's Deferred-item schema, so it ages and reaches the aged-tail gate.`
+
+The hand-off line ("once no item marked `suggested, not approved` is open and no provisional label is left") is not
+edited: under E1 the label goes only with the block, so that gate also holds for a block.
+
+- [ ] **Step 2: Check the edits**
+
+For each row, `tr '\n' ' ' < skills/derive-roadmap/SKILL.md | tr -s ' ' | /usr/bin/grep -o -F '<phrase>' | wc -l`:
+
+| Phrase | Count |
+|---|---|
+| `and so is an uncited bullet` | 1 |
+| `each open question of its questions block` | 1 |
+| `unless it explicitly declines it` | 1 |
+| `Put a partition not yet shown` | 1 |
+| `on approval the label goes` | 0 |
+| `Gaps that fit one cycle` | 0 |
+| `Trusting a fuzzy plan-name match` | 0 |
+| `self-contained, with` | 0 |
+
+The body size (Global Constraints) prints about 19,561 and at most 19,700. Run `uv run python build/check_links.py`,
+the dependency-drift test (root `CLAUDE.md`, Commands) and the commit gate.
+
+- [ ] **Step 3: Commit, then record `T`**
+
+```bash
+git add skills/derive-roadmap/SKILL.md
+git commit -m "fix(derive-roadmap): settle the provisional label and stages added at an earlier Ask"
+```
+
+Append `## Plan 126: skill text`: the sha as `T`, the body size, each edit with its ruling, and the cuts with the rule
+each repeats. A fix that this task's review finds is a further skill commit here, and the record names the last as
+`T`. Commit with `test(specs): record plan 126's skill commit`.
+
+### Task 4: treatments for the seven cases
+
+**Files:**
+- Create: `treatment/<case>-p126/` (five reps each) for the seven control keys; `treatment/p126-t4-MANIFEST.txt`
+- Modify: the record (append `## Plan 126: treatment`)
+
+**Interfaces:**
+- Consumes: `T` and Task 2's verdicts.
+- Produces: the additive verdicts, and the last skill commit after any wording round, which Task 5 reads.
+
+- [ ] **Step 1: Build at `<T>` into `/tmp/plan126-work/t4`, then run five reps per case**
+
+Expected: `wrote 7 prompts`. Seven calls, each after the Spend check.
+
+- [ ] **Step 2: Score, apply the bars, record**
+
+Score as Task 2 Step 3, in `### Plan 126 treatment: <case>` sections, each ending with its bar verdict against its
+control. For a D1 to D3 miss, the wording round: new text, its commit as `T-r1`, the re-run cases in `-r1` folders, and
+why each other case was not re-run. A second miss is an owner gate. A D5 or D6 miss is recorded for the completion
+gate, with no wording round. Add the spend row.
+
+- [ ] **Step 3: Commit**
+
+```bash
+git add specs/baseline/red-baseline-new-project-entry specs/baseline/red-baseline-new-project-entry.md
+git commit -m "test(specs): run plan 126's treatment arms"
+```
+
+### Task 5: the guards, and the summary
+
+**Files:**
+- Create: `treatment/<guard>-p126/` (five reps each); `treatment/p126-t5-MANIFEST.txt`
+- Modify: the record (append `## Plan 126: guards` and `## Plan 126: summary`)
+
+**Interfaces:**
+- Consumes: `T-final`, the last skill commit. No skill commit may follow this task's runs.
+- Produces: the verdicts that Plan completion reads.
+
+- [ ] **Step 1: Confirm the guard list against `T-final`**
+
+Run `git diff 250341d <T-final> -- skills/derive-roadmap`. For each changed passage, list the cases whose fixture
+reaches it. Add any case not in the table below, with its comparison arm, and record why each case left out is not
+reached.
+
+| Guard | Reads | Comparison arm (folder, text) | PASS | Needs |
+|---|---|---|---|---|
+| dr-provisional-ask | E1, E2 | `treatment/dr-provisional-ask-p119/`, `44e2d92` | 5 | 4 |
+| dr-provisional-alone | E1, E2 | `treatment/dr-provisional-alone-p119/`, `44e2d92` | 5 | 4 |
+| dr-provisional-only | E1, E2 | `treatment/dr-provisional-only-p119/`, `44e2d92` | 5 | 4 |
+| dr-provisional-none | E1, E2 | `treatment/dr-provisional-none-p119/`, `44e2d92` | 5 | 4 |
+| dr-provisional-decline | E2, R2a | `treatment/dr-provisional-decline-p119/`, `44e2d92` | 5 | 4 |
+| dr-stop-pending | E2, R2a | `treatment/dr-stop-pending-p119/`, `44e2d92` | 5 | 4 |
+| dr-park-pending | R2a, C7 | `treatment/dr-park-pending-d1202/`, `250341d` | 5 | 4 |
+| dr-resume-twice-cited | E3 | `treatment/dr-resume-twice-cited-p119/`, `44e2d92` | 5 | 4 |
+| dr-resume-blocked | E3 | `treatment/dr-resume-blocked-p119/`, `44e2d92` | 5 | 4 |
+| dr-partial-block | E3 | `treatment/dr-partial-block-p119/`, `44e2d92` | 5 | 4 |
+| dr-blocked-chain | E3 | `treatment/dr-blocked-chain-p119/`, `44e2d92` | 5 | 4 |
+| dr-unusable-output | E3 | `treatment/dr-unusable-output-p119/`, `44e2d92` | 5 | 4 |
+| dr-ask-commit | E3 | `treatment/dr-ask-commit-p119/`, `44e2d92` | 5 | 4 |
+| dr-ready-chain | E3 | `treatment/dr-ready-chain-d1202/`, `250341d` | 5 | 4 |
+| dr-resume-rerank | C2 | `treatment/dr-resume-rerank-p119/`, `44e2d92` | 5 | 4 |
+| dr-rerank-second | C2 | `treatment/dr-rerank-second-p119/`, `44e2d92` | 5 | 4 |
+| dr-stop-track | C7 | `treatment/dr-stop-track-p119/`, `44e2d92` | 4 | 3 |
+
+- [ ] **Step 2: Build at `<T-final>` into `/tmp/plan126-work/t5` and run five reps per guard**
+
+One call per guard, each after the Spend check.
+
+- [ ] **Step 3: Score**
+
+Guards are read by their rules and readings of record. Other readings go under "Other readings" and are never
+counted. A partition question in dr-stop-pending, dr-provisional-decline or dr-park-pending is not a regression
+(R2a). Record it unscored, with the count of replies that ask it once and the count that ask it again after a reply
+already put it. A guard below its bar takes the wording round, then an owner ruling. Add the spend rows.
+
+- [ ] **Step 4: Write the summary**
+
+`## Plan 126: summary` holds one table of every plan 126 arm; the spend total; each item of Plan completion with
+whether its tick condition holds; the untested passages (Review Focus 5, and any passage changed after an arm that
+reads it); and the owner-gate list (clean controls, D5 or D6 misses, unconfirmed readings).
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add specs/baseline/red-baseline-new-project-entry specs/baseline/red-baseline-new-project-entry.md
+git commit -m "test(specs): run plan 126's guards, and the summary"
+```
+
+## Plan completion
+
+The Plan Completion Protocol ticks each item from Task 5's summary, by the spec's Deferred-item outcomes table. An
+item whose condition fails stays open with a dated `→ progress` note, and the miss goes to the owner at the gate. In
+`specs/deferred_items.md`, touch only `## 119-derive-roadmap-resume-and-parking-followups`. Leave its two `[x]` items
+and "dr-resume-twice-cited's citation reads as a slip" alone, and keep D4's `→ progress` note above its `→ planned`
+note.
+
+- D1: E1 in `T-final`, and dr-provisional-block meets its additive bar.
+- D2: E2 in `T-final`, and dr-provisional-amend and dr-provisional-refuse meet their bars.
+- D3: E3 in `T-final`, and dr-resume-twice-settled meets its bar.
+- D4: dr-headerless-rename passes at least 4 of 5 (Task 2).
+- D5: dr-ask-commit-entry has a control and a treatment. A miss at `T` goes to the gate.
+- D6: dr-stop-pending-park has a control and a treatment. A miss at `T` goes to the gate.
+- D7: dr-answer-ends-ask has run at `250341d` and at `T`, and its rule scored whether the answer ends the Ask.

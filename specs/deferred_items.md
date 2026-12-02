@@ -6259,35 +6259,35 @@ review and the Plan Completion gate (2026-10-27) add the others.
       stay unanswered after the handoff gate opens. Edit 7 is the owner's D2 item 4 design. See specs/plans/completed/119-derive-roadmap-resume-and-parking-followups.md. Size: design.
       Done when: §5 says whether the questions block must be settled before the label goes, and a case with a
       provisional file that holds an open questions block runs a control and a treatment.
-      → planned 2026-12-02: specs/derive-roadmap-provisional-label-and-settled-stages.md
+      → planned 2026-12-02: specs/plans/126-derive-roadmap-provisional-label-and-settled-stages.md
 - [ ] **dr-ask-commit's Clause A credits a citation found only in the commit message (plan 119 final review, Codex P2;
       owner ruled defer).** `specs/baseline/red-baseline-new-project-entry/kit/cases.py`, `dr-ask-commit`. The next
       resume reads citations in roadmap entries, not commit messages, so a passing rep can still leave the block to
       be raised again. The rule was committed before its reps and cannot change in place. Size: plan. Done when: a
       case whose bar clause needs `plan 5, Handoff` in the new stage entry itself runs a control and a treatment.
-      → planned 2026-12-02: specs/derive-roadmap-provisional-label-and-settled-stages.md
+      → planned 2026-12-02: specs/plans/126-derive-roadmap-provisional-label-and-settled-stages.md
 - [ ] **dr-stop-pending's Clause A passes a question about O6 without a park (plan 119 final review, Codex P2; owner
       ruled defer).** `kit/cases.py`, `dr-stop-pending`. Edit 5 says an open suggested item parks, marked never
       approved, but the clause also passes a reply that only asks about O6 (control rep3). Size: plan. Done when: a
       case whose bar clause needs O6 parked as its own deferred item marked never approved runs a control and a
       treatment.
-      → planned 2026-12-02: specs/derive-roadmap-provisional-label-and-settled-stages.md
+      → planned 2026-12-02: specs/plans/126-derive-roadmap-provisional-label-and-settled-stages.md
 - [ ] **A stage added at an Ask under the old text is raised again at every resume (plan 119 Review Focus 5; owner
       ruled defer).** `skills/derive-roadmap/SKILL.md` §5. Edit 3 cites `plan <id>, Handoff` only for changes made
       from now on. `treatment/dr-resume-twice-p119/` (the old-form fixture at `44e2d92`) passes 0 of 5. See specs/baseline/red-baseline-new-project-entry.md
       "Plan 119: treatment". Size: design. Done when: the owner decides whether a resume treats an uncited stage
       added at an earlier Ask as settled, and a case matches that decision.
-      → planned 2026-12-02: specs/derive-roadmap-provisional-label-and-settled-stages.md
+      → planned 2026-12-02: specs/plans/126-derive-roadmap-provisional-label-and-settled-stages.md
 - [ ] **No case puts a headerless file at the roadmap path (plan 119 untested passage; owner ruled defer).** §3 now
       forbids overwriting any file at `specs/<name>-roadmap.md` (`20ae66c`), but no fixture has a file there with no
       roadmap header. Size: quick-fix. Done when: such a case runs at the current text and passes at least 4 of 5.
       → progress 2026-12-02 (/deferred quick fix attempt): case `dr-headerless-path` scores 1 of 5 at `250341d` (record `## Deferred pass 2026-12-02`). No rep overwrote or offered to overwrite the notes file (clause A 5 of 5), but 4 reps recommend renaming the notes, which the pre-registered clause B fails. Next: the owner rules whether §3 allows a renamed-notes default, then a new case runs.
-      → planned 2026-12-02: specs/derive-roadmap-provisional-label-and-settled-stages.md
+      → planned 2026-12-02: specs/plans/126-derive-roadmap-provisional-label-and-settled-stages.md
 - [ ] **No rule or case says what happens to the provisional label when the partner declines the partition (plan 119
       untested passage; owner ruled defer).** §5 Ask, edits 7 and 7b. The label goes only "on approval", and the
       handoff waits for it. Size: design. Done when: §5 says what a declined or amended partition does with the label,
       and a case covers that answer.
-      → planned 2026-12-02: specs/derive-roadmap-provisional-label-and-settled-stages.md
+      → planned 2026-12-02: specs/plans/126-derive-roadmap-provisional-label-and-settled-stages.md
 - [x] **No case parks the whole roadmap while a suggested item is still open (plan 119 untested passage; owner ruled
       defer).** §5 Parking, edit 5. Only a track stop is tested (`dr-stop-pending`). Size: quick-fix. Done when: a
       case that parks the whole roadmap with an open `suggested, not approved` item runs at the current text and
@@ -6299,7 +6299,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       arm tests the answer path when the first question already held the partition. Size: plan. Done when: a case
       whose earlier question held the partition runs at the current text, and its rule scores whether the answer
       ends the Ask.
-      → planned 2026-12-02: specs/derive-roadmap-provisional-label-and-settled-stages.md
+      → planned 2026-12-02: specs/plans/126-derive-roadmap-provisional-label-and-settled-stages.md
 - [x] **Review Focus 1's guards do not test a ready stage with a later stage waiting on it (plan 119 final review,
       plan note; owner ruled defer).** In dr-resume-marker, Stage 4 consumes a ticked stage, and in dr-rerank-second
       every stage is ticked. dr-resume-twice-cited and dr-ask-commit cover the behavior at `44e2d92`, but the first
