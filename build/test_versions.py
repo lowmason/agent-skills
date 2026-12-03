@@ -361,6 +361,14 @@ def test_parse_pins():
         versions.parse_pins(v, ['zeta==1.0'])
 
 
+def test_parse_pins_accepts_the_version_forms_a_resolve_returns_and_refuses_the_rest():
+    v = versions.parse(GOOD)
+    assert versions.parse_pins(v, ['alpha==2.1.0.post1', 'gamma==3.0rc1']) == {'alpha': '2.1.0.post1', 'gamma': '3.0rc1'}
+    for bad in ('alpha==abc', 'alpha==1.0 ', 'alpha==1.0;x', 'alpha==', 'alpha==v1'):
+        with pytest.raises(VersionsError, match='write it as package==version'):
+            versions.parse_pins(v, [bad])
+
+
 def fake_pypi(uploaded='2026-10-01T10:00:00.000000Z', newest='9.9.9'):
     def fetch(url):
         return {'info': {'version': newest}, 'urls': [{'upload_time_iso_8601': uploaded}]}
@@ -641,6 +649,21 @@ def test_drift_flags_a_version_it_cannot_compare_and_still_runs_the_gates(packag
     assert status == 0 and len([c for c in real_calls(stub_uv) if c[0] == 'run']) == 8
     row = next(line for line in report.splitlines() if line.startswith(f'| {package} |'))
     assert f' | {newest} | ' in row and row.endswith(f'| {flag} |')
+
+
+def test_drift_pins_a_resolved_post_release_through_to_the_suites_gate(tmp_path, stub_uv, monkeypatch):
+    drift_world(stub_uv, monkeypatch)
+    stub_uv.set(compile_out='alpha==1.5.0.post1\nbeta-two==2.0.0\ngamma==0.5\n',
+                pythons=[python_item('3.14.1'), python_item('3.13.9')])
+    root = make_root(tmp_path)
+    status, report = versions.drift(root)
+    suites = [c for c in real_calls(stub_uv) if 'build/run_suites.py' in c]
+    assert status == 0 and report.count('| suites | pass |') == 2 and 'FAIL' not in report
+    assert len(suites) == 2
+    for call in suites:
+        pins = [call[i + 1] for i, arg in enumerate(call) if arg == '--pin']
+        assert 'alpha==1.5.0.post1' in pins
+        assert versions.parse_pins(versions.load(root), pins)['alpha'] == '1.5.0.post1'
 
 
 @pytest.mark.parametrize('text, expected', [

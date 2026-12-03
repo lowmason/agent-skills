@@ -43,6 +43,7 @@ VERSIONS_FILE = 'build/versions.toml'
 
 
 VERSION_RE = re.compile(r'\d+(?:\.\d+)*')
+PIN_VERSION_RE = re.compile(r'[0-9][^\s;]*')   # any version `resolve` returns, post-releases included (RESOLVED_LINE)
 
 
 PYTHON_RE = re.compile(r'3\.\d+')
@@ -368,7 +369,7 @@ def parse_pins(v: Versions, specs: Sequence[str]) -> dict[str, str]:
     pins = {}
     for spec in specs:
         name, eq, version = spec.partition('==')
-        if not eq or not VERSION_RE.fullmatch(version):
+        if not eq or not PIN_VERSION_RE.fullmatch(version):
             raise VersionsError(f'--pin {spec!r}: write it as package==version')
         if normalize(name) not in known:
             raise VersionsError(f'--pin {spec!r}: {name} has no [packages] entry')
