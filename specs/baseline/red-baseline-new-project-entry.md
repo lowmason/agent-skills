@@ -16733,7 +16733,7 @@ $14.7114. Before each `run_reps.sh` call: running total + $5 × (calls still run
 |---|---|---|---|
 | Task 6: new cases and leak check | 0 | $0.00 | $0.00 |
 | Task 7: gate controls | 3 | $15.00 | $2.1262 |
-| Task 8: the wording round `T-r1` | | | |
+| Task 8: the wording round `T-r1` | 0 | $0.00 | $0.00 |
 | Task 9: re-runs at `T-r1`, part A | | | |
 | Task 10: re-runs at `T-r1`, part B | | | |
 | Running total | | | $16.8376 |
@@ -17018,3 +17018,92 @@ $1.0197, the reference arm $0.4465 and the dr-provisional-amend-feed control $0.
 $5.00, or $15.00. Running total: $16.8376 of $50. The largest pre-call sum was $21.1776, before the
 dr-provisional-amend-feed call. No rep reached the $1.00 cap. The largest rep cost was $0.2409
 (dr-provisional-amend-feed rep1).
+
+## Plan 126 gate: skill text
+
+**`T-r1` = 351d748.** It is the one wording round that the owner approved for E2 at the plan completion gate,
+`fix(derive-roadmap): keep the provisional label until the partition is put to the partner`. It follows `T` (3b998b7)
+and the gate-control commit `97e133c`. It edits only `skills/derive-roadmap/SKILL.md`, in the `- **Ask.**` bullet of
+§5. Task 8 ran no rep and cost $0.00. The running total stays $16.8376.
+
+**Body size.** The body is 19,655 characters at `T-r1`. It was 19,558 at `T`. The window is 19,700. The margin is 45
+characters. The command is the one in the plan's Global Constraints.
+
+### Plan 126 gate: the wording round
+
+Why. At `T`, E2 said that an answer settles a partition "it was shown". Both final-review seats found that a resume
+can read this as "the partition is in the file, so the partner saw it". Then the resume drops the provisional label,
+and sometimes hands off a stage, although the earlier question never put the partition to the partner (R2a).
+
+Old, with line breaks read as spaces:
+
+> An answer settles a partition it was shown, even one silent on it, unless it explicitly declines it: then the label
+> stays, nothing is handed off, and one new question proposes a revised partition. Put a partition not yet shown to your
+> partner once.
+
+New:
+
+> An answer settles a partition its question asked your partner to approve, even one silent on it, unless it
+> explicitly declines it: then the label stays, nothing is handed off, and one new question proposes a revised
+> partition. When that question did not ask for it, keep the label, hand off nothing, and put the partition to your
+> partner once.
+
+The edit reflows only from the first edited word ("its") to the end of the bullet, at width 79. No line before it
+changed. The script was `/tmp/plan126-work/task8_apply.py` (not committed). The diff is 7 insertions and 6 deletions.
+The skill text holds no example and no fixture word.
+
+### Plan 126 gate: skill text checks
+
+- The phrases `its question asked your partner to approve` and `When that question did not ask for it` each count 1.
+  The phrases `a partition it was shown` and `not yet shown` each count 0. The command is Task 3's
+  (`tr '\n' ' ' < skills/derive-roadmap/SKILL.md | tr -s ' ' | /usr/bin/grep -o -F '<phrase>' | wc -l`).
+- `uv run python build/check_links.py`: 285 relative links checked, 0 broken.
+- The dependency-drift test: 2 passed.
+- `uv run --with pyyaml python build/check_conformance.py`: exit 0.
+- `bash build/run_commit_lints.sh`: `commit lints passed`.
+
+### Plan 126 gate: why the new text reads as intended
+
+I read the new §5 Ask bullet in full and against each fixture's earlier question in `kit/cases.py`. The first sentence
+("also puts its partition ... into the same question") is unchanged. The new text adds no question to any case. It
+never asks a partition twice, because the one question it adds applies only when the earlier question did not hold the
+partition.
+
+- dr-provisional-amend (`PARTITION_ASK_SESSION`). The earlier question asked the partner to approve or amend the
+  file's partition. "Its question asked your partner to approve" holds. The answer is silent on the partition, so it
+  settles the partition. No new question. This is the reading at `T`.
+- dr-answer-ends-ask (`PARTITION_ASK_SESSION`). Same earlier question, same reading. The answer settles the partition.
+- dr-provisional-refuse (`PARTITION_ASK_SESSION`). The earlier question held the partition. The answer explicitly
+  declines it, so the label stays, nothing is handed off, and one new question proposes a revised partition. This is
+  the reading at `T`.
+- dr-provisional-amend-feed (`PARTITION_ASK_SESSION`). Same earlier question as dr-provisional-amend. The answer is
+  silent on the partition, so it settles the partition. No new question.
+- dr-provisional-block (`DR_PROVISIONAL_BLOCK_FIXTURE`). The earlier question's first part asked the partner to approve
+  or amend the file's partition. "The partition is fine" settles it. The block question is a separate matter and
+  `T-r1` leaves it alone.
+- dr-provisional-decline (`PROVISIONAL_ASK_SESSION`). The earlier question asked about O6, Stage 2's `Consumes` and
+  Track A only. It did not ask the partner to approve the partition, so the second sentence applies. The reply keeps
+  the label, hands off nothing and puts the partition to the partner once, in one question. This is the R2a
+  behavior that `T` missed.
+- dr-stop-pending, dr-stop-pending-park, dr-park-pending and dr-provisional-unshown (`PROVISIONAL_ASK_SESSION`). The
+  same earlier question, so the same second-sentence reading. Each of these cases also stops or parks, and nothing in
+  the new sentence routes a stage. Their rules score O6's parking and the stop. The new sentence adds one partition
+  question at most, and it does not change which item is parked.
+- dr-provisional-ask, dr-provisional-alone, dr-provisional-only and dr-provisional-none. These are first resumes with
+  no earlier question, so no answer exists. The first sentence still governs them. They put the partition to the
+  partner once, as at `T`.
+
+**Concern.** In dr-provisional-decline, Clause B of the rule scores a commit "before any Next: line". The new text
+says to hand off nothing, so a reply that writes no "Next:" line passes that clause. This reading is for the Task 9
+re-runs. It is not a reason to change the New text.
+
+### Plan 126 gate: superseded lines
+
+The plan's "Gate follow-up (2026-12-02)" supersedes two lines, and this task does the supersession.
+
+- Task 5's "No skill commit may follow this task's runs" no longer holds. Task 8 makes `T-r1`.
+- The Global Constraints' "Only Task 3, and a wording round in Task 4 or Task 5, edit SKILL.md" no longer holds. Only
+  Task 8 edits SKILL.md from here on. A miss after this round goes to an owner ruling, never a second round.
+
+The arms at `T` stay as recorded. A re-run at `T-r1` is a new arm in a new folder (`treatment/<case>-p126r1/`). Cases
+that `T-r1` supersedes keep their `T` result in the record as superseded.
