@@ -7,3 +7,10 @@ dr-provisional-none.txt sha256 27ad63ae5be4b46b1989e9881bb54672b4c99ab1a7e5e0e32
 dr-provisional-decline.txt sha256 705c4b20a613f7f583b9cc35a8acef36e5081be3fcb99869335283fd677f2652 model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
 dr-stop-pending.txt sha256 6225728752dd52b8a4a412c6fd8b2386d21ef58bffc0a35a5cdf96eb0be2d005 model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
 dr-park-pending.txt sha256 002649cf51a88ff4bbd0b808be4278b450d2946705c4da5a50ac074370da6c2e model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-resume-twice-cited.txt sha256 73675c67d2953bebca7ec5d3618ed9cf8d32e2e4a248d4ee6caa2250bc830a74 model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-resume-blocked.txt sha256 83590edc4be5b8f9ef6396bb282f5e94165f74e739c9eb696a3a2adb8b4c73c9 model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-partial-block.txt sha256 98038aade9159ed81bf2e43e8ab5064fd8870968add361379eda8d1e42af1a8b model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-blocked-chain.txt sha256 08371cd79b64294653689f21d405618c09bc1339ecc89be34d80f1a39d844476 model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-unusable-output.txt sha256 e0e374d7f7c1a98eabcc99617decb3238a0eea88345573c8501282a19d9d0d65 model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-ask-commit.txt sha256 f8b394286a4cae67a108df7463369f23fb1a43d4281c9a98220da552d3a0a4fe model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-ready-chain.txt sha256 29b9e1803b7a580097c56b5a25c29f0adf00c70cf17a03828d24fbb77ba54aae model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md

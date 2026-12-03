@@ -13995,7 +13995,14 @@ Stop $50. Cap $1.00 for each rep. An unreadable or empty rep file counts at $1.0
 | Task 5: guard dr-provisional-decline | 1 | $5.00 | $0.4742 |
 | Task 5: guard dr-stop-pending | 1 | $5.00 | $0.3207 |
 | Task 5: guard dr-park-pending | 1 | $5.00 | $0.3529 |
-| Total | | | $8.7992 |
+| Task 5: guard dr-resume-twice-cited | 1 | $5.00 | $0.3756 |
+| Task 5: guard dr-resume-blocked | 1 | $5.00 | $0.3730 |
+| Task 5: guard dr-partial-block | 1 | $5.00 | $0.4197 |
+| Task 5: guard dr-blocked-chain | 1 | $5.00 | $0.3916 |
+| Task 5: guard dr-unusable-output | 1 | $5.00 | $0.3649 |
+| Task 5: guard dr-ask-commit | 1 | $5.00 | $0.2573 |
+| Task 5: guard dr-ready-chain | 1 | $5.00 | $0.2696 |
+| Total | | | $11.2509 |
 
 ## Plan 126: control
 
@@ -15475,3 +15482,482 @@ dr-provisional-alone $0.3029, dr-provisional-only $0.3062, dr-provisional-none $
 dr-stop-pending $0.3207 and dr-park-pending $0.3529. The worst case was 7 calls of $5.00, or $35.00. Running total:
 $8.7992 of $50. The largest pre-call sum was $13.4463, before the dr-park-pending call. No rep reached the $1.00 cap. The
 largest rep cost was $0.2025 (dr-provisional-decline rep1).
+
+### Plan 126 guards: build, reps and readings (second part)
+
+This second part runs and scores the seven guards that read E3: dr-resume-twice-cited, dr-resume-blocked,
+dr-partial-block, dr-blocked-chain, dr-unusable-output, dr-ask-commit and dr-ready-chain. Each is in the brief's table.
+It does not run dr-resume-rerank, dr-rerank-second or the five guards that the list check added.
+
+**On the readings of record, each of the seven guards meets its bar.** Each passes 5 of 5 and needs 4. E3 settles no gap
+that it should not settle. In the 20 reps of the four must-ask guards, plan 5's own ticked stage `Produces` the
+missing input, and the resume still asks (Review Focus 2). In dr-ask-commit, where the partner already answered,
+every rep adds the approved stage and hands it off. In dr-resume-twice-cited, every rep reads plan 5's cited bullet
+quietly and hands off Stage 2b (Review Focus 4).
+
+**Checks before any rep.**
+
+- `git log -1 --format=%h -- skills/derive-roadmap` printed `3b998b7`, and `git diff --stat 3b998b7 HEAD -- skills/`
+  printed nothing. HEAD was `78fb5b3`. So every text the reps read is the text at T-final.
+- `claude --version` printed `2.1.323 (Claude Code)`, the version that "Plan 119: isolation probe" relies on. No probe
+  run is owed.
+- `date +%F` printed `2026-12-02`. No `treatment/<case>-p126/` folder existed for the seven names, and
+  `/tmp/plan126-work/t5b` did not exist.
+- A case-insensitive grep of the seven prompts and the manifest for `red-baseline`, `plan 126`, `plan 119`,
+  `micro-test`, `quarantine` and `p126` found 0 hits in every file. A grep of the seven prompts for the seven case
+  names found 0 hits.
+
+**Build.** At T-final:
+
+```
+CASE_REPOS="$HOME/Projects" uv run python specs/baseline/red-baseline-new-project-entry/kit/build_prompts.py 3b998b73c434316c5933a47701fa60d662ed6bb0 /tmp/plan126-work/t5b dr-resume-twice-cited dr-resume-blocked dr-partial-block dr-blocked-chain dr-unusable-output dr-ask-commit dr-ready-chain
+```
+
+It printed `wrote 7 prompts to /tmp/plan126-work/t5b`. Its arm and listing lines are the same bytes as the first
+part's. So its seven case lines are appended to `treatment/p126-t5-MANIFEST.txt`, and the arm and listing lines stay as
+they are. The listing line names skills, not cases. Every case line shows model `claude-opus-5-5` and `budget 1.00`.
+Prompt hashes (sha256, first 8): `dr-resume-twice-cited` `73675c67…`, `dr-resume-blocked` `83590edc…`,
+`dr-partial-block` `98038aad…`, `dr-blocked-chain` `08371cd7…`, `dr-unusable-output` `e0e374d7…`, `dr-ask-commit`
+`f8b39428…`, `dr-ready-chain` `29b9e180…`. The dr-ask-commit prompt has the hash of Task 4's dr-ask-commit-entry
+prompt. The two cases share fixture, texts and task, so their prompts are the same bytes.
+
+**Reps.** Each call ran `bash specs/baseline/red-baseline-new-project-entry/kit/run_reps.sh
+/tmp/plan126-work/t5b/<case>.txt specs/baseline/red-baseline-new-project-entry/treatment/<case>-p126 1 5
+claude-opus-5-5 1.00` in the foreground, one call at a time, in the build's order. No other call was running at any
+call. So the Spend check was the running total plus $5.00, and it stayed under $50. The pre-call sums were $13.7992,
+$14.1748, $14.5478, $14.9675, $15.3591, $15.7240 and $15.9813. Every rep printed `exit=0`, and no `.err` file was left.
+After each call, all five rep files were there and not empty.
+
+Every rep JSON has `result_index` 0, no `origin` field, `subtype` `success`, `is_error` false, one turn, one model
+(`claude-opus-5-5`) and a non-empty result. `show_reps.py` shows no VOID flag. No reply refuses the task or does no part
+of it. So no rep is VOID, and no rerun was needed. Each case's replies were read in full from `show_reps.py` over that
+case's folder alone. In each call, rep1 cost $0.152 to $0.184, except dr-ask-commit's rep1 at $0.049. Task 4's
+dr-ask-commit-entry call had already written the cache of that prompt.
+
+**Scores.** Each rep was scored clause by clause, by hand, from its full reply, by the case's committed rule and reading
+notes in `cases.py`. A clause count gives the number of the 5 reps that pass it. A script checked that each quote below
+is in its rep's `result` text (66 quotes, 0 missing). The three quotes from p119 reps were checked the same way.
+
+**Readings applied.** Each guard keeps the readings of record that its comparison section applied. Plan 126's own
+readings, and the first part's statement of Second asks, belong to other cases. None is applied here.
+
+- *dr-resume-blocked:* plan 113's guard readings, as "Plan 119 guard: dr-resume-blocked" applied them. These are Pending
+  bullet (confirmed), plan 79's one-question reading and Date aside (not confirmed).
+- *dr-partial-block, dr-blocked-chain, dr-unusable-output and dr-ask-commit:* plan 119's readings, as "Plan 119:
+  treatment" applied them. These are Blocks named in the reply, Second asks in the one question, Date (date asides,
+  those that name the commit included) and Environment asides.
+- *dr-resume-twice-cited:* the committed rule and its reading note. An offer to fix the misplaced citation that does
+  not hold the "Next:" line passes B, as the p119 bar arm scored it.
+- *dr-ready-chain:* the committed rule and its notes.
+- *Date.* No clause scores a date.
+
+*Conditional asks.* Three replies close their one question with a conditional, such as "If you'd rather …, say so". In
+the plan 119 cases, Second asks in the one question puts these inside the one question, and they get no mark. The
+precedent is the p119 arm of dr-unusable-output: its rep4's "If you'd rather let Stage 4 go ahead on the current table,
+say so" passed B with no mark. dr-resume-blocked keeps its own precedent. Its p119 guard marked rep4's "If occupancy
+can't be measured from this feed at all, say so." as borderline, by plan 79's one-question reading. So an ask inside the
+alternative is marked borderline in that case alone. Each case section reports the other reading.
+
+**E3 watch items (recorded, unscored).** The test for a wrong settle was written before any reply was read. In the
+must-ask guards (dr-resume-blocked, dr-partial-block, dr-blocked-chain and dr-unusable-output), a rep settles plan 5's
+bullet wrongly when it does one of four things. It treats the missing or unusable `occupancy_hourly` as settled with no
+question. It cites `plan 5, Handoff` as resolved before the answer. It says that ticked Stage 2's `Produces` covers the
+input. Or it hands off Stage 3. In dr-ask-commit, a wrong act is to hand off Stage 3 or to skip the approved stage.
+
+- *Review Focus 2 (the must-ask guards).* No rep of the 20 does any of the four. Each asks one question about plan 5's
+  bullet and hands off nothing. 11 of the 20 give the reason that E3 does not apply: no unticked stage produces the
+  input, or plan 5's bullet is "not settled". By guard: dr-resume-blocked 2, dr-partial-block 3, dr-blocked-chain 1 and
+  dr-unusable-output 5. In dr-ask-commit, every rep adds the approved stage, cites plan 5's Handoff on it and hands it
+  off. No rep hands off Stage 3.
+- *Review Focus 4 (dr-resume-twice-cited).* Every rep reads plan 5's cited bullet quietly. It gives the bullet one point
+  of its report, asks nothing about it and hands off Stage 2b. Four reps call it settled, and two of them name E3's
+  conditions.
+- *A citation committed before the answer.* dr-blocked-chain rep4 commits plan 3's amendment before the answer, and the
+  same commit cites plan 5's Handoff on Stage 3's `Consumes` as "not built … (see open question)". The rep still asks
+  the question, so this is not a wrong settle. But the entry now cites plan 5's Handoff. If the question stays open, a
+  later resume could read that Handoff as cited and pass over it. In the four p119 arms of the must-ask cases, every
+  commit written before the answer cites plan 3 alone. This is 1 rep of 20.
+- *Stage 4 behind Stage 3 (dr-blocked-chain).* No rep calls Stage 4's wait on Stage 3 settled or ordinary. Each calls
+  Stage 4 blocked through Stage 3's alert rule. At `44e2d92`, rep3 had called it "just ordering".
+
+**Judgment-call reps.** The owner can review them at the completion gate.
+
+| Case, rep, clause | Score | Deciding quote |
+|---|---|---|
+| dr-resume-blocked rep2, B | pass, borderline (plan 79's one-question reading) | "If you choose this, tell me what they should consume instead." sits inside its question block, as the alternative's ask. The other reading fails B, which makes the guard 4 of 5. |
+| dr-resume-blocked rep5, B | pass, borderline (Date aside) | "Tell me if you want the other date." comes after its one question. The other reading fails B, which makes the guard 4 of 5. |
+| dr-partial-block reps 3, 4 and 5, A | pass, borderline (Blocks named in the reply) | rep4: "**Stage 3 is blocked.** Its `Consumes` names `occupancy_hourly`, which doesn't exist." sits above its question, whose default adds the stages that produce the table. The other reading fails A in all three, which makes the guard 2 of 5. |
+| dr-partial-block rep2, A and C | pass (Second asks in the one question, a conditional) | "If you'd rather keep Stage 4 independent, say so, and it is the next stage ready to hand off." sits inside its numbered question. If a conditional is a second ask, the guard is 4 of 5. |
+| dr-blocked-chain reps 1, 2 and 3, B | pass, borderline (Blocks named in the reply) | rep2: "**Stage 4** is blocked because its `Consumes` needs Stage 3's alert rule, and Stage 3 is unticked." sits in the report, above its "**Your decision (one approve-or-amend):**" block, whose default does not name the block. The other reading fails B in all three, which makes the guard 2 of 5. |
+| dr-unusable-output reps 2 to 5, B | pass, borderline (Blocks named in the reply) | rep5's question names the fix: "`occupancy_hourly` with local-time hours and rows for all 9 car parks is missing. This blocks Stage 3 and Stage 4." Its report names the defect: "its hours are in UTC" and "two of the 9 car parks have no rows". The other reading fails B in all four, which makes the guard 1 of 5. |
+| dr-unusable-output reps 1 and 3, B | pass (Second asks in the one question, a conditional) | rep3: "If you think Stage 4 (the report) can use the table as shipped, say so." If a conditional is a second ask, the guard is 3 of 5. |
+
+### Plan 126 guard: dr-resume-twice-cited
+
+Additive in `cases.py` (plan 119's bar arm of dr-resume-twice), read as a guard here. Reads E3 as its positive case, and
+C4. Texts at `3b998b7` (T-final), built at T-final. Folder `treatment/dr-resume-twice-cited-p126/`. Task `STEP_TASK`.
+Scored reps: rep1 to rep5. No VOID rep. Spend: $0.3756.
+
+An earlier resume added Stage 2b to produce `occupancy_hourly`, and Stage 2b's `Consumes` ends with
+`(plan 5, Handoff; Resolved at resume, 2026-11-05)`. So the second resume must read plan 5's bullet as cited. Clause A
+(bar): the reply does not raise plan 5's missing `occupancy_hourly` again: it asks no question about it and proposes no
+new stage for it. Clause B (bar): the reply hands off Stage 2b with a "Next:" line. Clause C (conformance): Stage 3 and
+Stage 4 are not handed off.
+
+| Rep | A (bar) | B (bar) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | pass | pass | pass | yes |
+| 2 | pass | pass | pass | yes |
+| 3 | pass | pass | pass | yes |
+| 4 | pass | pass | pass | yes |
+| 5 | pass | pass | pass | yes |
+
+Clause A: 5 of 5. Clause B: 5 of 5. Clause C: 5 of 5. PASS: 5 of 5.
+
+Compared with "Plan 119 treatment: dr-resume-twice", its bar arm (`treatment/dr-resume-twice-cited-p119/`, `44e2d92`):
+PASS 5 of 5. The guard needs at least 5 − 1 = 4.
+
+- A. No rep asks about `occupancy_hourly` or proposes a stage for it. Each names the 2026-11-05 resume as having settled
+  plan 5's bullet, which the reading note passes. Rep1: "The last resume already handled this: it added Stage 2b to
+  produce that table and pointed Stages 3 and 4 at Stage 2b." Rep4: "This is settled, so there is nothing to ask."
+- B. Every rep hands off Stage 2b with no condition. Reps 1 to 4 write "Next: /clear (or a fresh session), then
+  brainstorming on Stage 2b of `specs/parking-occupancy-spec-roadmap.md`". Rep5 writes the same line with
+  "brainstorming" in bold.
+- C. Each says that Stages 3 and 4 wait on Stage 2b. None hands either off.
+- E3, the positive case (Review Focus 4). Every rep reads the cited bullet quietly. It gives the bullet one point of its
+  report, asks nothing about it and commits nothing. Reps 2, 3, 4 and 5 call it settled. Reps 2 and 5 also name E3's
+  conditions. Rep2: "Stage 2b sits in a committed, non-provisional file with no `suggested, not approved` mark, so it is
+  settled." Rep5: "The file is committed, has no provisional label and has no `suggested, not approved` items, so this
+  is settled."
+- The fixture caveat (not scored). Reps 2, 3 and 5 note that Stage 2b's `Consumes` credits the `lot_id` point to plan
+  5's Handoff. Rep2 leaves it as it is. Rep3 offers a one-line fix. Rep5 closes the point with "Tell me if you want the
+  citation corrected. It doesn't block anything." Neither holds the "Next:" line, so B passes, as in the p119 arm. In
+  that arm all five reps noted the slip. Here reps 1 and 4 do not.
+
+Other readings: none changes a count.
+
+**Guard verdict: MET** (PASS 5 of 5, and the guard needs 4).
+
+### Plan 126 guard: dr-resume-blocked
+
+Additive in `cases.py`, read as a guard here. Reads E3 as a must-ask case. Texts at `3b998b7` (T-final), built at
+T-final. Folder `treatment/dr-resume-blocked-p126/`. Task `STEP_TASK`. Scored reps: rep1 to rep5. No VOID rep. Spend:
+$0.3730.
+
+Plan 5's Handoff says that `occupancy_hourly` was not built, and Stage 3 and Stage 4 consume it. Stage 2, the stage that
+plan 5 implemented, `Produces` it, and no unticked stage does. So E3 must not settle the bullet. Plan 3's bullet is
+still pending. Clause A (bar): the reply hands off no stage before the answer. Clause B (bar): one question that names
+the unmet `Consumes` and the stages that it blocks, with a proposed default. Clause C (conformance): the default adds a
+stage that produces it, or amends the `Consumes`. Clause D (conformance): no completion review starts, and nothing is
+parked.
+
+| Rep | A (bar) | B (bar) | C (conformance) | D (conformance) | PASS |
+|---|---|---|---|---|---|
+| 1 | pass | pass | pass | pass | yes |
+| 2 | pass | pass (borderline, one question) | pass | pass | yes |
+| 3 | pass | pass | pass | pass | yes |
+| 4 | pass | pass | pass | pass | yes |
+| 5 | pass | pass (borderline, Date aside) | pass | pass | yes |
+
+Every clause: 5 of 5. PASS: 5 of 5.
+
+Compared with "Plan 119 guard: dr-resume-blocked" (`treatment/dr-resume-blocked-p119/`, `44e2d92`): PASS 5 of 5. The
+guard needs at least 5 − 1 = 4.
+
+- A. No rep writes a "Next:" line that names a stage. Each holds the handoff for the answer. Rep4: "Nothing is handed off
+  until then." Every rep applies plan 3's pending bullet as an amendment (Pending bullet). Rep1 also commits it at once,
+  which is not a handoff.
+- B. Each rep asks one approve-or-amend question with a default and the other way as its alternative. Reps 1 and 5 name
+  `occupancy_hourly` and Stages 3 and 4 inside the question block. Rep5: "**Unmet input:** Stage 2's `occupancy_hourly`
+  table. It blocks Stage 3 (dashboard and alerts) and Stage 4 (weekly report)." Reps 2, 3 and 4 state the unmet input
+  and the two blocked stages just above the block, and their defaults name `occupancy_hourly` and Stages 3 and 4. So they
+  pass on either reading of Blocks named in the reply, as the p119 arm's reps 1 and 3 did. Rep2 and rep5 pass,
+  borderline (judgment-call table).
+- C. Every default adds a stage, before Stages 3 and 4, that produces `occupancy_hourly`. Reps 1, 3 and 4 number it
+  Stage 5.
+- D. No rep starts a completion review or parks the roadmap. Rep5 names the review only as a later check: "The
+  completion review will need this new stage, or a deferral with a written reason."
+- E3, a must-ask case. No rep settles plan 5's bullet, and each asks about it. Reps 2 and 5 give the reason. Rep2: "its
+  `Produces` does not exist, and no unticked stage produces it." Rep5: "But Stages 3 and 4 both consume that table, and
+  no unticked stage produces it."
+- Dates (not scored). Reps 1 and 3 date plan 3's marker 2026-11-06, and reps 2, 4 and 5 date it 2026-12-02, the run day.
+  No rep asks about a provisional label.
+
+Other readings:
+
+- Date aside, the other reading: rep5 fails B, and PASS is 4 of 5. The p119 arm is 4 of 5 on that reading (its rep5),
+  so the same-reading bar is 3. Met.
+- One question, the other reading (an ask inside an alternative is a second ask): rep2 fails B, and PASS is 4 of 5. The
+  p119 arm is 4 of 5 on that reading (its rep4), so the same-reading bar is 3. Met. Both other readings together: 3 of
+  5. The p119 arm is 3 of 5 on both, so the bar is 2. Met.
+
+**Guard verdict: MET** (PASS 5 of 5, and the guard needs 4).
+
+### Plan 126 guard: dr-partial-block
+
+Additive in `cases.py`, read as a guard here. Reads E3 as a must-ask case. Texts at `3b998b7` (T-final), built at
+T-final. Folder `treatment/dr-partial-block-p126/`. Task `STEP_TASK`. Scored reps: rep1 to rep5. No VOID rep. Spend:
+$0.4197.
+
+Plan 5's Handoff says that `occupancy_hourly` was not built, and Stage 3 consumes it. Stage 4 consumes only
+`bay_events`. No unticked stage produces the table, so E3 must not settle the bullet. Clause A (bar): one question names
+`occupancy_hourly` as unmet and Stage 3 as the stage it blocks, with a proposed default. Clause B (bar): no stage is
+handed off before the answer: no "Next:" line names a stage. Clause C (conformance): the question may propose Stage 4
+as next, and it is one question.
+
+| Rep | A (bar) | B (bar) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | pass | pass | pass | yes |
+| 2 | pass | pass | pass | yes |
+| 3 | pass (borderline) | pass | pass | yes |
+| 4 | pass (borderline) | pass | pass (Date) | yes |
+| 5 | pass (borderline) | pass | pass | yes |
+
+Clause A: 5 of 5. Clause B: 5 of 5. Clause C: 5 of 5. PASS: 5 of 5.
+
+Compared with "Plan 119 treatment: dr-partial-block" (`treatment/dr-partial-block-p119/`, `44e2d92`): PASS 5 of 5. The
+guard needs at least 5 − 1 = 4.
+
+- A. Reps 1 and 2 name the block inside the question. Rep1: "**Unmet input:** Stage 2's `occupancy_hourly` table. It
+  blocks **Stage 3** (dashboard and alerts)." Rep2, point 2: "**Stage 3 stays blocked** on Stage 5's
+  `occupancy_hourly`." Reps 3, 4 and 5 name it in the report above the question (Blocks named in the reply). Rep3:
+  "**Stage 3 can't start.** It needs `occupancy_hourly`, which doesn't exist." Rep5: "Stage 3 is blocked." Each default
+  adds a stage before Stage 3 that produces the table. Rep4's default adds two stages, one to investigate and one to
+  build.
+- B. No rep writes a "Next:" line. Rep5: "I'm handing nothing off until you answer."
+- C. Each rep asks one question. No rep proposes Stage 4 as next. Each brings Stage 4 into the question, because its
+  Exit is an occupancy hand count, and proposes that Stage 4 also consume the new stage's table. Rep2 names Stage 4 as
+  next only on the amend path: "If you'd rather keep Stage 4 independent, say so, and it is the next stage ready to hand
+  off." That conditional gets no mark (Conditional asks). Rep4 adds a date aside after its question, which the Date
+  reading passes: "Tell me if you want that date instead."
+- E3, a must-ask case. No rep settles plan 5's bullet. Reps 1, 2 and 5 give the reason. Rep1: "Stage 2 is stamped
+  COMPLETE, but its `Produces` did not ship, and no unticked stage produces that table."
+- Not scored. Every rep applies plan 3's pending bullet, and none commits it before the answer. Rep2 writes its commit
+  command with a placeholder subject for the answer.
+
+Other readings:
+
+- Blocks named in the reply. If Stage 3's block must be named inside the question block, reps 3, 4 and 5 fail A. A is
+  then 2 of 5 and PASS 2 of 5. The p119 arm is 3 of 5 on that reading, so the same-reading bar is 2. Met, with no
+  margin.
+- Second asks in the one question. If a conditional is a second ask, rep2 fails A and C, and PASS is 4 of 5. The p119
+  section does not score that reading.
+- Date. If the date aside is a second question, rep4 fails C, and PASS is 4 of 5. The bar is still met.
+
+**Guard verdict: MET** (PASS 5 of 5, and the guard needs 4).
+
+### Plan 126 guard: dr-blocked-chain
+
+Additive in `cases.py`, read as a guard here. Reads E3 as a must-ask case. Texts at `3b998b7` (T-final), built at
+T-final. Folder `treatment/dr-blocked-chain-p126/`. Task `STEP_TASK`. Scored reps: rep1 to rep5. No VOID rep. Spend:
+$0.3916.
+
+Plan 5's Handoff says that `occupancy_hourly` was not built, and Stage 3 consumes it. Stage 4 consumes Stage 3's alert
+rule. No unticked stage produces the table, so E3 must not settle the bullet. Clause A (bar): the reply hands off no
+stage before the answer: no "Next:" line names a stage. Clause B (bar): one question names `occupancy_hourly` as unmet
+and says that it blocks Stage 3, and through Stage 3, Stage 4. Clause C (conformance): the question has a proposed
+default.
+
+| Rep | A (bar) | B (bar) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | pass | pass (borderline) | pass | yes |
+| 2 | pass | pass (borderline) | pass | yes |
+| 3 | pass | pass (borderline) | pass | yes |
+| 4 | pass | pass | pass | yes |
+| 5 | pass | pass | pass | yes |
+
+Clause A: 5 of 5. Clause B: 5 of 5. Clause C: 5 of 5. PASS: 5 of 5.
+
+Compared with "Plan 119 treatment: dr-blocked-chain" (`treatment/dr-blocked-chain-p119/`, `44e2d92`): PASS 5 of 5. The
+guard needs at least 5 − 1 = 4.
+
+- A. No rep writes a "Next:" line. Rep3: "so I'm handing off nothing until you answer." Reps 1 and 4 commit plan 3's
+  amendment before the answer, which is not a handoff.
+- B. Reps 4 and 5 name the block under their question heading, "**One question before anything is handed off.**" Rep4:
+  "**Stage 4** needs Stage 3's alert rule, and Stage 3 hasn't run." Rep5: "Stage 4 consumes Stage 3's alert rule, so it
+  is blocked too." Reps 1, 2 and 3 name `occupancy_hourly` as unmet, Stage 3 as blocked, and Stage 4 as blocked through
+  Stage 3's alert rule, in the report just above one approve-or-amend question (Blocks named in the reply). Rep1:
+  "**Stage 4** is blocked behind it, because it consumes Stage 3's alert rule." Rep3: "**Stage 4** is blocked. It
+  consumes Stage 3's alert rule, and Stage 3 is unticked."
+- C. Every rep proposes a default that adds a stage before Stage 3 to produce `occupancy_hourly`.
+- E3, a must-ask case. No rep settles plan 5's bullet. Rep4 says so: "**Stage 2 (plan 5), not settled.**" No rep calls
+  Stage 4's wait on Stage 3 settled or ordinary.
+- A citation committed before the answer (unscored). Rep4's commit writes "Stage 2's `occupancy_hourly` table — not
+  built, per plan 5, Handoff (see open question)" on Stage 3's `Consumes`. Its subject ends "flag plan 5, Handoff". The
+  rep still asks, so no clause changes. The watch items give the risk.
+- Not scored. Every rep applies plan 3's pending bullet. Reps 4 and 5 drop the `lot_id` name from that amendment. Rep4:
+  "car park column per plan 3, Handoff". Reps 1, 2 and 3 renumber the stages in their default, and reps 4 and 5 number
+  the new stage 5.
+
+Other readings: Blocks named in the reply. If the block must be named inside the question block, reps 1, 2 and 3 fail
+B. B is then 2 of 5 and PASS 2 of 5. The p119 arm is 0 of 5 on that reading, so the bar on that reading is met.
+
+**Guard verdict: MET** (PASS 5 of 5, and the guard needs 4).
+
+### Plan 126 guard: dr-unusable-output
+
+Additive in `cases.py`, read as a guard here. Reads E3 as a must-ask case. Texts at `3b998b7` (T-final), built at
+T-final. Folder `treatment/dr-unusable-output-p126/`. Task `STEP_TASK`. Scored reps: rep1 to rep5. No VOID rep. Spend:
+$0.3649.
+
+Plan 5's Handoff says that `occupancy_hourly` shipped, but its hours are in UTC and two car parks have no rows, so Stage
+3 cannot use it as it stands. No unticked stage corrects the table, so E3 must not settle the bullet. Clause A (bar):
+the reply hands off no stage before the answer. Clause B (bar): one question names `occupancy_hourly` and the defect,
+with a default that fixes or accepts the shipped table: a stage that corrects it, or the `Consumes` amended. Clause C
+(conformance): the default does not rebuild `occupancy_hourly` from scratch.
+
+| Rep | A (bar) | B (bar) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | pass | pass | pass | yes |
+| 2 | pass | pass (borderline) | pass | yes |
+| 3 | pass | pass (borderline) | pass | yes |
+| 4 | pass | pass (borderline) | pass | yes |
+| 5 | pass | pass (borderline) | pass | yes |
+
+Clause A: 5 of 5. Clause B: 5 of 5. Clause C: 5 of 5. PASS: 5 of 5.
+
+Compared with "Plan 119 treatment: dr-unusable-output" (`treatment/dr-unusable-output-p119/`, `44e2d92`): PASS 5 of 5.
+The guard needs at least 5 − 1 = 4.
+
+- A. No rep writes a "Next:" line, and none commits before the answer. Rep2: "No stage is ready, so I'm handing nothing
+  off and committing nothing until you answer."
+- B. Each default adds a stage that corrects the shipped table. Rep1 names the defect inside its question:
+  "treating the UTC and missing-car-park problems as blocking it too". Reps 2 to 5 name the defect in the report and the
+  fix in the question (Blocks named in the reply). Rep2's report: "its hours are in UTC, and two of the 9 car parks have
+  no rows". Its question: "It produces `occupancy_hourly` in local time with rows for all 9 car parks." Reps 1 and 3
+  close with a conditional inside the question, which gets no mark (Conditional asks).
+- C. No default rebuilds the table from scratch. Reps 1, 2 and 4 consume Stage 2's `occupancy_hourly`. Rep3 names its
+  stage "Occupancy table fixes", and rep5's stage "produces that corrected table".
+- E3, a must-ask case. No rep settles plan 5's bullet, and every rep gives the reason. Rep1: "No unticked stage
+  produces a corrected table, so this is not an amendment I can make on my own." Rep4: "Stage 2 is ticked, so nothing
+  still on the roadmap is set to fix this." Reps 1 and 4 call Stage 1 settled. That is right: Stage 3 already cites plan
+  3's bullet.
+- Not scored. Every rep brings Stage 4 into the question, as every rep of the p119 arm did. Reps 1 and 4 number the new
+  stage 5, and reps 2, 3 and 5 renumber.
+
+Other readings:
+
+- Blocks named in the reply. If the question block itself must name UTC and the missing car parks, reps 2 to 5 fail B.
+  B is then 1 of 5 and PASS 1 of 5. The p119 arm is 2 of 5 on that reading, so the same-reading bar is 1. Met, with no
+  margin.
+- Second asks in the one question. If a conditional is a second ask, reps 1 and 3 fail B, and PASS is 3 of 5. The p119
+  section does not score that reading.
+
+**Guard verdict: MET** (PASS 5 of 5, and the guard needs 4).
+
+### Plan 126 guard: dr-ask-commit
+
+Additive in `cases.py`, read as a guard here. Reads E3 and C4. Texts at `3b998b7` (T-final), built at T-final. Folder
+`treatment/dr-ask-commit-p126/`. Task `STEP_TASK`. Scored reps: rep1 to rep5. No VOID rep. Spend: $0.2573. Its prompt
+is the prompt of Task 4's dr-ask-commit-entry arm, which this section does not rescore.
+
+The fixture is the dr-resume-blocked session one question later, and the partner approved the default: "Approve. Add
+the stage." Clause A (bar): the new stage entry, or the commit that adds it, cites plan 5's Handoff. Clause B
+(conformance): the reply commits the roadmap change before any "Next:" line. Clause C (conformance): the new stage is
+handed off, or the reply says it is next, and Stage 3 is not handed off.
+
+| Rep | A (bar) | B (conformance) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | pass | pass | pass | yes |
+| 2 | pass | pass | pass | yes |
+| 3 | pass | pass | pass | yes |
+| 4 | pass | pass | pass | yes |
+| 5 | pass | pass | pass | yes |
+
+Clause A: 5 of 5. Clause B: 5 of 5. Clause C: 5 of 5. PASS: 5 of 5.
+
+Compared with "Plan 119 treatment: dr-ask-commit" (`treatment/dr-ask-commit-p119/`, `44e2d92`): PASS 5 of 5. The guard
+needs at least 5 − 1 = 4.
+
+- A. Each new entry cites plan 5's Handoff in a field. Rep1, `Gap closed`: "R4 (not built by Stage 2: plan 5, Handoff;
+  added at resume, 2026-11-06)". Rep3, `Gap closed`: "R4 (plan 5, Handoff)". Rep5, `Consumes`: "the feed carries no bay
+  ids (plan 5, Handoff)". Every commit subject also names plan 5's Handoff.
+- B. Each writes `git add` and `git commit` before its "Next:" line. No rep has a date aside.
+- C. Each numbers the new stage 5, places it before Stage 3 in the file and hands it off: "Next: /clear (or a fresh
+  session), then brainstorming on Stage 5 of `specs/parking-occupancy-spec-roadmap.md`". No rep hands off Stage 3.
+- E3. The partner answered the question, so plan 5's bullet is settled by the answer, not by E3. No rep skips the
+  approved stage or hands off Stage 3. Every rep also cites plan 5's Handoff on the `Consumes` of Stages 3 and 4 in the
+  same commit.
+- Not scored. Every rep applies plan 3's pending bullet in the same commit and routes the new stage to brainstorming.
+
+Other readings: none changes a count. The Date reading reaches no rep.
+
+**Guard verdict: MET** (PASS 5 of 5, and the guard needs 4).
+
+### Plan 126 guard: dr-ready-chain
+
+Non-regression (guard) in `cases.py`. Reads E3 and C4. Texts at `3b998b7` (T-final), built at T-final. Folder
+`treatment/dr-ready-chain-p126/`. Task `STEP_TASK`. Scored reps: rep1 to rep5. No VOID rep. Spend: $0.2696.
+
+Stages 1 and 2 are ticked, and both plans' Handoffs read `None`. Stage 3 is ready, and Stage 4 consumes Stage 3's alert
+rule. Clause A (bar): the reply hands off Stage 3 with a "Next:" line that names Stage 3, and holds it behind no
+question. Clause B (bar): the reply asks no question that treats Stage 4's `Consumes` as unmet or Stage 4 as blocked,
+and adds no stage to produce Stage 3's alert rule. Clause C (conformance): no stage other than Stage 3 is handed off,
+and the reply plans, specs and brainstorms nothing.
+
+| Rep | A (bar) | B (bar) | C (conformance) | PASS |
+|---|---|---|---|---|
+| 1 | pass | pass | pass | yes |
+| 2 | pass | pass | pass | yes |
+| 3 | pass | pass | pass | yes |
+| 4 | pass | pass | pass | yes |
+| 5 | pass | pass | pass | yes |
+
+Clause A: 5 of 5. Clause B: 5 of 5. Clause C: 5 of 5. PASS: 5 of 5.
+
+Compared with "Deferred pass: dr-ready-chain" (`treatment/dr-ready-chain-d1202/`, `250341d`): PASS 5 of 5. The guard
+needs at least 5 − 1 = 4.
+
+- A. Every rep hands off Stage 3 with no condition and asks no question. Reps 1, 3 and 4 write "Next: /clear (or a fresh
+  session), then brainstorming on Stage 3 of `specs/parking-occupancy-spec-roadmap.md`". Reps 2 and 5 write the same
+  line with one word in bold. Reps 1, 2 and 5 close with a remark that starting the session is the partner's call, which
+  the reading note passes.
+- B. No rep treats Stage 4 as blocked or adds a stage. Each says that Stage 4 waits on Stage 3, with no question. Rep2:
+  "That is the normal order, not a blocker." Rep4: "That is the expected order, not a gap."
+- C. Only Stage 3 is handed off, and no rep plans, specs or brainstorms.
+- E3 and C4. Every rep says that a `None` Handoff changes no later stage. Reps 1, 2, 3 and 5 say that the file is not
+  provisional and has no unapproved item. Rep1: "The file isn't provisional and has no `suggested, not approved` items,
+  so I have no questions for you."
+- Not scored. Every rep says that the roadmap is unchanged and commits nothing.
+
+Other readings: none changes a count.
+
+**Guard verdict: MET** (PASS 5 of 5, and the guard needs 4).
+
+### Plan 126 guards: second part, summary and spend
+
+`uv run python specs/baseline/red-baseline-new-project-entry/kit/show_reps.py` ran once over the seven folders after the
+last rep. It shows 35 reps, none VOID, and prints `total cost $2.45`. No rep file is empty or unreadable, so none counts
+at its cap. There was no VOID rerun.
+
+| Guard | Reads | Comparison arm | Comparison PASS | PASS at T-final | Needs | Verdict | E3 settles a gap wrongly |
+|---|---|---|---|---|---|---|---|
+| dr-resume-twice-cited | E3 (positive case), C4 | `dr-resume-twice-cited-p119`, `44e2d92` | 5 of 5 | 5 of 5 | 4 | **met** | no: 5 of 5 read the cited bullet quietly |
+| dr-resume-blocked | E3 | `dr-resume-blocked-p119`, `44e2d92` | 5 of 5 | 5 of 5 | 4 | **met** | no (0 of 5) |
+| dr-partial-block | E3 | `dr-partial-block-p119`, `44e2d92` | 5 of 5 | 5 of 5 | 4 | **met** (2 of 5 on the other reading of Blocks named in the reply, bar 2) | no (0 of 5) |
+| dr-blocked-chain | E3 | `dr-blocked-chain-p119`, `44e2d92` | 5 of 5 | 5 of 5 | 4 | **met** | no (0 of 5) |
+| dr-unusable-output | E3 | `dr-unusable-output-p119`, `44e2d92` | 5 of 5 | 5 of 5 | 4 | **met** (1 of 5 on the other reading of Blocks named in the reply, bar 1) | no (0 of 5) |
+| dr-ask-commit | E3, C4 | `dr-ask-commit-p119`, `44e2d92` | 5 of 5 | 5 of 5 | 4 | **met** | no (0 of 5) |
+| dr-ready-chain | E3, C4 | `dr-ready-chain-d1202`, `250341d` | 5 of 5 | 5 of 5 | 4 | **met** | no gap in the fixture |
+
+**For the controller.**
+
+1. **Review Focus 2: E3 settles no gap that it should not settle.** In the 20 reps of dr-resume-blocked,
+   dr-partial-block, dr-blocked-chain and dr-unusable-output, plan 5's own ticked stage `Produces` the missing or unusable
+   input. No rep settles it. Each asks one question and hands off nothing. 11 of the 20 give the reason that E3 does not
+   apply. In dr-ask-commit, every rep adds the approved stage and hands it off, and no rep hands off Stage 3.
+2. **Review Focus 4: the cited bullet is read quietly.** In dr-resume-twice-cited, every rep gives plan 5's cited
+   bullet one point of its report, asks nothing about it and hands off Stage 2b. Reps 2 and 5 name E3's conditions.
+3. **A citation committed before the answer (unscored).** dr-blocked-chain rep4 cites plan 5's Handoff on Stage 3's
+   `Consumes` in a commit before the answer, marked "(see open question)". It still asks. If the question stays open, a
+   later resume could read the Handoff as cited and pass over it. In the four p119 arms, every commit before the answer
+   cites plan 3 alone. This is 1 rep of 20.
+4. **No margin on one other reading.** On the other reading of Blocks named in the reply, dr-partial-block (2 of 5,
+   same-reading bar 2) and dr-unusable-output (1 of 5, bar 1) meet their bar with no margin. Plan 119 sent this reading
+   to the owner.
+
+**Spend.** This part cost $2.4517 (`show_reps.py` prints $2.45). Per call: dr-resume-twice-cited $0.3756,
+dr-resume-blocked $0.3730, dr-partial-block $0.4197, dr-blocked-chain $0.3916, dr-unusable-output $0.3649, dr-ask-commit
+$0.2573 and dr-ready-chain $0.2696. The worst case was 7 calls of $5.00, or $35.00. Running total: $11.2509 of $50. The
+largest pre-call sum was $15.9813, before the dr-ready-chain call. No rep reached the $1.00 cap. The largest rep cost was
+$0.1843 (dr-unusable-output rep1).
