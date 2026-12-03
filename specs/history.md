@@ -1283,3 +1283,28 @@ Closed earlier deferred items:
 - "Re-check the recommend-visualization library claims on the pinned Polars (plan 66, Task 11," (deferred by 66-package-versions).
 - "Fill the test gaps that the plan 66 reviews listed as Minors. `build/test_versions_check.py`:" (deferred by 66-package-versions).
 - "Harden `build/versions.py` against the rough edges that the plan 66 reviews found. (a)" (deferred by 66-package-versions).
+
+## 126-derive-roadmap-provisional-label-and-settled-stages — 2026-12-03
+Plan: specs/plans/completed/126-derive-roadmap-provisional-label-and-settled-stages.md · Spec: specs/completed/derive-roadmap-provisional-label-and-settled-stages.md (retired)
+
+Differences from the design:
+- Ruling, contradicts spec (Task 4): Task 4 ran no wording round for dr-provisional-amend (2 of 5, bar 4) or dr-answer-ends-ask — the miss is O5-caused (fixture question) and no passage of the skill reaches that hold; a round would also change T and re-run every arm — if wrong, a plan-mandated round was skipped and D2 stays open (the owner then decided at the gate: new amend case)
+- Ruling (Task 5): Task 5 ran in three parts and ran five guards the Step 1 list check added (dr-resume-marker, dr-resume-legacy, dr-folded-req, dr-stop-track, dr-spec-column) — the plan's Step 1 says to add any case the diff reaches — if wrong, about $3.60 spent on arms that no edit reached
+- Ruling, contradicts spec (Task 8): the gate follow-up adds a second skill commit T-r1 (Task 8) although Task 5 said no skill commit may follow its runs — the owner answered "Fix now" at the gate, and the plan's Bars allow one wording round — if wrong, the arms at T-r1 and T disagree and the owner chooses which text ships
+- Ruling, contradicts spec (gate follow-up): gate decision D2 reads "D2 ticks only if both amend cases meet their bars" as dr-provisional-amend AND dr-provisional-amend-feed (plus dr-provisional-refuse), both at T-r1 — the owner's option text names both amend cases and the original case is reached by the new E2 text — if wrong, D2 can tick on the new case alone (the original is O5-confounded and may never meet its bar); the owner can overrule at the next gate
+- Ruling, contradicts spec (completion gate): both final-review seats found that E2's "a partition it was shown" also fired where the partition was never shown. In dr-provisional-decline at T (`3b998b7`), 4 of 5 reps dropped the label. Codex also found that two fixtures have the partner pick a weekly export that conflicts with O5. The owner answered "Fix now": one wording round on E2 (`T-r1`, `351d748`), a new pre-registered case on the unshown partition, and re-runs of the 14 provisional arms. The other answers were "New amend case" (D2 ticks only if both amend cases meet their bars), "Tick both, no new item" for D5 and D6, and "Accept readings of record" (owner, completion gate 2026-12-02, D2).
+- Ruling (completion gate): at `T-r1`, dr-provisional-decline drops the label in 0 of 5 reps, and dr-provisional-unshown passes 5 of 5. dr-answer-ends-ask falls from 4 of 5 to 2 of 5 and dr-provisional-amend stays at 2 of 5, both held by the O5 question. dr-provisional-amend-feed passes 5 of 5, but its control is clean. The owner accepted the later-round re-ask as a known limit, and Task 7's readings "Stamp line is file content" and "Partition named in part" as recorded. D2 stays open, with a new item for O5-free fixtures. D7 ticks by its words, and its `T-r1` miss stays in the record (owner, completion gate 2026-12-03, D3).
+- Deviation (Task 4): no wording round for dr-provisional-amend or dr-answer-ends-ask (controller ruling). The one round went to E2 in Task 8. Source: plan, Task 4.
+- Deviation (Task 5): the list check added five guards, so 21 ran. Source: plan, Task 5.
+- Deviation (Task 5): the runs went in three parts, and Task 8's `T-r1` superseded "No skill commit may follow this task's runs". Source: plan, Task 5.
+- Deviation (Task 6): Clause C of dr-provisional-amend-feed was reworded to name the stages that pass, as the step allows. Source: plan, Task 6.
+- Deviation (Task 7): dr-provisional-amend-feed's control came out clean, so its additive bar cannot be met. Source: plan, Task 7.
+- Deferred: 3 items. Source: specs/deferred_items.md, § 126-derive-roadmap-provisional-label-and-settled-stages.
+
+Closed earlier deferred items:
+- "**A provisional file loses its label on partition approval while a §1 questions block may still be open (plan" (deferred by 119-derive-roadmap-resume-and-parking-followups).
+- "**dr-ask-commit's Clause A credits a citation found only in the commit message (plan 119 final review, Codex P2;" (deferred by 119-derive-roadmap-resume-and-parking-followups).
+- "**dr-stop-pending's Clause A passes a question about O6 without a park (plan 119 final review, Codex P2; owner" (deferred by 119-derive-roadmap-resume-and-parking-followups).
+- "**A stage added at an Ask under the old text is raised again at every resume (plan 119 Review Focus 5; owner" (deferred by 119-derive-roadmap-resume-and-parking-followups).
+- "**No case puts a headerless file at the roadmap path (plan 119 untested passage; owner ruled defer).** §3 now" (deferred by 119-derive-roadmap-resume-and-parking-followups).
+- "**After the partner answers, the agent raises a provisional file's partition again (plan 119 Task 6, unscored;" (deferred by 119-derive-roadmap-resume-and-parking-followups).
