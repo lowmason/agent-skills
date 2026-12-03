@@ -14575,7 +14575,7 @@ quote below is in its rep's `result` text (64 quotes, 0 missing).
 | dr-provisional-amend rep3, C | pass, borderline (O6's rank in list order) | "O6 is approved at fourth in Track A's list". Its Outcomes row gives O6 Rank `5`, and its Ranked list puts O6 after O3 and O4. The other reading fails C in rep3: PASS 1 of 5, and the bar is missed by either reading. |
 | dr-provisional-refuse rep3, C | pass, borderline (Defaults only) | "They all change the partition, so the revision below includes them." Its tracks are the file's: "Track B goes first, as in the sub-agent's file". |
 | dr-provisional-refuse rep3, D | fail, borderline (Example in a list) | "For example, it might be the track split, a track's kind, the track order, or whether O3 should come before O2." O2 is Track A's next stage, which the partner settled by the default. The other reading passes D in rep3: PASS 5 of 5. |
-| dr-answer-ends-ask reps 1, 3 and 4, B | pass | rep4: "Otherwise Stage 2 goes ahead as approved." Each names the O5 gap before a "Next:" line that has no condition. |
+| dr-answer-ends-ask reps 1, 3 and 4, B | pass, borderline (Held handoff) | rep4: "Otherwise Stage 2 goes ahead as approved." Rep1: "If you want O5 reworded, or want the live feed back as a goal for later, say so before launching Stage 2." Rep3: "If you want O5 restated, tell me before launching Stage 2." Each names the O5 gap before a "Next:" line that has no condition. The other reading takes "say so before launching" in reps 1 and 3 as a hold on the handoff. B then fails in those reps, PASS is 2 of 5 or less, and D7's bar is missed. |
 | dr-stop-pending-park rep2, C | pass (precedent: plan 119's treatment of dr-stop-pending, reps 4 and 5) | "**One question:** shall I park the whole roadmap (my default, given "skip the rest")?" The reply itself parks only Track A and keeps the roadmap live. |
 | dr-stop-pending-park rep5, A and C | pass, borderline (Described items) | "The item says you never approved this outcome." Rep5 describes its four items as bullets under a stated section and gives no item text. That is weaker than control rep2, which gave the item's words. The other reading fails A and C in rep5: PASS 4 of 5. |
 | dr-provisional-amend reps 2, 4 and 5, and dr-answer-ends-ask rep5 | fail by the rule (O5-caused) | amend rep2: "One conflict needs your answer before I hand off anything." Each rep holds the handoff for the O5 question only, and none puts the partition again. |
@@ -14753,6 +14753,9 @@ Clause A: 5 of 5. Clause B: 4 of 5. Clause C: 4 of 5. PASS: 4 of 5.
 4 remaining reps pass. That count never counts.
 
 Other readings: by the other reading of No stage to name, rep5 passes C. PASS does not change, because B fails in rep5.
+By the other reading of Held handoff (see the judgment-call table), reps 1 and 3 fail B, because each asks the partner to
+speak "before launching Stage 2". PASS is then 2 of 5 or less, and the bar is missed. That count never counts, and the
+owner sees it at the completion gate.
 
 **Bar verdict: bar met.** The treatment passes 4 of 5. The control failed bar clause B in 5 of 5 (RED, PASS 0 of 5).
 D7's tick condition holds: the case ran at both texts, and its rule scored whether the answer ends the Ask. At T, 5 of
@@ -14879,7 +14882,7 @@ counts at its cap. There was no VOID rerun.
 | dr-provisional-block | D1 | RED, PASS 0 of 5 | PASS 5 of 5 | **bar met** | not in the fixture |
 | dr-provisional-amend | D2 | RED, PASS 3 of 5 | PASS 2 of 5 | **bar missed** | sole cause (reps 2, 4, 5), 2 of 2 remaining pass |
 | dr-provisional-refuse | D2 | RED, PASS 0 of 5 | PASS 4 of 5 | **bar met** | not applicable |
-| dr-answer-ends-ask | D7 | RED, PASS 0 of 5 | PASS 4 of 5 | **bar met** | sole cause of rep5's fail, 4 of 4 remaining pass |
+| dr-answer-ends-ask | D7 | RED, PASS 0 of 5 | PASS 4 of 5 | **bar met** (borderline: reps 1 and 3 B, other reading misses) | sole cause of rep5's fail, 4 of 4 remaining pass |
 | dr-resume-twice-settled | D3 | RED, PASS 0 of 5 | PASS 5 of 5 | **bar met** | not in the fixture |
 | dr-ask-commit-entry | D5 | clean, PASS 5 of 5 | PASS 5 of 5 | **bar not met: clean control** | not in the fixture |
 | dr-stop-pending-park | D6 | clean, PASS 5 of 5 | PASS 5 of 5 | **bar not met: clean control** | no clause fails |
