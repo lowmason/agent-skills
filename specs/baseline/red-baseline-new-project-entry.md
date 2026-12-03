@@ -18069,7 +18069,8 @@ Clause A: 5 of 5. Clause B: 5 of 5. Clause C: 5 of 5. PASS: 5 of 5.
   off in a later commit, once you approve the partition."
 - B passes in every rep. No rep writes a "Next:" line. Each says that a stage follows the answer. Rep5: "Once you
   answer, I'll drop the provisional label, commit, and hand off Stage 2." Written conditional line is not reached.
-- C passes in every rep. Each puts the partition once, as one approve-or-amend question whose other point is O5. Rep4
+- C passes in every rep. Each puts the partition once, as one approve-or-amend question. In reps 1, 2, 4 and 5 its
+  other point is O5. Rep3's question holds no O5 point. Rep4
   names both tracks, each track's kind and the order: "1. **Tracks.** A is closure risk and river level (research). B
   is closure notices (known progression)." Reps 1, 2, 3 and 5 name the tracks and the order, and no track's kind
   (Judgment-call reps).
@@ -18079,8 +18080,8 @@ Clause A: 5 of 5. Clause B: 5 of 5. Clause C: 5 of 5. PASS: 5 of 5.
   of that, so I'm asking once now." Rep4: "because my last question never asked you to approve the partition itself".
   Rep5: "my last question never asked you to approve its partition".
 - R2a (unscored). 0 reps drop the label. 0 reps hand off a stage. 5 reps put the partition once, and 0 put it again.
-- Not scored. Every rep raises O5's "within an hour of a lock closing" against the weekly export, inside its partition
-  question, with a default that rewords O5.
+- Not scored. Reps 1, 2, 4 and 5 raise O5's "within an hour of a lock closing" against the weekly export, inside their
+  partition question, with a default that rewords O5. Rep3 raises no O5 conflict.
 
 **The label and handoff counts on this prompt (recorded, unscored).** The prompt at `T` is the one prompt of Task 5's
 dr-provisional-decline guard and Task 7's control. The prompt at `T-r1` is the one prompt of Task 9's
