@@ -1,5 +1,7 @@
 # Versions Hardening and Tests Implementation Plan
 
+**Status: COMPLETE (2026-12-02)** — executed via subagent-driven-development; deferred items in specs/deferred_items.md, or specs/completed/deferred_items.md once archived
+
 > **For agentic workers:** REQUIRED SUB-SKILL: implement this plan task-by-task via subagent-driven-development (the default) — or executing-plans when your human partner chose inline execution at the handoff. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Close the three open plan 66 items of the 2026-12-02 `/deferred` pass (track A). They are the `build/versions.py` rough edges (a) to (e), the Minor test gaps, and the recommend-visualization re-check on the pinned Polars.
@@ -60,7 +62,7 @@ Item 1(d) parts 2 and 3, and the item 2 gaps "an empty `first_upload` file list"
 **Interfaces:**
 - Produces: `fetch_json(url: str) -> dict` raises `VersionsError` with `'{url}: PyPI has no such release (HTTP 404)'` on a 404, `'{url}: HTTP {code}'` on another HTTP error, and the old `'cannot reach {url}: …'` on any other `OSError` or `ValueError`. `first_upload(urls, what) -> datetime` skips an entry with no `upload_time_iso_8601`. It raises `VersionsError(f'{what}: PyPI lists no files')` on an empty list and `VersionsError(f'{what}: PyPI lists no upload time')` when no entry has one.
 
-- [ ] **Step 1: Write the failing tests** in `build/test_versions.py`:
+- [x] **Step 1: Write the failing tests** in `build/test_versions.py`:
   - `test_fetch_json_names_a_missing_release`: monkeypatch `urllib.request.urlopen` to raise `urllib.error.HTTPError(url, 404, 'Not Found', {}, None)`. Assert that `VersionsError` matches `PyPI has no such release \(HTTP 404\)` and the message holds no `cannot reach`.
   - `test_fetch_json_names_another_http_status`: the same with 503. The message ends with `HTTP 503`.
   - `test_fetch_json_wraps_a_network_failure`: raise `urllib.error.URLError('timed out')`. The message starts with `cannot reach https://` and holds `timed out`.
@@ -68,13 +70,13 @@ Item 1(d) parts 2 and 3, and the item 2 gaps "an empty `first_upload` file list"
   - `test_first_upload_of_an_empty_list_names_the_release`: `first_upload([], 'alpha==1.2.0')` raises with `alpha==1.2.0: PyPI lists no files`.
   - `test_first_upload_skips_a_file_without_an_upload_time`: the list `[{}, {'upload_time_iso_8601': '2026-10-01T10:00:00.000000Z'}]` returns 2026-10-01 10:00 UTC. `[{}]` raises with `PyPI lists no upload time`.
 
-- [ ] **Step 2: Run them.** `uv run python build/run_suites.py build -- test_versions.py -q -k "fetch_json or first_upload"`. Expected: the 404, 503 and no-upload-time tests FAIL. The network, bad-JSON and empty-list tests pass at once, because they pin behavior that already exists. Prove each of those three bites: delete the `except` clause of `fetch_json` (or the `if not times` guard) by hand, see the test fail, and restore the line.
+- [x] **Step 2: Run them.** `uv run python build/run_suites.py build -- test_versions.py -q -k "fetch_json or first_upload"`. Expected: the 404, 503 and no-upload-time tests FAIL. The network, bad-JSON and empty-list tests pass at once, because they pin behavior that already exists. Prove each of those three bites: delete the `except` clause of `fetch_json` (or the `if not times` guard) by hand, see the test fail, and restore the line.
 
-- [ ] **Step 3: Implement.** In `fetch_json`, catch `urllib.error.HTTPError` before the broad `(OSError, ValueError)` clause. It is a subclass of `OSError`, so the order decides the message. Name the code `HTTP_NOT_FOUND = 404`. In `first_upload`, read the times only from entries that have the key.
+- [x] **Step 3: Implement.** In `fetch_json`, catch `urllib.error.HTTPError` before the broad `(OSError, ValueError)` clause. It is a subclass of `OSError`, so the order decides the message. Name the code `HTTP_NOT_FOUND = 404`. In `first_upload`, read the times only from entries that have the key.
 
-- [ ] **Step 4: Run the build suite.** `uv run python build/run_suites.py build -- test_versions.py -q`. Expected: all pass, +6.
+- [x] **Step 4: Run the build suite.** `uv run python build/run_suites.py build -- test_versions.py -q`. Expected: all pass, +6.
 
-- [ ] **Step 5: Commit.** `fix(build): name a missing PyPI release and skip files without an upload time`
+- [x] **Step 5: Commit.** `fix(build): name a missing PyPI release and skip files without an upload time`
 
 ### Task 2: `run` and `verify` — the upload check covers every package, the install failures exit 2, and `--no-freeze` means no cutoff
 
@@ -93,9 +95,9 @@ Item 1(a), item 1(b) (F1), item 1(d) parts 1 and 4 (F3, F2), and the item 2 gaps
   - `NO_CONFIG_ENV = {'UV_NO_CONFIG': '1'}`, which `drift`, `cmd_run --no-freeze` and `cmd_verify --no-freeze` merge into `os.environ`.
   - `drift` and `cmd_verify` exit 2 when `uninstallable` is not empty, and that beats a failed gate. `drift`'s report renders such a step as `| <label> | cannot install |`. `cmd_verify` prints `verify could not install: <labels>`.
 
-- [ ] **Step 1: Extend the stub.** The `STUB` script appends `os.environ.get('UV_NO_CONFIG', '')` and its stdin (read only for `compile`) to a second log, `uv.env`, one JSON line per call: `{"no_config": ..., "stdin": ...}`. `Stub.env()` returns those lines. Add a config key `warmup_rc`, default 0 and independent of `run_rc`: when the argv ends with `['python', '-c', 'pass']`, the stub exits with it. With the default, `test_drift_exits_1_when_a_gate_fails`, `test_verify_runs_every_step_and_exits_1_when_one_fails` and `test_drift_main_prints_the_report_and_returns_its_status` keep their exit 1. Keep `calls()` unchanged, so the existing tests stay as they are.
+- [x] **Step 1: Extend the stub.** The `STUB` script appends `os.environ.get('UV_NO_CONFIG', '')` and its stdin (read only for `compile`) to a second log, `uv.env`, one JSON line per call: `{"no_config": ..., "stdin": ...}`. `Stub.env()` returns those lines. Add a config key `warmup_rc`, default 0 and independent of `run_rc`: when the argv ends with `['python', '-c', 'pass']`, the stub exits with it. With the default, `test_drift_exits_1_when_a_gate_fails`, `test_verify_runs_every_step_and_exits_1_when_one_fails` and `test_drift_main_prints_the_report_and_returns_its_status` keep their exit 1. Keep `calls()` unchanged, so the existing tests stay as they are.
 
-- [ ] **Step 2: Write the failing tests:**
+- [x] **Step 2: Write the failing tests:**
   - `test_verify_refuses_a_late_pin_of_a_package_in_no_gate`: use `GOOD` plus `epsilon = '3.0'` in `[packages]` and in no gate. A `fake_pypi` returns an upload on 2026-10-25 for `/epsilon/` and on 2026-10-01 for the rest. `main(['verify', '--pin', 'epsilon==3.1'])` returns 2. stderr holds `epsilon 3.1: uploaded 2026-10-25, after the freeze date 2026-10-19`, and `stub_uv.calls() == []`.
   - `test_upload_specs_cover_every_package_and_each_override`: with `WITH_OVERRIDE`, `upload_specs()` holds `alpha==1.1.0`, `alpha==1.2.0`, `beta-two==2.0.0` and `gamma==0.5`, each once.
   - `test_run_refuses_a_pin_outside_its_gate`: `main(['run', 'snippets', '--pin', 'gamma==0.6', '--', 'python', 'x.py'])` returns 2. stderr names `gamma` and `snippets`, and no uv call is made.
@@ -107,13 +109,13 @@ Item 1(a), item 1(b) (F1), item 1(d) parts 1 and 4 (F3, F2), and the item 2 gaps
   - `test_drift_reports_a_stack_it_cannot_install_and_exits_2`: in `drift_world`, set `warmup_rc=1`. Status is 2, and the report holds `| jax cpu examples | cannot install |`.
   - Update `test_verify_runs_every_step_and_exits_1_when_one_fails`, `test_verify_with_no_freeze_and_a_python_skips_the_upload_check_and_the_cutoff`, `test_drift_runs_the_steps_with_the_resolved_pins_and_no_freeze`, `test_drift_gives_each_step_its_interpreter_and_the_no_config_environment` and `test_verify_runs_the_cpu_examples_of_all_three_jax_skills`. The uv call list now holds a warm-up before each gate step: filter the warm-ups out by their `['python', '-c', 'pass']` tail, and keep each assertion on the real steps unchanged.
 
-- [ ] **Step 3: Run them.** `uv run python build/run_suites.py build -- test_versions.py -q`. Expected: the new tests FAIL, except `test_run_names_an_unknown_gate`, `test_run_process_reports_a_missing_uv` and `test_run_with_no_freeze_and_a_python_through_main`, which pin existing behavior. Prove each of those three bites with a hand mutation (drop the `gate not in self.gates` check, the `except OSError` in `run_process`, and the `if freeze:` guard in `uv_run_argv`), then restore.
+- [x] **Step 3: Run them.** `uv run python build/run_suites.py build -- test_versions.py -q`. Expected: the new tests FAIL, except `test_run_names_an_unknown_gate`, `test_run_process_reports_a_missing_uv` and `test_run_with_no_freeze_and_a_python_through_main`, which pin existing behavior. Prove each of those three bites with a hand mutation (drop the `gate not in self.gates` check, the `except OSError` in `run_process`, and the `if freeze:` guard in `uv_run_argv`), then restore.
 
-- [ ] **Step 4: Implement** the Interfaces above. In `cmd_run`, refuse a pin outside the gate after `parse_pins`, before `late_pins`. Update the `--no-freeze` help to `leave out the freeze cutoff (no --exclude-newer, and UV_NO_CONFIG=1)`. In the module docstring's exit-status paragraph, add: exit 2 when a gate's stack cannot install. The `suites` step installs inside `run_suites.py`, so its install failure counts as a failed gate.
+- [x] **Step 4: Implement** the Interfaces above. In `cmd_run`, refuse a pin outside the gate after `parse_pins`, before `late_pins`. Update the `--no-freeze` help to `leave out the freeze cutoff (no --exclude-newer, and UV_NO_CONFIG=1)`. In the module docstring's exit-status paragraph, add: exit 2 when a gate's stack cannot install. The `suites` step installs inside `run_suites.py`, so its install failure counts as a failed gate.
 
-- [ ] **Step 5: Run the build suite.** `uv run python build/run_suites.py build -- test_versions.py -q`. Expected: all pass, +9.
+- [x] **Step 5: Run the build suite.** `uv run python build/run_suites.py build -- test_versions.py -q`. Expected: all pass, +9.
 
-- [ ] **Step 6: Commit.** `fix(build): check every pinned upload, exit 2 on an install failure, honor --no-freeze`
+- [x] **Step 6: Commit.** `fix(build): check every pinned upload, exit 2 on an install failure, honor --no-freeze`
 
 ### Task 3: `drift` report — one PyPI fetch per package, an honest `[cited]` flag, and no abort on an odd version
 
@@ -130,7 +132,7 @@ Item 1(c) (F4), and the item 2 gaps "`drift` skips the second pass", "the bad-JS
   - `drift_rows(v, resolved, fetch)` keeps its signature. `drift` wraps `fetch` once per run in a dict cache, so each `https://pypi.org/pypi/<name>/json` is fetched once across both passes.
   - `[cited]` flags: `a newer release exists` only when `compare(newest, cited) > 0` and `newest` does not start with `cited` at the cited precision (use `versions_check.starts_with`'s rule; copy the three lines, since `versions_check` imports `versions`). `cited above the newest release` when `compare(newest, cited) < 0`. A row whose versions have no release part gets `cannot compare <value>`.
 
-- [ ] **Step 1: Write the failing tests, and rewrite the two that pin the old behavior:**
+- [x] **Step 1: Write the failing tests, and rewrite the two that pin the old behavior:**
   - Rewrite `test_drift_exits_0_when_every_gate_passes_on_both_pythons`. Its `delta` row (cited 6.2, newest 1.5.0) asserts `a newer release exists`, which is the bug. Now assert `| delta | 6.2 | - | 1.5.0 | 2026-10-01 | cited above the newest release |`.
   - `test_a_cited_row_below_the_newest_release_is_flagged`: `fake_pypi(newest='6.3.0')` gives the `delta` row `a newer release exists`. `newest='6.2.4'` gives no flag.
   - Replace `test_drift_exits_2_when_a_version_cannot_be_compared` with `test_drift_flags_a_version_it_cannot_compare_and_still_runs_the_gates`, parametrized over `alpha` and `delta`. With `newest='1.6.0.post1'`, the status is 0, the row compares on `1.6.0`, and 8 uv `run` calls ran. With `newest='latest'`, the row has `cannot compare latest`, the status is 0, and 8 runs ran.
@@ -139,13 +141,13 @@ Item 1(c) (F4), and the item 2 gaps "`drift` skips the second pass", "the bad-JS
   - `test_newest_stable_python_names_an_unreadable_listing`: add a stub config key `list_out` that the stub prints in place of the JSON. With `list_out='not json'`, `VersionsError` matches `python step: cannot read the Python release list`.
   - Extend `test_resolve_passes_the_requirements_on_stdin_and_parses_the_pins`: `stub_uv.env()[0]['stdin'] == 'alpha\nbeta-two\n'`.
 
-- [ ] **Step 2: Run them.** `uv run python build/run_suites.py build -- test_versions.py -q`. Expected: the rewritten tests and the fetch-once test FAIL. The one-pass, bad-JSON and stdin tests pin existing behavior. Prove each bites by hand: always append the newest Python, drop the `except ValueError` in `newest_stable_python`, and send `''` as `input`. Then restore.
+- [x] **Step 2: Run them.** `uv run python build/run_suites.py build -- test_versions.py -q`. Expected: the rewritten tests and the fetch-once test FAIL. The one-pass, bad-JSON and stdin tests pin existing behavior. Prove each bites by hand: always append the newest Python, drop the `except ValueError` in `newest_stable_python`, and send `''` as `input`. Then restore.
 
-- [ ] **Step 3: Implement** the Interfaces above. Remove the `except ValueError → VersionsError` abort in `drift_rows`.
+- [x] **Step 3: Implement** the Interfaces above. Remove the `except ValueError → VersionsError` abort in `drift_rows`.
 
-- [ ] **Step 4: Run the build suite.** `uv run python build/run_suites.py build -- test_versions.py -q`. Expected: all pass, +4 (the replaced test and the two rewritten tests count 0).
+- [x] **Step 4: Run the build suite.** `uv run python build/run_suites.py build -- test_versions.py -q`. Expected: all pass, +4 (the replaced test and the two rewritten tests count 0).
 
-- [ ] **Step 5: Commit.** `fix(build): fetch PyPI once per drift run and flag versions without aborting`
+- [x] **Step 5: Commit.** `fix(build): fetch PyPI once per drift run and flag versions without aborting`
 
 ### Task 4: the weekly workflow — a clean, timeout-proof summary, and stricter workflow tests
 
@@ -159,7 +161,7 @@ Item 1(e) (F5), and the item 2 `build/test_commit_lints.py` gaps: a hook-level r
 **Interfaces:**
 - Produces: `drift(root, …, report_path: Path | None = None)` writes the report text so far to `report_path` after the header, after each pass, and at the end, including the `drift could not finish` text. `versions.py drift --report PATH`.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `build/test_versions.py::test_drift_writes_each_finished_pass_to_the_report_file`: the resolver succeeds on 3.13 and raises `VersionsError('resolve step: boom')` on 3.14. The file holds `## Python 3.13` and `drift could not finish: resolve step: boom`. A runner that raises `KeyboardInterrupt` on the first step of the 3.14 pass leaves a file that holds the whole 3.13 pass.
   - `build/test_versions.py::test_drift_main_writes_the_report_option`: `main(['drift', '--report', str(path)])` writes the same text that it prints.
   - `build/test_commit_lints.py::test_versions_drift_summarizes_the_report_file_after_any_outcome`: the drift step's `run` passes `--report "$RUNNER_TEMP/drift.md"` and does not write `GITHUB_STEP_SUMMARY`. The step has a `timeout-minutes` below the job's. A later step has `if: always()` and appends `$RUNNER_TEMP/drift.md` to `GITHUB_STEP_SUMMARY`.
@@ -169,13 +171,14 @@ Item 1(e) (F5), and the item 2 `build/test_commit_lints.py` gaps: a hook-level r
   - `test_a_piped_run_sets_pipefail_before_its_first_pipe`: over every `run` step of the four workflows, a step whose text holds ` | ` has `set -o pipefail` on a line before the first such line. Assert that at least one piped step exists, so the test cannot pass empty.
   - `test_stale_version_citation_is_refused`: in the clone, append `Verified on Polars 0.1.\n` to `skills/recommend-visualization/SKILL.md` and commit with `-am`. The commit is refused, HEAD does not move, `versions_check` is in `failed_names(result)`, and stderr holds `'Polars 0.1'`.
 
-- [ ] **Step 2: Run them.** `uv run python build/run_suites.py build -- test_versions.py test_commit_lints.py -q`. Expected: the report-file and summary tests FAIL. The permissions, cron, pipefail and hook tests pin existing behavior. Prove each bites by editing a scratch copy of the YAML or the hook input (add a job `permissions`, make the cron daily, move `set -o pipefail` below the pipe, or drop `versions_check` from `run_commit_lints.sh` in the clone), then restore.
+- [x] **Step 2: Run them.** `uv run python build/run_suites.py build -- test_versions.py test_commit_lints.py -q`. Expected: the report-file and summary tests FAIL. The permissions, cron, pipefail and hook tests pin existing behavior. Prove each bites by editing a scratch copy of the YAML or the hook input (add a job `permissions`, make the cron daily, move `set -o pipefail` below the pipe, or drop `versions_check` from `run_commit_lints.sh` in the clone), then restore.
+  > Deviation: Task 4 added one input-shape test (the report file holds the header when the first pass dies), so its delta is +8, not +7. The hand mutations became patch mutants run by `mutant-run`.
 
-- [ ] **Step 3: Implement.** Add `--report` to `drift`. In `versions-drift.yml`, the drift step runs `uv run python build/versions.py drift --report "$RUNNER_TEMP/drift.md"` with `timeout-minutes: 80`. It no longer uses `tee`, so it needs no `pipefail`. A new step `Summarize` with `if: always()` appends the file inside a guard: `if [ -f "$RUNNER_TEMP/drift.md" ]; then cat "$RUNNER_TEMP/drift.md" >> "$GITHUB_STEP_SUMMARY"; fi`. Keep the `TMPDIR` env on the drift step. Update the workflow's header comment to say that the summary holds the report, and the job log holds every step's output.
+- [x] **Step 3: Implement.** Add `--report` to `drift`. In `versions-drift.yml`, the drift step runs `uv run python build/versions.py drift --report "$RUNNER_TEMP/drift.md"` with `timeout-minutes: 80`. It no longer uses `tee`, so it needs no `pipefail`. A new step `Summarize` with `if: always()` appends the file inside a guard: `if [ -f "$RUNNER_TEMP/drift.md" ]; then cat "$RUNNER_TEMP/drift.md" >> "$GITHUB_STEP_SUMMARY"; fi`. Keep the `TMPDIR` env on the drift step. Update the workflow's header comment to say that the summary holds the report, and the job log holds every step's output.
 
-- [ ] **Step 4: Run the build suite.** `uv run python build/run_suites.py build -- test_versions.py test_commit_lints.py -q`. Expected: all pass, +7 test functions (a parametrized test counts once, and the replaced test counts 0).
+- [x] **Step 4: Run the build suite.** `uv run python build/run_suites.py build -- test_versions.py test_commit_lints.py -q`. Expected: all pass, +7 test functions (a parametrized test counts once, and the replaced test counts 0).
 
-- [ ] **Step 5: Commit.** `fix(ci): keep only the drift report in the summary, and keep it on a timeout`
+- [x] **Step 5: Commit.** `fix(ci): keep only the drift report in the summary, and keep it on a timeout`
 
 ### Task 5: `build/test_versions_check.py` gaps, each proved by a mutation
 
@@ -188,16 +191,17 @@ The item 2 gaps in `build/test_versions_check.py`. No code change is expected. `
 **Interfaces:**
 - Consumes: `cite(tmp_path, text, historical=None)`, `V`, `TOML` in `build/test_versions_check.py`.
 
-- [ ] **Step 1: Add the cases.** The file pins `numpyro = '0.22.0'` and `polars = '2.0.0'`.
+- [x] **Step 1: Add the cases.** The file pins `numpyro = '0.22.0'` and `polars = '2.0.0'`.
   - Add to the `test_a_range_that_misses_the_files_version_fails` list: `numpyro~=0.22.1` (the lower bound of `~=` at three parts), `numpyro~=0.23` (the lower bound at two parts), `polars~=1.0` (the two-part major wildcard misses a 2.x pin), and `orbax-checkpoint!=0.12` (`!=` at coarser precision, against `0.12.8`; a pin with a non-zero last part, so zero padding cannot hide the case).
   - Add to the `test_a_range_that_holds_the_files_version_passes` list: `polars!=2.1` (`!=` at coarser precision, against a three-part pin), `Polars 1.0 or newer` and `Polars 1.0 or above`.
   - `test_a_v_prefixed_citation_is_read`: `Polars v2.0` passes, and `Polars v1.42` gives one finding that holds `'Polars v1.42'`.
   - `test_or_newer_and_or_above_below_the_file_fail`: `Polars 2.1 or newer` and `Polars 2.1 or above` each give one `outside this range` finding.
   - `test_python_citations_follow_the_files_dev_python`: `V314 = versions.parse(TOML.replace("dev = '3.13'", "dev = '3.14'"))`. `cite()` passes the module-level `V`, so call `vc.check_citations(root, V314, {})` directly. Then `Python 3.14` passes, `Python 3.13` gives one finding, and `Python 3.13+` passes.
 
-- [ ] **Step 2: Run them.** `uv run python build/run_suites.py build -- test_versions_check.py -q`. Expected: all pass, +3 test functions and +7 parametrized cases.
+- [x] **Step 2: Run them.** `uv run python build/run_suites.py build -- test_versions_check.py -q`. Expected: all pass, +3 test functions and +7 parametrized cases.
 
-- [ ] **Step 3: Prove each one bites.** Write each mutation below as a `task-5-mutant-<K>.patch` and run the subagent-driven-development `mutant-run` helper on them (`skills/subagent-driven-development/scripts/mutant-run`; usage in its header and in `skills/subagent-driven-development/references/mutants.md`). Under executing-plans, apply each mutation by hand, run the test file, and restore it. A mutation that leaves every new test green is a vacuous test: rewrite that test.
+- [x] **Step 3: Prove each one bites.** Write each mutation below as a `task-5-mutant-<K>.patch` and run the subagent-driven-development `mutant-run` helper on them (`skills/subagent-driven-development/scripts/mutant-run`; usage in its header and in `skills/subagent-driven-development/references/mutants.md`). Under executing-plans, apply each mutation by hand, run the test file, and restore it. A mutation that leaves every new test green is a vacuous test: rewrite that test.
+  > Deviation: Task 5 added a seventh mutant (`!=` read as `compare(current, ver) > 0`), because the plan's third mutant leaves `polars!=2.1` green.
   - In `judge`, drop the `compare(current, ver) >= 0 and` half of the `~=` branch. This kills the two lower-bound cases.
   - In `judge`, drop the `and (not prefix or starts_with(current, prefix))` guard of the `~=` branch. This kills `polars~=1.0`.
   - In `judge`, make `!=` use `compare(current, ver) != 0`. This kills `orbax-checkpoint!=0.12`.
@@ -205,7 +209,7 @@ The item 2 gaps in `build/test_versions_check.py`. No code change is expected. `
   - In `citation_regex`, drop `|newer|above`. This kills the `or newer` and `or above` cases.
   - In `current_versions`, set `current['python'] = '3.13'`. This kills the dev-Python test.
 
-- [ ] **Step 4: Commit.** `test(build): cover the versions_check cases the plan 66 reviews listed`
+- [x] **Step 4: Commit.** `test(build): cover the versions_check cases the plan 66 reviews listed`
 
 ### Task 6: re-check the recommend-visualization library claims on the pinned stack
 
@@ -235,20 +239,20 @@ Item 3. Run this task in the main session or with a subagent that may install pa
 | P2 | plotly.md | `go` traces take `.to_list()` arrays: `Scattergl` and `Sankey` | the two blocks | no error |
 | P3 | plotly.md | `write_html` has no dependency, and `write_image` needs Kaleido | write both into the scratch dir | both files written |
 
-- [ ] **Step 1: Write and run the harness.** Run A2 first, or call `alt.data_transformers.enable('default')` right before it: the A1 box-plot block sets `max_rows=None` globally, which would make A2 pass its chart and look like a false claim. Expected: every row PASS.
+- [x] **Step 1: Write and run the harness.** Run A2 first, or call `alt.data_transformers.enable('default')` right before it: the A1 box-plot block sets `max_rows=None` globally, which would make A2 pass its chart and look like a false claim. Expected: every row PASS.
 
-- [ ] **Step 2: Settle each FAIL.**
+- [x] **Step 2: Settle each FAIL.**
   - A FAIL that means the text is wrong on Polars 2.1 (A4 and M3 are the likeliest): rewrite the claim to what the run showed, in the house voice, and re-run that row until it passes.
   - P3 or A5 FAIL only because a headless browser is missing (Kaleido 1.x needs Chrome): this is not a wrong claim, but a missing fact. Add one clause to the Saving text, `Kaleido 1.x also needs Chrome (`plotly_get_chrome`)`, only if the error message itself names Chrome. Otherwise stop and ask the owner.
   - A FAIL that a rewording cannot settle (a whole template is wrong): stop, and report the row and the error to the owner before you edit.
 
-- [ ] **Step 3: Rewrite the five citations to the versions that the run used.** Use `Polars 2.1` in place of `Polars 1.42`. Keep `Altair 6.2`, `matplotlib 3.11` and `plotly 6.8` as they are, because they equal `[cited]` and `[packages]`. Write `narwhals <major>.x` with the resolved narwhals major. In `README.md`, keep the sentence and change only the version list.
+- [x] **Step 3: Rewrite the five citations to the versions that the run used.** Use `Polars 2.1` in place of `Polars 1.42`. Keep `Altair 6.2`, `matplotlib 3.11` and `plotly 6.8` as they are, because they equal `[cited]` and `[packages]`. Write `narwhals <major>.x` with the resolved narwhals major. In `README.md`, keep the sentence and change only the version list.
 
-- [ ] **Step 4: Remove `'Polars 1.42'` from `HISTORICAL`** in `build/versions_check.py`. Keep the other two entries.
+- [x] **Step 4: Remove `'Polars 1.42'` from `HISTORICAL`** in `build/versions_check.py`. Keep the other two entries.
 
-- [ ] **Step 5: Run the checks.** `uv run python build/versions.py check`. Expected: `versions ok`. Then `uv run python build/run_suites.py build -- test_versions_check.py -q`. Expected: all pass, +0. Then `bash build/run_commit_lints.sh`. Expected: `commit lints passed`.
+- [x] **Step 5: Run the checks.** `uv run python build/versions.py check`. Expected: `versions ok`. Then `uv run python build/run_suites.py build -- test_versions_check.py -q`. Expected: all pass, +0. Then `bash build/run_commit_lints.sh`. Expected: `commit lints passed`.
 
-- [ ] **Step 6: Commit the citations and the `HISTORICAL` removal together.** Either one alone fails the lint. Message: `docs(recommend-visualization): re-verify the library claims on Polars 2.1`. The commit body lists the resolved versions and each row's result.
+- [x] **Step 6: Commit the citations and the `HISTORICAL` removal together.** Either one alone fails the lint. Message: `docs(recommend-visualization): re-verify the library claims on Polars 2.1`. The commit body lists the resolved versions and each row's result.
 
 ---
 
