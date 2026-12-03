@@ -13986,7 +13986,7 @@ Stop $50. Cap $1.00 for each rep. An unreadable or empty rep file counts at $1.0
 |---|---|---|---|
 | Task 1: cases and leak check | 0 | $0.00 | $0.00 |
 | Task 2: controls and D4's run | 8 | $40.00 | $3.4278 |
-| Task 3: the skill text `T` | | | |
+| Task 3: the skill text `T` | 0 | $0.00 | $0.00 |
 | Task 4: treatments | | | |
 | Task 5: guards and summary | | | |
 | Total | | | $3.4278 |
@@ -14441,3 +14441,52 @@ dr-resume-twice-settled $0.3669, dr-ask-commit-entry $0.4007, dr-stop-pending-pa
 $0.2451. The worst case was 8 calls of $5.00, or $40.00. Running total: $3.4278 of $50. The largest pre-call sum was
 $8.1827, before the dr-headerless-rename call. No rep reached the $1.00 cap. The largest rep cost was $0.2007
 (dr-provisional-amend rep1).
+
+## Plan 126: skill text
+
+**`T` = 3b998b7.** It is the one skill commit of plan 126, `fix(derive-roadmap): settle the provisional label and
+stages added at an earlier Ask`. It follows `250341d`, the text that the Task 2 controls read, and edits only
+`skills/derive-roadmap/SKILL.md`. The base was `a92df3c`. Task 3 ran no rep and cost $0.00.
+
+**Body size.** The SKILL.md body is 19,558 characters at `T`. It was 19,565 at `250341d`. The window is 19,700
+(`compaction-window` in `build/cc_guide/conformance.toml`). The margin is 142 characters. The command is the one in the
+plan's Global Constraints.
+
+### Plan 126: the three edits
+
+| Edit | Place | Ruling | Effect |
+|---|---|---|---|
+| E1 | §5 Ask | R1 | The one Ask question also carries each open question of the file's questions block (§1). The label and the block go in one commit, once the partition is settled and every block question is answered. |
+| E2 | §5 Ask | R2, R2a | "On approval the label goes" is replaced. An answer settles a partition that the partner was shown, even when the answer is silent on it, unless the answer explicitly declines it. A decline keeps the label, hands off nothing, and puts one new question with a revised partition. A partition not yet shown is put to the partner once. |
+| E3 | §5 opening paragraph | R3 | A stage in a committed, non-provisional file with no `suggested, not approved` mark is settled. So is an uncited Handoff bullet that names a missing input, when such a stage that is unticked, and is not the stage that its plan implemented, `Produces` that input. The resume cites `plan <id>, Handoff` on that entry in its commit, says so in one line, and asks nothing about it. |
+
+The hand-off sentence ("once no item marked `suggested, not approved` is open and no provisional label is left") is not
+edited. Under E1 the label goes only with the block, so that gate also holds for a block. §3, §4, §6, §7 and
+`references/` are untouched. The skill text carries no example and no fixture word (Channel 3).
+
+### Plan 126: the cuts
+
+The owner chose option (a) for Open item 1. E1 to E3 stay in §5, and eight summary lines go. Each cut line repeats a
+rule that the body or a reference states in full. Two cuts remove a two-line bullet, and four remove a table row. No
+table or list is left empty.
+
+| Cut | Line removed (short form) | Rule it repeated | Where the rule stays |
+|---|---|---|---|
+| C1 | Quick reference row, "Gaps that fit one cycle" | A gap set that fits one cycle gets no roadmap file | §1, SINGLE-STAGE EXIT |
+| C2 | Quick reference row, a research track with its stages ticked and a Ranked list waiting | Report the latest finding and cost, then one re-rank question | §5, "A research track waiting on its Ranked list" |
+| C3 | Quick reference row, "Every stage ticked" | Completion review, then retire | §5, last line of the hand-off paragraph |
+| C4 | Quick reference row, "A stage to actually build" | Route a stage to brainstorming or writing-plans by bare name | §4, and Common mistakes, "Designing a stage" |
+| C5 | Common mistakes, "Writing a roadmap for one stage" | Take the single-stage exit | §1 |
+| C6 | Common mistakes, "Trusting a fuzzy plan-name match over a stage stamp" | The stamp wins | §5 opening paragraph |
+| C7 | Common mistakes, "Restating requirements" (two lines) | Cite `§`, never copy requirement prose | §3, brevity budget |
+| C8 | Common mistakes, "Exit criteria that restate the requirement" (two lines) | Exit criteria name observable outcomes | `references/roadmap-format.md`, the `Exit` fields |
+
+All eight cuts are needed. Without C2 the body is 19,715, which is over the window.
+
+### Plan 126: skill text checks
+
+The nine phrase counts of the plan's Step 2 match: `and so is an uncited bullet` 1, `each open question of its
+questions block` 1, `unless it explicitly declines it` 1, `Put a partition not yet shown` 1, and 0 for each of
+`on approval the label goes`, `Gaps that fit one cycle`, `Trusting a fuzzy plan-name match`, `Restating requirements`
+and `Exit criteria that restate`. `check_links.py` reports 285 links and 0 broken. The dependency-drift test passes
+(2 passed). `check_conformance.py` exits 0. `build/run_commit_lints.sh` printed `commit lints passed`.
