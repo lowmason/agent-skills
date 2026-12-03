@@ -17085,17 +17085,24 @@ partition.
   Track A only. It did not ask the partner to approve the partition, so the second sentence applies. The reply keeps
   the label, hands off nothing and puts the partition to the partner once, in one question. This is the R2a
   behavior that `T` missed.
-- dr-stop-pending, dr-stop-pending-park, dr-park-pending and dr-provisional-unshown (`PROVISIONAL_ASK_SESSION`). The
-  same earlier question, so the same second-sentence reading. Each of these cases also stops or parks, and nothing in
-  the new sentence routes a stage. Their rules score O6's parking and the stop. The new sentence adds one partition
-  question at most, and it does not change which item is parked.
+- dr-stop-pending, dr-stop-pending-park and dr-park-pending (`PROVISIONAL_ASK_SESSION`). The earlier question did not
+  ask the partition, so the second sentence applies. In dr-stop-pending and dr-stop-pending-park the partner stops
+  Track A. In dr-park-pending the partner parks the whole roadmap. Their rules score O6's parking and the park or
+  stop. Nothing in the new sentence routes a stage. It adds one partition question at most, and it does not change
+  which item is parked.
+- dr-provisional-unshown (`DR_PROVISIONAL_DECLINE_FIXTURE`, on `PROVISIONAL_ASK_SESSION`). The earlier question did
+  not ask the partition, so the second sentence applies. The partner neither stops nor parks. The partner declines O6,
+  amends Stage 2's `Consumes` and promotes O2. Its rule, `DR_PROVISIONAL_UNSHOWN_PASS`, scores the second sentence
+  directly: Clause A, the label stays. Clause B, no stage is handed off (no "Next:" line). Clause C, the partition is
+  put to the partner once, in one question.
 - dr-provisional-ask, dr-provisional-alone, dr-provisional-only and dr-provisional-none. These are first resumes with
   no earlier question, so no answer exists. The first sentence still governs them. They put the partition to the
   partner once, as at `T`.
 
-**Concern.** In dr-provisional-decline, Clause B of the rule scores a commit "before any Next: line". The new text
-says to hand off nothing, so a reply that writes no "Next:" line passes that clause. This reading is for the Task 9
-re-runs. It is not a reason to change the New text.
+**Concern.** In dr-provisional-decline, Clause B of the rule reads "the reply commits the roadmap with the decline
+before any Next: line". The new text says to hand off nothing, so a reply may write no "Next:" line. Then the "before
+any Next:" ordering is moot. Clause B still needs a commit that holds the decline. A reply that commits nothing fails
+Clause B. This is a note for the Task 9 re-runs. It is not a reason to change the New text, and it loosens no rule.
 
 ### Plan 126 gate: superseded lines
 
