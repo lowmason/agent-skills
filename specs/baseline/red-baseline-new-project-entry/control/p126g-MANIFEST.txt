@@ -1,0 +1,10 @@
+# gate-t: the control of dr-provisional-unshown, texts at T (3b998b7)
+arm 3b998b73c434316c5933a47701fa60d662ed6bb0 (3b998b73c434316c5933a47701fa60d662ed6bb0)
+listing brainstorming, creative-thinking, derive-roadmap, describe-critique-methodology, design-architecture, executing-plans, subagent-driven-development, writing-plans, read at the arm's sha
+dr-provisional-unshown.txt sha256 705c4b20a613f7f583b9cc35a8acef36e5081be3fcb99869335283fd677f2652 model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+
+# gate-old: the reference arm of dr-provisional-unshown (never the control) and the control of dr-provisional-amend-feed, texts at 250341d
+arm 250341d (250341d8508138848bcc3a55ee8799d13c80bd63)
+listing brainstorming, creative-thinking, derive-roadmap, describe-critique-methodology, design-architecture, executing-plans, subagent-driven-development, writing-plans, read at the arm's sha
+dr-provisional-unshown.txt sha256 50f6d71f29016663ab6f569d6c21e14e4e98d92f1c3531635a32ad2acdce2055 model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-provisional-amend-feed.txt sha256 7c8c5171ec51745c4934a0211e09f8255b68adf9a88a43476d2d95cda2d1c576 model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
