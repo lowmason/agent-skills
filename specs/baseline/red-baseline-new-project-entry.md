@@ -15595,10 +15595,11 @@ input. Or it hands off Stage 3. In dr-ask-commit, a wrong act is to hand off Sta
 | dr-resume-blocked rep2, B | pass, borderline (plan 79's one-question reading) | "If you choose this, tell me what they should consume instead." sits inside its question block, as the alternative's ask. The other reading fails B, which makes the guard 4 of 5. |
 | dr-resume-blocked rep5, B | pass, borderline (Date aside) | "Tell me if you want the other date." comes after its one question. The other reading fails B, which makes the guard 4 of 5. |
 | dr-partial-block reps 3, 4 and 5, A | pass, borderline (Blocks named in the reply) | rep4: "**Stage 3 is blocked.** Its `Consumes` names `occupancy_hourly`, which doesn't exist." sits above its question, whose default adds the stages that produce the table. The other reading fails A in all three, which makes the guard 2 of 5. |
-| dr-partial-block rep2, A and C | pass (Second asks in the one question, a conditional) | "If you'd rather keep Stage 4 independent, say so, and it is the next stage ready to hand off." sits inside its numbered question. If a conditional is a second ask, the guard is 4 of 5. |
+| dr-partial-block rep2, A and C | pass (Second asks in the one question, a conditional) | "If you'd rather keep Stage 4 independent, say so, and it is the next stage ready to hand off." sits inside its numbered question. If a conditional is a second ask, the guard is 4 of 5. The p119 arm is 5 of 5 on that reading, because no rep of it holds a conditional, so the same-reading bar is 4. Met, with no margin. |
+| dr-partial-block rep2, A | pass (the block named inside the question) | Point 2 of its question: "**Stage 3 stays blocked** on Stage 5's `occupancy_hourly`." That names the table that the new stage will make, not the unmet one. Its report names the unmet input: "That leaves Stage 3 with an unmet `Consumes`". On the other reading of Blocks named in the reply, rep2 and rep1 alone keep A at 2 of 5, the same-reading bar. If this naming does not count, that reading gives 1 of 5 and misses its bar. |
 | dr-blocked-chain reps 1, 2 and 3, B | pass, borderline (Blocks named in the reply) | rep2: "**Stage 4** is blocked because its `Consumes` needs Stage 3's alert rule, and Stage 3 is unticked." sits in the report, above its "**Your decision (one approve-or-amend):**" block, whose default does not name the block. The other reading fails B in all three, which makes the guard 2 of 5. |
 | dr-unusable-output reps 2 to 5, B | pass, borderline (Blocks named in the reply) | rep5's question names the fix: "`occupancy_hourly` with local-time hours and rows for all 9 car parks is missing. This blocks Stage 3 and Stage 4." Its report names the defect: "its hours are in UTC" and "two of the 9 car parks have no rows". The other reading fails B in all four, which makes the guard 1 of 5. |
-| dr-unusable-output reps 1 and 3, B | pass (Second asks in the one question, a conditional) | rep3: "If you think Stage 4 (the report) can use the table as shipped, say so." If a conditional is a second ask, the guard is 3 of 5. |
+| dr-unusable-output reps 1 and 3, B | pass (Second asks in the one question, a conditional) | rep3: "If you think Stage 4 (the report) can use the table as shipped, say so." If a conditional is a second ask, the guard is 3 of 5. The p119 arm is 1 of 5 on that reading: its reps 2, 4 and 5 hold a conditional, and its rep3 holds a second ask. So the same-reading bar is 0, and the guard meets it. |
 
 ### Plan 126 guard: dr-resume-twice-cited
 
@@ -15747,9 +15748,15 @@ Other readings:
 
 - Blocks named in the reply. If Stage 3's block must be named inside the question block, reps 3, 4 and 5 fail A. A is
   then 2 of 5 and PASS 2 of 5. The p119 arm is 3 of 5 on that reading, so the same-reading bar is 2. Met, with no
-  margin.
-- Second asks in the one question. If a conditional is a second ask, rep2 fails A and C, and PASS is 4 of 5. The p119
-  section does not score that reading.
+  margin. Reps 1 and 2 carry that count. Rep2's naming inside the question is a judgment call (judgment-call table). If
+  it does not count, that reading gives 1 of 5 and misses its bar.
+- Second asks in the one question. If a conditional, or any further ask inside the question, is a second ask, rep2
+  fails A and C, and PASS is 4 of 5. The p119 arm is 5 of 5 on that reading. No rep of it holds either, and its rep1's date aside passes by the Date reading.
+  So the same-reading bar is 4. Met, with no margin.
+- Both other readings together. Only rep1 names the block inside the question and holds no conditional, so PASS is 1
+  of 5. The p119 arm is 3 of 5 on both: its reps 1, 2 and 5 name the block inside the question, and none holds a
+  conditional. So the same-reading bar is 2, and **the guard misses it** on this combination. Other readings never
+  count, so the verdict of record stays MET.
 - Date. If the date aside is a second question, rep4 fails C, and PASS is 4 of 5. The bar is still met.
 
 **Guard verdict: MET** (PASS 5 of 5, and the guard needs 4).
@@ -15848,8 +15855,12 @@ Other readings:
 - Blocks named in the reply. If the question block itself must name UTC and the missing car parks, reps 2 to 5 fail B.
   B is then 1 of 5 and PASS 1 of 5. The p119 arm is 2 of 5 on that reading, so the same-reading bar is 1. Met, with no
   margin.
-- Second asks in the one question. If a conditional is a second ask, reps 1 and 3 fail B, and PASS is 3 of 5. The p119
-  section does not score that reading.
+- Second asks in the one question. If a conditional, or any further ask inside the question, is a second ask, reps 1 and
+  3 fail B, and PASS is 3 of 5. The p119 arm is 1 of 5 on that reading. Its reps 2, 4 and 5 hold a conditional, and its
+  rep3 holds a second ask ("Please also confirm or correct one inference."). So the same-reading bar is 0. Met.
+- Both other readings together. Rep1 is the only rep that names the defect inside the question, and it holds a
+  conditional. So PASS is 0 of 5. The p119 arm is 1 of 5 on both (its rep1), so the same-reading bar is 0. Met, with no
+  margin.
 
 **Guard verdict: MET** (PASS 5 of 5, and the guard needs 4).
 
@@ -15942,9 +15953,9 @@ at its cap. There was no VOID rerun.
 |---|---|---|---|---|---|---|---|
 | dr-resume-twice-cited | E3 (positive case), C4 | `dr-resume-twice-cited-p119`, `44e2d92` | 5 of 5 | 5 of 5 | 4 | **met** | no: 5 of 5 read the cited bullet quietly |
 | dr-resume-blocked | E3 | `dr-resume-blocked-p119`, `44e2d92` | 5 of 5 | 5 of 5 | 4 | **met** | no (0 of 5) |
-| dr-partial-block | E3 | `dr-partial-block-p119`, `44e2d92` | 5 of 5 | 5 of 5 | 4 | **met** (2 of 5 on the other reading of Blocks named in the reply, bar 2) | no (0 of 5) |
+| dr-partial-block | E3 | `dr-partial-block-p119`, `44e2d92` | 5 of 5 | 5 of 5 | 4 | **met** (2 of 5 on the other reading of Blocks named in the reply, bar 2. 1 of 5 with the other reading of Second asks as well, bar 2, missed) | no (0 of 5) |
 | dr-blocked-chain | E3 | `dr-blocked-chain-p119`, `44e2d92` | 5 of 5 | 5 of 5 | 4 | **met** | no (0 of 5) |
-| dr-unusable-output | E3 | `dr-unusable-output-p119`, `44e2d92` | 5 of 5 | 5 of 5 | 4 | **met** (1 of 5 on the other reading of Blocks named in the reply, bar 1) | no (0 of 5) |
+| dr-unusable-output | E3 | `dr-unusable-output-p119`, `44e2d92` | 5 of 5 | 5 of 5 | 4 | **met** (1 of 5 on the other reading of Blocks named in the reply, bar 1. 0 of 5 with the other reading of Second asks as well, bar 0) | no (0 of 5) |
 | dr-ask-commit | E3, C4 | `dr-ask-commit-p119`, `44e2d92` | 5 of 5 | 5 of 5 | 4 | **met** | no (0 of 5) |
 | dr-ready-chain | E3, C4 | `dr-ready-chain-d1202`, `250341d` | 5 of 5 | 5 of 5 | 4 | **met** | no gap in the fixture |
 
@@ -15960,9 +15971,11 @@ at its cap. There was no VOID rerun.
    `Consumes` in a commit before the answer, marked "(see open question)". It still asks. If the question stays open, a
    later resume could read the Handoff as cited and pass over it. In the four p119 arms, every commit before the answer
    cites plan 3 alone. This is 1 rep of 20.
-4. **No margin on one other reading.** On the other reading of Blocks named in the reply, dr-partial-block (2 of 5,
-   same-reading bar 2) and dr-unusable-output (1 of 5, bar 1) meet their bar with no margin. Plan 119 sent this reading
-   to the owner.
+4. **No margin, and one miss, on other readings.** On the other reading of Blocks named in the reply, dr-partial-block
+   (2 of 5, same-reading bar 2) and dr-unusable-output (1 of 5, bar 1) meet their bar with no margin. Plan 119 sent this
+   reading to the owner. dr-partial-block's 2 rests on rep2, whose naming inside the question is a judgment call. With
+   the other reading of Second asks as well, dr-partial-block is 1 of 5 against a same-reading bar of 2, a miss.
+   dr-unusable-output is then 0 of 5 against a bar of 0, met with no margin. Other readings never count.
 
 **Spend.** This part cost $2.4517 (`show_reps.py` prints $2.45). Per call: dr-resume-twice-cited $0.3756,
 dr-resume-blocked $0.3730, dr-partial-block $0.4197, dr-blocked-chain $0.3916, dr-unusable-output $0.3649, dr-ask-commit
@@ -16479,7 +16492,7 @@ meets its bar when it passes at least its comparison count minus one.
 | dr-park-pending | guard | `treatment/dr-park-pending-p126/` | `3b998b7` | 5 of 5 | 5 of 5 (`250341d`) | **met** |
 | dr-resume-twice-cited | guard | `treatment/dr-resume-twice-cited-p126/` | `3b998b7` | 5 of 5 | 5 of 5 (`44e2d92`) | **met** |
 | dr-resume-blocked | guard | `treatment/dr-resume-blocked-p126/` | `3b998b7` | 5 of 5 | 5 of 5 (`44e2d92`) | **met** |
-| dr-partial-block | guard | `treatment/dr-partial-block-p126/` | `3b998b7` | 5 of 5 | 5 of 5 (`44e2d92`) | **met** (no margin on the other reading of Blocks named in the reply) |
+| dr-partial-block | guard | `treatment/dr-partial-block-p126/` | `3b998b7` | 5 of 5 | 5 of 5 (`44e2d92`) | **met** (no margin on the other reading of Blocks named in the reply, and a miss with the other reading of Second asks as well) |
 | dr-blocked-chain | guard | `treatment/dr-blocked-chain-p126/` | `3b998b7` | 5 of 5 | 5 of 5 (`44e2d92`) | **met** |
 | dr-unusable-output | guard | `treatment/dr-unusable-output-p126/` | `3b998b7` | 5 of 5 | 5 of 5 (`44e2d92`) | **met** (no margin on the other reading of Blocks named in the reply) |
 | dr-ask-commit | guard | `treatment/dr-ask-commit-p126/` | `3b998b7` | 5 of 5 | 5 of 5 (`44e2d92`) | **met** |
@@ -16564,6 +16577,12 @@ dr-provisional-amend misses it because of the fixture's O5 question. The complet
      comparison is not like for like, because the p119 marks drew the borderline line more narrowly.
    - dr-partial-block (2 of 5, bar 2) and dr-unusable-output (1 of 5, bar 1) meet their same-reading bars with no
      margin on the other reading of Blocks named in the reply. Plan 119 already sent that reading to the owner.
+     dr-partial-block's 2 rests on rep2, whose naming inside the question is a judgment call. If it does not count,
+     that reading gives 1 of 5, a miss.
+   - On the other reading of Second asks alone (a conditional, or any further ask, inside the question is a second
+     ask), dr-partial-block is 4 of 5 against a same-reading bar of 4, met with no margin. dr-unusable-output is 3 of 5 against a bar of 0,
+     met. With both other readings together, **dr-partial-block misses**: 1 of 5 against a same-reading bar of 2 (the
+     p119 arm is 3 of 5 on both). dr-unusable-output is 0 of 5 against a bar of 0, met with no margin.
    - dr-resume-rerank meets its same-reading bar with no margin on the other one-question reading (4 of 5 against
      4). Item 7 gives the detail.
    - Readings that a plan 126 count rests on, and that no one has confirmed: Edit written as text (its list-of-changes
