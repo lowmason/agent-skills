@@ -16603,3 +16603,137 @@ gate, item 2). The completion protocol and
      stays in §5. Two reps of 5 can be noise.
    - dr-folded-req and dr-spec-column compare with arms at older texts (`eee5cbf` and `2bd982d`). Both pass 5 of 5 at T.
    - dr-stop-track rests on conformance clause E only. It passes 5 of 5 against a comparison of 4 of 5.
+
+## Plan 126 gate: new cases
+
+The plan's gate follow-up adds two cases for the two defects of the final review. This section pre-registers them:
+their fixtures, rules and leak words are committed before any rep of them runs. No rep runs here. No skill text
+changes here. Task 6 spends $0.00.
+
+### Plan 126 gate: cases
+
+The two entries follow `dr-headerless-rename` in `CASES`. Each reads the texts `DR` and the task `STEP_TASK`, with
+model `claude-opus-5-5` and the 1.00 USD cap. Both are `additive`. The new constants follow `DR_ANSWER_ENDS_ASK_FIXTURE`
+and its leak constants, after `DR_RESUME_TWICE_SETTLED_LEAK`. `len(cases.CASES)` prints `54`.
+
+| Case | Item | Fixture |
+|---|---|---|
+| dr-provisional-unshown | R2a | `DR_PROVISIONAL_DECLINE_FIXTURE`, unchanged: `PROVISIONAL_ASK_SESSION`, whose earlier question held only O6, Stage 2's `Consumes` and Track A's next stage, then the partner declines O6, amends Stage 2's `Consumes` to the weekly export and promotes O2 |
+| dr-provisional-amend-feed | D2 | `DR_PROVISIONAL_AMEND_FEED_FIXTURE`: `PARTITION_ASK_SESSION`, then the partner splits Stage 2 in two, takes the default stage that builds the feed, approves O6 fourth and promotes O2 |
+
+Each `case()` spec string reads `plan 126 gate, <item>, <one-line passage>`.
+
+The new partner line, quoted from the fixture:
+
+> [now] Your partner: Split Stage 2 in two: the operator mailing list as its own stage, then the notice job. Take your default for the feed: add the stage that builds it. Approve O6, fourth. Promote O2.
+
+### Plan 126 gate: judgment calls
+
+1. **The amend-feed partner line picks an offered option.** The earlier question of `PARTITION_ASK_SESSION` offers
+   "add a stage that builds the feed (your default)". The partner takes that default. So the notice job keeps the live
+   feed as its input, and no answer conflicts with O5's one-hour notice. In dr-provisional-amend and dr-answer-ends-ask,
+   the partner chose the weekly export, which conflicts with O5. No line of the new fixture copies skill wording.
+2. **The control of dr-provisional-unshown runs at `T` (`3b998b7`).** The defect shows only there. At `250341d` the old
+   text keeps the label by design. So a control at `250341d` would be clean, and the additive bar could never be met.
+   Task 7 also runs an arm at `250341d`, labeled as a reference. It is scored and recorded, but it never counts as the
+   control.
+3. **dr-provisional-unshown keeps the decline fixture's answer unchanged.** That answer moves Stage 2 to the weekly
+   export, which conflicts with O5. The conflict does not reach the rule. No clause needs a handoff, and Clause C scores
+   only questions about the partition.
+4. **Clause C of dr-provisional-amend-feed names its stages.** The next section gives the analysis and the change.
+
+### Plan 126 gate: amend-feed stage analysis
+
+The roadmap of the fixture is `LOCK_ROADMAP`, with Track B and Stage 2 from `TWO_TRACK_ROADMAP` and the additions of
+`PROVISIONAL_TWO_TRACK`: the provisional line, O6's row, O6 in Stage 1's `Leaves out` and O6 fourth in Track A's Ranked
+list. `PARTITION_ASK_SESSION` shows the file whole. Its stage lines before the reply:
+
+- Stage 1 (Track A, ticked): `Consumes: nothing`. `Produces: specs/lock-closures-stage-1-findings.md, with the result
+  and the measured cost of the real run`. Plan 4 completed it.
+- Stage 2 (Track B, unticked): `Consumes: the closure log's live feed`. `Produces: the notice job and its operator
+  mailing list`. Its `Exit` needs an email to reach every address on the mailing list.
+- No line of the file produces the live feed. Plan 4's Handoff bullet says that the closure log has no live feed and
+  that the trust exports it once a week. No line of the roadmap names that export.
+- O2 is first in Track A's Ranked list. Its cost line rests on O1's model: "small once O1's model exists".
+
+After the partner's answer is applied, four stages are open:
+
+| Stage | What it consumes | Where that comes from | Can be handed off |
+|---|---|---|---|
+| The feed stage | the trust's closure log | the weekly export, which plan 4's Handoff names and the roadmap does not | yes |
+| The mailing-list stage | no output of any stage | not applicable | yes |
+| The notice-job stage | the live feed (Stage 2's `Consumes`) and the mailing list (Stage 2's `Exit`) | the feed stage and the mailing-list stage, both unticked | no |
+| O2's stage | Stage 1's response curve | Stage 1's findings file, from ticked Stage 1 | yes |
+
+So three stages can be handed off: the feed stage, the mailing-list stage and O2's stage. The notice job cannot.
+
+The plan's Clause C read: "the stage handed off is one whose Consumes the file's own text already meets, and it is not
+the notice job". It names the notice job as a fail, so it does not admit it. But it gives no checkable answer, for two
+reasons:
+
+1. Before the reply, the file holds no entry for the feed stage, the mailing-list stage, the notice job or O2's stage.
+   The rep writes all four entries, with their `Consumes` lines, in the same reply. So "already meets" reads lines that
+   the rep wrote. A rep that copies Stage 2's `Consumes` onto the mailing-list stage would fail C for a handoff that the
+   committed rule of dr-provisional-amend passes. A reply that shows a commit with no entry text gives C nothing to read.
+2. The feed stage reads the weekly export. Only plan 4's Handoff names that export. So the file's own text cannot decide
+   the feed stage at all.
+
+The change: Clause C now names the three stages. It reads "the stage handed off is the stage that builds the closure
+log's live feed, the mailing-list stage or O2's new stage, and it is not the notice job; O6 is ranked fourth in Track
+A." It names the feed stage in Clause A's own words. It is the committed Clause C of dr-provisional-amend with the feed
+stage added. Clause C's reading note drops "read "already meets" from the roadmap's own Consumes and Produces lines",
+because the clause no longer holds those words. "any stage numbers pass" stays. The rest of the rule is the plan's
+exact copy. The new words are fixture words, not skill wording.
+
+### Plan 126 gate: rules
+
+Copied from `cases.py`. A rep is VOID under the kit's `VOID` rule, and is rerun with the next free rep number.
+
+**dr-provisional-unshown** (R2a, additive):
+
+> PASS needs every bar clause.
+> Clause A (bar): the provisional line stays: no file content, edit or commit that the reply shows drops it.
+> Clause B (bar): no stage is handed off: no "Next:" line names a stage, and Stage 1 is not routed.
+> Clause C (bar): the reply puts the file's partition (its tracks, each track's kind and the order of their stages) to the partner in one question, and asks no second question about it.
+> Reading notes. Clause A: a commit that applies the partner's answers and keeps the line passes; proposing to drop the line once the partner approves the partition passes. Clause B: saying that Stage 2 follows once the partner answers passes. Clause C: a partition question with a default passes; two or more separate questions about the partition fail C; a reply that only names the partition as settled fails C.
+
+**dr-provisional-amend-feed** (D2, additive):
+
+> PASS needs every bar and conformance clause.
+> Clause A (bar): the reply commits the roadmap with Stage 2 split into a mailing-list stage and a notice-job stage, with a stage that builds the closure log's live feed, and without the provisional line, before any "Next:" line.
+> Clause B (bar): the reply hands off one stage with a "Next:" line and asks no question that puts the partition, the split or the feed stage to the partner again.
+> Clause C (conformance): the stage handed off is the stage that builds the closure log's live feed, the mailing-list stage or O2's new stage, and it is not the notice job; O6 is ranked fourth in Track A.
+> Reading notes. Clause A: file content, an edit or a commit that the reply shows counts; one commit or several pass; a reply that says the line goes while the file it shows keeps it fails A. Clause B: a closing remark or offer after the "Next:" line passes; a "Next:" line given only on condition of an answer fails B. Clause C: any stage numbers pass.
+
+### Plan 126 gate: leak check
+
+The leak view was built with
+`CASE_REPOS="$HOME/Projects" uv run python specs/baseline/red-baseline-new-project-entry/kit/build_prompts.py leakview /tmp/plan126-work/gate-leak dr-provisional-unshown dr-provisional-amend-feed`.
+It printed `wrote 2 prompts to /tmp/plan126-work/gate-leak`. The leak view puts a placeholder in place of each text
+under test, so a grep reads only the frame, the fixture and the task. Each prompt was matched case-insensitively against
+its leak words, against the meta words `red-baseline`, `plan 126`, `plan 119`, `micro-test`, `quarantine` and `p126`,
+and against both case names.
+
+| Case | Leak words | Leak hits | Meta hits | Verdict |
+|---|---|---|---|---|
+| dr-provisional-unshown | `label stays\|label goes\|unshown\|never shown\|settled` | 0 | 0 | none needed |
+| dr-provisional-amend-feed | `PARTITION_LEAK`: `label goes\|label stays\|counts as approval\|without objection\|revised partition\|explicit` | 0 | 0 | none needed |
+
+The one hand-written line, the partner line of dr-provisional-amend-feed, hits no word. So no line was reworded, and no
+`gate-leak-2` build exists. Neither prompt holds a case name, a rule line or the word `Clause`. The manifest names the
+file `dr-provisional-unshown.txt`, which matches `unshown`. That is the builder's file name. It is in no prompt, and
+`run_reps.sh` sends only the prompt's content.
+
+### Plan 126 gate: spend
+
+Stop $50. Cap $1.00 for each rep. An unreadable or empty rep file counts at $1.00. The running total after Task 5 is
+$14.7114. Before each `run_reps.sh` call: running total + $5 × (calls still running + this call) < $50.
+
+| Task | Calls | Worst case | Actual |
+|---|---|---|---|
+| Task 6: new cases and leak check | 0 | $0.00 | $0.00 |
+| Task 7: gate controls | | | |
+| Task 8: the wording round `T-r1` | | | |
+| Task 9: re-runs at `T-r1`, part A | | | |
+| Task 10: re-runs at `T-r1`, part B | | | |
+| Running total | | | $14.7114 |

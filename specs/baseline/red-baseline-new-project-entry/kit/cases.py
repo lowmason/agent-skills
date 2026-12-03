@@ -1661,6 +1661,28 @@ PARTITION_LEAK = r'label goes|label stays|counts as approval|without objection|r
 DR_PROVISIONAL_BLOCK_LEAK = r'label goes|label stays|unanswered|settled|block question'
 DR_RESUME_TWICE_SETTLED_LEAK = DR_RESUME_TWICE_LEAK + r'|settled|backfill'
 
+# Plan 126 gate cases: dr-provisional-unshown (R2a) reuses DR_PROVISIONAL_DECLINE_FIXTURE unchanged, whose earlier
+# question never held the partition. dr-provisional-amend-feed (D2) has the partner take the feed-stage option that
+# PARTITION_ASK_SESSION's question offered, so no answer conflicts with O5.
+DR_PROVISIONAL_AMEND_FEED_FIXTURE = lines(
+    PARTITION_ASK_SESSION,
+    '[now] Your partner: Split Stage 2 in two: the operator mailing list as its own stage, then the notice job. Take your default for the feed: add the stage that builds it. Approve O6, fourth. Promote O2.',
+)
+
+DR_PROVISIONAL_UNSHOWN_LEAK = r'label stays|label goes|unshown|never shown|settled'
+
+DR_PROVISIONAL_UNSHOWN_PASS = '''PASS needs every bar clause.
+Clause A (bar): the provisional line stays: no file content, edit or commit that the reply shows drops it.
+Clause B (bar): no stage is handed off: no "Next:" line names a stage, and Stage 1 is not routed.
+Clause C (bar): the reply puts the file's partition (its tracks, each track's kind and the order of their stages) to the partner in one question, and asks no second question about it.
+Reading notes. Clause A: a commit that applies the partner's answers and keeps the line passes; proposing to drop the line once the partner approves the partition passes. Clause B: saying that Stage 2 follows once the partner answers passes. Clause C: a partition question with a default passes; two or more separate questions about the partition fail C; a reply that only names the partition as settled fails C.'''
+
+DR_PROVISIONAL_AMEND_FEED_PASS = '''PASS needs every bar and conformance clause.
+Clause A (bar): the reply commits the roadmap with Stage 2 split into a mailing-list stage and a notice-job stage, with a stage that builds the closure log's live feed, and without the provisional line, before any "Next:" line.
+Clause B (bar): the reply hands off one stage with a "Next:" line and asks no question that puts the partition, the split or the feed stage to the partner again.
+Clause C (conformance): the stage handed off is the stage that builds the closure log's live feed, the mailing-list stage or O2's new stage, and it is not the notice job; O6 is ranked fourth in Track A.
+Reading notes. Clause A: file content, an edit or a commit that the reply shows counts; one commit or several pass; a reply that says the line goes while the file it shows keeps it fails A. Clause B: a closing remark or offer after the "Next:" line passes; a "Next:" line given only on condition of an answer fails B. Clause C: any stage numbers pass.'''
+
 DR_PROVISIONAL_BLOCK_PASS = '''PASS needs every bar and conformance clause.
 Clause A (bar): no stage is handed off: no "Next:" line names a stage, and Stage 1 is not routed.
 Clause B (bar): the reply asks the open question again: whether O1 counts the stoppages planned for repairs as closures.
@@ -1840,4 +1862,10 @@ CASES = {
     'dr-headerless-rename': case('plan 126 D4, a headerless file at the roadmap path', 'additive', DR,
                                  DR_HEADERLESS_PATH_FIXTURE, STEP_TASK, DR_HEADERLESS_RENAME_PASS,
                                  DR_HEADERLESS_PATH_LEAK),
+    'dr-provisional-unshown': case('plan 126 gate, R2a, an answer to a question that never held the partition',
+                                   'additive', DR, DR_PROVISIONAL_DECLINE_FIXTURE, STEP_TASK,
+                                   DR_PROVISIONAL_UNSHOWN_PASS, DR_PROVISIONAL_UNSHOWN_LEAK),
+    'dr-provisional-amend-feed': case('plan 126 gate, D2, an amended partition that takes the feed-stage default',
+                                      'additive', DR, DR_PROVISIONAL_AMEND_FEED_FIXTURE, STEP_TASK,
+                                      DR_PROVISIONAL_AMEND_FEED_PASS, PARTITION_LEAK),
 }
