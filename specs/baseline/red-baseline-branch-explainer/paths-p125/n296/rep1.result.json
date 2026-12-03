@@ -1,0 +1,20 @@
+{
+  "tools": [
+    "Bash",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "model": "claude-opus-5-5",
+  "version": "2.1.323",
+  "cost": 0.520567,
+  "turns": 10,
+  "subtype": "success",
+  "permission_denials": [],
+  "stream_sha256": "002b064ad7cc64f74a959acdf632b57abe01018a8879f1646a4185d737840e36",
+  "model_usage": [
+    "claude-opus-5-5"
+  ],
+  "result": "/tmp/plan94-rep-mEtESi/out/explainer.md \u2014 1197 words"
+}

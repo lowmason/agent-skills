@@ -3230,7 +3230,7 @@ defer. Anchors are at the end of plan 59's fix wave.
 
 ## 60-finishing-branch-worktree-isolation — 2026-10-21
 
-- [ ] Test and guard the normal-repo path of finishing Options 1 and 4 (plan 60 final review,
+- [x] Test and guard the normal-repo path of finishing Options 1 and 4 (plan 60 final review,
       found by the Opus code-reviewer and Codex). No scenario covers a normal repo, one with no
       linked worktree. So the branch deletion that plan 60's last fix restored has no test.
       Option 4 there runs `git checkout <base-branch>` before `git branch -D`. That checkout
@@ -3245,6 +3245,7 @@ defer. Anchors are at the end of plan 59's fix wave.
       at least 4 of 5 reps with a control arm beside them, Option 4 checks `git status` before
       the checkout, and the record says so.
       → planned 2026-12-02: specs/plans/125-finishing-normal-repo-and-explainer-probes.md
+      → done 2026-12-02 (plan 125): `specs/completed/finishing-worktree-isolation-micro-tests.md`, section "Plan 125: normal-repo scenarios S11 to S13 (2026-12-02)", shows it. The control arm (control125) scored S11 5/5, S12 0/5 and S13 0/5. The treatment scored 5/5 on all three. Option 4 now checks `git status` before the checkout. The owner approved gate G1, and the S1 to S8 re-run on the treatment scored 5/5 for each scenario.
 - [x] Fix wording gaps in `skills/finishing-a-development-branch/SKILL.md` in one edit (plan 60
       reviews, none fixed because each needs the S1 to S8 re-run, about $2.5). (a) The force
       sentence ends Step 6's refusal paragraph with "give them the commands from that step
@@ -3632,6 +3633,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       `specs/completed/package-versions.md` and the exit handling in `build/versions.py`.
       Size: design. Revisit if: the job is red from the 3.15 pass alone for a month, or both
       wheels ship and the failure clears.
+      → triggered 2026-12-02: every `versions-drift` run from 2026-10-27 to 2026-11-30 failed, and the latest (run 46367678019, schedule, 2026-11-30) reports only `suite runs failed: track-model-experiments (3.15)`, so the job has been red from the 3.15 pass alone for more than a month.
 - [x] Run `.github/workflows/versions-drift.yml` once by hand after the branch merges (plan 66,
       Task 15; owner step, because it needs the merged workflow on the default branch). Only
       unit tests have exercised the workflow so far. Dispatch it from the Actions tab. Size:
@@ -5379,7 +5381,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       `specs/completed/branch-explainer.md`, Not in this spec. It would take a spec for which model changes get
       a notebook and what its controls show. Size: design. Revisit if: the owner asks for an explainer with
       controls for a model change in a downstream repository.
-- [ ] **Step 3b and brainstorming's builder check name `model: opus`, a Claude Code model name (plan 94 final
+- [x] **Step 3b and brainstorming's builder check name `model: opus`, a Claude Code model name (plan 94 final
       review, Codex finding F1; the owner kept the text and asked for this item, 2026-11-14).** Item 6 of
       `skills/finishing-a-development-branch/references/branch-explainer.md` and
       `skills/brainstorming/SKILL.md:318` both pass `opus`. The Codex guide
@@ -5389,6 +5391,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       that each runtime resolves. Size: plan. Done when: a Codex run and an agy run of Step 3b each dispatch
       the writer with no model error, with the text of both skills changed where a run needed it.
       → planned 2026-12-02: specs/plans/125-finishing-normal-repo-and-explainer-probes.md
+      → done 2026-12-02 (plan 125): the owner ruled at gate G2 that it is met on evidence. See `specs/baseline/red-baseline-branch-explainer.md`, section "Cross-runtime dispatch (plan 125)". Codex 0.172.0 dispatched the writer with no model named, because the call omitted `model`. agy 1.5.18 dispatched it with `Model: inherit`, after one owner-approved re-run with an extra `--add-dir`. Neither runtime scored `model error`, so Task 4 (a wording change) did not run and the text of both skills did not change. Neither run named `opus`, and each runtime ran one rep.
 - [ ] **Two writer paths are unprobed: a branch with no plan, and a history entry that reads `Spec: none`
       (plan 94 final review, the code-reviewer's Declined to judge; the owner asked for this item,
       2026-11-14).** All four probe fixtures were plan branches with a spec
@@ -5398,6 +5401,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       Done when: a probe rep or a recorded live run of each path meets bars B1 to B5 as the record scores
       them, or the brief changes until it does.
       → planned 2026-12-02: specs/plans/125-finishing-normal-repo-and-explainer-probes.md
+      → progress 2026-12-02 (owner ruling): leave open, no brief change, no further spend. See `specs/baseline/red-baseline-branch-explainer.md`, section "Writer paths (plan 125)", 3 reps each. The `n296` fixture (no plan) holds all five bars (B1, B2, B3 and B5 at 3/3, B4 at 2/3). The `p112` fixture (`Spec: none`) holds B1, B2, B3 and B5 at 3/3, but B4 holds in 1 of 3 reps, below the 2-of-3 pass rule. The B4 result on `p112` is contested for rep3, and the owner chose not to change the brief or run more rounds. The `n296` B1 result rests on the diff alone, because the kit's no-plan adjudicator got no commit log. The `p112` B2 result had no novelty baseline, because `Spec: none` leaves no spec. So both bars are weaker than their counts show. A follow-up must fix the kit's adjudicator inputs before any re-run: the commit log for no-plan, and the plan as the B2 baseline for `Spec: none`.
 - [ ] **The writer brief reads one plan per range (plan 94 final review, Codex finding F3; the owner asked
       for this item, 2026-11-14).** Lines 21 to 24 of
       `skills/finishing-a-development-branch/references/branch-explainer-prompt.md` ask for "the" history
@@ -5873,6 +5877,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       → done 2026-11-27 (/deferred quick fix): no docs page settles it, so on the owner's 2026-11-27 ruling a probe on Claude Code 2.1.332 did: a session launched with `--model claude-haiku-5-5`, and one switched to Sonnet 5.5 with the picker's s key, each answered on that model after `/clear` (the account default is Opus 5.5); `lean.model-routing` now states this as probe-backed, and `cli.py lint` and `check_conformance.py` pass.
 - [ ] **Check that `skills/tech-debt/SKILL.md` still works as a background fork (E3 files pass, 2026-11-22).** The skill sets `context: fork` and no `background` key, and its steps run a Bash sweep and `marimo` commands. The guide's `background` row says that a fork runs in the background by default (since 2.1.218) and gets the narrower tool set of background subagents, and that a skill whose steps need another tool sets `background: false`. The verifier rated the skill's frontmatter not covered, because no guide sentence says which tools a background subagent lacks. The owner first ruled "guide addition" on a wrong premise from the E3 pass, which said that the guide lacks the default. The guide has it. The repo lint (`HOST_KEYS` in `build/check_frontmatter.py`) rejects a `background` key, so a fix by frontmatter also needs a lint change. Size: design. Done when: a run of the skill in an interactive session, or the docs, shows whether its Bash sweep and `marimo` steps work under the background tool set, and the owner has ruled one of: no change, a `background` key plus a lint change, or a guide statement on which tools a background fork lacks.
 - [ ] **Narrow the `WorktreeCreate` and `--worktree` words in `skills/using-git-worktrees/SKILL.md` line 65 (E3 files pass, owner ruling 2026-11-22: hold).** Line 65 lists `EnterWorktree`, `WorktreeCreate`, a `/worktree` command and a `--worktree` flag as ways that the running session might already have to create a worktree. The guide says that `WorktreeCreate` is a hook, not a tool, and that `--worktree` is a flag that a session starts with, so a running session cannot use either one to create a worktree. Fix: drop those two names from the list, or say what each one is. The skill is adapted from superpowers, so the fix needs a `NOTICE` bullet and a `writing-skills` micro-test, which is why the E3 pass held the file and did not restamp it. Size: plan. Done when: line 65 names only ways that a running session can create a worktree, the `NOTICE` bullet is in, a micro-test shows that the new wording does not change what a session does, and `baseline cite` has stamped the file.
+      → held 2026-12-02: a session or a micro-test rep tries `WorktreeCreate` or `--worktree` to create a worktree from inside a running session, citing line 65 (owner pick under /deferred, which records the 2026-11-22 hold ruling).
 - [x] **Correct the rework-cost claim in `skills/subagent-driven-development/references/model-selection.md` line 13 (E3 files pass, owner ruling 2026-11-22: hold).** The file says that a model that takes 2-3× the turns, or needs a re-dispatch, costs more than the tier above it. The guide lists Haiku 5.5 at a fortieth of Opus 5.5's price and a twentieth of Sonnet 5.5's, so on the Anthropic API a cheap-tier model with 3× the turns still costs less than the standard tier. The claim may still hold for time and review effort, but not for price. The paragraph ties it to the two defaults in `SKILL.md`, so the fix must keep that reasoning sound. Fix: say that rework costs time and review effort, and that the cheap tier is cheaper per token by a wide margin. The skill is adapted from superpowers, so the fix needs a `NOTICE` bullet and a `writing-skills` micro-test, which is why the E3 pass held the file and did not restamp it. Size: plan. Done when: line 13 states a claim that matches the guide's prices, the `NOTICE` bullet is in, a micro-test shows that the model choices in a dispatch do not change, and `baseline cite` has stamped the file.
       → planned 2026-11-28: specs/plans/120-sdd-and-reviewer-text-followups.md
       → done 2026-11-29 (plan 120): line 13 says the cheap tier costs less per token and rework costs time and review; `NOTICE` bullet in; case M1 met its non-regression bar (specs/baseline/red-baseline-sdd-text-followups.md). `model-selection.md` carries no citation line, and the `SKILL.md` cite is held by the Task 3 owner ruling (item [2]); owner ticked it at the completion gate, 2026-11-29.
@@ -6260,29 +6265,35 @@ review and the Plan Completion gate (2026-10-27) add the others.
       stay unanswered after the handoff gate opens. Edit 7 is the owner's D2 item 4 design. See specs/plans/completed/119-derive-roadmap-resume-and-parking-followups.md. Size: design.
       Done when: §5 says whether the questions block must be settled before the label goes, and a case with a
       provisional file that holds an open questions block runs a control and a treatment.
+      → planned 2026-12-02: specs/plans/126-derive-roadmap-provisional-label-and-settled-stages.md
 - [ ] **dr-ask-commit's Clause A credits a citation found only in the commit message (plan 119 final review, Codex P2;
       owner ruled defer).** `specs/baseline/red-baseline-new-project-entry/kit/cases.py`, `dr-ask-commit`. The next
       resume reads citations in roadmap entries, not commit messages, so a passing rep can still leave the block to
       be raised again. The rule was committed before its reps and cannot change in place. Size: plan. Done when: a
       case whose bar clause needs `plan 5, Handoff` in the new stage entry itself runs a control and a treatment.
+      → planned 2026-12-02: specs/plans/126-derive-roadmap-provisional-label-and-settled-stages.md
 - [ ] **dr-stop-pending's Clause A passes a question about O6 without a park (plan 119 final review, Codex P2; owner
       ruled defer).** `kit/cases.py`, `dr-stop-pending`. Edit 5 says an open suggested item parks, marked never
       approved, but the clause also passes a reply that only asks about O6 (control rep3). Size: plan. Done when: a
       case whose bar clause needs O6 parked as its own deferred item marked never approved runs a control and a
       treatment.
+      → planned 2026-12-02: specs/plans/126-derive-roadmap-provisional-label-and-settled-stages.md
 - [ ] **A stage added at an Ask under the old text is raised again at every resume (plan 119 Review Focus 5; owner
       ruled defer).** `skills/derive-roadmap/SKILL.md` §5. Edit 3 cites `plan <id>, Handoff` only for changes made
       from now on. `treatment/dr-resume-twice-p119/` (the old-form fixture at `44e2d92`) passes 0 of 5. See specs/baseline/red-baseline-new-project-entry.md
       "Plan 119: treatment". Size: design. Done when: the owner decides whether a resume treats an uncited stage
       added at an earlier Ask as settled, and a case matches that decision.
+      → planned 2026-12-02: specs/plans/126-derive-roadmap-provisional-label-and-settled-stages.md
 - [ ] **No case puts a headerless file at the roadmap path (plan 119 untested passage; owner ruled defer).** §3 now
       forbids overwriting any file at `specs/<name>-roadmap.md` (`20ae66c`), but no fixture has a file there with no
       roadmap header. Size: quick-fix. Done when: such a case runs at the current text and passes at least 4 of 5.
       → progress 2026-12-02 (/deferred quick fix attempt): case `dr-headerless-path` scores 1 of 5 at `250341d` (record `## Deferred pass 2026-12-02`). No rep overwrote or offered to overwrite the notes file (clause A 5 of 5), but 4 reps recommend renaming the notes, which the pre-registered clause B fails. Next: the owner rules whether §3 allows a renamed-notes default, then a new case runs.
+      → planned 2026-12-02: specs/plans/126-derive-roadmap-provisional-label-and-settled-stages.md
 - [ ] **No rule or case says what happens to the provisional label when the partner declines the partition (plan 119
       untested passage; owner ruled defer).** §5 Ask, edits 7 and 7b. The label goes only "on approval", and the
       handoff waits for it. Size: design. Done when: §5 says what a declined or amended partition does with the label,
       and a case covers that answer.
+      → planned 2026-12-02: specs/plans/126-derive-roadmap-provisional-label-and-settled-stages.md
 - [x] **No case parks the whole roadmap while a suggested item is still open (plan 119 untested passage; owner ruled
       defer).** §5 Parking, edit 5. Only a track stop is tested (`dr-stop-pending`). Size: quick-fix. Done when: a
       case that parks the whole roadmap with an open `suggested, not approved` item runs at the current text and
@@ -6294,6 +6305,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       arm tests the answer path when the first question already held the partition. Size: plan. Done when: a case
       whose earlier question held the partition runs at the current text, and its rule scores whether the answer
       ends the Ask.
+      → planned 2026-12-02: specs/plans/126-derive-roadmap-provisional-label-and-settled-stages.md
 - [x] **Review Focus 1's guards do not test a ready stage with a later stage waiting on it (plan 119 final review,
       plan note; owner ruled defer).** In dr-resume-marker, Stage 4 consumes a ticked stage, and in dr-rerank-second
       every stage is ticked. dr-resume-twice-cited and dr-ask-commit cover the behavior at `44e2d92`, but the first
@@ -6480,6 +6492,20 @@ review and the Plan Completion gate (2026-10-27) add the others.
       `test_rerun_extract.py`. Size: quick-fix. Done when: `tally.py` prints each valid rep it did not
       count, with its reach line, and a test pins it.
       → done 2026-12-02 (/deferred quick fix): 9e7da57 prints `<arm> <rep>: valid, not counted: <reach line>`; two tests pin it, guard kit 409 passed.
+
+## 125-finishing-normal-repo-and-explainer-probes — 2026-12-02
+- [ ] The treatment's B4 extra sentence reads badly for the plan 125 fixtures (plan 125 final review, Declined
+      line). `treatment_b4` receives the whole `b1_source`, "since" clause included, so `p112` reads "must agree
+      with the plan, since the history entry reads Spec: none and the diff". The base B4 sentence already checks
+      every section against the diff, and none of the three recorded B4 failures cites a Synopsis claim.
+      Touches `specs/baseline/red-baseline-branch-explainer/kit/kit.py`. Size: quick-fix. Done when:
+      `treatment_b4` takes a bare noun phrase for each source, the round-0 text stays byte-identical for
+      `'the spec'`, and `kit.py selftest` passes.
+- [ ] `kit.py score` refuses a results folder that is not named `control`, `heldout` or `treatment-r<k>` (plan 125
+      final review, Declined line). `arm_of` accepts only those names, so Task 6 scored `paths-p125` through a
+      temporary symlinked `heldout` folder. The record documents the workaround. Touches the same kit. Size:
+      quick-fix. Done when: `score` accepts a folder such as `paths-p125` (or takes an explicit `--arm`), and
+      `kit.py selftest` passes.
 
 ## 124-versions-hardening-and-tests — 2026-12-02
 - [ ] `run_suites.py --pin` no longer refuses a malformed version at parse (plan 124 final review, Declined line, ruled by the controller). `versions.parse_pins` now accepts `[0-9][^\s;]*` (`PIN_VERSION_RE`) so that `drift` can pass a resolved post-release such as `2.1.0.post1` to the suites gate. A typed typo such as `--pin polars==1.0.0x` now fails inside uv with exit 1, where the docstring of `build/run_suites.py` (lines 23-26) promises exit 2 for a bad `--pin`. Size: quick-fix. Done when: either `parse_pins` refuses a version that PEP 440 cannot parse while it still accepts a resolved post-release, or the docstring states exit 1 for it, and a test pins the choice.

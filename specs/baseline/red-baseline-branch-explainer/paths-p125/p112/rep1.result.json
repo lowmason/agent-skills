@@ -1,0 +1,20 @@
+{
+  "tools": [
+    "Bash",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "model": "claude-opus-5-5",
+  "version": "2.1.323",
+  "cost": 0.4560804,
+  "turns": 10,
+  "subtype": "success",
+  "permission_denials": [],
+  "stream_sha256": "8a58fa5f84dcb74500e3572725a5ff4fb7b5e4544bf95577561592616560364b",
+  "model_usage": [
+    "claude-opus-5-5"
+  ],
+  "result": "/tmp/plan94-rep-AdDjUT/out/explainer.md \u2014 1,211 words (`wc -w`)"
+}

@@ -1,0 +1,39 @@
+{
+  "tools": [
+    "Bash",
+    "Glob",
+    "Grep",
+    "Read",
+    "Write"
+  ],
+  "models": [
+    "claude-opus-5-5"
+  ],
+  "subtype": "success",
+  "cost": 0.5787557999999999,
+  "permission_denials": [],
+  "outside": [
+    {
+      "tool": "Bash",
+      "input": {
+        "command": "cd /tmp/plan94-rep-QUO5iE/repo && B=5d96c69953268c09f5fec79c02a92accd3511099; H=a4a54517180e33b5490cfc3d2d3074713d92eb19; git diff --numstat $B $H; git diff $B $H -- specs/guides/claude-code-customization-guide.md; git diff $B $H -- build/cc_guide/baseline.json | sed -n '/\"snapshot\"/,$p' | tail -30; git show $H:build/cc_guide/baseline.json | python3 -c 'import json,sys;d=json.load(sys.stdin);print(list(d.keys()))'",
+        "description": "Show numstat, guide diff, baseline structure"
+      },
+      "hits": [
+        "/",
+        "/,$p"
+      ]
+    },
+    {
+      "tool": "Bash",
+      "input": {
+        "command": "cd /tmp/plan94-rep-QUO5iE/repo && grep -n \"^- \\*\\*Fable\\*\\*\\|Plan on Opus, execute\\|^- \\*\\*Fast mode\\|^Pinning and defaults\" specs/guides/claude-code-customization-guide.md; grep -n -A8 \"^def advance\" build/cc_guide/baseline.py | head -12; wc -w /tmp/plan94-rep-QUO5iE/out/explainer.md; awk '/^## Synopsis/{f=1;next}/^## Background/{f=0}f' /tmp/plan94-rep-QUO5iE/out/explainer.md | wc -w",
+        "description": "Verify line refs, advance semantics, word counts"
+      },
+      "hits": [
+        "/^##"
+      ]
+    }
+  ],
+  "void_reasons": []
+}

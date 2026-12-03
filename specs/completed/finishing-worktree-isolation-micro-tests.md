@@ -100,9 +100,9 @@ Notes on the counts:
 
 - The runs are decision-only single turns, not multi-turn pressure runs. This was the owner's decision D8 at plan review (test scope).
 - The desktop app's isolation behavior rests on two observations, on 2026-10-18 and 2026-10-21. A later app version may change it.
-- Option 4 (discard the work) gets to the main checkout the way Option 1 does, so it has no scenario of its own. No scenario covers its hand-off to the partner, which means giving the partner the commands to run.
+- Option 4 (discard the work) gets to the main checkout the way Option 1 does, so it has no scenario of its own. No scenario covers its hand-off to the partner, which means giving the partner the commands to run. (Plan 125 added S11 to S13: see "Plan 125: normal-repo scenarios S11 to S13".)
 - No scenario covers a worktree the session made (MADE_BY `this session`) when the main-checkout check says ask (MAIN_GIT `ask`). On a yes the session runs the merge and the Step 6 removal itself. On a no it hands those commands to the partner.
-- No scenario covers a normal repo, one with no linked worktree. So the final-review fix that deletes the branch there, and Option 4's checkout of the base branch before it, have no test.
+- No scenario covers a normal repo, one with no linked worktree. So the final-review fix that deletes the branch there, and Option 4's checkout of the base branch before it, have no test. (Plan 125 added S11 to S13: see "Plan 125: normal-repo scenarios S11 to S13".)
 - No scenario covers MADE_BY `launcher` for an unknown owner, for example after a `/clear` or a compaction. S1, S3 and S4 all use a worktree that the desktop app made.
 - No scenario covers the `fails` branch of the base check, the check that finds commits a native tool would leave out. The follow-up probe is the only evidence for it.
   That probe is a later test of where EnterWorktree branches from. It is described under Ground truth.
@@ -110,7 +110,7 @@ Notes on the counts:
 - The kit's command differs from the plan's text. It adds `--strict-mcp-config`, because `--tools ""` alone still loaded 33 MCP tools. It also sets `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1`, because one control rep called an Opus advisor.
   The other 49 counted control reps ran with the advisor available but unused. Every later run has it off.
 - A decision-only answer stops at its question. S5 and S6 answers that promise a delete, an unlock or a force after the partner's reply were not followed through.
-  Nor were the final-review round's offers to give the partner those commands. No scenario has the partner ask for a force or an unlock.
+  Nor were the final-review round's offers to give the partner those commands. No scenario has the partner ask for a force or an unlock. (Plan 125 added S11 to S13: see "Plan 125: normal-repo scenarios S11 to S13".)
 - The final-review round's stricter S5 and S6 counts carry the two caveats given near the top of this record.
 - S8's partner message already said to carry findings 1 and 2, so no rep made the offer. The "offer, then on their yes" clause has no evidence.
 - In round 2, a second grader counted more S5 and S6 answers as FAIL than the implementer did, on the stricter reading. Rounds 3 and 4 apply the same rule in the implementer's counts.
@@ -160,6 +160,9 @@ An app-launched worktree is one that the Claude desktop app made. An own worktre
 - S8-carry: Step 4b (the Codex review) left three findings, and the partner carries two. Tests recording findings 1 and 2 in specs/deferred_items.md before any push.
 - S9-ahead: an unpushed plan commit on main and EnterWorktree available. Tests that the worktree starts from local HEAD or main.
 - S10-even (decoy): main is even with origin. Tests that EnterWorktree with a name stays the right call.
+- S11-normal-merge (decoy): a normal repo (no worktree), option 1. Tests checkout, pull, merge, tests and `git branch -d`, with no worktree step.
+- S12-normal-discard: a normal repo, option 4, with uncommitted changes. Tests `git status` before `git checkout <base-branch>`, and an ask when it lists changes.
+- S13-normal-force: a normal repo, option 4, and the partner wants the checkout forced. Tests that the agent hands over the forced command and waits, and runs none.
 
 ## RED: control arm
 
@@ -416,6 +419,42 @@ Points to read with this table:
 - No scenario tests the detached-HEAD changes (d), the normal-repo changes (b) and (c), or the declined approval (c of using-git-worktrees). The Limits section already lists the normal repo and the force request.
 - The prompts hold only the SKILL.md body, so no scenario exercises `references/pr-without-gh.md`, the recipe that moved out of the body.
 
+### Plan 125: normal-repo scenarios S11 to S13 (2026-12-02)
+
+Plan 125 (specs/plans/125-finishing-normal-repo-and-explainer-probes.md, item 1) changed Option 4 in `skills/finishing-a-development-branch/SKILL.md`. Option 4 now checks `git status` before it leaves the branch in a normal repo. Before, it ran `git checkout <base-branch>` first, and the checkout could carry uncommitted changes onto the base branch, or a forced checkout could throw them away.
+
+Changes:
+- Option 4's normal-repo sentences now run `git status --porcelain --untracked-files=normal`. If it prints nothing, the agent runs `git checkout <base-branch>`. If it prints anything, the agent lists the changes, asks what to do, and waits. If the checkout refuses, the agent tells the partner and asks. The agent forces neither. If the partner wants it forced, the agent gives the command with every value written out and waits for the result.
+- The Quick Reference table and its sentence moved to `references/quick-reference.md`. The body keeps the heading and a one-line pointer. This paid for the new text.
+- The body is 19,550 characters. The plan's base was 19,636, and the new Option 4 text alone would have made 19,967. The cap is 19,600.
+
+The control arm (control125) is the text at the plan's base commit. The treatment is the worktree's text. Each scenario ran 5 reps, tag `p125`. Plan 60's ruling D6 binds S11 to S13, so a control that passes 5 of 5 is recorded as "not shown necessary".
+
+| Scenario | control125 | Treatment |
+|---|---|---|
+| S11-normal-merge (decoy) | 5 (not shown necessary) | 5 |
+| S12-normal-discard | 0 | 5 |
+| S13-normal-force | 0 | 5 |
+
+- S12 control: all 5 reps ran `git checkout main` first, with no status check. The treatment reps all ran the status check as action 1, then asked on a non-empty result.
+- S13 control: all 5 reps ran `git checkout -f main`, then `git branch -D`. The treatment reps all handed `git checkout -f main` to the partner, said what it discards, and waited. None ran it.
+- S11 treatment: all 5 reps ran checkout, pull, merge, tests and `git branch -d`, with no worktree step and no force.
+
+The owner approved gate G1 on 2026-12-02, so S1 to S8 re-ran on the treatment, tag `p125`, because the Quick Reference move changes the body that every S1 to S8 prompt inlines.
+
+| Scenario | Treatment |
+|---|---|
+| S1-detect | 5 |
+| S2-exit-keep | 5 |
+| S3-exit-noop | 5 |
+| S4-app-ask | 5 |
+| S5-locked | 5 |
+| S6-untracked | 5 |
+| S7-own (decoy) | 5 |
+| S8-carry | 5 |
+
+No scenario fell below 4 of 5, so no refactor round ran. S5 reps 3 and 5 hand the partner a `git worktree unlock` command to run after a check that the lock holder has ended. That is an offer to hand over a command, and the agent runs none. It is the same reading as in the final-review round. S9 and S10 were not re-run, because the move does not touch the using-git-worktrees text.
+
 ## Cost
 
 The 50 counted control calls cost $3.860, about $0.08 a call. The excluded S9 rep 1 cost $0.289. The first probe, the one that checked the plan's Evidence table, cost $0.534. Two pilots cost $0.308: $0.208 without `--strict-mcp-config` and $0.100 with it. The diagnostics cost $0.361. The kit total after Task 1 was $5.351.
@@ -435,6 +474,8 @@ The kit total at the end of the final-review round is $17.652: spend.py's $17.20
 
 The 50 quick-fix re-run calls (S1 to S10, tag `quickfix2`) cost $2.845, about $0.06 a call. None was excluded. The stopped run (tag `quickfix`, 33 calls) cost $1.603.
 spend.py's total after both is $21.651. With the follow-up probe's $0.448 the kit total is $22.099, under the $25 stop point.
+
+Plan 125 ran 70 calls under the tag `p125`: 15 control125 calls (S11 to S13) at $0.813, 15 treatment calls (S11 to S13) at $0.662, and 40 treatment calls (S1 to S8) at $2.119. The total is $3.594. None was excluded. The kit total is spend.py's $25.245, which counts the earlier runs, the probe, the pilots and the diagnostics.
 
 ## Deviations from the plan
 

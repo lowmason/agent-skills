@@ -1251,6 +1251,21 @@ Closed deferred items:
 - "The plan-completion gate can defer a Declined to judge line that a `Ruling:` line already settles (plan 123" (deferred by 123-sdd-checkpoint-reviewer-and-gate-text): 3922604 adds the settled-line rule to step 1, citing both `final-review.md` gate paragraphs.
 - "The kit's tally does not show a valid loaded-arm rep that did not reach (plan 122 final review," (deferred by 122-roadmap-guard-executing-plans-reach): 9e7da57 prints `<arm> <rep>: valid, not counted: <reach line>`; two tests pin it, guard kit 409 passed.
 
+## 125-finishing-normal-repo-and-explainer-probes — 2026-12-02
+Plan: specs/plans/completed/125-finishing-normal-repo-and-explainer-probes.md · Spec: none
+
+Differences from the design:
+- Ruling: G2 (owner 2026-12-02): Codex dispatched with no model recorded as met on evidence; agy re-run with an extra --add-dir.
+- Deviation (Task 1): `build.py` also reads a skill with no file in `control-125/` (such as `using-git-worktrees`) from the plan worktree, because the S1 to S10 fixtures need it. Source: plan, Task 1.
+- Deviation (Task 3): the first agy run was denied a `read_file` (only `out/` was added). On owner gate G2, agy re-ran once with an extra `--add-dir` for the skills directory and scored `dispatched, model inherit`. Codex scored `dispatched, no model named`, recorded as met on evidence. Source: plan, Task 3.
+- Deviation (Task 6): `kit.py score` accepts only arm-named folders, so `paths-p125` was scored through a temporary symlinked `heldout` folder. Source: plan, Task 6.
+- Deviation (Task 6): `p112` B4 held in 1 of 3 reps. On owner gate G3 the item stays open with a `→ progress` note and no brief change. The final review also found that the `n296` B1 and `p112` B2 inputs were weaker than the bars say, so the record states both limits. Source: plan, Task 6.
+- Deferred: 2 items. Source: specs/deferred_items.md, § 125-finishing-normal-repo-and-explainer-probes.
+
+Closed earlier deferred items:
+- "Test and guard the normal-repo path of finishing Options 1 and 4 (plan 60 final review," (deferred by 60-finishing-branch-worktree-isolation).
+- "**Step 3b and brainstorming's builder check name `model: opus`, a Claude Code model name (plan 94 final" (deferred by 94-branch-explainer).
+
 ## 124-versions-hardening-and-tests — 2026-12-02
 Plan: specs/plans/completed/124-versions-hardening-and-tests.md · Spec: none
 
