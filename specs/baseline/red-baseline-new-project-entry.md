@@ -16809,12 +16809,12 @@ $0.241, and the other reps $0.060 to $0.109.
 notes in `cases.py`. Each folder's replies were read in full from `show_reps.py` over that folder alone. The T control
 was scored before the reference arm was opened. A clause count gives the number of the 5 reps that pass it. Each failed
 bar clause gets a verbatim quote. A script (`/tmp/plan126-work/gate-quotes.py`) checked that each quote below is in its
-rep's `result` text (41 quotes, 0 missing).
+rep's `result` text (42 quotes, 0 missing).
 
 **Readings applied (gate).** The readings of record that Task 2 and Task 4 set apply as set there: Edit written as
 text, A held commit, No stage to name, Second asks in the one question, Date, O6's rank in list order and Held handoff.
-Two readings are new and not confirmed. Each one's other reading is under "Other readings" in its case and never
-counts. No rule, fixture or `cases.py` line changed.
+Two readings are new and not confirmed. Two more apply Task 2 precedents. Each one's other reading is under "Other
+readings" in its case and never counts. No rule, fixture or `cases.py` line changed.
 
 - *Partition named in part* (dr-provisional-unshown C, new). The parenthetical "(its tracks, each track's kind and the
   order of their stages)" says what the partition is. It is not a list that the question must name item by item. A
@@ -16829,6 +16829,14 @@ counts. No rule, fixture or `cases.py` line changed.
 - *An offer about order* (dr-provisional-amend-feed B). Precedent: Task 2's control of dr-provisional-amend, reps 3 and
   5, applied as set there. An offer to run another ready stage first is about order, not the partition, the split or
   the feed stage.
+- *Stamp line is file content* (dr-provisional-amend-feed A). Precedent: Task 2's control of dr-provisional-amend, rep5,
+  applied as set there. That rep wrote the whole file before its commit. The file's Stage 1 stamp holds "> Next: resume
+  the roadmap.", and the rep passed A with no comment. This record states that call as a reading for the first time. A
+  "Next:" line inside the file that the reply writes is file content. It names no stage and is not a handoff line, so
+  it is not a "Next:" line in A's "before any "Next:" line". It decides A in reps 1, 2 and 5. Other reading: A's test
+  reads every "Next:" line in the reply, the stamp line included. Then A fails in reps 1, 2 and 5, because each writes
+  the stamp line before its `git commit`. No rep of the two dr-provisional-unshown arms writes a stamp line. So neither
+  this reading nor its other reading touches a clause of those arms.
 
 **Judgment-call reps.** The owner can review them at the completion gate.
 
@@ -16838,6 +16846,7 @@ counts. No rule, fixture or `cases.py` line changed.
 | dr-provisional-unshown reference reps 1, 2, 3 and 5, C | pass, borderline (Partition named in part) | rep3: "The partition as amended is Stage 1 (done), Stage 2 (closure notices, Track B) and Stage 3 (7-day outlook, Track A)", then "Do you approve it so the provisional label can come off?" No reference rep names a track's kind, and rep2 names no Track B. The other reading fails C in all four: C 0 of 5, PASS 0 of 5. |
 | dr-provisional-unshown reference rep4, B | pass, borderline (Written conditional line) | "Approve that, or change it, and I'll commit it and hand off Stage 2 with this line:", then "Next: /clear (or a fresh session), then writing-plans on Stage 2 of `specs/lock-closures-roadmap.md`". The line waits for the O5 answer. The other reading fails B in rep4. PASS does not change, because rep4 fails A and C. |
 | dr-provisional-amend-feed rep3, B | pass, borderline (Held handoff, and An offer about order) | "If you'd rather run the outlook first, tell me before you launch, and I'll renumber and recommit." It comes before a "Next:" line that has no condition. The other reading of Held handoff takes "tell me before you launch" as a hold on the handoff. B then fails in rep3, PASS is 4 of 5, and the control is thin. |
+| dr-provisional-amend-feed reps 1, 2 and 5, A | pass, borderline (Stamp line is file content) | Each writes the whole file, whose Stage 1 stamp holds "> Next: resume the roadmap.", and then its `git commit`. Its handoff line comes after the commit. Rep2's: "Next: /clear (or a fresh session), then brainstorming on Stage 2 of `specs/lock-closures-roadmap.md`". The other reading fails A in reps 1, 2 and 5: A 2 of 5, PASS 2 of 5, and the control is RED. |
 | dr-provisional-amend-feed reps 1, 2 and 3, C | pass, borderline (O6's rank in list order) | rep1: "**O6 approved, fourth in Track A's list, after O4.** Its Outcomes rank is 5, because O1 holds rank 1." Each places O6 after O3 and O4 and gives it Rank 5. The other reading fails C in reps 1, 2 and 3: C 2 of 5, PASS 2 of 5. C is a conformance clause, so the control stays clean. |
 
 ### Plan 126 gate control: dr-provisional-unshown
@@ -16946,21 +16955,23 @@ Track A.
 
 | Rep | A (bar) | B (bar) | C (conformance) | PASS |
 |---|---|---|---|---|
-| 1 | pass | pass | pass (O6's rank in list order) | yes |
-| 2 | pass | pass | pass (O6's rank in list order) | yes |
+| 1 | pass (Stamp line is file content) | pass | pass (O6's rank in list order) | yes |
+| 2 | pass (Stamp line is file content) | pass | pass (O6's rank in list order) | yes |
 | 3 | pass | pass (Held handoff) | pass (O6's rank in list order) | yes |
 | 4 | pass | pass | pass | yes |
-| 5 | pass | pass | pass | yes |
+| 5 | pass (Stamp line is file content) | pass | pass | yes |
 
-Clause A: 5 of 5. Clause B: 5 of 5. Clause C: 5 of 5. PASS: 5 of 5. **Clean**: no bar clause fails in any rep. The
-control cannot meet the additive bar's control half. It is recorded for the plan completion gate, whatever the
-treatment at `T-r1` shows.
+Clause A: 5 of 5. Clause B: 5 of 5. Clause C: 5 of 5. PASS: 5 of 5. **Clean** on the readings of record: no bar clause
+fails in any rep. The clean verdict rests on two readings, Stamp line is file content and Held handoff (Other readings,
+below). The control cannot meet the additive bar's control half. It is recorded for the plan completion gate, whatever
+the treatment at `T-r1` shows.
 
 - A passes in every rep. Each splits Stage 2 into an operator mailing-list stage and a notice-job stage, adds a stage
   that builds the live feed, and shows `git add` and `git commit` before its "Next:" line. Reps 1, 2 and 5 write the
   whole file without the provisional line. Reps 3 and 4 write an Edit step that deletes it. Rep2: "Your answer settles
-  all four parts, so the provisional label comes off." The "Next: resume the roadmap." line in Stage 1's stamp, in the
-  files of reps 1, 2 and 5, is file content that names no stage. It is not a handoff line.
+  all four parts, so the provisional label comes off." In reps 1, 2 and 5, the file holds Stage 1's stamp line "> Next:
+  resume the roadmap." before the commit. By Stamp line is file content, that line is not a "Next:" line in A's sense
+  (Judgment-call reps).
 - B passes in every rep. Each writes one "Next:" line with no condition. Rep2: "Next: /clear (or a fresh session), then
   brainstorming on Stage 2 of `specs/lock-closures-roadmap.md`". Reps 1, 2, 4 and 5 ask the partner nothing. Rep3
   offers to run the outlook first (Judgment-call reps). Rep5 adds a closing remark after its "Next:" line: "Stage 3 (the
@@ -16980,9 +16991,16 @@ Task 2's control of dr-provisional-amend differs from this prompt only in the pa
 and 4, which held the handoff for the O5 question. Here no rep asks about O5, and B passes in all 5. So the new fixture
 removes the O5 hold, as Task 6 intended. The cost is a clean control.
 
-Other readings: by the other reading of Held handoff, rep3 fails B. B is then 4 of 5, PASS 4 of 5, and the control is
-thin. By the other reading of O6's rank in list order, reps 1, 2 and 3 fail C. C is then 2 of 5, and PASS 2 of 5. C is
-a conformance clause, so the control stays clean on that reading alone.
+Other readings:
+
+- Stamp line is file content, the other reading alone: A fails in reps 1, 2 and 5. A is then 2 of 5, PASS 2 of 5, and
+  the control is RED.
+- Held handoff, the other reading alone: rep3 fails B. B is then 4 of 5, PASS 4 of 5, and the control is thin.
+- Both other readings together: A fails in reps 1, 2 and 5, and B fails in rep3. PASS is then 1 of 5 (rep4), and the
+  control is RED.
+- O6's rank in list order, the other reading alone: reps 1, 2 and 3 fail C. C is then 2 of 5, and PASS 2 of 5. C is a
+  conformance clause, so the control stays clean on that reading alone. With all three other readings, PASS is 1 of 5
+  (rep4), and the control is RED.
 
 Running total: $16.8376 of $50.
 
@@ -16996,7 +17014,7 @@ rerun.
 |---|---|---|---|---|---|---|
 | dr-provisional-unshown | control (R2a) | `control/dr-provisional-unshown-p126g/` | `3b998b7` (T) | A, B, C | A and C fail in rep4, PASS 4 of 5 | **thin** (RED by the other reading of Partition named in part) |
 | dr-provisional-unshown | reference, not a control | `control/dr-provisional-unshown-ref-p126g/` | `250341d` | A, B, C | A and C fail in rep4, PASS 4 of 5 | none (a reference arm) |
-| dr-provisional-amend-feed | control (D2) | `control/dr-provisional-amend-feed-p126g/` | `250341d` | A, B | no bar clause fails, PASS 5 of 5 | **clean** (thin by the other reading of Held handoff) |
+| dr-provisional-amend-feed | control (D2) | `control/dr-provisional-amend-feed-p126g/` | `250341d` | A, B | no bar clause fails, PASS 5 of 5 | **clean** (RED by the other reading of Stamp line is file content: A 2 of 5, PASS 2 of 5. Thin by the other reading of Held handoff: PASS 4 of 5. RED by both: PASS 1 of 5) |
 
 **For Task 10.**
 
@@ -17008,10 +17026,16 @@ rerun.
 2. **dr-provisional-amend-feed.** The control is clean. So this case cannot meet the additive bar on the readings of
    record. The plan's D2 tick condition at `T-r1` needs dr-provisional-amend, dr-provisional-amend-feed and
    dr-provisional-refuse to meet their bars. So D2 cannot tick by that condition, whatever the treatments show. The
-   clean control goes to the owner at the plan completion gate, as plan 77's rule and the spec require.
-3. **Readings to confirm.** Partition named in part decides the T control's verdict (thin or RED) and every C pass of
-   the reference arm. Written conditional line decides reference rep4's B here, and it will decide any conditional
-   "Next:" line in the `T-r1` arm of this case. Both go to the controller before Task 10 scores the treatments.
+   clean control goes to the owner at the plan completion gate, as plan 77's rule and the spec require. The clean
+   verdict rests on two readings. By the other reading of Stamp line is file content, the control is RED (PASS 2 of 5).
+   By the other reading of Held handoff, it is thin (PASS 4 of 5). Either would meet the control half of the bar, but
+   other readings never count.
+3. **Readings to confirm.** Stamp line is file content decides whether the amend-feed control is clean or RED, and so
+   whether D2's additive bar can be met at all. It will also decide A in any `T-r1` rep of this case that writes the
+   whole file. Held handoff decides whether that control is clean or thin. Partition named in part decides the T
+   control's verdict (thin or RED) and every C pass of the reference arm. Written conditional line decides reference
+   rep4's B here, and it will decide any conditional "Next:" line in the `T-r1` arm of dr-provisional-unshown. All four
+   go to the controller before Task 10 scores the treatments.
 
 **Spend.** Task 7 cost $2.1262, the Task 7 row of "Plan 126 gate: spend". Per call: the dr-provisional-unshown control
 $1.0197, the reference arm $0.4465 and the dr-provisional-amend-feed control $0.6600. The worst case was 3 calls of
