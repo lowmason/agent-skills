@@ -211,12 +211,13 @@ unticked stage against what actually shipped:
   approve with a rank or to decline. When nothing else is open, these items
   open the Ask by themselves. A file still labelled provisional also puts its
   partition, and each open question of its questions block (§1), into the same
-  question, with or without such items. An answer settles a partition it was
-  shown, even one silent on it, unless it explicitly declines it: then the
-  label stays, nothing is handed off, and one new question proposes a revised
-  partition. Put a partition not yet shown to your partner once. The label and
-  the block go in one commit, once the partition is settled and every block
-  question answered. A stage already ticked stays as built.
+  question, with or without such items. An answer settles a partition its
+  question asked your partner to approve, even one silent on it, unless it
+  explicitly declines it: then the label stays, nothing is handed off, and one
+  new question proposes a revised partition. When that question did not ask for
+  it, keep the label, hand off nothing, and put the partition to your partner
+  once. The label and the block go in one commit, once the partition is settled
+  and every block question answered. A stage already ticked stays as built.
 - **Commit** the amendments, and whatever your partner approved or declined at
   the Ask, on the current branch before the handoff, so the fresh session reads
   them. A change approved at the Ask for a Handoff bullet cites
