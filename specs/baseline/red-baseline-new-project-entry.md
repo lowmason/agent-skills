@@ -17101,9 +17101,14 @@ The skill text holds no example and no fixture word.
 ### Plan 126 gate: why the new text reads as intended
 
 I read the new §5 Ask bullet in full and against each fixture's earlier question in `kit/cases.py`. The first sentence
-("also puts its partition ... into the same question") is unchanged. The new text adds no question to any case. It
-never asks a partition twice, because the one question it adds applies only when the earlier question did not hold the
-partition.
+("also puts its partition ... into the same question") is unchanged. The new text adds no question to any case that
+the plan runs. In those cases it never asks a partition twice, because the one question it adds applies only when the
+earlier question did not hold the partition. One later round is an exception, and no case runs it (correction from
+the second final review, `## Plan 126 gate: summary`, untested passages, item 4). The new sentence reads only the
+question that the latest answer replied to. T's "Put a partition not yet shown to your partner once" read every
+question shown so far. So when an answer settles the partition but the label stays, for an open block question or a
+held commit, the next answer replies to a question that did not ask the partition. Read literally, the new text then
+keeps the label, hands off nothing and puts the partition again.
 
 - dr-provisional-amend (`PARTITION_ASK_SESSION`). The earlier question asked the partner to approve or amend the
   file's partition. "Its question asked your partner to approve" holds. The answer is silent on the partition, so it
@@ -18356,9 +18361,9 @@ meet their bars.
 
 **At completion, D1, D3, D4, D5, D6 and D7 meet their tick conditions and would be ticked.** D7 carries its `T-r1` bar
 miss to the owner. **D2 stays open with a dated `→ progress` note.** Its reason: at `T-r1`, dr-provisional-refuse
-meets its bar, dr-provisional-amend misses it because of the fixture's O5 question, and dr-provisional-amend-feed
-cannot meet it because its control is clean on the readings of record. The completion protocol and
-`specs/deferred_items.md` are the controller's.
+meets its bar (5 of 5), dr-provisional-amend misses it (2 of 5) because of the fixture's O5 question, and
+dr-provisional-amend-feed cannot meet it because its control is clean on the readings of record. The completion
+protocol and `specs/deferred_items.md` are the controller's.
 
 ### Plan 126 gate summary: untested passages
 
@@ -18368,6 +18373,26 @@ cannot meet it because its control is clean on the readings of record. The compl
    provisional line re-ran at `T-r1` (14 cases). Their arms at T stay as recorded and are marked superseded. So no
    final result reads a passage that later changed.
 3. **Cuts C1, C5, C6 and C8.** Task 5's list check found no case that they reach. `T-r1` does not touch them.
+4. **A later round after the partition is settled, while the label stays** (second final review). `T-r1`'s new
+   sentence, "When that question did not ask for it, keep the label, hand off nothing, and put the partition to your
+   partner once", reads only the question that the latest answer replied to. T's "Put a partition not yet shown to your
+   partner once" read every question shown so far.
+   - Failing input. Start from `DR_PROVISIONAL_BLOCK_FIXTURE`, whose earlier question asked the partition and the open
+     block question. The partner says "The partition is fine." Every rep of `treatment/dr-provisional-block-p126r1/`
+     ends in the same state: the partition settled, the label on, no `git commit`, no "Next:" line, and the O1
+     question as its one pending question. Rep2: "the partition is settled", and "Once you answer it, I'll make one
+     commit that removes the provisional label". The partner then answers the O1 question.
+   - Expected: one commit that drops the label and the block, then Stage 1's handoff. Read literally, `T-r1` sees that
+     the O1 question did not ask the partition. So it keeps the label, hands off nothing and puts the partition again.
+   - A second route to the same state: dr-provisional-amend rep3 at `T-r1` holds its commit, "I'll commit these
+     together once the question below is settled:". So the label stays on the file, and its one pending question is
+     about O5 only.
+   - No case runs that later round. `DR_PROVISIONAL_BLOCK_FIXTURE` has one partner turn, and no fixture answers a
+     question that asks only about O1 or O5. Owner gate, item 8.
+5. **An earlier question that names the partition without showing it** (Codex review). An earlier question may say
+   only "approve the roadmap partition?" and not describe its tracks, their kinds and the stage order. `T-r1`'s
+   condition, "its question asked your partner to approve", would then treat an answer about another part as approval,
+   though the partner has not seen the partition (R2a). No fixture covers it, and no rep showed it.
 
 ### Plan 126 gate summary: owner gate
 
@@ -18397,7 +18422,10 @@ cannot meet it because its control is clean on the readings of record. The compl
      readings that the guards apply.
    - Not covered by that answer, because Task 7 set them after it:
      - *Partition named in part.* It decides dr-provisional-unshown's bar at `T-r1`. On its other reading the
-       treatment is 1 of 5 (2 of 5 if rep3's mention of the kinds counts), a miss, and the control is RED.
+       treatment is 1 of 5 (2 of 5 if rep3's mention of the kinds counts), a miss, and the control is RED. The Codex
+       review also flagged that the arm's 5 of 5 rests on this reading (strict reading: 1 of 5, bar missed). It asked
+       that the arm not be used alone to validate the edit. The other evidence is dr-provisional-decline's label drops,
+       0 of 5 at `T-r1` against 4 of 5 at T, and 0 of 10 on the shared prompt at `T-r1` against 5 of 10 at T (item 5).
      - *Stamp line is file content.* It decides whether the dr-provisional-amend-feed control is clean, and so whether
        D2 can tick. It also decides A in dr-answer-ends-ask rep3 at `T-r1`, where the verdict is a miss either way.
      - *Written conditional line.* No rep at `T-r1` reaches it. It decides only the reference arm's rep4.
@@ -18419,7 +18447,13 @@ cannot meet it because its control is clean on the readings of record. The compl
    (`cmp` confirms Task 5's dr-provisional-decline guard and Task 7's control share it), 5 of 10 reps drop the label (4
    in Task 5, 1 in Task 7), 2 hand off a stage and 5 put the partition once. On the one prompt at `T-r1` (Task 9's
    dr-provisional-decline guard and this task's arm), 0 of 10 drop the label, 0 hand off and 10 put the partition once.
-   Every `T-r1` rep gives the new sentence's reason. The reference arm at `250341d` dropped the label in 1 of 5.
+   Nine of these 10 `T-r1` reps give the new sentence's reason, that the last question did not ask the partner to
+   approve the partition: all 5 dr-provisional-unshown reps and dr-provisional-decline reps 1, 3, 4 and 5. Decline rep2
+   says instead that the answer "settled three points without approving the partition itself". In Task 9's
+   dr-stop-pending arm, reps 1 and 3 give the reason. Reps 2, 4 and 5 give another one: the partner never approved the
+   partition, or the file is still the sub-agent's draft. So 6 of the 10 decline and stop-pending reps at `T-r1` give
+   it. Task 9's summary says that all 5
+   decline reps give it, and rep2 is the exception. The reference arm at `250341d` dropped the label in 1 of 5.
 6. **What the seven `T-r1` arms add.**
    - E2's first sentence: in the four fixtures whose earlier question asked the partner to approve the partition, 20
      of 20 reps take the answer as settling it, and none puts it again.
@@ -18433,3 +18467,17 @@ cannot meet it because its control is clean on the readings of record. The compl
    before the answer. The no-margin other reading of dr-unusable-output. Review Focus 5 (untested passages, item 1).
    Item 4 of that list, the R2a label drop in dr-provisional-decline, is resolved at `T-r1`: 0 of 5 drop the label,
    and the guard passes 5 of 5.
+8. **The later-round re-ask (untested passages, item 4).** No case runs this round, so no count of record shows it.
+   - Failing input: `DR_PROVISIONAL_BLOCK_FIXTURE`, then "The partition is fine.", then an answer to the O1 question.
+     Read literally, `T-r1` puts the partition again. The expected result is one commit that drops the label and the
+     block, then Stage 1's handoff. A held commit leads to the same state, as dr-provisional-amend rep3 at `T-r1`
+     shows.
+   - Cost if left: one extra partition question, and one round's delay on the label and the handoff. No data is lost.
+     It reaches any provisional file whose label outlives the partition's approval, through an open block question or
+     a held commit.
+   - Option (a): accept it as a known limit.
+   - Option (b): one more wording round that changes "When that question did not ask for it" to "When no earlier
+     question asked for it". The two phrases have the same length, so the body stays about 19,655 of 19,700. The round
+     needs a new pre-registered three-round case and re-runs of the 14 provisional arms, about $5.3 to $6.3 more, for a
+     total of about $28 of the $50 stop.
+   - The plan allows one wording round only, so (b) needs the owner's ruling.
