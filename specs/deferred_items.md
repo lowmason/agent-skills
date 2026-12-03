@@ -6548,4 +6548,6 @@ review and the Plan Completion gate (2026-10-27) add the others.
       `T-r1`, but its control at `250341d` is clean on the readings of record, so it cannot meet the additive bar.
       This work closes plan 119's open item "No rule or case says what happens to the provisional label when the
       partner declines the partition" (D2). Size: plan. Done when: an O5-free version of each case has a control and
-      a treatment at the current text, and that plan 119 item is ticked.
+      a treatment at the current text, and that plan 119 item is ticked. If the
+      clean control of dr-provisional-amend-feed still blocks that tick, the owner
+      rules on D2's condition at that gate.
