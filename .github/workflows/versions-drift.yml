@@ -2,6 +2,8 @@ name: versions-drift
 
 # Advisory only (specs/completed/package-versions.md, R5.3). Weekly, it resolves build/versions.toml with no
 # freeze date and reports which pins have fallen behind and whether each gate still passes. The job
+# summary holds the report, and the job log holds every step's output. The report goes to a file, so
+# a timeout that kills the drift step still leaves every finished pass in the summary. The job
 # may go red. It is not a required check, and it opens no issue or PR and commits nothing. GitHub
 # disables a scheduled workflow after 60 days without repository activity (R5.4), and it runs the
 # schedule from the default branch only.
@@ -26,11 +28,14 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
       - name: Report drift
+        timeout-minutes: 80
         # The kit suites' path rules expect a temp folder outside /tmp, as on macOS, and a path
         # without the runner's user name: a folder under /home/runner, such as runner.temp, breaks
         # the writing-skills kits' /home/$USER rewrite.
         env:
           TMPDIR: /var/tmp
+        run: uv run python build/versions.py drift --report "$RUNNER_TEMP/drift.md"
+      - name: Summarize
+        if: always()
         run: |
-          set -o pipefail
-          uv run python build/versions.py drift | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ -f "$RUNNER_TEMP/drift.md" ]; then cat "$RUNNER_TEMP/drift.md" >> "$GITHUB_STEP_SUMMARY"; fi

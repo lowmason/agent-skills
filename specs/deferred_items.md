@@ -3609,12 +3609,13 @@ re-checked the NumPyro tree-depth sentence. It moved one phrase, `Polars 1.42`, 
 use, to `HISTORICAL` in `build/versions_check.py`. Task 11 adds the first item below. The final
 review and the Plan Completion gate (2026-10-27) add the others.
 
-- [ ] Re-check the recommend-visualization library claims on the pinned Polars (plan 66, Task 11,
+- [x] Re-check the recommend-visualization library claims on the pinned Polars (plan 66, Task 11,
       deferred): the five `Polars 1.42` citations under `skills/recommend-visualization/` were verified
       on 1.42. Re-running them needs real charts in Altair, matplotlib and plotly. Size: plan. Done
       when: each claim is re-run on the pinned versions, the five citations name them, and `HISTORICAL`
       in `build/versions_check.py` has no `Polars 1.42` entry.
       → planned 2026-12-02: specs/plans/124-versions-hardening-and-tests.md
+      → done 2026-12-02 (plan 124): 106c749 re-ran every claim on polars 2.1.0, altair 6.2.2, matplotlib 3.11.2, plotly 6.8.0, narwhals 2.28.0; all 11 rows passed with no text change, the five citations read `Polars 2.1`, and the `Polars 1.42` HISTORICAL entry is gone.
 - [x] Make `build/cc_guide/test_probes.py::test_output_of_another_shape_is_an_error_never_a_crash`
       accept Python 3.15's error text (plan 66, Task 15, the first `drift` run). The test pins
       `unhashable type: 'dict'`. Python 3.15 words the same error as `cannot use 'dict' as a set
@@ -3649,7 +3650,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       3.15, and `build` included the `cc_guide` text test that 9905e4d fixed afterwards. The
       local `build` failure was `test_check_conformance.py::test_repo_passes`, caused by an
       edit made to the working tree during the run, so it is no drift finding.
-- [ ] Fill the test gaps that the plan 66 reviews listed as Minors. `build/test_versions_check.py`:
+- [x] Fill the test gaps that the plan 66 reviews listed as Minors. `build/test_versions_check.py`:
       the lower-bound half of `~=` (`~=0.22.1`, `~=0.23`), the two-part major wildcard miss
       (`polars~=1.0` against a 2.x pin), `!=` at coarser precision (`!=2.1` against a
       three-part pin), the `v` prefix (`Polars v1.42`), `or newer` and `or above`, and the
@@ -3662,7 +3663,8 @@ review and the Plan Completion gate (2026-10-27) add the others.
       stricter workflow tests (a job-level `permissions` override, a weekly cron, `pipefail` set
       before the pipe). Size: plan. Done when: each listed case has a test.
       → planned 2026-12-02: specs/plans/124-versions-hardening-and-tests.md
-- [ ] Harden `build/versions.py` against the rough edges that the plan 66 reviews found. (a)
+      → done 2026-12-02 (plan 124): every listed case has a test: `build/test_versions.py` cases landed with e2649e4, eab8ee7, fbae1a6, 9c936e5, 6fdc5d9, 55cb5e2 and f90e90a, the workflow and hook cases with 86d17d3, 93336a1 and 594b74b, and the `versions_check` cases with c308b79; mutants pin each.
+- [x] Harden `build/versions.py` against the rough edges that the plan 66 reviews found. (a)
       `verify` checks upload dates only for versions in a gate, not for the seven `[packages]`
       entries in no gate (`fastexcel`, `h5netcdf`, `h5py`, `optuna`, `polars`, `scikit-learn`,
       `xarray`). uv still refuses a late pin through the cutoff, but the message loses the R3.6
@@ -3679,6 +3681,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       the 90-minute timeout loses the report. Size: plan. Done when: each point is fixed or
       ruled out with a reason.
       → planned 2026-12-02: specs/plans/124-versions-hardening-and-tests.md
+      → done 2026-12-02 (plan 124): (a) fixed, `verify` checks upload dates for all `[packages]` entries (eab8ee7); (b) fixed, an install-only warm-up makes a network failure exit 2 (fbae1a6, 9c936e5); (c) fixed, `[cited]` flag, one PyPI fetch per package per run and a `cannot compare` flag instead of an abort (6fdc5d9, 55cb5e2, f90e90a, aa71553); (d) fixed, 404 message and `first_upload` (e2649e4), `--pin` outside a gate refused and `--no-freeze` sets `UV_NO_CONFIG=1` (eab8ee7); (e) fixed, `drift --report`, an 80-minute step timeout and an `if: always()` Summarize step (86d17d3, 93336a1, 594b74b).
 - [x] Harden `build/versions_check.py` (plan 66 reviews, Minors). `SCRIPT_FLOOR_RE` searches the
       whole script instead of the PEP 723 header. `check_floors` raises when `skills/` is
       missing. The `PYTHON_RE` message spells `3.13`. The `HISTORICAL` reason for `Polars 1.42`
@@ -6503,3 +6506,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       temporary symlinked `heldout` folder. The record documents the workaround. Touches the same kit. Size:
       quick-fix. Done when: `score` accepts a folder such as `paths-p125` (or takes an explicit `--arm`), and
       `kit.py selftest` passes.
+
+## 124-versions-hardening-and-tests — 2026-12-02
+- [ ] `run_suites.py --pin` no longer refuses a malformed version at parse (plan 124 final review, Declined line, ruled by the controller). `versions.parse_pins` now accepts `[0-9][^\s;]*` (`PIN_VERSION_RE`) so that `drift` can pass a resolved post-release such as `2.1.0.post1` to the suites gate. A typed typo such as `--pin polars==1.0.0x` now fails inside uv with exit 1, where the docstring of `build/run_suites.py` (lines 23-26) promises exit 2 for a bad `--pin`. Size: quick-fix. Done when: either `parse_pins` refuses a version that PEP 440 cannot parse while it still accepts a resolved post-release, or the docstring states exit 1 for it, and a test pins the choice.
+- [ ] `versions.py bump` still refuses a post-release resolve, while `drift` now runs one (plan 124 final review, Declined line). `bump` raises `[packages] alpha: invalid version '1.0.post1'` (`build/test_versions.py`, the bump test near line 326, pins it on purpose). Size: design. Done when: the owner rules whether `[packages]` may pin a post-release, and `bump` and `drift` agree on it.

@@ -17,7 +17,9 @@ same resolve with no freeze date and reports it. check is the offline commit lin
 
 Exit status: 0 on success; 1 when a check, a gate or a sync comparison fails, and when `check` cannot
 load the versions file (it reports the load error as a finding); 2 for a usage error, an invalid
-versions file in any other subcommand, or a network or resolve failure (the message names the cause).
+versions file in any other subcommand, a network or resolve failure (the message names the cause), or
+a gate whose stack cannot install (verify and drift; that beats a failed gate). The `suites` step
+installs inside run_suites.py, so its install failure counts as a failed gate.
 Design: specs/completed/package-versions.md.
 '''
 import argparse
@@ -28,6 +30,7 @@ import re
 import subprocess
 import sys
 import tomllib
+import urllib.error
 import urllib.request
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
@@ -40,6 +43,7 @@ VERSIONS_FILE = 'build/versions.toml'
 
 
 VERSION_RE = re.compile(r'\d+(?:\.\d+)*')
+PIN_VERSION_RE = re.compile(r'[0-9][^\s;]*')   # any version `resolve` returns, post-releases included (RESOLVED_LINE)
 
 
 PYTHON_RE = re.compile(r'3\.\d+')
@@ -107,6 +111,13 @@ class Versions:
                     version = override.version
             out.append(f'{package}=={pins.get(normalize(package), version)}')
         return out
+
+    def upload_specs(self, pins: Mapping[str, str] | None = None) -> list[str]:
+        '''Every `pkg==version` that a run may install: each gate's stack and each [packages] entry.'''
+        normal = {normalize(k): v for k, v in (pins or {}).items()}
+        specs = {spec for gate in self.gates for spec in self.stack(gate, pins)}
+        specs |= {f'{name}=={normal.get(normalize(name), version)}' for name, version in self.packages.items()}
+        return sorted(specs)
 
     def pins(self) -> dict[str, str]:
         '''Every [packages] entry, keyed by normalised name; what a suite run installs.'''
@@ -300,7 +311,15 @@ def bump(root: Path, date: datetime.date, only: Iterable[str] = (),
 RUNNER = 'uv run python build/versions.py run'
 
 
+NO_CONFIG_ENV = {'UV_NO_CONFIG': '1'}
+
+
+WARMUP_COMMAND = ('python', '-c', 'pass')
+
+
 Fetch = Callable[[str], dict]
+
+HTTP_NOT_FOUND = 404
 
 
 def fetch_json(url: str) -> dict:
@@ -308,6 +327,10 @@ def fetch_json(url: str) -> dict:
     try:
         with urllib.request.urlopen(request, timeout=30) as response:
             return json.load(response)
+    except urllib.error.HTTPError as exc:
+        if exc.code == HTTP_NOT_FOUND:
+            raise VersionsError(f'{url}: PyPI has no such release (HTTP {exc.code})') from exc
+        raise VersionsError(f'{url}: HTTP {exc.code}') from exc
     except (OSError, ValueError) as exc:
         raise VersionsError(f'cannot reach {url}: {exc}') from exc
 
@@ -317,9 +340,11 @@ def parse_time(text: str) -> datetime.datetime:
 
 
 def first_upload(urls: Sequence[Mapping], what: str) -> datetime.datetime:
-    times = [parse_time(entry['upload_time_iso_8601']) for entry in urls]
-    if not times:
+    if not urls:
         raise VersionsError(f'{what}: PyPI lists no files')
+    times = [parse_time(entry['upload_time_iso_8601']) for entry in urls if 'upload_time_iso_8601' in entry]
+    if not times:
+        raise VersionsError(f'{what}: PyPI lists no upload time')
     return min(times)
 
 
@@ -344,7 +369,7 @@ def parse_pins(v: Versions, specs: Sequence[str]) -> dict[str, str]:
     pins = {}
     for spec in specs:
         name, eq, version = spec.partition('==')
-        if not eq or not VERSION_RE.fullmatch(version):
+        if not eq or not PIN_VERSION_RE.fullmatch(version):
             raise VersionsError(f'--pin {spec!r}: write it as package==version')
         if normalize(name) not in known:
             raise VersionsError(f'--pin {spec!r}: {name} has no [packages] entry')
@@ -381,6 +406,7 @@ def run_process(argv: Sequence[str], root: Path = REPO, env: Mapping[str, str] |
 class Step:
     label: str
     argv: tuple[str, ...]
+    warmup: tuple[str, ...] | None = None
 
 
 def verify_steps(v: Versions, pins: Mapping[str, str] | None = None, python: str | None = None,
@@ -388,7 +414,8 @@ def verify_steps(v: Versions, pins: Mapping[str, str] | None = None, python: str
     '''The re-verify set. `pins` pins the gates' stacks; `user_pins` are the --pin values that the
     suite runner repeats (it reads the rest of its pins from the file).'''
     def gate_step(label: str, gate: str, tail: list[str]) -> Step:
-        return Step(label, tuple(uv_run_argv(v, gate, tail, pins, python, freeze)))
+        return Step(label, tuple(uv_run_argv(v, gate, tail, pins, python, freeze)),
+                    tuple(uv_run_argv(v, gate, WARMUP_COMMAND, pins, python, freeze)))
     suites = ['python', 'build/run_suites.py', '--all', '--extras']
     for name, version in (user_pins if user_pins is not None else (pins or {})).items():
         suites += ['--pin', f'{name}=={version}']
@@ -409,14 +436,18 @@ def verify_steps(v: Versions, pins: Mapping[str, str] | None = None, python: str
 
 
 def run_steps(steps: Sequence[Step], root: Path = REPO, env: Mapping[str, str] | None = None,
-              runner: Callable[..., int] = run_process) -> list[str]:
-    '''Run every step, in order, whatever fails; the labels of the failed ones.'''
-    failed = []
+              runner: Callable[..., int] = run_process) -> tuple[list[str], list[str]]:
+    '''Run every step, in order, whatever fails; (the labels of the failed steps, the labels of the steps
+    whose stack cannot install). A step with a warm-up runs it first, and its command only if that passes.'''
+    failed, uninstallable = [], []
     for step in steps:
         print(f'== {step.label}', flush=True)
-        if runner(step.argv, root, env) != 0:
+        if step.warmup and runner(step.warmup, root, env) != 0:
+            print(f'== {step.label}: cannot install its stack', file=sys.stderr, flush=True)
+            uninstallable.append(step.label)
+        elif runner(step.argv, root, env) != 0:
             failed.append(step.label)
-    return failed
+    return failed, uninstallable
 
 
 def newest_stable_python() -> str:
@@ -451,6 +482,31 @@ class Row:
     flag: str
 
 
+def release_part(text: str) -> str | None:
+    '''The leading dotted integers of a version, or None when it has none: 1.6.0.post1 gives 1.6.0.'''
+    found = VERSION_RE.match(text)
+    return found.group() if found else None
+
+
+def drift_flag(table: str, pinned: str, got: str, newest: str) -> str:
+    '''The flag of one report row. A version that has no release part is flagged, never an abort.'''
+    newest_release = release_part(newest)
+    if table == 'packages':
+        if got == '-':
+            return ''
+        got_release = release_part(got)
+        if got_release is None or newest_release is None:
+            return f'cannot compare {got if got_release is None else newest}'
+        return 'resolves below its newest release' if compare(got_release, newest_release) < 0 else ''
+    if newest_release is None:
+        return f'cannot compare {newest}'
+    order, wanted = compare(newest_release, pinned), version_tuple(pinned)
+    at_cited_precision = (version_tuple(newest_release) + (0,) * len(wanted))[:len(wanted)] == wanted
+    if order > 0 and not at_cited_precision:
+        return 'a newer release exists'
+    return 'cited above the newest release' if order < 0 else ''
+
+
 def drift_rows(v: Versions, resolved: Mapping[str, str], fetch: Fetch | None = None) -> list[Row]:
     fetch = fetch or fetch_json
     rows = []
@@ -460,25 +516,16 @@ def drift_rows(v: Versions, resolved: Mapping[str, str], fetch: Fetch | None = N
             newest = data['info']['version']
             uploaded = f'{first_upload(data.get("urls", []), name):%Y-%m-%d}'
             got = resolved.get(normalize(name), '-') if table == 'packages' else '-'
-            flag = ''
-            try:
-                if table == 'packages' and got != '-' and compare(got, newest) < 0:
-                    flag = 'resolves below its newest release'
-                elif table == 'cited' and version_tuple(newest)[:len(version_tuple(pinned))] != version_tuple(pinned):
-                    flag = 'a newer release exists'
-            except ValueError as exc:
-                raise VersionsError(f'{name}: cannot compare version {got!r} / {newest!r} with {pinned!r}; '
-                                    'a version must be dotted integers') from exc
-            rows.append(Row(name, pinned, got, newest, uploaded, flag))
+            rows.append(Row(name, pinned, got, newest, uploaded, drift_flag(table, pinned, got, newest)))
     return rows
 
 
-def render_pass(python: str, rows: Sequence[Row], results: Sequence[tuple[str, bool]]) -> str:
+def render_pass(python: str, rows: Sequence[Row], results: Sequence[tuple[str, str]]) -> str:
     lines = [f'## Python {python}', '', '| package | pinned | resolved | newest | uploaded | flag |',
              '|---|---|---|---|---|---|']
     lines += [f'| {r.package} | {r.pinned} | {r.resolved} | {r.newest} | {r.uploaded} | {r.flag} |' for r in rows]
     lines += ['', '| gate | result |', '|---|---|']
-    lines += [f'| {label} | {"pass" if ok else "FAIL"} |' for label, ok in results]
+    lines += [f'| {label} | {result} |' for label, result in results]
     return '\n'.join(lines) + '\n'
 
 
@@ -489,30 +536,49 @@ DRIFT_LIMIT = ('Limit: `check` and this report see only the package names that b
 def drift(root: Path, user_pins: Mapping[str, str] | None = None, fetch: Fetch | None = None,
           resolver: Callable[..., dict[str, str]] | None = None,
           newest_python: Callable[[], str] | None = None,
-          runner: Callable[..., int] | None = None) -> tuple[int, str]:
+          runner: Callable[..., int] | None = None, report_path: Path | None = None) -> tuple[int, str]:
     '''The drift run: (exit status, report). Status 0 when every gate passes on the newest versions,
-    1 when a gate fails, 2 when it cannot resolve or reach the network.'''
+    1 when a gate fails, 2 when it cannot resolve, reach the network or install a gate's stack.
+    With report_path, the report so far goes to that file after the header, after each pass and at the end,
+    so a run that a timeout kills still leaves every finished pass.'''
     resolver, newest_python, runner = resolver or resolve, newest_python or newest_stable_python, runner or run_process
+    fetch, cache = fetch or fetch_json, {}
+
+    def fetch_once(url: str) -> dict:
+        if url not in cache:
+            cache[url] = fetch(url)
+        return cache[url]
+
+    def save(lines: Sequence[str]) -> None:
+        if report_path:
+            report_path.write_text('\n'.join(lines) + '\n')
+
     v = load(root)
     report = ['# Package drift', '', f'Freeze date {v.freeze.isoformat()}; dev Python {v.dev_python}.', '']
+    save(report)
     try:
         newest = newest_python()
         passes = [v.dev_python] + ([newest] if newest != v.dev_python else [])
-        failed_any = False
+        failed_any = uninstallable_any = False
         for python in passes:
             resolved = resolver(requirements(v, pins=user_pins), python, None)
             found = resolved_pins(v, resolved)
-            rows = drift_rows(v, resolved, fetch)
+            rows = drift_rows(v, resolved, fetch_once)
             pins = {normalize(name): version for name, version in found.items()}
             steps = verify_steps(v, pins, python=python, freeze=False, user_pins=pins)
-            failed = run_steps(steps, root, {**os.environ, 'UV_NO_CONFIG': '1'}, runner)
-            failed_any = failed_any or bool(failed)
-            report.append(render_pass(python, rows, [(s.label, s.label not in failed) for s in steps]))
+            failed, uninstallable = run_steps(steps, root, {**os.environ, **NO_CONFIG_ENV}, runner)
+            failed_any, uninstallable_any = failed_any or bool(failed), uninstallable_any or bool(uninstallable)
+            results = [(s.label, 'cannot install' if s.label in uninstallable
+                        else 'FAIL' if s.label in failed else 'pass') for s in steps]
+            report.append(render_pass(python, rows, results))
+            save(report)
     except VersionsError as exc:
         report += ['', f'drift could not finish: {exc}', '', DRIFT_LIMIT]
+        save(report)
         return 2, '\n'.join(report) + '\n'
     report += [DRIFT_LIMIT]
-    return (1 if failed_any else 0), '\n'.join(report) + '\n'
+    save(report)
+    return (2 if uninstallable_any else 1 if failed_any else 0), '\n'.join(report) + '\n'
 
 
 # ---- command line -----------------------------------------------------------
@@ -555,8 +621,7 @@ def add_pin_options(parser: argparse.ArgumentParser, drift_only: bool = False) -
     if not drift_only:
         parser.add_argument('--python', help="another interpreter, for drift's second pass")
         parser.add_argument('--no-freeze', action='store_true',
-                            help='leave out the --exclude-newer flag; the root uv.toml still applies '
-                                 'unless UV_NO_CONFIG=1 is set, as drift sets it')
+                            help='leave out the freeze cutoff (no --exclude-newer, and UV_NO_CONFIG=1)')
 
 
 def add_run(sub) -> None:
@@ -568,12 +633,17 @@ def add_run(sub) -> None:
 def cmd_run(args, root: Path, tail: Sequence[str]) -> int:
     v = load(root)
     pins = parse_pins(v, args.pin)
+    stack = v.stack(args.gate, pins)
+    outside = sorted(set(pins) - {normalize(package) for package in v.gates[args.gate]})
+    if outside:
+        raise VersionsError(f'--pin names {", ".join(outside)}, which is not in gate {args.gate}')
     if not args.no_freeze:
-        late = late_pins(v, v.stack(args.gate, pins))
+        late = late_pins(v, stack)
         if late:
             print('\n'.join(late), file=sys.stderr)
             return 2
-    return run_process(uv_run_argv(v, args.gate, tail, pins, args.python, not args.no_freeze), root)
+    env = {**os.environ, **NO_CONFIG_ENV} if args.no_freeze else None
+    return run_process(uv_run_argv(v, args.gate, tail, pins, args.python, not args.no_freeze), root, env)
 
 
 def add_verify(sub) -> None:
@@ -584,25 +654,32 @@ def cmd_verify(args, root: Path, tail: Sequence[str]) -> int:
     v = load(root)
     pins = parse_pins(v, args.pin)
     if not args.no_freeze:
-        late = late_pins(v, sorted({spec for gate in v.gates for spec in v.stack(gate, pins)}))
+        late = late_pins(v, v.upload_specs(pins))
         if late:
             print('\n'.join(late), file=sys.stderr)
             return 2
-    failed = run_steps(verify_steps(v, pins, args.python, not args.no_freeze), root)
+    env = {**os.environ, **NO_CONFIG_ENV} if args.no_freeze else None
+    failed, uninstallable = run_steps(verify_steps(v, pins, args.python, not args.no_freeze), root, env)
     if failed:
         print(f'verify failed: {", ".join(failed)}', file=sys.stderr)
+    if uninstallable:
+        print(f'verify could not install: {", ".join(uninstallable)}', file=sys.stderr)
+        return 2
+    if failed:
         return 1
     print('verify passed')
     return 0
 
 
 def add_drift(sub) -> None:
-    add_pin_options(sub.add_parser('drift', help='resolve with no freeze date and run the re-verify set'),
-                    drift_only=True)
+    parser = sub.add_parser('drift', help='resolve with no freeze date and run the re-verify set')
+    add_pin_options(parser, drift_only=True)
+    parser.add_argument('--report', type=Path, metavar='PATH',
+                        help='also write the report to PATH as each pass finishes')
 
 
 def cmd_drift(args, root: Path, tail: Sequence[str]) -> int:
-    status, report = drift(root, parse_pins(load(root), args.pin))
+    status, report = drift(root, parse_pins(load(root), args.pin), report_path=args.report)
     print(report)
     return status
 

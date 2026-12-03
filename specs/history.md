@@ -1266,3 +1266,20 @@ Closed earlier deferred items:
 - "Test and guard the normal-repo path of finishing Options 1 and 4 (plan 60 final review," (deferred by 60-finishing-branch-worktree-isolation).
 - "**Step 3b and brainstorming's builder check name `model: opus`, a Claude Code model name (plan 94 final" (deferred by 94-branch-explainer).
 
+## 124-versions-hardening-and-tests — 2026-12-02
+Plan: specs/plans/completed/124-versions-hardening-and-tests.md · Spec: none
+
+Differences from the design:
+- Ruling (final review): `drift --report` into a folder that does not exist ends in a `FileNotFoundError` traceback at the first save, since the workflow's `$RUNNER_TEMP` always exists — a bad path gives a less tidy error if wrong.
+- Ruling (final review): `run_suites.py --pin` with a malformed version such as `polars==1.0.0x` fails in uv with exit 1, no longer at parse with exit 2 — only a typed typo reaches it — the `run_suites.py` docstring's exit-2 promise no longer holds for malformed text if wrong.
+- Ruling (final review): `bump` still refuses a post-release resolve while `drift` now runs one — it predates this branch and a test pins it — `bump` fails on a post-release that `drift` reports as passing if wrong.
+- Deviation (Task 4): one input-shape test was added, so its delta is +8, not +7. Source: plan, Task 4.
+- Deviation (Task 5): a seventh mutant was added, because the plan's third mutant leaves `polars!=2.1` green. Source: plan, Task 5.
+- Deviation (final review): the review found that `drift` passed a resolved post-release to the suites gate as `--pin`, which `parse_pins` refused, so the gate failed without running. `parse_pins` now accepts the version form that `resolve` returns (aa71553). Source: final review.
+- Decision D1 to D4 (owner, 2026-12-02): F1 (no spec edit), F2 and F3, F4 and F5 accepted as written. Source: plan, `## Decisions`.
+- Deferred: 2 items. Source: specs/deferred_items.md, § 124-versions-hardening-and-tests.
+
+Closed earlier deferred items:
+- "Re-check the recommend-visualization library claims on the pinned Polars (plan 66, Task 11," (deferred by 66-package-versions).
+- "Fill the test gaps that the plan 66 reviews listed as Minors. `build/test_versions_check.py`:" (deferred by 66-package-versions).
+- "Harden `build/versions.py` against the rough edges that the plan 66 reviews found. (a)" (deferred by 66-package-versions).

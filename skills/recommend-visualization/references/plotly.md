@@ -1,7 +1,7 @@
 # plotly — interactive / dashboard
 
 Reach for plotly when interactivity is the point: hover tooltips, zoom/pan, selection, and HTML
-embedding in a dashboard or notebook. Verified on **plotly 6.8, Polars 1.42, narwhals 2.x**.
+embedding in a dashboard or notebook. Verified on **plotly 6.8, Polars 2.1, narwhals 2.x**.
 
 ## The Polars → plotly boundary (one rule)
 

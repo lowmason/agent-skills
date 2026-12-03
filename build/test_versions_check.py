@@ -84,6 +84,7 @@ def test_a_name_without_a_version_next_to_it_is_ignored(tmp_path):
     'polars>=1.0', 'polars >= 2.0', 'polars≥2.0', 'Polars ≥ 2', 'numpyro >= 0.22', 'Python 3.11+', 'Python ≥ 3.11',
     'Python 3.12 or later', 'great-docs>=0.17.0,<0.18', 'great-docs >=0.17.0,<0.18', 'polars<3', 'arviz-stats < 2.0.0',
     'polars<=2.0', 'polars ≤ 3', 'numpyro!=0.21.0', 'numpyro~=0.22.0', 'numpyro~=0.22',
+    'polars!=2.1', 'Polars 1.0 or newer', 'Polars 1.0 or above',
 ])
 def test_a_range_that_holds_the_files_version_passes(tmp_path, text):
     assert cite(tmp_path, text + '\n') == []
@@ -92,6 +93,7 @@ def test_a_range_that_holds_the_files_version_passes(tmp_path, text):
 @pytest.mark.parametrize('text', [
     'polars>=2.1', 'numpyro >= 0.23', 'Python 3.14+', 'Python ≥ 3.14', 'great-docs>=0.17.0,<0.17.0', 'polars<2',
     'arviz-stats < 1.0.0', 'polars>2.0', 'polars<=1.0', 'polars ≤ 1.0', 'numpyro!=0.22.0', 'numpyro~=0.21.0',
+    'numpyro~=0.22.1', 'numpyro~=0.23', 'polars~=1.0', 'orbax-checkpoint!=0.12',
 ])
 def test_a_range_that_misses_the_files_version_fails(tmp_path, text):
     findings = cite(tmp_path, text + '\n')
@@ -101,6 +103,28 @@ def test_a_range_that_misses_the_files_version_fails(tmp_path, text):
 def test_python_is_checked_against_the_dev_interpreter(tmp_path):
     assert cite(tmp_path, 'Needs Python 3.13.\n') == []
     assert len(cite(tmp_path, 'Verified under Python 3.13.8.\n')) == 1
+
+
+def test_a_v_prefixed_citation_is_read(tmp_path):
+    assert cite(tmp_path, 'Polars v2.0 works.\n') == []
+    findings = cite(tmp_path, 'Polars v1.42 works.\n')
+    assert len(findings) == 1 and 'Polars v1.42' in findings[0]
+
+
+@pytest.mark.parametrize('text', ['Polars 2.1 or newer', 'Polars 2.1 or above'])
+def test_or_newer_and_or_above_below_the_file_fail(tmp_path, text):
+    findings = cite(tmp_path, text + '\n')
+    assert len(findings) == 1 and 'outside this range' in findings[0], text
+
+
+def test_python_citations_follow_the_files_dev_python(tmp_path):
+    v314 = versions.parse(TOML.replace("dev = '3.13'", "dev = '3.14'"))
+    root = skill_tree(tmp_path, {'skills/demo/SKILL.md': 'Python 3.14\n'})
+    assert vc.check_citations(root, v314, {}) == []
+    root = skill_tree(tmp_path / 'b', {'skills/demo/SKILL.md': 'Python 3.13\n'})
+    assert len(vc.check_citations(root, v314, {})) == 1
+    root = skill_tree(tmp_path / 'c', {'skills/demo/SKILL.md': 'Python 3.13+\n'})
+    assert vc.check_citations(root, v314, {}) == []
 
 
 # ---- history -------------------------------------------------------------------------------

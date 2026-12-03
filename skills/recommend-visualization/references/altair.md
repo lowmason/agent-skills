@@ -2,7 +2,7 @@
 
 Altair is the default for exploration and for anything declarative: the encoding map from
 [chart-selection.md](chart-selection.md) is almost a one-to-one translation into a Vega-Lite spec
-(mark + channels). Verified on **Altair 6.2, Polars 1.42, narwhals 2.x**.
+(mark + channels). Verified on **Altair 6.2, Polars 2.1, narwhals 2.x**.
 
 ## Contents
 - The Polars → Altair boundary (one rule)
