@@ -422,6 +422,10 @@ def test_versions_drift_summarizes_the_report_file_after_any_outcome():
         later = [step for step in steps[drifts[0] + 1:] if step.get('if') == 'always()'
                  and '$RUNNER_TEMP/drift.md' in step.get('run', '') and '>> "$GITHUB_STEP_SUMMARY"' in step['run']]
         assert later, steps
+        # No report file: checkout or setup failed, or load() raised before the header save. The guard keeps
+        # the summary step from failing the job on a missing file.
+        assert all(re.search(r'-f "\$RUNNER_TEMP/drift\.md".*cat "\$RUNNER_TEMP/drift\.md"', step['run'], re.S)
+                   for step in later), later
 
 
 @pytest.mark.parametrize('path', [DRIFT_WORKFLOW, GUIDE_WORKFLOW, SCAN_WORKFLOW], ids=lambda path: path.name)
