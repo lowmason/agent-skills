@@ -114,7 +114,7 @@ viridis for sequential.
   `vegafusion` for large raw data), `matplotlib`, or `plotly` (+ `kaleido` for static export). All
   three accept Polars frames either directly (Altair, plotly-express via narwhals) or via
   `.to_numpy()` (matplotlib).
-- Verified on Polars 1.42, Altair 6.2, matplotlib 3.11, plotly 6.8.
+- Verified on Polars 2.1, Altair 6.2, matplotlib 3.11, plotly 6.8.
 
 ## Attribution
 

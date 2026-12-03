@@ -2,7 +2,7 @@
 
 Reach for matplotlib when the figure is the deliverable: a report or methodology figure, a
 multi-panel layout, precise control, and vector export (PDF/SVG/EPS). Verified on **matplotlib 3.11,
-Polars 1.42**.
+Polars 2.1**.
 
 ## Contents
 - The Polars → matplotlib boundary (one rule)
