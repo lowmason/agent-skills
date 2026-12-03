@@ -27,7 +27,7 @@ for a chart the recommendation (a mark plus encodings keyed to field types) is n
 - **Polars-first.** All aggregation/reshaping is lazy Polars; only the small plot-ready frame is
   materialized at the render boundary. This is also what keeps Altair under its 5000-row
   `MaxRowsError`.
-- **Library gotchas were verified, not transcribed** against the installed versions (Polars 1.42,
+- **Library gotchas were verified, not transcribed** against the installed versions (Polars 2.1,
   Altair 6.2, matplotlib 3.11, plotly 6.8) — e.g. plotly-express now reads Polars frames directly via
   narwhals, so the old "`.to_pandas()` first" advice is a fallback, not the default.
 
