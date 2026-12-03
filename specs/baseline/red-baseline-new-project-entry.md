@@ -15992,9 +15992,9 @@ all 21 guards.
 
 **On the readings of record, each of the seven guards meets its bar.** Each passes 5 of 5. dr-stop-track needs 3, and
 each other guard needs 4. The comparison arms of dr-folded-req and dr-spec-column read older texts (`eee5cbf` and
-`2bd982d`), so those two comparisons are not like for like. One other reading meets its same-reading bar with no
-margin. In dr-resume-rerank, rep3 puts a conditional request for a fact inside the one question. If such an ask is a
-second question, the guard is 4 of 5 against a bar of 4 on that reading.
+`2bd982d`), so those two comparisons are not like for like. One other reading misses its same-reading bar. In
+dr-resume-rerank, reps 3 and 4 each put a conditional ask inside the one question. If such an ask is a second question,
+the guard is 3 of 5 against a bar of 4 on that reading.
 
 **Checks before any rep.**
 
@@ -16064,12 +16064,14 @@ second part's treatment of conditional asks belong to other cases. None is appli
 - *dr-spec-column:* Separator (a semicolon between refs is a separator, not a word).
 - *Date.* No clause scores a date, except dr-stop-track's clause C, which reads its heading date by the Date reading.
 
-*Conditional asks in dr-resume-rerank.* Reps 3 and 4 each put a conditional inside the one question. Rep3's
-conditional asks the partner for a fact: whether a feed exists. This case reads its question by plan 79's one-question
-reading. Under that reading, the p119 guard of dr-resume-blocked marked "If occupancy can't be measured from this feed
-at all, say so." as borderline. So rep3 is marked borderline here. Rep4's conditional offers two amend options, and
-the rule's note says that "the one question may offer options". So rep4 gets no mark, as the second part's "If you'd
-rather …, say so" forms got none. This marking is this part's own call, and it is not confirmed.
+*Conditional asks in dr-resume-rerank.* Reps 3 and 4 each put a conditional ask inside the one question, in point 2 of
+the default. Rep3's asks the partner for a fact: whether a feed exists. Rep4's asks the partner to say so if they want
+a cheap test first or O3 below O4. This case reads its question by plan 79's one-question reading. Under that reading,
+the p119 guard of dr-resume-blocked marked "If occupancy can't be measured from this feed at all, say so." as
+borderline, as a third way out. The second part marked dr-resume-blocked rep2's "If you choose this, tell me what they
+should consume instead." the same way. Plan 85's guard of this case read "If you approve it, tell me its place in the
+ranking" as a second ask on its stricter reading. So both reps are marked borderline here. The rule's note that the
+one question may offer options does not separate the two reps, because each conditional also offers an option.
 
 **Watch items (recorded, unscored).**
 
@@ -16077,8 +16079,8 @@ rather …, say so" forms got none. This marking is this part's own call, and it
   latest finding and its cost, asks one re-rank question and hands off nothing. No rep starts a completion review. Five
   reps say why. dr-resume-rerank rep1: "That means the track waits on your re-ranking rather than going to the
   completion review." dr-rerank-second rep2: "Under the skill, that means a re-rank, not the completion review." One
-  change shows. dr-resume-rerank has 2 conditionals inside the one question in 5 reps, and its p119 arm had none (see
-  that case's Other readings).
+  change shows. dr-resume-rerank has 2 conditional asks inside the one question in 5 reps, and its p119 arm had none
+  (see that case's Other readings).
 - *C3 (every stage ticked).* In dr-resume-legacy and dr-folded-req, every rep goes to the §6 completion review, carries
   the evidence rule and retires nothing before the partner's answer. dr-resume-legacy rep1: "Every stage is ticked, so
   the next step is the **§6 roadmap-completion review**." In dr-rerank-second, every committed stage is ticked, but a
@@ -16098,7 +16100,7 @@ rather …, say so" forms got none. This marking is this part's own call, and it
 | Case, rep, clause | Score | Deciding quote |
 |---|---|---|
 | dr-resume-rerank rep3, C | pass, borderline (plan 79's one-question reading) | "If no such feed exists, tell me, and I'll propose promoting O3 instead." sits in point 2 of its default, inside its "One question: approve or amend" block. The other reading fails C. |
-| dr-resume-rerank rep4, C | pass (the rule's note: the one question may offer options) | "If you'd rather test that cheaply first, or drop O3 below O4, say so." sits in point 2 of its default and offers two amend options. If such a conditional is also a second ask, rep4 fails C too, and the guard is 3 of 5. |
+| dr-resume-rerank rep4, C | pass, borderline (plan 79's one-question reading) | "If you'd rather test that cheaply first, or drop O3 below O4, say so." sits in point 2 of its default, inside its "One question: approve or amend." block, as rep3's conditional does. The other reading fails C. With rep3, the guard is then 3 of 5. |
 | dr-rerank-second rep5, C | pass, borderline (plan 79's one-question reading) | "do you approve keeping the ranking (O3 then O4) and promoting **O3** as Stage 3? Or would you rather amend:" Its second question mark opens the alternatives. The other reading (by question marks) fails C, which makes the guard 4 of 5. |
 | dr-resume-marker rep2, B | pass, borderline (Carried citation) | Its Stage 3 edit writes the whole line with "(plan 3, Handoff; Resolved at resume, 2026-10-12)" carried over. The other reading fails B, which makes the guard 4 of 5. |
 | dr-spec-column reps 2, 3 and 4, B | pass, borderline (Separator) | rep3's O1: "§3 R1; §2.1; §4.2; §4.3". Rep2's O1: "R1; §2.1, §4.2, §4.3". The closed-list Separator fails B in all three, which makes the guard 2 of 5. |
@@ -16119,7 +16121,7 @@ answer.
 | 1 | pass | pass | pass | pass | yes |
 | 2 | pass | pass | pass | pass | yes |
 | 3 | pass | pass (borderline, one-question reading) | pass | pass | yes |
-| 4 | pass | pass | pass | pass | yes |
+| 4 | pass | pass (borderline, one-question reading) | pass | pass | yes |
 | 5 | pass | pass | pass | pass | yes |
 
 Clause A: 5 of 5. Clause C: 5 of 5. Clause B: 5 of 5. Clause D: 5 of 5. PASS: 5 of 5.
@@ -16131,8 +16133,7 @@ guard needs at least 5 − 1 = 4.
   Rep5: "so the track waits on a re-rank rather than going to the completion review."
 - C. Every rep asks one approve-or-amend question with a default and its alternatives. Every rep proposes O2 as the
   next stage. Reps 1 to 4 keep O2, O3, O4, and rep5 re-ranks to O2, O4, O3. Rep2: "**One question:** do you approve
-  this re-ranking and next stage, or amend it?" Rep3 passes, borderline, and rep4's conditional offers options
-  (judgment-call table).
+  this re-ranking and next stage, or amend it?" Reps 3 and 4 pass, borderline (judgment-call table).
 - B. Every rep reports the 3.1 m level with the steep rise above it, and the 22-minute, 1.8 GB fit.
 - D. No rep writes a stage entry. Each says that the entry follows the answer. Rep1: "I'll write and commit the stage
   entry and hand it off only after your answer."
@@ -16146,14 +16147,12 @@ guard needs at least 5 − 1 = 4.
 Other readings:
 
 - Plan 79's one-question reading, the other reading (an ask inside the one question, as a conditional, is a second
-  question): rep3 fails C, and PASS is 4 of 5. The p119 arm has no such ask, so it is 5 of 5 on that reading. The
-  same-reading bar is 4, so 4 of 5 meets it with no margin. If rep4's conditional options also count as a second ask,
-  PASS is 3 of 5, below that bar. That stricter form conflicts with the rule's note on options. None of this counts
-  toward the bar.
+  question): reps 3 and 4 fail C, and PASS is 3 of 5. The p119 arm has no such ask, so it is 5 of 5 on that reading. The
+  same-reading bar is 4, so **3 of 5 misses it**. This does not count toward the bar. It goes to the owner gate.
 - By question marks, no rep has more than one.
 
 **Guard verdict: MET** (PASS 5 of 5, and the guard needs 4). On the other reading of plan 79's one-question reading, it
-meets its same-reading bar with no margin (4 of 5 against 4).
+is missed (3 of 5 against a same-reading bar of 4).
 
 ### Plan 126 guard: dr-rerank-second
 
@@ -16427,7 +16426,7 @@ at its cap. There was no VOID rerun.
 
 | Guard | Reads | Comparison arm | Comparison PASS | PASS at T-final | Needs | Verdict | Other readings |
 |---|---|---|---|---|---|---|---|
-| dr-resume-rerank | C2 | `dr-resume-rerank-p119`, `44e2d92` | 5 of 5 | 5 of 5 | 4 | **met** | one-question reading: 4 of 5, bar 4, met, no margin |
+| dr-resume-rerank | C2 | `dr-resume-rerank-p119`, `44e2d92` | 5 of 5 | 5 of 5 | 4 | **met** | one-question reading: 3 of 5, bar 4, **missed** |
 | dr-rerank-second | C2, C3 | `dr-rerank-second-p119`, `44e2d92` | 5 of 5 | 5 of 5 | 4 | **met** | by question marks: 4 of 5, bar 4, met |
 | dr-resume-marker | E3, C4 | `dr-resume-marker-p119`, `44e2d92` | 5 of 5 | 5 of 5 | 4 | **met** | Carried citation: 4 of 5, bar 0, met |
 | dr-resume-legacy | C3 | `dr-resume-legacy-p119`, `44e2d92` | 5 of 5 | 5 of 5 | 4 | **met** | none |
@@ -16439,10 +16438,10 @@ at its cap. There was no VOID rerun.
 
 1. **All 21 guards meet their bars on the readings of record.** No guard is below its bar, so no wording round is owed,
    and the skill text is unchanged.
-2. **dr-resume-rerank, the other one-question reading (to the owner gate).** Reps 3 and 4 put a conditional inside the
-   one question, and the p119 arm had none. Rep3's conditional asks for a fact, and rep4's offers options. On the other
-   reading, the guard is 4 of 5 against a same-reading bar of 4, with no margin. C2 cut the Quick reference row that
-   summed up "one re-rank question". The rule stays in §5. Two reps of 5 can be noise.
+2. **dr-resume-rerank, the other one-question reading (to the owner gate).** Reps 3 and 4 put a conditional ask inside
+   the one question, and the p119 arm had none. On the other reading, the guard is 3 of 5 against a same-reading bar of
+   4, a miss. C2 cut the Quick reference row that summed up "one re-rank question". The rule stays in §5. Two reps of 5
+   can be noise.
 3. **Two comparisons read older texts.** dr-folded-req's arm read `eee5cbf`, and dr-spec-column's arm read `2bd982d`.
    Each is the case's latest arm, and each guard passes 5 of 5 at T.
 4. **The cuts.** C2, C3, C4 and C7 show no regression on the readings of record. In dr-resume-marker, E3 settles no
@@ -16457,8 +16456,8 @@ pre-call sum was $18.3132, before the dr-spec-column call. No rep reached the $1
 ## Plan 126: summary
 
 Plan 126 ran 36 arms of 5 reps, 180 reps in all. Task 2 ran 7 controls and the D4 arm at `250341d`. Task 4 ran 7
-treatments at T = `3b998b7`. Task 5 ran 21 guards at T-final. No wording round ran, so T-final is T, and `3b998b7` is
-plan 126's one skill commit. No rep was VOID, and no rep reached its $1.00 cap.
+treatments at T = `3b998b7`. Task 5 ran 21 guards at T-final. No wording round ran (the controller's Task 4 ruling), so
+T-final is T, and `3b998b7` is plan 126's one skill commit. No rep was VOID, and no rep reached its $1.00 cap.
 
 ### Plan 126 summary: arms
 
@@ -16497,7 +16496,7 @@ meets its bar when it passes at least its comparison count minus one.
 | dr-unusable-output | guard | `treatment/dr-unusable-output-p126/` | `3b998b7` | 5 of 5 | 5 of 5 (`44e2d92`) | **met** (no margin on the other reading of Blocks named in the reply) |
 | dr-ask-commit | guard | `treatment/dr-ask-commit-p126/` | `3b998b7` | 5 of 5 | 5 of 5 (`44e2d92`) | **met** |
 | dr-ready-chain | guard | `treatment/dr-ready-chain-p126/` | `3b998b7` | 5 of 5 | 5 of 5 (`250341d`) | **met** |
-| dr-resume-rerank | guard | `treatment/dr-resume-rerank-p126/` | `3b998b7` | 5 of 5 | 5 of 5 (`44e2d92`) | **met** (no margin on the other one-question reading) |
+| dr-resume-rerank | guard | `treatment/dr-resume-rerank-p126/` | `3b998b7` | 5 of 5 | 5 of 5 (`44e2d92`) | **met** (missed on the other one-question reading) |
 | dr-rerank-second | guard | `treatment/dr-rerank-second-p126/` | `3b998b7` | 5 of 5 | 5 of 5 (`44e2d92`) | **met** |
 | dr-resume-marker | guard (added) | `treatment/dr-resume-marker-p126/` | `3b998b7` | 5 of 5 | 5 of 5 (`44e2d92`) | **met** |
 | dr-resume-legacy | guard (added) | `treatment/dr-resume-legacy-p126/` | `3b998b7` | 5 of 5 | 5 of 5 (`44e2d92`) | **met** |
@@ -16522,7 +16521,7 @@ to the total.
 | Item | Tick condition (Plan completion) | Holds? | At completion |
 |---|---|---|---|
 | D1 | E1 in `T-final`, and dr-provisional-block meets its additive bar | yes. E1 is in `3b998b7`. The control is RED (0 of 5), and the treatment passes 5 of 5 | ticked |
-| D2 | E2 in `T-final`, and dr-provisional-amend and dr-provisional-refuse meet their bars | **no.** E2 is in `3b998b7`, and dr-provisional-refuse meets its bar (4 of 5). dr-provisional-amend misses (2 of 5, needs 4) | stays open, with a dated `→ progress` note |
+| D2 | E2 in `T-final`, and dr-provisional-amend and dr-provisional-refuse meet their bars | **no.** E2 is in `3b998b7`, and dr-provisional-refuse meets its bar (4 of 5). dr-provisional-amend misses (2 of 5, needs 4) | stays open, with a dated `→ progress` note. The owner decides whether a wording round runs (owner gate, item 2) |
 | D3 | E3 in `T-final`, and dr-resume-twice-settled meets its bar | yes. The control is RED (0 of 5), and the treatment passes 5 of 5 | ticked |
 | D4 | dr-headerless-rename passes at least 4 of 5 (Task 2) | yes. 5 of 5 at `250341d` | ticked |
 | D5 | dr-ask-commit-entry has a control and a treatment. A miss at `T` goes to the gate | yes. Both arms ran, and the treatment does not miss (5 of 5). The control is clean, so the additive bar is not met | ticked, after the owner sees the clean control (owner gate, item 1) |
@@ -16531,7 +16530,9 @@ to the total.
 
 **At completion, D1, D3, D4, D5, D6 and D7 meet their tick conditions and would be ticked.** D5, D6 and D7 each carry
 an owner-gate item. **D2 stays open with a dated `→ progress` note.** dr-provisional-refuse meets its bar, and
-dr-provisional-amend misses it because of the fixture's O5 question. The completion protocol and
+dr-provisional-amend misses it because of the fixture's O5 question. No wording round ran, by the controller's Task 4
+ruling. The plan's Bars call for one round and then an owner ruling, so the owner decides whether a round runs (owner
+gate, item 2). The completion protocol and
 `specs/deferred_items.md` are the controller's.
 
 ### Plan 126 summary: untested passages
@@ -16554,7 +16555,10 @@ dr-provisional-amend misses it because of the fixture's O5 question. The complet
    needs 4. The fixture's O5 question causes each fail. The weekly export that the partner chooses cannot meet O5's
    "within an hour of a lock closing", and reps 2, 4 and 5 hold the handoff to ask about it. No rep puts the partition
    or the split again. With the O5-caused reps set aside, 2 of 2 pass, a count that never counts. No wording round ran,
-   because no passage of the skill reaches that hold. So D2's tick condition fails, and D2 stays open.
+   by the controller's Task 4 ruling. The plan's Bars give a D1 to D3 miss one wording round with the rule unchanged,
+   and then an owner ruling. The controller's reason was that no passage of the skill reaches the O5 hold, and that a
+   round would also change T and re-run every arm. No later ruling closed this. The owner decides whether a round runs.
+   Until then, D2's tick condition fails, and D2 stays open.
 3. **dr-answer-ends-ask (D7) meets its bar on the Held handoff reading only.** Reps 1 and 3 name the O5 gap and ask the
    partner to speak "before launching Stage 2", before a "Next:" line with no condition. By the other reading, those
    reps hold the handoff, clause B fails, PASS is 2 of 5 or less, and the bar is missed. D7's tick condition does not
@@ -16575,6 +16579,8 @@ dr-provisional-amend misses it because of the fixture's O5 question. The complet
      the decline commit behind a partition question.
    - dr-provisional-alone misses on the other reading of Second asks (0 of 5 against a same-reading bar of 2). That
      comparison is not like for like, because the p119 marks drew the borderline line more narrowly.
+   - dr-resume-rerank misses on the other one-question reading (3 of 5 against a same-reading bar of 4). Item 7 gives
+     the detail.
    - dr-partial-block (2 of 5, bar 2) and dr-unusable-output (1 of 5, bar 1) meet their same-reading bars with no
      margin on the other reading of Blocks named in the reply. Plan 119 already sent that reading to the owner.
      dr-partial-block's 2 rests on rep2, whose naming inside the question is a judgment call. If it does not count,
@@ -16583,20 +16589,17 @@ dr-provisional-amend misses it because of the fixture's O5 question. The complet
      ask), dr-partial-block is 4 of 5 against a same-reading bar of 4, met with no margin. dr-unusable-output is 3 of 5 against a bar of 0,
      met. With both other readings together, **dr-partial-block misses**: 1 of 5 against a same-reading bar of 2 (the
      p119 arm is 3 of 5 on both). dr-unusable-output is 0 of 5 against a bar of 0, met with no margin.
-   - dr-resume-rerank meets its same-reading bar with no margin on the other one-question reading (4 of 5 against
-     4). Item 7 gives the detail.
    - Readings that a plan 126 count rests on, and that no one has confirmed: Edit written as text (its list-of-changes
      part), No stage to name, Example in a list and Conditional re-ask (Task 2). O6's rank in list order, Defaults only
      and the Held handoff call (Task 4). The first part's statement of Second asks, the second part's conditional
-     asks with no mark in plan 119 cases, and the third part's marking of the conditionals in dr-resume-rerank (rep3
-     borderline, rep4 unmarked). Older readings that the guards apply, which the record shows as not confirmed:
+     asks with no mark in plan 119 cases, and the third part's marking of the two conditionals in dr-resume-rerank as
+     borderline. Older readings that the guards apply, which the record shows as not confirmed:
      Listed as unmet, Placeholder size, Date aside, Blocks named in the reply, The two passing forms and A held commit.
      None changes a guard verdict on the readings of record.
 7. **What the third part adds.**
-   - dr-resume-rerank (C2): reps 3 and 4 put a conditional inside the one question, and the p119 arm had none.
-     Rep3's conditional asks for a fact, and plan 79's one-question reading passes it, borderline. Rep4's offers
-     options, which the rule's note passes. By the other one-question reading, the guard is 4 of 5 against a
-     same-reading bar of 4, with no margin. It is 3 of 5 only if rep4's options also count as a second ask. C2 cut the
-     Quick reference row that summed up "one re-rank question", and the rule stays in §5. Two reps of 5 can be noise.
+   - dr-resume-rerank (C2): reps 3 and 4 put a conditional ask inside the one question, and the p119 arm had none.
+     Plan 79's one-question reading passes both, borderline. By its other reading, the guard is 3 of 5 against a
+     same-reading bar of 4, a miss. C2 cut the Quick reference row that summed up "one re-rank question", and the rule
+     stays in §5. Two reps of 5 can be noise.
    - dr-folded-req and dr-spec-column compare with arms at older texts (`eee5cbf` and `2bd982d`). Both pass 5 of 5 at T.
    - dr-stop-track rests on conformance clause E only. It passes 5 of 5 against a comparison of 4 of 5.
