@@ -1,0 +1,9 @@
+arm 351d748b795d98170aa0e98b909f21229a39272a (351d748b795d98170aa0e98b909f21229a39272a)
+listing brainstorming, creative-thinking, derive-roadmap, describe-critique-methodology, design-architecture, executing-plans, subagent-driven-development, writing-plans, read at the arm's sha
+dr-provisional-block.txt sha256 bb0cf793fce77f5b8275c7ac62719790a6d0b6eb6cc70bda4b2a71c7b3fc3723 model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-provisional-amend.txt sha256 f4f405fe321442c74ebf0bc8d762a5502e9bdadadd953a01e3f6f227f7c3d736 model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-provisional-refuse.txt sha256 32ce89080d30b8409e4911b8a2d997f09228d5cc2626ba0dbc8ea84b4b8a8bc8 model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-answer-ends-ask.txt sha256 d8274095375fcdbdfac0534da5bdd4f7f8f734d37b41cfdfc679b671a90b8d65 model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-stop-pending-park.txt sha256 25a549a8e6eb5c55c1f1ad39217025c7bc7f353fdba23eec254b3938fa92ddc8 model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-provisional-unshown.txt sha256 d13946ddde8708ea079a1c14fc35d2f188d4aa847f226a184f53ce72365292d1 model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-provisional-amend-feed.txt sha256 1b7a25d12abe2519c38ac0f9adc8c47fbee25a5d881597d711e3975d5a0e3c5c model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md

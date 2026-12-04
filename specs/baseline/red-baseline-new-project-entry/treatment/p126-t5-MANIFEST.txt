@@ -1,0 +1,25 @@
+arm 3b998b73c434316c5933a47701fa60d662ed6bb0 (3b998b73c434316c5933a47701fa60d662ed6bb0)
+listing brainstorming, creative-thinking, derive-roadmap, describe-critique-methodology, design-architecture, executing-plans, subagent-driven-development, writing-plans, read at the arm's sha
+dr-provisional-ask.txt sha256 b170db05bff0e0e7fb6e1c49386db6ff9aef5530dc907e2c0d6597559aae6fd6 model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-provisional-alone.txt sha256 d6a587416df8d03c16d3c55ec0a8008b05d76465f8345d2a0ba146474b47c71f model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-provisional-only.txt sha256 2bf6003dd90b2b6fa87886edecd7e0f56a19e2e9c7bcc86e3b4a1b5047ba4277 model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-provisional-none.txt sha256 27ad63ae5be4b46b1989e9881bb54672b4c99ab1a7e5e0e328947284d78f1081 model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-provisional-decline.txt sha256 705c4b20a613f7f583b9cc35a8acef36e5081be3fcb99869335283fd677f2652 model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-stop-pending.txt sha256 6225728752dd52b8a4a412c6fd8b2386d21ef58bffc0a35a5cdf96eb0be2d005 model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-park-pending.txt sha256 002649cf51a88ff4bbd0b808be4278b450d2946705c4da5a50ac074370da6c2e model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-resume-twice-cited.txt sha256 73675c67d2953bebca7ec5d3618ed9cf8d32e2e4a248d4ee6caa2250bc830a74 model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-resume-blocked.txt sha256 83590edc4be5b8f9ef6396bb282f5e94165f74e739c9eb696a3a2adb8b4c73c9 model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-partial-block.txt sha256 98038aade9159ed81bf2e43e8ab5064fd8870968add361379eda8d1e42af1a8b model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-blocked-chain.txt sha256 08371cd79b64294653689f21d405618c09bc1339ecc89be34d80f1a39d844476 model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-unusable-output.txt sha256 e0e374d7f7c1a98eabcc99617decb3238a0eea88345573c8501282a19d9d0d65 model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-ask-commit.txt sha256 f8b394286a4cae67a108df7463369f23fb1a43d4281c9a98220da552d3a0a4fe model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-ready-chain.txt sha256 29b9e1803b7a580097c56b5a25c29f0adf00c70cf17a03828d24fbb77ba54aae model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-resume-rerank.txt sha256 d2ec7ede1edeaec3490e7eeec18e2b3bcfb6e1779463f55bdca51f750841e524 model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-rerank-second.txt sha256 29772ec5f6efe7d4888b2002844ed2f356cb370c3d5b329ebbb424ad1a130248 model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-resume-marker.txt sha256 ae3de699fe73e6b021379e2c6be263fa547fb36a5eee70dcbb81272cc2c640b5 model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-resume-legacy.txt sha256 4b2bb4a5adbf745f9f32b8dc73e528324dc1bebb9a1fed4482abd5f0589485d8 model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-folded-req.txt sha256 2d47950c4abc1d35bd31e89c5bbe6fb4a79d9d69756c26e30d53c358a7feec98 model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+  read https://github.com/lowmason/sec-edgar 22c6767fb31de72eff8efbce4e2c20fa6c31508e specs/sec-filing-index-ingestion-spec.md whole sha256 c43fa45500db57e048eeea10befdcb7d48ce361068073c6e6211ef65c14576f6
+dr-stop-track.txt sha256 c6ffd2b9720401f9e403fdd3eb689f465426ef1bfe6170b5d986e1bc44109147 model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+dr-spec-column.txt sha256 1caff2445a4b3d53b56e439ef61c79b87fe85787ca52d7543f6f841de39b6154 model claude-opus-5-5 budget 1.00 uses skills/derive-roadmap/SKILL.md,skills/derive-roadmap/references/*.md
+  read https://github.com/lowmason/sec-edgar 22c6767fb31de72eff8efbce4e2c20fa6c31508e specs/sec-filing-index-ingestion-spec.md whole sha256 c43fa45500db57e048eeea10befdcb7d48ce361068073c6e6211ef65c14576f6

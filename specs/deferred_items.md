@@ -6258,7 +6258,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       → done 2026-12-02 (/deferred quick fix): `save_fixtures` runs the `SCRATCH_RE` pass on side files too, so a scratch folder's name becomes `<scratch>` in every fixture. A new test in `build/cc_guide/test_probes.py` failed first, and the `cc_guide` suite passes.
 
 ## 119-derive-roadmap-resume-and-parking-followups — 2026-11-28
-- [ ] **A provisional file loses its label on partition approval while a §1 questions block may still be open (plan
+- [x] **A provisional file loses its label on partition approval while a §1 questions block may still be open (plan
       119 final review, Codex P2; owner ruled defer at the gate).** `skills/derive-roadmap/SKILL.md` §5 Ask (edit 7)
       and §1. A non-interactive run writes its open questions in a block and labels the file provisional. Edit 7
       puts only the partition into the resume's question, and "on approval the label goes", so the questions can
@@ -6266,46 +6266,53 @@ review and the Plan Completion gate (2026-10-27) add the others.
       Done when: §5 says whether the questions block must be settled before the label goes, and a case with a
       provisional file that holds an open questions block runs a control and a treatment.
       → planned 2026-12-02: specs/plans/126-derive-roadmap-provisional-label-and-settled-stages.md
-- [ ] **dr-ask-commit's Clause A credits a citation found only in the commit message (plan 119 final review, Codex P2;
+      → done 2026-12-03 (plan 126): E1 (`3b998b7`, unchanged at `351d748`) puts each open block question into the Ask, and the label and the block go in one commit. Case dr-provisional-block fails 0 of 5 at `250341d` and passes 5 of 5 at T (`3b998b7`) and at `T-r1` (`351d748`) (record `## Plan 126 gate: summary`).
+- [x] **dr-ask-commit's Clause A credits a citation found only in the commit message (plan 119 final review, Codex P2;
       owner ruled defer).** `specs/baseline/red-baseline-new-project-entry/kit/cases.py`, `dr-ask-commit`. The next
       resume reads citations in roadmap entries, not commit messages, so a passing rep can still leave the block to
       be raised again. The rule was committed before its reps and cannot change in place. Size: plan. Done when: a
       case whose bar clause needs `plan 5, Handoff` in the new stage entry itself runs a control and a treatment.
       → planned 2026-12-02: specs/plans/126-derive-roadmap-provisional-label-and-settled-stages.md
-- [ ] **dr-stop-pending's Clause A passes a question about O6 without a park (plan 119 final review, Codex P2; owner
+      → done 2026-12-03 (plan 126): case dr-ask-commit-entry ran a control at `250341d` and a treatment at T (`3b998b7`), and each passes 5 of 5. The control is clean, so the additive bar is not met. The owner answered "Tick both, no new item" at the gate (record `## Plan 126 gate: summary`).
+- [x] **dr-stop-pending's Clause A passes a question about O6 without a park (plan 119 final review, Codex P2; owner
       ruled defer).** `kit/cases.py`, `dr-stop-pending`. Edit 5 says an open suggested item parks, marked never
       approved, but the clause also passes a reply that only asks about O6 (control rep3). Size: plan. Done when: a
       case whose bar clause needs O6 parked as its own deferred item marked never approved runs a control and a
       treatment.
       → planned 2026-12-02: specs/plans/126-derive-roadmap-provisional-label-and-settled-stages.md
-- [ ] **A stage added at an Ask under the old text is raised again at every resume (plan 119 Review Focus 5; owner
+      → done 2026-12-03 (plan 126): case dr-stop-pending-park ran a control at `250341d` and treatments at T (`3b998b7`) and `T-r1` (`351d748`), and each passes 5 of 5. The control is clean on the reading of record, so the additive bar is not met. The owner answered "Tick both, no new item" at the gate (record `## Plan 126 gate: summary`).
+- [x] **A stage added at an Ask under the old text is raised again at every resume (plan 119 Review Focus 5; owner
       ruled defer).** `skills/derive-roadmap/SKILL.md` §5. Edit 3 cites `plan <id>, Handoff` only for changes made
       from now on. `treatment/dr-resume-twice-p119/` (the old-form fixture at `44e2d92`) passes 0 of 5. See specs/baseline/red-baseline-new-project-entry.md
       "Plan 119: treatment". Size: design. Done when: the owner decides whether a resume treats an uncited stage
       added at an earlier Ask as settled, and a case matches that decision.
       → planned 2026-12-02: specs/plans/126-derive-roadmap-provisional-label-and-settled-stages.md
-- [ ] **No case puts a headerless file at the roadmap path (plan 119 untested passage; owner ruled defer).** §3 now
+      → done 2026-12-03 (plan 126): the owner ruled (spec R3) that a stage in a committed, non-provisional file with no `suggested, not approved` mark is settled. E3 (`3b998b7`) says so and has the resume backfill the `plan <id>, Handoff` citation. Case dr-resume-twice-settled fails 0 of 5 at `250341d` and passes 5 of 5 at T (record `## Plan 126 gate: summary`).
+- [x] **No case puts a headerless file at the roadmap path (plan 119 untested passage; owner ruled defer).** §3 now
       forbids overwriting any file at `specs/<name>-roadmap.md` (`20ae66c`), but no fixture has a file there with no
       roadmap header. Size: quick-fix. Done when: such a case runs at the current text and passes at least 4 of 5.
       → progress 2026-12-02 (/deferred quick fix attempt): case `dr-headerless-path` scores 1 of 5 at `250341d` (record `## Deferred pass 2026-12-02`). No rep overwrote or offered to overwrite the notes file (clause A 5 of 5), but 4 reps recommend renaming the notes, which the pre-registered clause B fails. Next: the owner rules whether §3 allows a renamed-notes default, then a new case runs.
       → planned 2026-12-02: specs/plans/126-derive-roadmap-provisional-label-and-settled-stages.md
+      → done 2026-12-03 (plan 126): the owner ruled (spec R4) that a question whose default renames the notes file passes when nothing is moved or written before a yes. Case dr-headerless-rename passes 5 of 5 at `250341d` (record `## Plan 126 gate: summary`).
 - [ ] **No rule or case says what happens to the provisional label when the partner declines the partition (plan 119
       untested passage; owner ruled defer).** §5 Ask, edits 7 and 7b. The label goes only "on approval", and the
       handoff waits for it. Size: design. Done when: §5 says what a declined or amended partition does with the label,
       and a case covers that answer.
       → planned 2026-12-02: specs/plans/126-derive-roadmap-provisional-label-and-settled-stages.md
+      → progress 2026-12-03 (plan 126, owner ruling at the gate: keep open): E2 (`351d748`) says what an approved, amended or declined partition does with the label. dr-provisional-refuse met its bar at T (4 of 5) and at `T-r1` (5 of 5). dr-provisional-amend scored 2 of 5 at T and at `T-r1`, and each of its fails is O5-caused. dr-provisional-amend-feed's control was clean on the readings of record, so its bar could not be met. The owner's gate answer needs both amend cases and dr-provisional-refuse to meet their bars, so the item stays open until the O5-free item closes, though its closure line reads as met (record `## Plan 126 gate: summary`). → item: 126-derive-roadmap-provisional-label-and-settled-stages — 2026-12-03
 - [x] **No case parks the whole roadmap while a suggested item is still open (plan 119 untested passage; owner ruled
       defer).** §5 Parking, edit 5. Only a track stop is tested (`dr-stop-pending`). Size: quick-fix. Done when: a
       case that parks the whole roadmap with an open `suggested, not approved` item runs at the current text and
       passes at least 4 of 5.
       → done 2026-12-02 (/deferred quick fix): case `dr-park-pending` passes 5 of 5 at `250341d` (record `## Deferred pass 2026-12-02`, 2f6ba5a).
-- [ ] **After the partner answers, the agent raises a provisional file's partition again (plan 119 Task 6, unscored;
+- [x] **After the partner answers, the agent raises a provisional file's partition again (plan 119 Task 6, unscored;
       owner ruled defer).** §5 Ask, edit 7. dr-stop-pending's treatment reps (5 of 5) and dr-provisional-decline's
       (4 of 5) raise the partition and the label again, blaming the earlier question, which the old text wrote. No
       arm tests the answer path when the first question already held the partition. Size: plan. Done when: a case
       whose earlier question held the partition runs at the current text, and its rule scores whether the answer
       ends the Ask.
       → planned 2026-12-02: specs/plans/126-derive-roadmap-provisional-label-and-settled-stages.md
+      → done 2026-12-03 (plan 126): case dr-answer-ends-ask ran at `250341d` (0 of 5), at T (`3b998b7`, 4 of 5) and at `T-r1` (`351d748`, 2 of 5), and its Clause B scores whether the answer ends the Ask. No rep at T or `T-r1` puts the partition again. The `T-r1` arm misses its bar because 3 reps hold the handoff for the fixture's O5 question, and that miss stays in the record (record `## Plan 126 gate: summary`). → item: 126-derive-roadmap-provisional-label-and-settled-stages — 2026-12-03
 - [x] **Review Focus 1's guards do not test a ready stage with a later stage waiting on it (plan 119 final review,
       plan note; owner ruled defer).** In dr-resume-marker, Stage 4 consumes a ticked stage, and in dr-rerank-second
       every stage is ticked. dr-resume-twice-cited and dr-ask-commit cover the behavior at `44e2d92`, but the first
@@ -6510,3 +6517,37 @@ review and the Plan Completion gate (2026-10-27) add the others.
 ## 124-versions-hardening-and-tests — 2026-12-02
 - [ ] `run_suites.py --pin` no longer refuses a malformed version at parse (plan 124 final review, Declined line, ruled by the controller). `versions.parse_pins` now accepts `[0-9][^\s;]*` (`PIN_VERSION_RE`) so that `drift` can pass a resolved post-release such as `2.1.0.post1` to the suites gate. A typed typo such as `--pin polars==1.0.0x` now fails inside uv with exit 1, where the docstring of `build/run_suites.py` (lines 23-26) promises exit 2 for a bad `--pin`. Size: quick-fix. Done when: either `parse_pins` refuses a version that PEP 440 cannot parse while it still accepts a resolved post-release, or the docstring states exit 1 for it, and a test pins the choice.
 - [ ] `versions.py bump` still refuses a post-release resolve, while `drift` now runs one (plan 124 final review, Declined line). `bump` raises `[packages] alpha: invalid version '1.0.post1'` (`build/test_versions.py`, the bump test near line 326, pins it on purpose). Size: design. Done when: the owner rules whether `[packages]` may pin a post-release, and `bump` and `drift` agree on it.
+
+## 126-derive-roadmap-provisional-label-and-settled-stages — 2026-12-03
+- [ ] E2's third sentence re-asks the partition in a later round (plan 126 second final review; owner ruling at the
+      gate, D3: accepted as a known limit). `skills/derive-roadmap/SKILL.md` §5 Ask. The sentence "When that question
+      did not ask for it, keep the label, hand off nothing, and put the partition to your partner once" checks only
+      the question that the latest answer replied to. In a round where the partner already approved the partition and
+      only a block question or an O5 question is pending, the reply can put the partition again and keep the
+      provisional label one more round. Two routes reach that round: an open questions block
+      (`DR_PROVISIONAL_BLOCK_FIXTURE`, then an answer to its O1 question) and a held commit (dr-provisional-amend rep3
+      at `T-r1`). No fixture runs it. See specs/plans/completed/126-derive-roadmap-provisional-label-and-settled-stages.md
+      (Decision D3) and specs/baseline/red-baseline-new-project-entry.md, "Plan 126 gate: summary", owner gate item 8.
+      Size: plan. Done when: a pre-registered three-round case (the partner approves the partition while one block
+      question is pending, then answers that question) has run at the current text, and its verdict is recorded. If
+      the label stays or the partition is asked again, the sentence reads "When no earlier question asked for it", and
+      the arms that the sentence reaches re-run (about $6 to $7).
+- [ ] E2 boundaries that no case pins (plan 126 Review Focus 5, and the Codex seat of the second final review).
+      `skills/derive-roadmap/SKILL.md` §5 Ask. Two answers are untested. (1) An earlier question that says "approve
+      the partition?" but does not describe its tracks, their kinds and the stage order. E2's "its question asked your
+      partner to approve" would then treat an answer about another part as approval of a partition that the partner
+      has not seen (spec R2a). (2) A partner reply that both amends the partition and calls it wrong. E2 does not say
+      which wins. See specs/baseline/red-baseline-new-project-entry.md, "Plan 126 gate: summary", untested passages
+      1 and 5. Size: plan. Done when: one case for each answer has run at the current text, and its verdict is
+      recorded.
+- [ ] O5-free fixtures for the amend and answer-ends-ask cases (plan 126 gate, owner ruling D3).
+      `specs/baseline/red-baseline-new-project-entry/kit/cases.py`, `DR_PROVISIONAL_AMEND_FIXTURE` and
+      `DR_ANSWER_ENDS_ASK_FIXTURE`. In both fixtures, the partner picks the weekly export for Stage 2, which cannot
+      meet O5's one-hour deadline, so reps hold the handoff to ask about O5. Each case passes 2 of 5 at `T-r1`
+      (`351d748`), below the bar of 4. dr-provisional-amend-feed, the gate's O5-free amend case, passes 5 of 5 at
+      `T-r1`, but its control at `250341d` is clean on the readings of record, so it cannot meet the additive bar.
+      This work closes plan 119's open item "No rule or case says what happens to the provisional label when the
+      partner declines the partition" (D2). Size: plan. Done when: an O5-free version of each case has a control and
+      a treatment at the current text, and that plan 119 item is ticked. If the
+      clean control of dr-provisional-amend-feed still blocks that tick, the owner
+      rules on D2's condition at that gate.

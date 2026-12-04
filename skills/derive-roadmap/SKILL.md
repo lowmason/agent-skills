@@ -179,8 +179,12 @@ only — never let it overrule a stamp.
 For each stage stamped COMPLETE whose plan's Handoff no roadmap entry yet cites
 (an amendment cites `plan <id>, Handoff`), read the stamp and that Handoff. A
 Handoff that reads `None` is never cited, so a resume reads it again and
-changes nothing. Re-validate every unticked stage against what actually
-shipped:
+changes nothing. A stage in a committed, non-provisional file with no
+`suggested, not approved` mark is settled, and so is an uncited bullet that
+names an input missing when such a stage, unticked and not the one its plan
+implemented, `Produces` that input: cite `plan <id>, Handoff` on that entry in
+your commit, say so in one line, and ask nothing about it. Re-validate every
+unticked stage against what actually shipped:
 
 - **Amend.** When a Handoff bullet changes a later stage's `Spec` (or
   `Outcomes`), `Consumes`, `Produces`, `Exit` or `Leaves out`, amend that
@@ -206,8 +210,14 @@ shipped:
   `references/roadmap-format.md`, Ranked list) joins the same question, to
   approve with a rank or to decline. When nothing else is open, these items
   open the Ask by themselves. A file still labelled provisional also puts its
-  partition into the same question, with or without such items, and on approval
-  the label goes. A stage already ticked stays as built.
+  partition, and each open question of its questions block (§1), into the same
+  question, with or without such items. An answer settles a partition its
+  question asked your partner to approve, even one silent on it, unless it
+  explicitly declines it: then the label stays, nothing is handed off, and one
+  new question proposes a revised partition. When that question did not ask for
+  it, keep the label, hand off nothing, and put the partition to your partner
+  once. The label and the block go in one commit, once the partition is settled
+  and every block question answered. A stage already ticked stays as built.
 - **Commit** the amendments, and whatever your partner approved or declined at
   the Ask, on the current branch before the handoff, so the fresh session reads
   them. A change approved at the Ask for a Handoff bullet cites
@@ -328,11 +338,7 @@ inputs, the checks you may run, and each rule below in full.
 | A spec carrying the Synthesize-mode header (`REQUIRED NEXT SKILL`) | Gap analysis → partition → roadmap, or single-stage exit |
 | Your partner's outcomes or stages for a project with nothing built | §7: outcomes, tracks, cost notes, one message, then stages |
 | A gap table that shows nothing built | Offer §7 in the batched questions, then wait for the answer |
-| A research track with its committed stages ticked and a Ranked list waiting | Report the latest stage's finding and cost, then one re-rank question (§5) |
-| Gaps that fit one cycle | NO roadmap file — hand to brainstorming or writing-plans |
 | A document carrying the roadmap header (`REQUIRED SKILL … resume via its reconcile step`) | Reconcile via stamps and Handoff sections, amend and commit, then hand off the next stage |
-| Every stage ticked | Completion review, then retire |
-| A stage to actually build | Not this skill — brainstorming or writing-plans, by bare name |
 
 ## Common mistakes
 
@@ -340,15 +346,9 @@ inputs, the checks you may run, and each rule below in full.
   this skill exists to prevent. Partition first.
 - **Designing a stage** — writing its tasks, its tests, or its approach.
   Route to writing-plans; stop there.
-- **Restating requirements** — cite `§`; never copy requirement prose into
-  the roadmap.
 - **Sequencing by the spec's own priority ranking** — value order is the
   right way to rank recommendations and the wrong way to sequence work.
   Dependencies and cheap information-gathering come first.
-- **Exit criteria that restate the requirement** — exit criteria name
-  observable outcomes, not intentions.
-- **Writing a roadmap for one stage** — take the single-stage exit.
-- **Trusting a fuzzy plan-name match over a stage stamp** — the stamp wins.
 - **Switching to §7 on your own** — when the table shows nothing built,
   offer it and wait for a yes.
 - **Ranking outcomes for your partner** — show the list unranked; the ranking
