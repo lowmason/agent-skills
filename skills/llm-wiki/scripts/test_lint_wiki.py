@@ -925,7 +925,10 @@ def test_summary_at_80_chars_is_silent_and_81_warns(tmp_path):
 
 @pytest.mark.parametrize('bad', ['SA vs NSA: one series twice',
                                  'one series #twice',
-                                 '[x] stored twice'])
+                                 '[x] stored twice',
+                                 '`polars` lazy frames',
+                                 '*starred* note',
+                                 '- a list item'])
 def test_summary_that_breaks_yaml_warns(tmp_path, bad):
   root = make_wiki(tmp_path)
   write_page(root, 'samplers/x.md', _concept_fm(summary=bad))

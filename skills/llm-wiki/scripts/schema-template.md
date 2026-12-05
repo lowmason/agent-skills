@@ -40,9 +40,10 @@ Per-type keys:
 
 Optional key `summary:` — a concept or synthesis page's description in a few
 words, at most 80 characters, shown by a Dataview map such as a root `Maps.md`.
-Plain text: no `:`, no `#`, no leading `[`, because Obsidian parses frontmatter as
-real YAML. Write it whenever a concept or synthesis page is created or its
-scope changes. Lint warns when it is missing, too long, or not plain text;
+Plain text: no `:` or `#`, and no leading YAML sigil (a bracket, brace,
+backtick, quote, `*`, `&`, `!`, `|`, `>`, `@`, `%` or `- `), because Obsidian
+parses frontmatter as real YAML. Write it whenever a concept or synthesis page
+is created or its scope changes. Lint warns when it is missing, too long, or not plain text;
 it never errors, and source pages do not carry it.
 
 ### Quarantine rule (load-bearing)

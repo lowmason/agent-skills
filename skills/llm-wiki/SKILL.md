@@ -146,5 +146,7 @@ deferred items) into a `raw/specs/` digest. Supervised; one repo at a time.
 ## Attribution
 
 Pattern from Andrej Karpathy's LLM-wiki idea file; the per-claim citation-audit
-form is simplified from `kfchou/wiki-skills`. This skill's prose and its bundled
+form is simplified from `kfchou/wiki-skills`; the `summary:` key for Dataview
+topic maps follows the maps-of-content idea in Eric J. Ma's four-pillar Obsidian
+wiki post (term from Nick Milo). This skill's prose and its bundled
 scripts are original work.

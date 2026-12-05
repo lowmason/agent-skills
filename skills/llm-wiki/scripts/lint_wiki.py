@@ -124,10 +124,13 @@ def check_frontmatter_schema(root, pages):
 
 SUMMARY_MAX = 80
 # Characters this hand parser accepts but a real YAML parser (Dataview reads
-# the same frontmatter) does not: ':' opens a mapping, '#' a comment, and a
-# leading '[' a flow sequence. A summary carrying one renders blank or breaks
-# the page's whole frontmatter in Obsidian, so it is flagged here.
-SUMMARY_YAML_HAZARD_RE = re.compile(r'[:#]|^\[')
+# the same frontmatter) does not: ':' opens a mapping and '#' a comment
+# anywhere; at the start, '[' '{' open flow collections, '`' '@' '%' are
+# reserved, '*' '&' '!' are alias, anchor and tag sigils, '|' '>' block
+# scalars, quotes open a quoted scalar, and '- ' a sequence entry. A summary
+# carrying one renders blank or breaks the page's whole frontmatter in
+# Obsidian, so it is flagged here.
+SUMMARY_YAML_HAZARD_RE = re.compile(r'''[:#]|^[\[{`@%*&!|>'"]|^- ''')
 
 
 def check_summaries(root, pages):
@@ -145,7 +148,7 @@ def check_summaries(root, pages):
       findings.append(('WARN', rel, 'summary: missing'))
     elif isinstance(summary, list) or SUMMARY_YAML_HAZARD_RE.search(summary):
       findings.append(
-        ('WARN', rel, "summary: not plain YAML text (no ':', '#' or leading '[')"))
+        ('WARN', rel, "summary: not plain YAML text (no ':' or '#', no leading YAML sigil)"))
     elif len(summary) > SUMMARY_MAX:
       findings.append(
         ('WARN', rel, f'summary: {len(summary)} chars, over {SUMMARY_MAX}'))
