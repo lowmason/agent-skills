@@ -122,6 +122,36 @@ def check_frontmatter_schema(root, pages):
   return findings
 
 
+SUMMARY_MAX = 80
+# Characters this hand parser accepts but a real YAML parser (Dataview reads
+# the same frontmatter) does not: ':' opens a mapping, '#' a comment, and a
+# leading '[' a flow sequence. A summary carrying one renders blank or breaks
+# the page's whole frontmatter in Obsidian, so it is flagged here.
+SUMMARY_YAML_HAZARD_RE = re.compile(r'[:#]|^\[')
+
+
+def check_summaries(root, pages):
+  '''WARN on a concept or synthesis page whose summary: is missing, too long,
+  or not plain YAML text. A warning, not an error: summary feeds the Dataview
+  maps only, and a wiki without summaries is still a valid wiki.'''
+  findings = []
+  for p in pages:
+    fm = parse_frontmatter(p.read_text())
+    if fm is None or fm.get('type') not in ('concept', 'synthesis'):
+      continue
+    rel = str(p.relative_to(root))
+    summary = fm.get('summary')
+    if not summary:
+      findings.append(('WARN', rel, 'summary: missing'))
+    elif isinstance(summary, list) or SUMMARY_YAML_HAZARD_RE.search(summary):
+      findings.append(
+        ('WARN', rel, "summary: not plain YAML text (no ':', '#' or leading '[')"))
+    elif len(summary) > SUMMARY_MAX:
+      findings.append(
+        ('WARN', rel, f'summary: {len(summary)} chars, over {SUMMARY_MAX}'))
+  return findings
+
+
 def _link_target(dest):
   '''The path part of a link destination, without a CommonMark title.
 
@@ -413,6 +443,7 @@ def run_checks(root):
   findings = []
   pages = discover_pages(root)
   findings += check_frontmatter_schema(root, pages)
+  findings += check_summaries(root, pages)
   findings += check_index_parity(root, pages)
   findings += check_links(root, pages)
   findings += check_quarantine(root, pages)
