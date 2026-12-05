@@ -79,15 +79,21 @@ REQUIRED_FILES = (
 # Structural + infra seeds, byte-for-byte from the reference wiki except: the
 # personal `## samplers` / `## nowcasting` topic headings are dropped from the
 # index, and the word 'Personal' is dropped from the README lead. § is the
-# section sign; written as UTF-8 to match the reference bytes exactly.
+# section sign; written as UTF-8 to match the reference bytes exactly. Each
+# structural file opens with a title-only frontmatter block, so a Dataview
+# link(file.path, title) shows its name; with no type: it stays out of every
+# page query, and lint skips it as STRUCTURAL.
 SEED_FILES = {
   'wiki/index.md':
+    '---\ntitle: Wiki index\n---\n\n'
     '# Wiki index\n\nOne line per page, grouped by topic. '
     'See SCHEMA.md §index.\n',
   'wiki/log.md':
+    '---\ntitle: Operation log\n---\n\n'
     '# Operation log\n\nAppend-only. Grammar: '
     '`## [YYYY-MM-DD] <op> | <subject> | <note>`. See SCHEMA.md §log.\n',
   'wiki/open-questions.md':
+    '---\ntitle: Open questions\n---\n\n'
     '# Open questions\n\nContradictions and gaps awaiting resolution. '
     'See SCHEMA.md §contradictions.\n',
   'README.md':
