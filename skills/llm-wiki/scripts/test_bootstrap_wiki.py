@@ -238,3 +238,18 @@ def test_seeded_schema_documents_locator_vocabulary(tmp_path):
   assert 'A position opens with' in schema
   assert 'is prose, not a citation' in schema
   assert 'four-digit year' in schema
+
+
+@pytest.mark.parametrize('rel, title', [
+  ('wiki/index.md', 'Wiki index'),
+  ('wiki/log.md', 'Operation log'),
+  ('wiki/open-questions.md', 'Open questions'),
+])
+def test_structural_seeds_carry_a_title_for_dataview(tmp_path, rel, title):
+  '''A title-only frontmatter block lets a Dataview link(file.path, title)
+  show the name; with no type: the file stays out of page queries.'''
+  root = tmp_path / 'wiki'
+  assert bw.main([str(root)]) == 0
+  text = (root / rel).read_text()
+  assert text.startswith(f'---\ntitle: {title}\n---\n\n# {title}\n')
+  assert 'type:' not in text.split('---')[1]
