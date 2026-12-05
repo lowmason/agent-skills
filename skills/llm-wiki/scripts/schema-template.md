@@ -16,6 +16,7 @@ type: concept            # source | concept | synthesis
 status: unverified       # unverified | verified
 topics: [samplers]
 cites: [sources/robnik-2022-mclmc]   # concept/synthesis only
+summary: energy-conserving sampler with no step-size tuning   # concept/synthesis
 updated: 2026-07-22
 ---
 ```
@@ -36,6 +37,14 @@ Per-type keys:
   `cites`, not `raw`.
 - `type: synthesis` — a comparison, decision, or filed-back answer spanning
   sources. Carries `cites`, not `raw`.
+
+Optional key `summary:` — a concept or synthesis page's description in a few
+words, at most 80 characters, shown by a Dataview map such as a root `Maps.md`.
+Plain text: no `:` or `#`, and no leading YAML sigil (a bracket, brace,
+backtick, quote, `*`, `&`, `!`, `|`, `>`, `@`, `%` or `- `), because Obsidian
+parses frontmatter as real YAML. Write it whenever a concept or synthesis page
+is created or its scope changes. Lint warns when it is missing, too long, or not plain text;
+it never errors, and source pages do not carry it.
 
 ### Quarantine rule (load-bearing)
 

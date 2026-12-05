@@ -867,3 +867,77 @@ def test_index_lines_differing_only_by_fragment_are_a_duplicate(tmp_path):
              '- [a](sources/a.md#method) — s · 1 · verified · 2026-07-22'])
   assert any(f[0] == 'ERROR' and 'duplicate' in f[2].lower()
              for f in lint_wiki.run_checks(root))
+
+
+# --- summary: the condensed description that Dataview maps show -------------
+
+def _concept_fm(**extra):
+  fm = {'title': 'X', 'type': 'concept', 'status': 'unverified',
+        'topics': '[samplers]', 'cites': '[sources/a]',
+        'updated': '2026-07-22'}
+  fm.update(extra)
+  return fm
+
+
+def _summary_findings(root):
+  return [f for f in lint_wiki.run_checks(root) if 'summary' in f[2]]
+
+
+def test_concept_without_summary_warns(tmp_path):
+  root = make_wiki(tmp_path)
+  write_page(root, 'samplers/x.md', _concept_fm())
+  found = _summary_findings(root)
+  assert [f[0] for f in found] == ['WARN']
+  assert 'missing' in found[0][2]
+
+
+def test_synthesis_without_summary_warns(tmp_path):
+  root = make_wiki(tmp_path)
+  write_page(root, 'samplers/x.md', _concept_fm(type='synthesis'))
+  assert [f[0] for f in _summary_findings(root)] == ['WARN']
+
+
+def test_source_without_summary_is_silent(tmp_path):
+  root = make_wiki(tmp_path)
+  write_page(root, 'sources/a.md',
+             {'title': 'A', 'type': 'source', 'status': 'verified',
+              'topics': '[samplers]', 'raw': 'raw/samplers/a.pdf',
+              'updated': '2026-07-22'})
+  assert _summary_findings(root) == []
+
+
+def test_good_summary_is_silent(tmp_path):
+  root = make_wiki(tmp_path)
+  write_page(root, 'samplers/x.md',
+             _concept_fm(summary='how BLS adds business births and deaths'))
+  assert _summary_findings(root) == []
+
+
+def test_summary_at_80_chars_is_silent_and_81_warns(tmp_path):
+  root = make_wiki(tmp_path)
+  write_page(root, 'samplers/x.md', _concept_fm(summary='a' * 80))
+  assert _summary_findings(root) == []
+  write_page(root, 'samplers/x.md', _concept_fm(summary='a' * 81))
+  found = _summary_findings(root)
+  assert [f[0] for f in found] == ['WARN']
+  assert '80' in found[0][2]
+
+
+@pytest.mark.parametrize('bad', ['SA vs NSA: one series twice',
+                                 'one series #twice',
+                                 '[x] stored twice',
+                                 '`polars` lazy frames',
+                                 '*starred* note',
+                                 '- a list item'])
+def test_summary_that_breaks_yaml_warns(tmp_path, bad):
+  root = make_wiki(tmp_path)
+  write_page(root, 'samplers/x.md', _concept_fm(summary=bad))
+  found = _summary_findings(root)
+  assert [f[0] for f in found] == ['WARN']
+  assert 'YAML' in found[0][2]
+
+
+def test_summary_warning_never_fails_a_default_run(tmp_path):
+  root = make_wiki(tmp_path)
+  write_page(root, 'samplers/x.md', _concept_fm())
+  assert not any(f[0] == 'ERROR' for f in _summary_findings(root))

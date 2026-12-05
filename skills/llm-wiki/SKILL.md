@@ -13,7 +13,7 @@ license: MIT
 compatibility: Requires uv to run bundled scripts (dependencies are declared inline); Python 3.11+.
 metadata:
   author: Lowell Mason
-  version: "1.2"
+  version: "1.3"
 ---
 
 # llm-wiki
@@ -67,7 +67,8 @@ this skill stays generic — a second wiki can reuse it unchanged.
 2. New concept page only for an entity linked from ≥2 pages; ceiling one new
    concept page per ingest without explicit approval.
 3. On approval: write the source page; apply concept edits (each new claim
-   carries an inline locator `[slug §x]`); update `index.md`; append to `log.md`.
+   carries an inline locator `[slug §x]`); give each new concept page a
+   `summary:` (see `SCHEMA.md`); update `index.md`; append to `log.md`.
 4. Write-time contradiction → keep both claims, append to `open-questions.md`.
 5. **Cadence:** grep `log.md`; if ≥5 ingests since the last `lint-semantic`
    entry, or that entry is >30 days old, say so and offer to run one now.
@@ -92,8 +93,8 @@ this skill stays generic — a second wiki can reuse it unchanged.
    is a coverage gap worth an `open-questions.md` entry.
 3. **File-back only** when the answer synthesizes ≥2 sources or records a
    decision; simple lookups are never filed. Filed pages are `type: synthesis`,
-   `status: unverified`. If a needed source page is unverified, verification is
-   the visible prerequisite.
+   `status: unverified`, with a `summary:`. If a needed source page is
+   unverified, verification is the visible prerequisite.
 
 ### lint
 1. **Mechanical:** run `uv run $LLM_WIKI_ROOT/scripts/lint_wiki.py` (add
@@ -145,5 +146,7 @@ deferred items) into a `raw/specs/` digest. Supervised; one repo at a time.
 ## Attribution
 
 Pattern from Andrej Karpathy's LLM-wiki idea file; the per-claim citation-audit
-form is simplified from `kfchou/wiki-skills`. This skill's prose and its bundled
+form is simplified from `kfchou/wiki-skills`; the `summary:` key for Dataview
+topic maps follows the maps-of-content idea in Eric J. Ma's four-pillar Obsidian
+wiki post (term from Nick Milo). This skill's prose and its bundled
 scripts are original work.
