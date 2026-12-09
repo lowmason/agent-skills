@@ -941,3 +941,147 @@ def test_summary_warning_never_fails_a_default_run(tmp_path):
   root = make_wiki(tmp_path)
   write_page(root, 'samplers/x.md', _concept_fm())
   assert not any(f[0] == 'ERROR' for f in _summary_findings(root))
+
+
+# --- open-questions.md `## Resolved` section ---------------------------------
+
+def _source(root, stem, status):
+  write_page(root, f'sources/{stem}.md',
+             {'title': stem, 'type': 'source', 'status': status,
+              'topics': '[samplers]', 'raw': f'raw/samplers/{stem}.pdf',
+              'updated': '2026-07-22'})
+
+
+def _write_oq(root, open_entries, resolved_entries=None):
+  lines = ['---', 'title: Open questions', '---', '', '# Open questions', '',
+           'Contradictions and gaps awaiting resolution.', '']
+  lines += open_entries
+  if resolved_entries is not None:
+    lines += ['', '## Resolved', '',
+              'Entries settled by a verified source page.', '']
+    lines += resolved_entries
+  (root / 'wiki/open-questions.md').write_text('\n'.join(lines) + '\n')
+
+
+def _resolved_findings(root):
+  return lint_wiki.check_resolved_questions(root)
+
+
+def test_resolved_entry_with_verified_locator_is_clean(tmp_path):
+  root = make_wiki(tmp_path)
+  _source(root, 'smith-2024-qcew', 'verified')
+  _write_oq(root, [], [
+    '- 2026-07-24 — QCEW print count: unknown. Resolved 2026-12-09: the '
+    'revisions page states it [smith-2024-qcew §Overview].'])
+  assert _resolved_findings(root) == []
+
+
+def test_no_resolved_section_is_clean(tmp_path):
+  root = make_wiki(tmp_path)
+  _write_oq(root, ['- 2026-07-24 — open gap [nobody-2024-x §1].'])
+  assert _resolved_findings(root) == []
+
+
+def test_resolved_entry_without_note_errors(tmp_path):
+  root = make_wiki(tmp_path)
+  _source(root, 'smith-2024-qcew', 'verified')
+  _write_oq(root, [], [
+    '- 2026-07-24 — QCEW print count [smith-2024-qcew §Overview].'])
+  found = _resolved_findings(root)
+  assert [f[0] for f in found] == ['ERROR']
+  assert found[0][1] == 'wiki/open-questions.md'
+  assert 'Resolved YYYY-MM-DD:' in found[0][2]
+
+
+def test_resolved_note_citing_unverified_source_errors(tmp_path):
+  root = make_wiki(tmp_path)
+  _source(root, 'smith-2024-qcew', 'unverified')
+  _write_oq(root, [], [
+    '- 2026-07-24 — gap. Resolved 2026-12-09: settled '
+    '[smith-2024-qcew §Overview].'])
+  found = _resolved_findings(root)
+  assert [f[0] for f in found] == ['ERROR']
+  assert 'verified' in found[0][2]
+
+
+def test_resolved_note_citing_missing_source_errors(tmp_path):
+  root = make_wiki(tmp_path)
+  _write_oq(root, [], [
+    '- 2026-07-24 — gap. Resolved 2026-12-09: settled [ghost-2024-x §2].'])
+  assert [f[0] for f in _resolved_findings(root)] == ['ERROR']
+
+
+def test_resolved_note_citing_a_non_source_page_errors(tmp_path):
+  root = make_wiki(tmp_path)
+  write_page(root, 'sources/smith-2024-qcew.md',
+             {'title': 'x', 'type': 'concept', 'status': 'verified',
+              'topics': '[samplers]', 'updated': '2026-07-22'})
+  _write_oq(root, [], [
+    '- 2026-07-24 — gap. Resolved 2026-12-09: settled '
+    '[smith-2024-qcew §Overview].'])
+  assert [f[0] for f in _resolved_findings(root)] == ['ERROR']
+
+
+def test_verified_locator_only_before_the_note_errors(tmp_path):
+  '''The note itself must carry the settling locator: an earlier locator in the
+  entry is the question's evidence, not its answer.'''
+  root = make_wiki(tmp_path)
+  _source(root, 'smith-2024-qcew', 'verified')
+  _write_oq(root, [], [
+    '- 2026-07-24 — gap [smith-2024-qcew §1]. Resolved 2026-12-09: settled.'])
+  assert [f[0] for f in _resolved_findings(root)] == ['ERROR']
+
+
+def test_last_resolved_note_is_the_one_checked(tmp_path):
+  root = make_wiki(tmp_path)
+  _source(root, 'smith-2024-qcew', 'verified')
+  _write_oq(root, [], [
+    '- 2026-07-24 — gap. Resolved 2026-11-01: early [smith-2024-qcew §1]. '
+    'Resolved 2026-12-09: restated with no locator.'])
+  assert [f[0] for f in _resolved_findings(root)] == ['ERROR']
+
+
+def test_open_entries_are_not_checked(tmp_path):
+  '''Above `## Resolved`, an unverified locator or a prose "Resolved for this
+  wiki" is ordinary open-list content.'''
+  root = make_wiki(tmp_path)
+  _source(root, 'smith-2024-qcew', 'unverified')
+  _write_oq(root, [
+    '- 2026-11-21 — gap [smith-2024-qcew §1]. Resolved for this wiki: v3.',
+    '- 2026-11-22 — another. Resolved 2026-12-01: not moved yet.'], [])
+  assert _resolved_findings(root) == []
+
+
+def test_each_resolved_entry_is_checked_separately(tmp_path):
+  root = make_wiki(tmp_path)
+  _source(root, 'smith-2024-qcew', 'verified')
+  _write_oq(root, [], [
+    '- 2026-07-24 — good. Resolved 2026-12-09: ok [smith-2024-qcew §1].',
+    '- 2026-07-25 — bad. Resolved 2026-12-09: no locator.',
+    '- 2026-07-26 — also bad.'])
+  found = _resolved_findings(root)
+  assert [f[0] for f in found] == ['ERROR', 'ERROR']
+
+
+def test_resolved_entry_continuation_lines_join_the_entry(tmp_path):
+  root = make_wiki(tmp_path)
+  _source(root, 'smith-2024-qcew', 'verified')
+  _write_oq(root, [], [
+    '- 2026-07-24 — gap.',
+    '  Resolved 2026-12-09: settled [smith-2024-qcew §Overview].'])
+  assert _resolved_findings(root) == []
+
+
+def test_resolved_section_ends_at_the_next_heading(tmp_path):
+  root = make_wiki(tmp_path)
+  _source(root, 'smith-2024-qcew', 'verified')
+  _write_oq(root, [], [
+    '- 2026-07-24 — gap. Resolved 2026-12-09: ok [smith-2024-qcew §1].',
+    '', '## Parked', '', '- 2026-07-25 — not in Resolved.'])
+  assert _resolved_findings(root) == []
+
+
+def test_resolved_check_runs_in_run_checks(tmp_path):
+  root = make_wiki(tmp_path)
+  _write_oq(root, [], ['- 2026-07-24 — no note.'])
+  assert any('Resolved' in f[2] for f in lint_wiki.run_checks(root))

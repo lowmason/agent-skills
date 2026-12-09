@@ -330,6 +330,76 @@ def check_quarantine(root, pages):
   return findings
 
 
+# `## Resolved` in open-questions.md (SCHEMA.md "open questions"). The heading
+# must be exactly that H2. The section runs to the next heading of any level or
+# to EOF. Entries are column-0 `- ` bullets; any other non-blank line joins the
+# entry above it (a wrapped entry), and lines before the first bullet are the
+# section's description, not an entry.
+RESOLVED_HEADING_RE = re.compile(r'^## Resolved\s*$')
+HEADING_RE = re.compile(r'^#{1,6} ')
+# The closing note. Only the LAST match in an entry counts, and only the text
+# after it is searched for a locator: the settling evidence belongs to the
+# note, not to the question's earlier dated notes. Prose such as "Resolved for
+# this wiki" has no date and colon, so it never matches.
+RESOLVED_NOTE_RE = re.compile(r'Resolved \d{4}-\d{2}-\d{2}:')
+
+
+def _resolved_entries(text):
+  '''(line number, entry text) for each bullet under `## Resolved`.'''
+  entries = []
+  in_section = False
+  for n, line in enumerate(text.splitlines(), 1):
+    if RESOLVED_HEADING_RE.match(line):
+      in_section = True
+      continue
+    if not in_section:
+      continue
+    if HEADING_RE.match(line):
+      break
+    if line.startswith('- '):
+      entries.append([n, line])
+    elif line.strip() and entries:
+      entries[-1][1] += ' ' + line.strip()
+  return [tuple(e) for e in entries]
+
+
+def _is_verified_source(root, slug):
+  page = root / 'wiki/sources' / (slug + '.md')
+  if not page.is_file():
+    return False
+  fm = parse_frontmatter(page.read_text()) or {}
+  return fm.get('type') == 'source' and fm.get('status') == 'verified'
+
+
+def check_resolved_questions(root):
+  '''Every entry under `## Resolved` in open-questions.md must end with a
+  `Resolved YYYY-MM-DD:` note that carries at least one locator naming a
+  `type: source`, `status: verified` page -- the quarantine rule applied to
+  closing a question. No section, no findings; the open list is never read.'''
+  oq = root / 'wiki/open-questions.md'
+  if not oq.is_file():
+    return []
+  findings = []
+  rel = 'wiki/open-questions.md'
+  slugs = _source_slugs(root)
+  for n, entry in _resolved_entries(oq.read_text()):
+    notes = list(RESOLVED_NOTE_RE.finditer(entry))
+    if not notes:
+      findings.append(
+        ('ERROR', rel,
+         f'resolved: entry at line {n} has no Resolved YYYY-MM-DD: note'))
+      continue
+    tail = entry[notes[-1].end():]
+    if not any(_is_citation(m.group(1), m.group(2), slugs)
+               and _is_verified_source(root, m.group(1))
+               for m in BODY_CITE_RE.finditer(tail)):
+      findings.append(
+        ('ERROR', rel,
+         f'resolved: entry at line {n}: its Resolved note cites no '
+         'type: source, status: verified page'))
+  return findings
+
+
 # Secret-shaped strings. BACKSTOP for distill_sessions.py redaction (Plan 14):
 # keep this set at least as broad as the distiller's, so a residual secret in a
 # distilled digest is always caught here.
@@ -450,6 +520,7 @@ def run_checks(root):
   findings += check_index_parity(root, pages)
   findings += check_links(root, pages)
   findings += check_quarantine(root, pages)
+  findings += check_resolved_questions(root)
   findings += check_sessions(root)
   findings += check_cadence_and_scale(root, pages)
   return findings
