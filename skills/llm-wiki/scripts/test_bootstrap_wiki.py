@@ -209,7 +209,8 @@ def test_seeded_schema_contains_specs_harvest_contract(tmp_path):
   root = tmp_path / 'wiki'
   assert bw.main([str(root)]) == 0
   schema = (root / 'SCHEMA.md').read_text()
-  assert 'schema-version: 3' in schema
+  assert 'schema-version: 4' in schema
+  assert '### Resolving an open question' in schema
   assert '## Specs-harvest briefs and digests' in schema
   assert 'raw/specs/' in schema
   assert '`raw/sessions/` or `raw/specs/`' in schema

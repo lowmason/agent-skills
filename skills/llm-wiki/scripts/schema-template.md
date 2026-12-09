@@ -1,4 +1,4 @@
-<!-- schema-version: 3 (bump on a breaking contract change; `bootstrap_wiki.py --check` flags a root whose schema is behind the bundle) -->
+<!-- schema-version: 4 (bump on a breaking contract change; `bootstrap_wiki.py --check` flags a root whose schema is behind the bundle) -->
 # SCHEMA — llm-wiki normative formats
 
 This file is the machine-readable contract. `scripts/lint_wiki.py` enforces the
@@ -108,6 +108,27 @@ file back or expose a coverage gap.
 A new claim conflicting with an existing one is never overwritten — both are
 kept with locators, and an entry is appended to `open-questions.md`.
 
+### Resolving an open question
+
+`open-questions.md` keeps open entries first and settled entries under a final
+`## Resolved` heading. Nothing in the file is deleted.
+
+1. An entry is resolved only when a `type: source`, `status: verified` page
+   settles it. This is the quarantine rule. A web lead in `reports/` or an
+   unverified page does not count.
+2. To resolve an entry, move it unchanged into `## Resolved`, with all its dated
+   notes. Then append a final note:
+   `Resolved YYYY-MM-DD: <one or two sentences> [stem §locator]`.
+3. An entry that is only narrowed stays in the open list. Its dated note says
+   what is still open.
+4. An entry that is settled for this wiki but leaves a general question open
+   stays in the open list, unless the human decides to resolve it.
+
+Lint enforces the shape. Each entry under `## Resolved` must contain a
+`Resolved YYYY-MM-DD:` note. The text after the last such note must carry at
+least one locator whose slug names a verified source page. A file with no
+`## Resolved` heading passes, and lint does not read the open list.
+
 ## Operations (dispatched by the skill; see the skill for procedure)
 
 - **ingest** — one source, supervised: read source, propose 3–5 takeaways +
@@ -122,6 +143,8 @@ kept with locators, and an entry is appended to `open-questions.md`.
 - **lint** — mechanical (`scripts/lint_wiki.py`) then semantic (agent pass).
 - **verify** — walk every locator-carrying claim, open the cited source page's
   raw file at the locator, confirm or flag; all confirmed → `status: verified`.
+  Then check `open-questions.md` for entries the page now settles, and resolve
+  them as described under §contradictions.
 
 ## Epistemic rules for session digests (spec §16.3)
 

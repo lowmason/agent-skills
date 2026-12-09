@@ -13,7 +13,7 @@ license: MIT
 compatibility: Requires uv to run bundled scripts (dependencies are declared inline); Python 3.11+.
 metadata:
   author: Lowell Mason
-  version: "1.3"
+  version: "1.4"
 ---
 
 # llm-wiki
@@ -53,6 +53,11 @@ this skill stays generic — a second wiki can reuse it unchanged.
   `status: verified`. An unverified summary is never grounds for another page.
 - **Contradictions are kept, not overwritten.** A new claim conflicting with an
   existing one keeps both (with locators) and appends to `open-questions.md`.
+- **Resolve only on verified evidence.** An `open-questions.md` entry moves,
+  unchanged, under `## Resolved` only when a `type: source`, `status: verified`
+  page settles it. Append `Resolved YYYY-MM-DD: <1-2 sentences> [stem §loc]`.
+  Never delete an entry. A narrowed entry stays open. See `SCHEMA.md`
+  §contradictions.
 - **Every mutating operation appends one line to `log.md`** using the grammar in
   `SCHEMA.md`: `## [YYYY-MM-DD] <op> | <subject> | <note>`.
 - Run `uv run $LLM_WIKI_ROOT/scripts/lint_wiki.py` (mechanical) before any
@@ -70,6 +75,9 @@ this skill stays generic — a second wiki can reuse it unchanged.
    carries an inline locator `[slug §x]`); give each new concept page a
    `summary:` (see `SCHEMA.md`); update `index.md`; append to `log.md`.
 4. Write-time contradiction → keep both claims, append to `open-questions.md`.
+   If the new source bears on an open entry, add a dated note or narrow it.
+   The new page is `unverified`, so it cannot resolve the entry yet. That
+   happens at verify.
 5. **Cadence:** grep `log.md`; if ≥5 ingests since the last `lint-semantic`
    entry, or that entry is >30 days old, say so and offer to run one now.
 6. A session digest (`raw/sessions/…`) ingests the same way, but its source-page
@@ -103,7 +111,9 @@ this skill stays generic — a second wiki can reuse it unchanged.
    `open-questions.md`; claims plausibly superseded by newer ingests; concepts
    mentioned ≥3 times without their own page; gaps worth a web search. Write
    `reports/lint-YYYY-MM-DD.md`, add new items to `open-questions.md`, append one
-   line to `log.md`.
+   line to `log.md`. List open entries that a verified source page now settles.
+   Resolve each one the human approves (move it under `## Resolved` with its
+   `Resolved YYYY-MM-DD:` note), then rerun mechanical lint.
 
 ### verify `<wiki/page.md>`
 1. Mechanical lint must be clean first.
@@ -112,6 +122,10 @@ this skill stays generic — a second wiki can reuse it unchanged.
    capture against its cited turns (and, for `basis: git:<sha>`, the commit).
 3. All confirmed → flip to `status: verified`, append to `log.md`. Anything
    flagged → status unchanged; write flags to `reports/`.
+4. After a source page flips to `verified`, grep `open-questions.md` for its
+   slug and topic. Propose resolving each open entry it settles, per
+   `SCHEMA.md` §contradictions. On approval, move the entry under
+   `## Resolved`, append the note, rerun mechanical lint, and log it.
 
 ### harvest `<repo-path>` (specs → wiki)
 
