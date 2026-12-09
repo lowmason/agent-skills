@@ -278,6 +278,11 @@ a ledger file, not only in todos.
   `Task N: complete (commits <base7>..<head7>, review clean)`. Rule on its
   Declined to judge lines there too, one `Ruling:` line each, as
   [references/fix-loop.md](references/fix-loop.md) describes.
+- If the host app has a task-list tool (desktop app:
+  `mcp__ccd_turn__update_plan`), advance it in that same message
+  (`advance: true`). The ledger is the source of truth and the list mirrors
+  it: record a completion in both or neither. On resume, rebuild the list
+  from the ledger ([references/resuming.md](references/resuming.md)).
 - The ledger is your recovery map: the commits it names exist in git even
   when your context no longer remembers creating them. After compaction,
   trust the ledger and `git log` over your own recollection.
