@@ -14,6 +14,10 @@ Read this after a /clear, a relaunch or a compaction, before any dispatch.
   with `git show <SHA>:<path>`. This repairs the cross-task context that
   `/clear` dropped — without it a relaunched controller dispatches stale
   signatures and the build breaks or the implementer stalls on NEEDS_CONTEXT.
+- If the host app has a task-list tool, re-send the whole list from the ledger
+  (`items`; completed tasks first, the first incomplete task `in_progress`)
+  before the first dispatch. After that, advance it (`advance: true`, or
+  `done`/`start`) in the same message as each ledger append.
 - A resumed task that already has commits keeps its BASE for the review
   package and the mutant run: the commit before its first commit in `git log`
   (for a later task, the second sha of the previous task's ledger line), not
