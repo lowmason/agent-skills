@@ -59,7 +59,8 @@ Prose-first; relative links only; no H1 (title lives in frontmatter). Every
 quantitative or attributable claim carries an inline locator in square brackets
 referencing a source-page slug plus a position: `[robnik-2022-mclmc §4.2]`,
 `[hoffman-2014-nuts Table 2]`. Contradictory claims are recorded adjacently with
-both locators and a one-line note, then logged to `open-questions.md`. Session
+both locators and a one-line note, then added to the open list of
+`open-questions.md`. Session
 digest source pages structure their body as capture notes (below), not prose.
 Link paths are matched case-sensitively against real files and must resolve
 inside the wiki root, on every filesystem — a link that only works because
@@ -106,12 +107,15 @@ file back or expose a coverage gap.
 ## contradictions
 
 A new claim conflicting with an existing one is never overwritten — both are
-kept with locators, and an entry is appended to `open-questions.md`.
+kept with locators, and an entry is added to the open list of
+`open-questions.md`.
 
 ### Resolving an open question
 
 `open-questions.md` keeps open entries first and settled entries under a final
-`## Resolved` heading. Nothing in the file is deleted.
+`## Resolved` heading. Nothing in the file is deleted. Add a new entry at the
+end of the open list, above `## Resolved`. Create that heading when the first
+entry is resolved.
 
 1. An entry is resolved only when a `type: source`, `status: verified` page
    settles it. This is the quarantine rule. A web lead in `reports/` or an
@@ -183,7 +187,7 @@ first 8 hex chars of SHA-256 over the ordered ticked-capture content — an
 unchanged brief re-assembles to the identical file. Digest entries are
 `[<id>]`-keyed ground truth: `at: <path> <position> · sha: <introducing
 commit>` plus a verbatim excerpt; `[q-NN]` open questions carry `at:` and
-prose only and are appended to `open-questions.md` at ingest.
+prose only and are added to the open list of `open-questions.md` at ingest.
 
 Specs-harvest source pages use the `at:` capture-metadata variant — the
 session-digest `turns:` locator is replaced by a repo locator and the basis

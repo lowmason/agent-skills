@@ -52,7 +52,8 @@ this skill stays generic — a second wiki can reuse it unchanged.
 - **Quarantine.** A page's `cites` may list only `type: source` pages with
   `status: verified`. An unverified summary is never grounds for another page.
 - **Contradictions are kept, not overwritten.** A new claim conflicting with an
-  existing one keeps both (with locators) and appends to `open-questions.md`.
+  existing one keeps both (with locators) and adds an entry to the open list
+  of `open-questions.md`, above `## Resolved`.
 - **Resolve only on verified evidence.** An `open-questions.md` entry moves,
   unchanged, under `## Resolved` only when a `type: source`, `status: verified`
   page settles it. Append `Resolved YYYY-MM-DD: <1-2 sentences> [stem §loc]`.
@@ -74,7 +75,8 @@ this skill stays generic — a second wiki can reuse it unchanged.
 3. On approval: write the source page; apply concept edits (each new claim
    carries an inline locator `[slug §x]`); give each new concept page a
    `summary:` (see `SCHEMA.md`); update `index.md`; append to `log.md`.
-4. Write-time contradiction → keep both claims, append to `open-questions.md`.
+4. Write-time contradiction → keep both claims, add an entry to the open list
+   of `open-questions.md` (above `## Resolved`).
    If the new source bears on an open entry, add a dated note or narrow it.
    The new page is `unverified`, so it cannot resolve the entry yet. That
    happens at verify.
@@ -110,9 +112,9 @@ this skill stays generic — a second wiki can reuse it unchanged.
 2. **Semantic:** an agent pass over the whole wiki — contradictions not yet in
    `open-questions.md`; claims plausibly superseded by newer ingests; concepts
    mentioned ≥3 times without their own page; gaps worth a web search. Write
-   `reports/lint-YYYY-MM-DD.md`, add new items to `open-questions.md`, append one
-   line to `log.md`. List open entries that a verified source page now settles.
-   Resolve each one the human approves (move it under `## Resolved` with its
+   `reports/lint-YYYY-MM-DD.md`, add new items to the open list of
+   `open-questions.md`, append one line to `log.md`. List open entries that a
+   verified source page now settles. Resolve each one the human approves (move it under `## Resolved` with its
    `Resolved YYYY-MM-DD:` note), then rerun mechanical lint.
 
 ### verify `<wiki/page.md>`
@@ -154,8 +156,8 @@ deferred items) into a `raw/specs/` digest. Supervised; one repo at a time.
 6. Assemble: `uv run $LLM_WIKI_ROOT/scripts/distill_specs.py assemble
    <brief> --root $LLM_WIKI_ROOT` — validates, redacts, writes the digest,
    stamps the brief, prints the source-page body. Then ingest the digest via
-   the normal flow (capture-note body; `q-NN` entries append to
-   `open-questions.md`).
+   the normal flow (capture-note body; `q-NN` entries go to the
+   open list of `open-questions.md`, above `## Resolved`).
 
 ## Attribution
 
