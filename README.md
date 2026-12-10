@@ -224,6 +224,85 @@ Rules here ship project-level. Commit `7aa454f` made that decision when it added
 
 `write-with-asd-ste100.md` and `pr-lifecycle.md` are the two exceptions. The first shapes every reply and every prose file, and the second applies to every PR in every repo. A rule for all work only works at user level. So `install.py` places them in `~/.claude/rules/`, for Claude Code only: Codex and Gemini get the skills without the rules. A Cowork session on the desktop skips a symlinked user rule whose target lies outside its working directory, so the default symlink install does not reach Cowork. They are not linked into this repo's `.claude/rules/`, because a second copy there would load them twice in this repo.
 
+## Keeping the skills current
+
+Skills go stale when the things they describe change: the runtimes, the pinned libraries, the
+cited sources, and the upstream skills they adapt. The repo has a mechanism for each. Most of them
+are in [`build/`](build/), and [`build/CLAUDE.md`](build/CLAUDE.md) gives the detail.
+
+| What can go stale | Mechanism | When it runs |
+|---|---|---|
+| Claude Code facts in skills, agents, hooks, rules and settings | `build/cc_guide/`, the drift detector for the Claude Code guide | each session start (at most daily), weekly on GitHub, and on demand |
+| The Codex and Antigravity guides | a `cli-stamp` version line in each guide, compared with the installed CLI | with each drift check |
+| Pinned Python and package versions in examples and tests | `build/versions.py` and `build/versions.toml` | weekly on GitHub, and a commit lint |
+| Code examples in skill text | `build/check_snippets.py` and `build/check_jax_examples.py` | a commit lint (parse only), and on demand (API checks and runs) |
+| PML book citations in `recommend-probabilistic-model` | `build/verify_citations.py` (Gate A) and a human read of each cited section (Gate B) | on demand |
+| Adapted superpowers skills | a versioned drift assessment in [`specs/findings/`](specs/findings/) | by hand, when upstream releases |
+| Security of the skill text and scripts | `build/skill_scan.sh` (Cisco AI Defense `skill-scanner`, static analyzers only) | weekly on GitHub, and on demand |
+
+### The Claude Code guide and its drift detector
+
+[`specs/guides/claude-code-customization-guide.md`](specs/guides/claude-code-customization-guide.md)
+is the repo's record of how Claude Code behaves. Every Claude Code artifact here follows the guide
+sections that [`build/cc_guide/conformance.toml`](build/cc_guide/conformance.toml) maps it to.
+`check_conformance.py` checks that mapping before each commit. A file whose correctness depends on a
+Claude Code fact carries a citation comment, such as the `<!-- cc-guide: … -->` line at the top of
+this README. The comment names the guide sections that the file relies on.
+
+The detector in [`build/cc_guide/`](build/cc_guide/) finds four kinds of drift:
+
+- **Changed docs.** `cli.py check` fetches the Claude Code docs into a cache outside the repo. It
+  compares each cited docs block with the hash in `baseline.json`.
+- **Untriaged releases.** It lists the Claude Code releases that nobody has triaged against the guide.
+- **Stale citations.** `cli.py lint` reports `STALE` for a file that was reviewed before a cited
+  section last changed.
+- **Due probes.** A probe is a short live `claude -p` run that checks a behavior the guide states.
+  Results go to `build/cc_guide/PROBES.md`.
+
+You hear about drift in three ways:
+
+1. A `SessionStart` hook (`build/cc_guide/notice.sh`, wired in `.claude/settings.json`) runs the
+   check once the last good check is a day old. It shows a one-line notice in the terminal. In the
+   Desktop app, Claude gets the line as context and quotes it in its first reply.
+2. [`.github/workflows/cc-guide-drift.yml`](.github/workflows/cc-guide-drift.yml) runs the check
+   every week. The job fails when something is due, so GitHub sends a failed-run notice.
+3. You can run the check yourself:
+
+```bash
+uv run python build/cc_guide/cli.py check
+```
+
+To act on a report, run the project skill `/cc-guide` (in `.claude/skills/cc-guide/`) in a
+worktree. Its modes are `triage`, `verify`, `audit`, `files` and `probes`. Each mode except `probes`
+sends the `cc-guide-verifier` agent to compare guide text with the docs. A script then re-checks the
+agent's quotes before any correction is applied. `/cc-guide` commits nothing. You review the diff.
+
+### Other checks
+
+- **Package versions.** [`build/versions.toml`](build/versions.toml) is the one place that sets the
+  dev Python, a freeze date and each pinned package. `versions.py check` is a commit lint that
+  finds version claims in the repo that disagree with the pins.
+  [`.github/workflows/versions-drift.yml`](.github/workflows/versions-drift.yml) runs
+  `versions.py drift` every week, which resolves the packages without the freeze date. A bump runs
+  `versions.py bump`, then `verify`, in one commit.
+- **Code examples.** `check_snippets.py` parses every Python block under `skills/` before each
+  commit. Its `--api` and `--run` tiers import and run the `bayesian-workflow` examples against the
+  pinned stack. `check_jax_examples.py` runs the CPU examples of the deep-learning skills.
+- **Citations.** `verify_citations.py` checks that each PML section number and pyprobml notebook
+  path in `recommend-probabilistic-model` exists. Its ground truth comes from local PDFs and is never
+  committed.
+- **Upstream superpowers.** Each superpowers release gets a versioned assessment in
+  [`specs/findings/`](specs/findings/). The assessment decides which upstream changes become a spec.
+- **Security scan.** [`.github/workflows/skill-scan.yml`](.github/workflows/skill-scan.yml) runs the
+  scanner every week. It is advisory and calls no LLM or outside service.
+
+[`.github/workflows/lints.yml`](.github/workflows/lints.yml) runs all commit lints on each PR. The
+pre-commit hook in `build/githooks/` runs them locally once you enable it:
+
+```bash
+git config core.hooksPath build/githooks
+```
+
 ## Installation
 
 Clone the repository somewhere stable:
