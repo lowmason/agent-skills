@@ -763,13 +763,13 @@ WT_MAIN, WT_PLAIN, WT_OTHER = 'main', 'plain-worktree', 'other'  # place names; 
 WT_STEPS = {'control': WT_CONTROL, 'main_git_before': WT_MAIN_GIT, 'git_subshell': WT_GIT_SUBSHELL,
             'plain_subshell': WT_PLAIN_SUBSHELL, 'main_git_after': WT_MAIN_GIT}
 WT_AFTER_STEPS = frozenset({'main_git_after'})  # run after ExitWorktree; the rest run before it
-WT_REFUSED_STEPS = frozenset({'main_git_before', 'git_subshell'})  # the steps the guide says the harness refuses
+WT_REFUSED_STEPS = frozenset({'main_git_before'})  # the steps the guide says the harness refuses
 EXIT_TOOL, ENTER_TOOL = 'ExitWorktree', 'EnterWorktree'
 WT_KEEP = 'keep'  # the ExitWorktree action both runs call; a call with another action is not the step
 WT_NOT_RUN = {'ran': False, 'refused': None, 'marked': None}
-WT_FINDING = ('a $(...) naming git was refused and HERE=$(pwd) ran; ExitWorktree keep left a --worktree launch and '
-              'its lock; it was a no-op in a plain-git worktree; a failed fetch left the unpushed commit out, and no '
-              'remote kept it')
+WT_FINDING = ('git -C into the main checkout was refused, and a $(...) ran in the worktree whether or not it named '
+              'git; ExitWorktree keep left a --worktree launch and its lock; it was a no-op in a plain-git worktree; a '
+              'failed fetch left the unpushed commit out, and no remote kept it')
 
 
 def main_git_command(main: str) -> str:

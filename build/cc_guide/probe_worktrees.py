@@ -4,8 +4,10 @@ runs in scratch git repos that watch the guide's four probe-backed facts on
 worktree isolation (subagents.worktrees). probe_checks.py holds the
 assertions, which read the runs' raw streams.
 
-1. A `$(...)` command is refused when it names git and runs when it does
-   not, as `HERE=$(pwd)` did (run `isolation`).
+1. A git command aimed at the main checkout is refused, while a `$(...)`
+   command runs in the worktree whether or not it names git, as both
+   `TOP=$(git rev-parse --show-toplevel)` and `HERE=$(pwd)` did
+   (run `isolation`; 2.1.330 still refused the git form).
 2. ExitWorktree keep also exits a `--worktree` launch, despite its
    description, and the session's lock on the worktree goes with it
    (run `isolation`).

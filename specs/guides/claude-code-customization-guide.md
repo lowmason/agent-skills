@@ -256,7 +256,7 @@ Desktop app worktree sessions differ. Project settings, hooks, skills, agents, c
 
 **Resting on probes, not the docs** (2.1.325, 2026-11-17; "also 2.1.304" marks a result that plan 60's probe got on 2026-10-21):
 
-- A `$(...)` command is refused when it names git (also 2.1.304) and runs when it doesn't, as `HERE=$(pwd)` did.
+- A `$(...)` command that names git ran in the worktree on 2.1.345 (2026-12-10), as `HERE=$(pwd)` did, while `git -C` into the main checkout was still refused. Through 2.1.330 such a `$(...)` was refused (also 2.1.304).
 - `ExitWorktree` keep also exits a `--worktree` launch, despite its description, and the session's lock on the worktree goes with it (also 2.1.304).
 - `ExitWorktree` is a no-op in a session started inside a worktree that plain git made, the stand-in for one that a launcher such as the desktop app made.
 - With a remote whose fetch fails and no `origin/HEAD`, the default base still left unpushed commits out, apparently through the cached remote branch. Only a repository with no remote kept them (also 2.1.304).

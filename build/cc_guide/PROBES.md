@@ -29,3 +29,12 @@ output under `~/.cache/agent-skills/cc-guide/probes/`.
 | 2026-11-26 | 2.1.330 | ~/Library/Application Support/Claude/claude-code/2.1.330/4262a1273231/claude.app/Contents/MacOS/claude | explore-override | PASS | Explore override read CLAUDE.md and got no git-status snapshot in 3 of 3 reps; the control got both | --allow-old |
 | 2026-11-26 | 2.1.330 | ~/Library/Application Support/Claude/claude-code/2.1.330/4262a1273231/claude.app/Contents/MacOS/claude | async-teardown | PASS | the async SessionStart hook got TERM first at teardown and was gone within 5 s | --allow-old |
 | 2026-11-27 | 2.1.330 | ~/Library/Application Support/Claude/claude-code/2.1.330/4262a1273231/claude.app/Contents/MacOS/claude | worktree-isolation | PASS | a $(...) naming git was refused and HERE=$(pwd) ran; ExitWorktree keep left a --worktree launch and its lock; it was a no-op in a plain-git worktree; a failed fetch left the unpushed commit out, and no remote kept it | --allow-old |
+| 2026-12-10 | 2.1.345 | ~/.local/bin/claude | guard-liveness | PASS | git status passed; git fetch and git config --global were denied |  |
+| 2026-12-10 | 2.1.345 | ~/.local/bin/claude | agent-tools | PASS | with Bash: Bash, Read; without Bash: Glob, Grep, Read |  |
+| 2026-12-10 | 2.1.345 | ~/.local/bin/claude | stop-continuation | PASS | stop_hook_active read false, true, true |  |
+| 2026-12-10 | 2.1.345 | ~/.local/bin/claude | agent-model-pins | PASS | Explore and test-runner served claude-haiku-5-5; code-reviewer effort xhigh |  |
+| 2026-12-10 | 2.1.345 | ~/.local/bin/claude | agent-payload | PASS | dispatches reach PreToolUse as Agent, with no model when unset; claude-code-guide served claude-haiku-5-5, as the haiku control was |  |
+| 2026-12-10 | 2.1.345 | ~/.local/bin/claude | compaction-cut | PASS | compaction kept the whole 32000-character prose body; the register window 19700 is safe |  |
+| 2026-12-10 | 2.1.345 | ~/.local/bin/claude | explore-override | PASS | Explore override read CLAUDE.md and got no git-status snapshot in 3 of 3 reps; the control got both |  |
+| 2026-12-10 | 2.1.345 | ~/.local/bin/claude | async-teardown | PASS | the async SessionStart hook got TERM first at teardown and was gone within 5 s |  |
+| 2026-12-10 | 2.1.345 | ~/.local/bin/claude | worktree-isolation | DIVERGES | isolation: git_subshell was not refused |  |
