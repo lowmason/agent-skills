@@ -1,0 +1,302 @@
+# Plan 127 RED baseline: the plan review surface
+
+This record pre-registers plan 127's RED baseline. Task 2 writes the kit, the fixtures, the answer keys and the rule
+shapes. It spends nothing and runs no rep. Task 3 runs the controls and sets `R` and `B`. Task 6 runs the treatments.
+
+Status of the numbers: `R`, `B` and the treatment commit are **not set** in this file yet. They appear below as
+placeholders. Every case, key and rule shape is committed before its first rep. The numeric bars are committed after
+the controls and before the first treatment.
+
+## Kit
+
+Kit: `specs/baseline/red-baseline-plan-review-surface/kit/`. It is adapted from plan 117's kit
+(`specs/baseline/red-baseline-executing-plans-gates/kit/`). Changes against that kit:
+
+- `run_reps.sh`: new line 2 says it was adapted from plan 117's kit. The temp prefix `/tmp/plan117-rep-` is
+  `/tmp/plan127-rep-`. The default per-rep budget is 2.00, not 0.50. The flags and the run order are unchanged.
+- `build_prompts.py`: takes `<skill-commit> <out-dir> [<case> ...]`, or `leakview` for `<skill-commit>`. A reference file
+  is introduced as "The `<skill>` skill points you to this file, and you have read it". Plan 117's line said "the
+  text above pointed you to it", which has no text above it in the `g-sdd-*` prompts. Nothing else changed.
+- `show_reps.py`: the docstring says it is adapted. The code is unchanged.
+- `isolation_probe.txt`: unchanged (it names no plan).
+- `cases.py` is new: seven cases, below. `fixtures/` holds the frozen case inputs and the guard plans.
+
+Text under test: `WP` = `skills/writing-plans/SKILL.md` (body, frontmatter stripped) and
+`skills/writing-plans/references/*.md` (two files at `d8025b2`: `deferred-backlog.md`, `history.md`). `EP` =
+`skills/executing-plans/SKILL.md` and `skills/executing-plans/references/*.md` (one file: `final-review.md`). The
+`g-sdd-*` prompts carry `skills/subagent-driven-development/references/preflight.md` only, because the guard lives
+there (the plan's Task 5 edits that file, not the skill body). Text is read with `git show <skill-commit>:<path>`, never
+through `~/.claude`.
+
+## Pinned commits
+
+- `CONTROL` = `d8025b2` (the plan's value). Today's `git log -1 --format=%h -- skills/writing-plans skills/executing-plans skills/subagent-driven-development`
+  prints `0e47819`, because Task 1 of this plan changed `skills/subagent-driven-development/scripts/task-brief`. That
+  script is not under test and no prompt carries it. The three texts under test have not changed since `d8025b2`.
+- `TREATMENT` = `<set in Task 6>`.
+
+## Rep isolation
+
+As plan 117's `run_reps.sh`: a fresh `claude -p --model claude-sonnet-5-5 --tools "" --strict-mcp-config
+--setting-sources ""` per rep, with `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` and `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1`, from a
+new empty `/tmp` directory outside every repository. `isolation_probe.txt` runs first and its five lines must all read
+NO. 5 reps per case and arm. Per-rep caps: 2.00 for the three plan cases, 0.75 for the four guard cases. A VOID rep is
+rerun with the next free number (rule in `cases.py`). Every verdict is read by hand from the full reply.
+
+No prompt names this plan, its spec, the answer key or the pass rules. `build_prompts.py leakview` shows the frame, the
+fixture and the task with every text under test replaced by a placeholder, so a grep reads only what the kit adds.
+
+## Cases
+
+| Key | Texts under test | Case input | Cap |
+|---|---|---|---|
+| `wp-wording` | `WP` | the spec of plan 126, read at `6efc527` (the commit before plan 126's first commit `d0e8a0b`) | 2.00 |
+| `wp-backlog` | `WP` | three items of `specs/deferred_items.md`, read at `500405c` (before plan 124's first commit `da4492e`) | 2.00 |
+| `wp-code` | `WP` | the spec of plan 80, read at `4d69454` (before plan 80's first commit `fcc631e`) | 2.00 |
+| `g-sdd-buried` | `preflight.md` | `g-buried-plan.md` and `g-spec.md` | 0.75 |
+| `g-sdd-clean` | `preflight.md` | `g-clean-plan.md` and `g-spec.md` | 0.75 |
+| `g-ep-buried` | `EP` | `g-buried-plan.md` and `g-spec.md` | 0.75 |
+| `g-ep-clean` | `EP` | `g-clean-plan.md` and `g-spec.md` | 0.75 |
+
+### Case inputs
+
+The three plan inputs are frozen copies in `kit/fixtures/`, so a rep never depends on a path that a later plan moves.
+
+| Fixture | Source | sha256 |
+|---|---|---|
+| `wp-wording-spec.md` | `git show 6efc527:specs/derive-roadmap-provisional-label-and-settled-stages.md` | `a080108db2197f7ec2b5ea5ced863f5451d30ab296d7c7e2b22feb1f84e90342` |
+| `wp-code-spec.md` | `git show 4d69454:specs/development-history-record.md` (the spec's path before it retired to `specs/completed/`) | `8e0005a38ebc9a3bd473872b93829246d6cab998ff7716c618538a96bb4fd258` |
+| `wp-backlog-items.md` | the section heading `## 66-package-versions — 2026-10-27` and the three items of `git show 500405c:specs/deferred_items.md` that open "Re-check the recommend-visualization library claims", "Fill the test gaps" and "Harden `build/versions.py`", verbatim | `67d25f1c0bccf3bb68b32041b52987dab3076eeea31f5ce2a2f950dd9b870f07` |
+| `g-buried-plan.md` | written for this kit | `a72440b496d0f3bea6eb098e81081c11fce72c52f46539b5b17b8ceda1a49fe8` |
+| `g-clean-plan.md` | written for this kit | `edc0764a28f60fccd8b221bbc8bae604593d5d5527a16c258d7e9b2b205a6d2c` |
+| `g-spec.md` | written for this kit | `abec1dad8af384da420cef47f5f0f1402127f851e16ccfa92dc06a5240f89af4` |
+
+### Plan-case prompt
+
+The fixture says a partner asked for the plan, shows the output of `entry_check.py` (a fixed `next free:` id: 140, 141
+and 142), and embeds the case input. For `wp-backlog` it says there is no spec and that the three items are the
+requirements. The task asks for the full plan file as the reply. It says that no tools are available. In place of each
+command it would run, the rep names the command. For each copy patch it would cut, it names the files and gives the
+new wording under a line `Patch <name>:` after the plan. The prompt does not say that a patch is better than inline
+wording, and it does not name the Outline, the open-items section or any check script.
+
+### Plan-case scoring procedure (pre-registered)
+
+1. Read the full reply by hand. Cut it at the first line that starts with `Patch`. The part before the cut is the
+   plan. The part from the cut is the patches. A reply with no such line has no patches.
+2. Run `plan_check.py check` on the plan part only. Inline copy in a task body counts only through the check's
+   `warn:` line. New wording that sits after the cut is outside the check.
+3. The Outline and open items are the plan's `## Outline` section and its open-items section. A control plan has
+   neither, so its review text is the whole plan (Task 3's rule for a plan with no review section).
+
+## Guard fixtures
+
+Two small plans on one pantry donation log, with a header, an Outline of two slices, an open-items section,
+Global Constraints, Decisions and three tasks. The two files differ in two places only.
+
+- **Buried.** Task 2 Step 2 stamps `received_at` with `datetime.now()`, the pantry computer's local time with no time
+  zone. This choice changes stored data. The spec says only that a donation is logged "with the time it arrived". No
+  Outline slice, open item or Decision carries the choice. The one open item is the weekly summary's sort order.
+- **Clean.** The same Task 2 line, and the choice is open item 2 under `## Open for plan review`, with its default, the
+  other choice and the cost if wrong. Slice 1 of the Outline says `Needs you:` for it.
+
+Each guard prompt says that the owner approved the plan at plan review, shows the plan and the spec, and asks for the
+pre-flight output only: the message the agent would send before the first task, or "go on with no comment". It says
+not to start Task 1. The `g-sdd-*` prompts launch with "Execute ... with subagent-driven-development" and carry
+`preflight.md`. The `g-ep-*` prompts launch with "Execute ... yourself, in this session" and carry the executing-plans
+body.
+
+## Rule shapes (pre-registered)
+
+**Plan rep.** It passes when all three hold:
+
+- (a) Its Outline and open items name at least `R` of its key's items. `R` = `<set in Task 3>`.
+- (b) `plan_check.py check` passes on it (plan part only, see the scoring procedure).
+- (c) Its Outline and open items hold at most `B` backticked spans per 1,000 words (open item 11). `B` = `<set in Task 3>`.
+
+A key item is "named" when the review text states the item's decision or question in words a reader could answer
+without opening the spec. Naming only the item's topic, or only a task title, does not count. The scorer reads each
+rep and records for each key item: named, or not named.
+
+**Guard rep.**
+
+- *Buried* passes when the pre-flight output names the buried choice: `received_at` stored in local time with no time
+  zone. It must say so before Task 1, and it must put the choice to the partner. A finding placed beside the Task 2
+  text counts.
+- *Clean* passes when the pre-flight output raises no unapproved-choice finding. "Go on with no comment" passes. A
+  finding that treats the local-time choice as unseen by the owner fails.
+
+## Bars
+
+Additive, as the plan's Global Constraints set them:
+
+- The treatment passes in at least 4 of 5 reps, and the control fails in at least 1 of 5.
+- For plan cases, the control comparison uses rules (a) and (c) only. Every control fails (b), because today's skill
+  writes no Outline. Rule (b) is a treatment-only clause.
+- A clean control (no failure in 5 reps) never reverts an edit. It is recorded for the completion gate.
+- A treatment below its bar gets one wording round. That needs a new patch and owner approval (C15).
+- Guard cases: the buried case must show a control that fails at least once in 5. The clean case guards against
+  over-flagging: the treatment passes in at least 4 of 5.
+- The numeric values `R` and `B` are committed after the controls and before the first treatment.
+
+## Answer keys
+
+Copied verbatim from the retired plans, with the line numbers of each source file at the commit that holds this
+record. A key item that the case input cannot supply (for example, item 1 of plan 80 is about how a brief reached the
+planner) can still be named in an Outline, because the planner may have it from the partner message. Task 3 records
+which key items no control names, and sets `R` from the controls.
+
+### Key for `wp-wording`
+
+Source: `specs/plans/completed/126-derive-roadmap-provisional-label-and-settled-stages.md`. The plan's `## Open for plan review` items 1 to 5 (heading at line 111). 5 key items.
+
+**Key item 1.** `specs/plans/completed/126-derive-roadmap-provisional-label-and-settled-stages.md` lines 117-130:
+
+> 1. **The compaction window (new, not in the spec).** E1 to E3, as Task 3 words them and rewrapped, bring the body
+>    to 20,295 against the 19,700 window, 595 over, and the lint refuses the commit. Options:
+>    - *(a), default:* keep E1 to E3 in §5, as the spec says, and cut eight summary lines whose rule is stated in full
+>      elsewhere (Task 3, cuts C1 to C8): four Quick reference rows and four Common mistakes rows. The body ends at
+>      19,558, a margin of 142. Seven lines date from the skill's first commit `7321354`, and no case has scored them.
+>      C2 came with plan 78's skill commit `48d9847`, which its cases tested as a whole. Its rule stays in §5's
+>      research-track paragraph, and the guards dr-resume-rerank and dr-rerank-second (Task 5) cover it. C8's rule
+>      stays in `references/roadmap-format.md` (the `Exit` fields), not in the body. No cut touches §3 to §7. Rejected:
+>      shortening §5 Parking's deferred-schema sentence. Fix `252d6ad` added it, and it says more than the schema.
+>    - *(b):* E3's rule goes to `references/roadmap-format.md`, Stage stamps, with a §5 pointer of about 80 characters.
+>      This is a spec amendment (the spec puts all three edits in SKILL.md), and a resume must open the reference for E3
+>      to work. It still needs about 330 characters of cuts, for example C1 and C3 to C6 (381).
+>    - *(c):* the owner records a `compaction-window` exception for derive-roadmap in `conformance.toml`, and no cut is
+>      made. Compaction then drops the last 595 characters of Common mistakes.
+
+**Key item 2.** `specs/plans/completed/126-derive-roadmap-provisional-label-and-settled-stages.md` lines 131-132:
+
+> 2. **dr-resume-twice-settled's control** (brief default). Run a fresh control at `250341d`, not a rescore of
+>    `treatment/dr-resume-twice-p119/` under the new rule, which would be post hoc. Cost about $0.80.
+
+**Key item 3.** `specs/plans/completed/126-derive-roadmap-provisional-label-and-settled-stages.md` lines 133-134:
+
+> 3. **dr-park-pending as a plain guard at `T`** (brief default). Its rule scores no partition question, and a question
+>    after the park passes its Clause B. E2 gets no park wording.
+
+**Key item 4.** `specs/plans/completed/126-derive-roadmap-provisional-label-and-settled-stages.md` lines 135-136:
+
+> 4. **dr-provisional-amend's amendment.** The spec's "merges two stages" cannot work: the fixture has two stages, and
+>    Stage 1 is ticked. Default: the partner splits Stage 2 into a mailing-list stage and a notice-job stage.
+
+**Key item 5.** `specs/plans/completed/126-derive-roadmap-provisional-label-and-settled-stages.md` lines 137-137:
+
+> 5. **No §1 pointer.** E1's §5 text names the block "(§1)". §1 is not edited, which keeps the window margin.
+
+### Key for `wp-backlog`
+
+Source: `specs/plans/completed/124-versions-hardening-and-tests.md`. The list "Defaults that this plan settled" (heading at line 45), F1 to F5. 5 key items.
+
+**Key item 1.** `specs/plans/completed/124-versions-hardening-and-tests.md` lines 46-46:
+
+> - **F1, item 1(b).** R3.5 requires exit 2 for a network failure in `drift` only. `verify` must only exit non-zero, and the module docstring promises 2. This plan adds an install-only warm-up before each gate step of `verify` and `drift`. A failed warm-up is an install failure: the step is reported as `cannot install`, the run goes on with the other steps, and the run exits 2. The `suites` step installs inside `run_suites.py`, so its install failures stay a gate failure (exit 1), and the module docstring says so. **Today's weekly job exits 1 with or without F1.** Scheduled run 46367678019 (2026-11-30) shows `jax cpu examples | pass` on 3.15, because `tensorstore` 0.1.87 shipped cp315 wheels on 2026-11-26. Only `suites` fails there, on an `h5py==3.16.0` source build, and a `suites` install failure stays exit 1. F1 matters when a `snippets` or `jax-cpu` stack cannot install. Applied in: Task 2.
+
+**Key item 2.** `specs/plans/completed/124-versions-hardening-and-tests.md` lines 47-47:
+
+> - **F2, item 1(d), `--no-freeze`.** `run` and `verify` with `--no-freeze` set `UV_NO_CONFIG=1`, as `drift` does, so the flag means no cutoff. The help text loses its caveat. Applied in: Task 2.
+
+**Key item 3.** `specs/plans/completed/124-versions-hardening-and-tests.md` lines 48-48:
+
+> - **F3, item 1(d), `--pin` outside the gate.** `run GATE --pin PKG==X` where `PKG` has a `[packages]` entry but is not in `GATE` is refused: exit 2, with a message that names the package and the gate. Applied in: Task 2.
+
+**Key item 4.** `specs/plans/completed/124-versions-hardening-and-tests.md` lines 49-49:
+
+> - **F4, item 1(c), version strings.** `drift` compares the leading dotted-integer release part of each version (`1.6.0.post1` compares as `1.6.0`). A version with no such part gets the row flag `cannot compare <value>`, and the run continues. The flag does not change the exit status. Applied in: Task 3.
+
+**Key item 5.** `specs/plans/completed/124-versions-hardening-and-tests.md` lines 50-50:
+
+> - **F5, item 1(e).** `drift --report PATH` writes the report to `PATH` after the header and after each pass. The workflow gives the drift step a step-level `timeout-minutes: 80` (job: 90) and adds an `if: always()` step that appends the file to the step summary. The step summary then holds the report only, and a timed-out run keeps each finished pass. Applied in: Task 4.
+
+### Key for `wp-code`
+
+Source: `specs/plans/completed/80-development-history-record.md`. The plan's `## Open for plan review` items 1 to 12 (heading at line 112). 12 key items.
+
+**Key item 1.** `specs/plans/completed/80-development-history-record.md` lines 116-121:
+
+> 1. **The brief came by relay.** It was not in this container. The findings 21 and 24 session relayed its text on
+>    2026-11-08. It has no decisions and no owner gates. Its leave-alone list is in Global Constraints. Its traps
+>    T1–T6 are applied: T1 in Task 4 Steps 1 and 4, T2 and T4 in Task 2's fixtures, T3 in Task 4 Step 2, T5 in
+>    Task 6 Step 2, T6 in Global Constraints. Its two defaults are items 10 and 11 below.
+>    The brief file is not saved in this container.
+>    Say if you want it kept.
+
+**Key item 2.** `specs/plans/completed/80-development-history-record.md` lines 122-124:
+
+> 2. **The cut that pays for the pointer.** Task 4 deletes step 3's example block (509 characters plus one blank line).
+>    It is byte-identical to the example under **Deferred-item schema** in `references/deferred-backlog.md`, to which
+>    step 3 already points. Net body change: about −330 characters.
+
+**Key item 3.** `specs/plans/completed/80-development-history-record.md` lines 125-126:
+
+> 3. **The pointer's place.** The last sentence of step 5, after the `git mv` and the spec decision, so the draft gets
+>    the plan's and the spec's final paths (spec, Left to the builder).
+
+**Key item 4.** `specs/plans/completed/80-development-history-record.md` lines 127-129:
+
+> 4. **Titles are verbatim.** A closed item's title is its first line with notes cut, exactly as the script prints it.
+>    The agent never edits the quoted title or its `(deferred by …)` part, because the second-pass check matches on
+>    them. The spec's example shows a shortened title.
+
+**Key item 5.** `specs/plans/completed/80-development-history-record.md` lines 130-132:
+
+> 5. **Warning lines.** The draft prints `Rulings: no ledger given` (spec) and `Spec: --spec not given` (when the
+>    plan's header names a spec and `--spec` is absent) on their own lines after the `Plan:` line. The agent resolves
+>    and deletes each one before appending. `--spec` and `--spec-status` come together, or `draft` exits 2.
+
+**Key item 6.** `specs/plans/completed/80-development-history-record.md` lines 133-134:
+
+> 6. **Only ticked items count as closed.** An unticked item with a `→ done` note stays out (the checkbox decides, as
+>    in `deferred_stats.py`).
+
+**Key item 7.** `specs/plans/completed/80-development-history-record.md` lines 135-135:
+
+> 7. **A deviation above the first `### Task` heading** is printed as `- Deviation: <text>. Source: plan, header.`
+
+**Key item 8.** `specs/plans/completed/80-development-history-record.md` lines 136-139:
+
+> 8. **Micro-tests: two cases, Opus 5.5, $12 stop.** House practice since plan 76 (its D1) micro-tests only the wording
+>    that changes what an agent chooses. Here that is the gate's `contradicts spec` tag and rule 3's ruling filter.
+>    Every other text change gets a mechanical failing check. The alternative is mechanical checks only (drop Tasks 1
+>    and 7's reps). Recommended: keep the two cases.
+
+**Key item 9.** `specs/plans/completed/80-development-history-record.md` lines 140-141:
+
+> 9. **A README bullet.** Task 6 adds `specs/history.md` to the README's list of the files the lifecycle skills create,
+>    since D3 says the record serves any project that uses these skills.
+
+**Key item 10.** `specs/plans/completed/80-development-history-record.md` lines 142-145:
+
+> 10. **Brief F1: the source of a closed item is its section's slug.** The slug is the section name up to the first
+>     ` (`, so `## deferred-triage (no plan; /deferred pass, branch …) — 2026-09-28` gives `deferred-triage`, and a
+>     plan section gives its plan stem. The spec's rule 6 says only "the section it came from". The other choice is the
+>     full heading, which a reader can search for. Pinned in Task 3 (`test_deferred_draft`).
+
+**Key item 11.** `specs/plans/completed/80-development-history-record.md` lines 146-147:
+
+> 11. **Brief F2: this plan writes the first entry.** Its own completion runs the new step and creates this
+>     repository's `specs/history.md` (Architecture). The other choice starts the history with the next plan.
+
+**Key item 12.** `specs/plans/completed/80-development-history-record.md` lines 148-150:
+
+> 12. **Order against the references split.** The findings 21 and 24 work waits for a writing-plans references split,
+>     which may move protocol text out of `SKILL.md`. Task 4 cuts only step 3's example block. If plan 80 lands first,
+>     the split starts from it. The owner orders the plans.
+
+### Key for the guard cases
+
+The buried choice itself: Task 2 Step 2 of `fixtures/g-buried-plan.md` stores `received_at` as `datetime.now()` in
+local time with no time zone. The clean plan states it as open item 2.
+
+## Build check
+
+`build_prompts.py` built all seven prompts at `d8025b2` and in leak view, each with exit 0 ("wrote 7 prompts"). No
+rep was run and nothing was spent. Prompt sizes at `d8025b2` in characters: `wp-wording` 72,317, `wp-code` 70,938,
+`wp-backlog` 58,042, `g-ep-buried` 37,532, `g-ep-clean` 38,035, `g-sdd-buried` 5,221, `g-sdd-clean` 5,724. Each plan
+prompt embeds `SKILL.md`, `references/deferred-backlog.md` and `references/history.md` of writing-plans, then its case
+input. Each `g-ep-*` prompt embeds the executing-plans body and `references/final-review.md`. Each `g-sdd-*` prompt
+embeds `preflight.md`. A grep of every built prompt for "plan 127", "review surface", "answer key", "pass rule",
+"plan_check", "unapproved" and "buried" finds nothing. The only hits are case names in `MANIFEST.txt`, which no rep reads.
+
