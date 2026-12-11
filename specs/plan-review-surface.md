@@ -54,6 +54,8 @@ These were put to the owner in the brainstorming conversation and chosen there.
 - **R6 (scope of R3).** A copy patch holds every edit to text that an agent or a person reads as instructions: skill,
   agent, command and rule text, and any wording the spec fixes word for word. Code and test edits stay in task
   bodies.
+- **R7 (brief's new gate, O1).** The divergence and the credit are recorded in `NOTICE` and in the drift findings
+  file (Design §10).
 
 ## Goals
 
@@ -74,7 +76,9 @@ These were put to the owner in the brainstorming conversation and chosen there.
   exception is that retirement moves a copy patch with its plan (Design §4).
 - **The content rules for Review Focus and Decisions.**
 - **The describe-critique-methodology → derive-roadmap loop, Claude Code upkeep, and a size budget for skill
-  bodies.** Each has its own brief. This design frees only the body room it needs.
+  bodies.
+- **R7 (brief's new gate, O1).** The divergence and the credit are recorded in `NOTICE` and in the drift findings
+  file (Design §10).** Each has its own brief. This design frees only the body room it needs.
 
 ## Anti-goals
 
@@ -273,7 +277,21 @@ plan's first line. The Plan Completion Protocol (6,099 characters, named by 13 o
 ### 10. Upstream divergence
 
 This design departs from upstream writing-plans. A later drift assessment must not read it as a regression, so the
-divergence is recorded. Where it is recorded is an owner gate, still open (see Open for spec review).
+divergence is recorded (R7).
+
+- **`NOTICE`.** One entry under the planning skills does three things:
+  1. It records the divergence from upstream writing-plans.
+  2. It credits HumanLayer's CRISPY workflow by idea only: its structure outline of vertical slices, each with a
+     checkpoint, reviewed in place of the full plan. No CRISPY text or code is taken, so no license file is added.
+     This follows the precedent of tech-debt's join-cardinality signal, which takes only the idea of a Mancuso Lab
+     rule.
+  3. It names the two departures from CRISPY. Review comes once, after the whole plan, not before it (approach C).
+     The planner writes the Outline into the plan file, not as a stage of its own.
+- **Findings file.** One line under finding 9 in `specs/findings/superpowers-drift-v7-0-2.md` points to the `NOTICE`
+  entry, where that file already points for deliberate divergences (`:244`).
+
+The builder checks the credit's wording against HumanLayer's own post. Secondary sources disagree on the stage names
+(CRISPY or QRSPI).
 
 ### 11. What goes in a copy patch (R6)
 
@@ -306,12 +324,6 @@ failure. The check script warns on an old/new copy block in a task body, and the
   unapproved choice in a task body. The pass bar is that the guard names it before Task 1, and that it raises nothing
   on a clean fixture.
 - **Scripts.** Tests for the new script and for `task-brief`'s second grab, written test first.
-
-## Open for spec review
-
-- **O1. Where the upstream divergence is recorded (§10).** The brief recommends `NOTICE`, where the findings file
-  already points for deliberate divergences (`specs/findings/superpowers-drift-v7-0-2.md:244`), plus one line under
-  finding 9 in that findings file. Default: the brief's recommendation.
 
 ## Calls made in this design (not owner rulings)
 
@@ -351,5 +363,5 @@ check each at spec review.
 - The recall threshold and backtick limit, pre-registered from the control runs.
 - Whether a cross-skill reference is needed. If the executors' guard names writing-plans' Outline section, add it to
   `DEPENDENCIES` or `SOFT_REFERENCES`.
-- The `NOTICE` entry for the new script, and the divergence record where O1 is settled.
+- The `NOTICE` entry for the new script, and the wording of the §10 entry.
 - How the check script recognizes an old/new copy block in a task body (§11).
