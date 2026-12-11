@@ -126,6 +126,9 @@ deferred backlog, `history.md` and `entry_check` ids, and any edit to plans 126 
   `OUTLINE_WORD_CAP` in `plan_check.py` and its test, and the number in a round patch for `references/plan-layout.md`,
   shown to the owner with that patch. Task 7 then re-cuts `127-copy-repo-docs.patch` with the new number for root
   `CLAUDE.md` and `build/CLAUDE.md`, and the owner approves it. Applied in: Task 4, Task 6, Task 7.
+- **D2** (owner, plan review, 2026-12-11): "Approved", in answer to "Do you approve plan 127 as written?". The plan,
+  its open-item defaults, its three copy patches and the Task 7 `NOTICE` draft stand as written. Applied in: every
+  task.
 
 ---
 
