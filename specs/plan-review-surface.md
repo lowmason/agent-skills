@@ -247,7 +247,9 @@ only the skill's own scripts go with it. writing-plans' body names it.
 In this repo, `build/run_commit_lints.sh` also runs it as a commit lint, the way the deferral lint runs (`:31`). The
 lint reads live plans under `specs/plans/` whose id is above a cutoff, the id of the plan that ships this design.
 That plan is not itself checked, because the script lands during its execution. Its planner should still write it
-with an Outline, by hand, so the owner reviews it the new way. Retired plans, and plans with a lower id from a concurrent branch, are not checked. A plan with a higher id
+with an Outline, by hand, so the owner reviews it the new way. Its own edits to writing-plans, executing-plans and
+`preflight.md` are instruction text, so under R6 they go in copy patches too. `git diff` and `git apply --check`
+work without the new script. Retired plans, and plans with a lower id from a concurrent branch, are not checked. A plan with a higher id
 and no Outline fails, and so it gets an Outline before it merges.
 
 ### 8. Self-review and plan review
@@ -275,8 +277,15 @@ divergence is recorded. Where it is recorded is an owner gate, still open (see O
 
 ### 11. What goes in a copy patch (R6)
 
-Every edit to skill, agent, command or rule text goes in a copy patch, and so does any wording the spec fixes word
-for word. Code and test edits stay in task bodies. A task body that quotes new instruction text is a self-review
+Every edit to shipped instruction text goes in a copy patch: files under `skills/`, `agents/`, `commands/` and
+`rules/`, and CLAUDE.md files. So does any wording the spec fixes word for word. Code and test edits stay in task
+bodies. Test-kit text, such as rep prompts, case files and fixtures, is text an agent reads but it is a test, so it
+stays in task bodies or kit files (C16).
+
+**Cost to micro-test rounds.** In a discipline-skill plan, a micro-test round that fails leads to a wording change.
+That change is a new patch, and a new patch needs the owner's approval (§4). So each failed round stops execution
+until the owner approves the next patch. Today a failed round is an ordinary refactor loop that the executor runs on
+its own (C15). A task body that quotes new instruction text is a self-review
 failure. The check script warns on an old/new copy block in a task body, and the planner moves it to the patch.
 
 ## Testing
@@ -327,6 +336,11 @@ check each at spec review.
 - **C13.** A failed `git apply --check` in a task stops it, and the owner approves the re-cut patch (§4).
 - **C14.** A patch's own task makes no other edit to the files it touches, and tasks applying earlier patches are
   exempt from the base rule (§4).
+
+- **C15.** A failed micro-test round's rewording needs the owner's approval as a new patch (§11). This is the
+  largest cost of R6. The alternative is to let the executor re-cut within a pre-approved round, with the owner
+  seeing the final patch at the final review.
+- **C16.** R6 covers shipped instruction text only. Test-kit text stays outside patches (§11).
 
 ## Left to the builder (writing-plans)
 
