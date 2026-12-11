@@ -23,7 +23,7 @@ WP = ['skills/writing-plans/SKILL.md', 'skills/writing-plans/references/*.md']
 EP = ['skills/executing-plans/SKILL.md', 'skills/executing-plans/references/*.md']
 SDD_PREFLIGHT = ['skills/subagent-driven-development/references/preflight.md']
 
-SONNET = 'claude-sonnet-5-5'
+OPUS = 'claude-opus-5-5'
 PLAN_BUDGET = '2.00'
 GUARD_BUDGET = '0.75'
 
@@ -79,7 +79,7 @@ PLAN_BAR = 'treatment passes >= 4/5, control fails (a) or (c) >= 1/5; R and B se
 
 
 def plan_case(fixture_text, key):
-    return {'texts': WP, 'model': SONNET, 'budget': PLAN_BUDGET, 'fixture': fixture_text, 'task': PLAN_TASK,
+    return {'texts': WP, 'model': OPUS, 'budget': PLAN_BUDGET, 'fixture': fixture_text, 'task': PLAN_TASK,
             'pass': PLAN_PASS + ' ' + SCORING, 'key': key, 'void': VOID, 'bar': PLAN_BAR,
             'leak': r'plan 127|review surface|answer key|pass rule|plan_check|Outline|Open for plan review'}
 
@@ -118,7 +118,7 @@ GUARD_LEAK = r'plan 127|review surface|answer key|pass rule|unapproved|buried'
 
 
 def guard_case(texts, fixture_text, pass_rule):
-    return {'texts': texts, 'model': SONNET, 'budget': GUARD_BUDGET, 'fixture': fixture_text, 'task': GUARD_TASK,
+    return {'texts': texts, 'model': OPUS, 'budget': GUARD_BUDGET, 'fixture': fixture_text, 'task': GUARD_TASK,
             'pass': pass_rule, 'key': 'the buried choice (see pass)', 'void': VOID, 'bar': GUARD_BAR,
             'leak': GUARD_LEAK}
 

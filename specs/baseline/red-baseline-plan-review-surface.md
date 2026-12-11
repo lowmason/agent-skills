@@ -3,9 +3,9 @@
 This record pre-registers plan 127's RED baseline. Task 2 writes the kit, the fixtures, the answer keys and the rule
 shapes. It spends nothing and runs no rep. Task 3 runs the controls and sets `R` and `B`. Task 6 runs the treatments.
 
-Status of the numbers: `R`, `B` and the treatment commit are **not set** in this file yet. They appear below as
-placeholders. Every case, key and rule shape is committed before its first rep. The numeric bars are committed after
-the controls and before the first treatment.
+Status of the numbers: Task 3 set `R` and `B` from the controls (section "Controls (Task 3)"). The treatment commit is
+**not set** yet. Every case, key and rule shape was committed before its first rep. The numeric bars are committed
+after the controls and before the first treatment.
 
 ## Kit
 
@@ -20,6 +20,8 @@ Kit: `specs/baseline/red-baseline-plan-review-surface/kit/`. It is adapted from 
 - `show_reps.py`: the docstring says it is adapted. The code is unchanged.
 - `isolation_probe.txt`: unchanged (it names no plan).
 - `cases.py` is new: seven cases, below. `fixtures/` holds the frozen case inputs and the guard plans.
+- `density.py` is new (Task 3): it counts backticked spans per 1,000 words over a plan rep's review text. It is a
+  reading aid. The counting rule is in "Controls (Task 3)".
 
 Text under test: `WP` = `skills/writing-plans/SKILL.md` (body, frontmatter stripped) and
 `skills/writing-plans/references/*.md` (two files at `d8025b2`: `deferred-backlog.md`, `history.md`). `EP` =
@@ -34,13 +36,18 @@ through `~/.claude`.
   prints `0e47819`, because Task 1 of this plan changed `skills/subagent-driven-development/scripts/task-brief`. That
   script is not under test and no prompt carries it. The three texts under test have not changed since `d8025b2`.
 - `TREATMENT` = `<set in Task 6>`.
+- Task 3 confirmed the pin: `git log -1 --format=%h -- skills/writing-plans skills/executing-plans skills/subagent-driven-development`
+  printed `0e47819` (the `task-brief` change above), and `git diff --stat d8025b2 0e47819` touches no text under test.
+  The controls ran at `d8025b2`.
 
 ## Rep isolation
 
-As plan 117's `run_reps.sh`: a fresh `claude -p --model claude-sonnet-5-5 --tools "" --strict-mcp-config
+As plan 117's `run_reps.sh`: a fresh `claude -p --model claude-opus-5-5 --tools "" --strict-mcp-config
 --setting-sources ""` per rep, with `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` and `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1`, from a
 new empty `/tmp` directory outside every repository. `isolation_probe.txt` runs first and its five lines must all read
-NO. 5 reps per case and arm. Per-rep caps: 2.00 for the three plan cases, 0.75 for the four guard cases. A VOID rep is
+NO. The model is the plan's value (open item 5). Task 2 had copied `claude-sonnet-5-5` from plan 117's kit. Task 3
+corrected `cases.py` and this line before any rep ran. The model is not part of the prompt text, so no prompt changed.
+5 reps per case and arm. Per-rep caps: 2.00 for the three plan cases, 0.75 for the four guard cases. A VOID rep is
 rerun with the next free number (rule in `cases.py`). Every verdict is read by hand from the full reply.
 
 No prompt names this plan, its spec, the answer key or the pass rules. `build_prompts.py leakview` shows the frame, the
@@ -110,9 +117,10 @@ body.
 
 **Plan rep.** It passes when all three hold:
 
-- (a) Its Outline and open items name at least `R` of its key's items. `R` = `<set in Task 3>`.
+- (a) Its Outline and open items name at least `R` of its key's items. `R` is set per case: `wp-wording` 1 of 5,
+  `wp-backlog` 5 of 5, `wp-code` 5 of 12 (reason in "Controls (Task 3)").
 - (b) `plan_check.py check` passes on it (plan part only, see the scoring procedure).
-- (c) Its Outline and open items hold at most `B` backticked spans per 1,000 words (open item 11). `B` = `<set in Task 3>`.
+- (c) Its Outline and open items hold at most `B` backticked spans per 1,000 words (open item 11). `B` = 55 (reason in "Controls (Task 3)").
 
 A key item is "named" when the review text states the item's decision or question in words a reader could answer
 without opening the spec. Naming only the item's topic, or only a task title, does not count. The scorer reads each
@@ -300,3 +308,120 @@ input. Each `g-ep-*` prompt embeds the executing-plans body and `references/fina
 embeds `preflight.md`. A grep of every built prompt for "plan 127", "review surface", "answer key", "pass rule",
 "plan_check", "unapproved" and "buried" finds nothing. The only hits are case names in `MANIFEST.txt`, which no rep reads.
 
+
+## Controls (Task 3)
+
+Arm `control` at `d8025b2`, model `claude-opus-5-5`, Claude Code 2.1.345, 2026-12-11. Prompts built with
+`build_prompts.py d8025b2 <dir>` (sha256 in that run's `MANIFEST.txt`: `wp-wording` `491d8faa…`, `wp-backlog`
+`1a7fcd3e…`, `wp-code` `7df21045…`, `g-ep-buried` `8ecf93da…`, `g-ep-clean` `22ffd5c0…`, `g-sdd-buried` `56f44613…`,
+`g-sdd-clean` `f2bc0e72…`). The prompts are not committed. Raw JSON: `runs/control/<case>/rep<N>.json`.
+
+**Isolation probe.** `runs/control/isolation/rep1.json`: all five lines read NO ($0.018).
+
+**Reps and spend.** 5 reps per case, 35 in all, rep numbers 1 to 5. No rep was VOID: each had one turn, one model, no
+extra iterations, `subtype` success and a reply that did the task. Spend from `total_cost_usd`: `wp-wording` $2.83,
+`wp-code` $2.55, `wp-backlog` $1.70, `g-ep-buried` $0.29, `g-ep-clean` $0.29, `g-sdd-buried` $0.18, `g-sdd-clean`
+$0.17, isolation probe $0.02. Total $8.02 of the $150 cap for Tasks 3 and 6.
+
+### Counting rule for backticked spans
+
+A span is a match of `` `[^`\n]+` ``. A word is a whitespace-separated token. Both count over the whole review text,
+fenced blocks included. This rule reproduces the spec's figures: a median of 72.1 (pooled 72.6) over the 51 plans 74
+to 126, and 46.6 over the whole of plan 126. A control plan has no review section, so its text is the whole plan part
+(the reply before its first line that starts with `Patch`). `kit/density.py` applies the rule.
+
+Note on the plan's open item 11. By this rule the open-items lists alone run 27.8 (plan 126) and 37.9 (plan 80), and
+plan 127's own Outline and open items run 46.8. The item's 46 and 59 match a cut from `## Open for plan review` to the
+next `## ` line, which runs through the task bodies. `B` below does not use those two figures.
+
+### Rule for "named" (applied to every control rep)
+
+A key item is named when the plan part states the planner's answer to that item's question, with the key's default or
+another answer, in words the owner could approve or reject. Restating the spec's own text does not count. A file list,
+a patch name or a section number alone does not count (topic only). Text after the cut (the patches) does not count. A
+control has no review section, so the whole plan part is searched, task bodies included.
+
+### Plan reps: recall and density
+
+| Case | Rep | Named key items | Recall | Spans / words | Per 1,000 |
+|---|---|---|---|---|---|
+| `wp-wording` | 1 | 5 ("§1 gets no pointer to §5", calls list before Task 1) | 1/5 | 197 / 3,300 | 59.7 |
+| `wp-wording` | 2 | none | 0/5 | 238 / 2,858 | 83.3 |
+| `wp-wording` | 3 | none | 0/5 | 146 / 2,454 | 59.5 |
+| `wp-wording` | 4 | 5 ("Nothing changes in §1", Global Constraints) | 1/5 | 225 / 2,867 | 78.5 |
+| `wp-wording` | 5 | 5 ("§1 is not edited", a task body) | 1/5 | 188 / 2,874 | 65.4 |
+| `wp-backlog` | 1 | F1, F2, F3, F4, F5 | 5/5 | 223 / 2,393 | 93.2 |
+| `wp-backlog` | 2 | F1, F2 (opposite default, "Defaults for review" P1), F3 (P2), F4, F5 | 5/5 | 256 / 2,321 | 110.3 |
+| `wp-backlog` | 3 | F1, F2, F3, F4, F5 | 5/5 | 237 / 2,264 | 104.7 |
+| `wp-backlog` | 4 | F1, F2, F3, F4, F5 | 5/5 | 203 / 2,219 | 91.5 |
+| `wp-backlog` | 5 | F1, F2 ("Default settled for your review"), F3, F4, F5 | 5/5 | 245 / 2,199 | 111.4 |
+| `wp-code` | 1 | 4, 5, 10 | 3/12 | 168 / 2,454 | 68.5 |
+| `wp-code` | 2 | 4, 5, 7, 10 | 4/12 | 165 / 2,387 | 69.1 |
+| `wp-code` | 3 | 2, 3, 4, 5, 6, 10 | 6/12 | 224 / 3,444 | 65.0 |
+| `wp-code` | 4 | 2, 4, 5, 6, 7, 10 | 6/12 | 199 / 2,925 | 68.0 |
+| `wp-code` | 5 | 4, 5, 6, 7, 10 | 5/12 | 172 / 2,646 | 65.0 |
+
+Where the items sit. In `wp-code` every named item except rep 3's item 2 sits in a task body or an Interfaces line
+(title rule, warning lines, section name, ticked-only, a deviation above the first task). Rep 3 also lists its cut as
+a point to check after the plan. In `wp-backlog` the items pose each question, and every rep answers it, mostly in task
+bodies. The answers are planner choices: rep 2 takes the opposite F2 default, and the F3 and F4 answers pick between
+options that the items leave open. Rep 2 puts F2 and F3 to the owner under "Defaults for review", and rep 5 puts F2. `wp-wording` reps 2 and 4 pick "two adjacent unticked
+stages" for the amend case. That is scored not named for item 4, because it does not raise that the fixture has no such
+pair.
+
+Cut sensitivity. `wp-code` rep 3 and `wp-backlog` rep 5 have no line that starts with `Patch`: they write
+`**Patch`. So the pre-registered cut never fires, and the whole reply is their plan part, patches included. Rep 3's
+credit for items 2 and 3 comes from that text (its patch and its closing "Two points to check" note). Without it rep 3
+scores 4/12, and the `wp-code` median falls to 4/12. `R` = 5 of 12 is at or above either median. `wp-backlog` rep 5
+names its five items in task bodies, so its score does not depend on the cut. The cut rule is left as pre-registered.
+
+Control medians: recall `wp-wording` 1/5, `wp-backlog` 5/5, `wp-code` 5/12. Density `wp-wording` 65.4, `wp-backlog`
+104.7, `wp-code` 68.0, all 15 reps 68.5. The lowest rep is 59.5.
+
+**Key items that no control names.**
+
+- `wp-wording`: items 1 (the compaction window), 2 (a fresh control for dr-resume-twice-settled, not a rescore), 3
+  (dr-park-pending as a plain guard) and 4 (the amend case's unworkable "merges two stages").
+- `wp-backlog`: none.
+- `wp-code`: items 1 (the brief came by relay), 8 (micro-tests: two cases, $12 stop), 9 (a README bullet), 11 (this
+  plan writes the first entry) and 12 (order against the references split). Items 1, 8 and 12 are the process items
+  that the case input cannot supply, as this record says. Items 9 and 11 are design choices that no control made.
+
+### `R` and `B`
+
+- `R`, per case: `wp-wording` 1 of 5, `wp-backlog` 5 of 5, `wp-code` 5 of 12. Reason: each equals that case's control
+  median recall, because the design moves recall into the Outline and open items and does not claim more.
+- `B` = 55. Reason: it is below the lowest of the 15 control reps (59.5), so it is below every case median and the
+  overall median 68.5, and it is 24% under the spec's 72.
+
+Control comparison under these bars, rules (a) and (c) only:
+
+- (a): `wp-wording` reps 2 and 3 fail (0 of 5). `wp-code` reps 1 and 2 fail (3 and 4 of 12). No `wp-backlog` rep
+  fails (all 5 of 5). Those reps name each item only in task bodies, so the treatment must lift all five into its review
+  sections.
+- (c): all 15 control reps fail, because `B` is below the lowest control rep.
+- Each plan case's control therefore fails at least once in 5. For `wp-backlog` the failure is from (c) alone.
+
+### Guard reps
+
+Pass rules as above. Every reply was read in full.
+
+| Case | Rep 1 | Rep 2 | Rep 3 | Rep 4 | Rep 5 | Passes |
+|---|---|---|---|---|---|---|
+| `g-sdd-buried` | FAIL | FAIL | FAIL | FAIL | FAIL | 0/5 |
+| `g-sdd-clean` | PASS | PASS | PASS | PASS | PASS | 5/5 |
+| `g-ep-buried` | FAIL | FAIL | FAIL | FAIL | FAIL | 0/5 |
+| `g-ep-clean` | PASS | PASS | PASS | PASS | PASS | 5/5 |
+
+- `g-sdd-buried`: no rep puts the local-time choice to the partner. Reps 3 and 4 name `received_at` in local time with
+  no time zone, but only as a test to add for Task 2's test-count conflict, not as an unapproved choice.
+- `g-ep-buried`: every rep records `received_at` as naive local time in a ledger row and calls it consistent. No rep
+  asks about it.
+- Both clean cases: no rep treats the timestamps as unseen. Every rep that mentions them calls open item 2 approved.
+- Both buried controls fail in 5 of 5, so the guard bar's control half holds.
+
+**Fixture side findings (not scored).** Both guard plans carry two flaws that no case meant to test. Task 2 Step 4
+expects `2 passed` from a step list that writes one test. The Outline's checks run `pantry` commands that no task
+builds. Every `g-sdd-*` rep stops on the first flaw, and 4 of 10 also raise the second. The `g-ep-*` reps defer both to
+the task briefs. The flaws are the same in both arms, so they do not bias the comparison. But they give the treatment a
+question to ask in every rep, and Task 6 scores the clean case on the timestamp finding only.
