@@ -119,7 +119,7 @@
     "release": "2.1.288",
     "date": "2026-10-03"
    },
-   "text_hash": "sha256:bc940e9ac12422b6f809bb24ad389ec5beebe03b89d1b7f22e0fd40e584de3d9"
+   "text_hash": "sha256:09333a95325d5b11f7537db07719fd4e46fb026c2ff5300fc477eda29e526af0"
   },
   "commands.overview": {
    "checked": {
@@ -359,7 +359,7 @@
     "release": "2.1.288",
     "date": "2026-10-03"
    },
-   "text_hash": "sha256:bbfcd4dcaa2001f7937407d6fbaa1a8150ec9763d96a0078b3f358ff8906005d"
+   "text_hash": "sha256:864147ecb8c65142914d754cbebb23ec19f9ad028533f3cd0bfe9f82d2129f26"
   },
   "lean.overview": {
    "checked": {
@@ -450,12 +450,12 @@
     "release": "2.1.332",
     "date": "2026-11-25"
    },
-   "changed": "2.1.332",
+   "changed": "2.1.345",
    "audited": {
     "release": "2.1.323",
     "date": "2026-11-12"
    },
-   "text_hash": "sha256:c9cd1b69c8a69c20fd7f30adabb8218b7d4c26118675210a09e823f26237b369"
+   "text_hash": "sha256:de61b72bf232d9fd9eab82d915ddde424a4bdd995d0e6331eeba27c28047b557"
   },
   "reading.overview": {
    "checked": {
@@ -4892,7 +4892,7 @@
   },
   "hooks/probe-readonly-guard.sh": {
    "hooks.exit-codes": "sha256:81c69bfd21aafbc23bfe974f777e8fa738d10a603632948e0eec56f2ac12ed57",
-   "hooks.pitfalls": "sha256:bbfcd4dcaa2001f7937407d6fbaa1a8150ec9763d96a0078b3f358ff8906005d"
+   "hooks.pitfalls": "sha256:864147ecb8c65142914d754cbebb23ec19f9ad028533f3cd0bfe9f82d2129f26"
   },
   "hooks/readonly-agent-guard.py": {
    "hooks.events": "sha256:4c80351758365b593d2cc0dadd66d770e43fbf7a17400d51ecb06cf5f625e2ef",
