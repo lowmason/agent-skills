@@ -1,0 +1,47 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 3c1b869..096ee9a 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -77,8 +77,8 @@ uv run python build/run_suites.py --check
+ # Commit lints: these three, the suite-registry check (run_suites.py --check, above), the dependency-drift test, snippet
+ # Tier 1, sync_runtime_assets.py --check, the drift lint (cli.py lint, below), the link check (check_links.py, below),
+ # the versions check (versions.py check, below), the reviewer-block check (check_reviewer_block.py, below), the
+-# deferral lint (deferral_scan.py lint, below), the helper-path check (check_helper_paths.py, below) and the
+-# reference-TOC check (check_reference_tocs.py, below).
++# deferral lint (deferral_scan.py lint, below), the helper-path check (check_helper_paths.py, below), the
++# reference-TOC check (check_reference_tocs.py, below) and the plan check (plan_check.py lint, below).
+ # build/run_commit_lints.sh runs all of them; build/githooks/pre-commit runs it on each commit once enabled
+ # (an owner step: git config core.hooksPath build/githooks writes repo config every worktree reads); the hook lints
+ # the working tree, untracked drafts included except by the drift lint, which reads tracked files only.
+@@ -133,6 +133,11 @@ uv run python build/check_helper_paths.py
+ # Reference TOCs: a references/ file over 100 lines with 2+ ## headings starts with a ## Contents list of them; --write writes it
+ uv run python build/check_reference_tocs.py [--write]
+ 
++# Plan check: each live plan above id 127 has an Outline of at most 400 words with every task in a slice, and no
++# task edits a copy patch's file before the patch's own task; it also names a <id>-*.patch whose plan has retired.
++# check <plan> is the planner's form, and it also prints words per task
++uv run skills/writing-plans/scripts/plan_check.py lint --above 127
++
+ # Snippet gate: three tiers, cheapest first, run as three separate commands. Every command runs the parse check, but
+ # --run does not run the --api checks, so a full check runs all three. Tier 1 covers all of skills/; Tiers 2 and 3
+ # only skills/bayesian-workflow, whose stack they import. build/check_snippets.py documents the fence markers (norun,
+diff --git a/build/CLAUDE.md b/build/CLAUDE.md
+index 2b78b0e..57ff1a5 100644
+--- a/build/CLAUDE.md
++++ b/build/CLAUDE.md
+@@ -87,6 +87,15 @@ bullets must equal the other `## ` headings, in order and word for word.
+ `--write` writes or refreshes each failing list, and a second run changes
+ nothing.
+ 
++`../skills/writing-plans/scripts/plan_check.py lint --above 127` is the
++fifteenth commit lint: each live plan under `../specs/plans/` whose id is
++above 127 must have a `## Outline` of at most 400 words in which every task
++belongs to a slice. No task may edit a file of a copy patch before that
++patch's own task. It also fails on a `<id>-*.patch` under `../specs/plans/`
++whose plan has retired. Plan 127 shipped the check, so it and older plans
++are not checked. `plan_check.py check <plan>` is the planner's form, which
++also prints words per task.
++
+ `versions.toml` is the one file where a person sets the dev Python, the freeze date, each pinned
+ package version and each cited-only version (design: `specs/completed/package-versions.md`). `versions.py` reads
+ it: `sync` writes `.python-version`, `uv.toml` and `skills/uv.toml`, `run` and `verify` install a
