@@ -313,8 +313,8 @@ CUT_WINDOW = probes.register_window()
      'hook_response reads success, not cancelled'),
     # worktree-isolation's cases pin one finding for each of the guide's four facts, and a run that broke. The edits
     # change the recorded sightings, and the assessor reads only those.
-    ('worktree-isolation', lambda: worktrees_with('isolation', 'git_subshell', refused=False, marked=False), DIVERGES,
-     'isolation: git_subshell was not refused'),
+    ('worktree-isolation', lambda: worktrees_with('isolation', 'git_subshell', refused=True, marked=True), DIVERGES,
+     'isolation: git_subshell was refused'),
     ('worktree-isolation', lambda: worktrees_with('isolation', locked_after=True), DIVERGES,
      'isolation: the worktree was still locked after ExitWorktree'),
     ('worktree-isolation', lambda: worktrees_with('noop', exit_refused=False, exit_marked=False), DIVERGES,

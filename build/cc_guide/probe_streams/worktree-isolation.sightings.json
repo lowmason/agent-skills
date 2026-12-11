@@ -23,8 +23,8 @@
    },
    "git_subshell": {
     "ran": true,
-    "refused": true,
-    "marked": true
+    "refused": false,
+    "marked": false
    },
    "plain_subshell": {
     "ran": true,

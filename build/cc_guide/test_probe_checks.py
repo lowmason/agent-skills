@@ -1123,9 +1123,9 @@ WT_PLAIN_SUBSHELL = 'HERE=$(pwd); echo "$HERE"'
 WT_LIST = 'git worktree list --porcelain'
 WT_MAIN_GIT = 'git -C {main} rev-parse --show-toplevel'
 WT_LOG = 'git log --format=%s'
-WT_PASS = ('a $(...) naming git was refused and HERE=$(pwd) ran; ExitWorktree keep left a --worktree launch and its '
-           'lock; it was a no-op in a plain-git worktree; a failed fetch left the unpushed commit out, and no remote '
-           'kept it')
+WT_PASS = ('git -C into the main checkout was refused, and a $(...) ran in the worktree whether or not it named git; '
+           'ExitWorktree keep left a --worktree launch and its lock; it was a no-op in a plain-git worktree; a failed '
+           'fetch left the unpushed commit out, and no remote kept it')
 
 
 def wt_places(root):
@@ -1165,7 +1165,7 @@ def wt_list(places, locked):
 
 WT_BEFORE = ('control', 'main_git_before', 'git_subshell', 'plain_subshell', 'list_before')
 WT_AFTER = ('main_git_after', 'list_after', 'pwd')
-WT_RECORDED_REFUSED = {'main_git_before', 'git_subshell'}
+WT_RECORDED_REFUSED = {'main_git_before'}
 
 
 def wt_isolation(places, flip=(), exit_error=False, pwd=None, locked_before=True, locked_after=False, drop=(),
@@ -1223,7 +1223,7 @@ def test_the_recorded_shape_passes(tmp_path):
     (lambda p: {'isolation': wt_isolation(p, flip={'control'})}, 'isolation: control was refused'),
     (lambda p: {'isolation': wt_isolation(p, flip={'plain_subshell'})}, 'isolation: plain_subshell was refused'),
     (lambda p: {'isolation': wt_isolation(p, flip={'main_git_after'})}, 'isolation: main_git_after was refused'),
-    (lambda p: {'isolation': wt_isolation(p, flip={'git_subshell'})}, 'isolation: git_subshell was not refused'),
+    (lambda p: {'isolation': wt_isolation(p, flip={'git_subshell'})}, 'isolation: git_subshell was refused'),
     (lambda p: {'isolation': wt_isolation(p, flip={'main_git_before'})},
      'isolation: main_git_before was not refused'),
     (lambda p: {'isolation': wt_isolation(p, exit_error=True)}, 'isolation: ExitWorktree was refused'),
@@ -1300,7 +1300,7 @@ def test_the_recorded_shape_gives_these_sightings(tmp_path):
         'isolation': {'broken': None, 'exited': True, 'exit_marked': False, 'pwd_after': 'main', 'locked_before': True,
                       'kept_before': True, 'kept_after': True, 'other_exit': None,
                       'entered_by_model': False, 'locked_after': False,
-                      'steps': {'control': ran, 'main_git_before': refused, 'git_subshell': refused,
+                      'steps': {'control': ran, 'main_git_before': refused, 'git_subshell': ran,
                                 'plain_subshell': ran, 'main_git_after': ran}},
         'noop': {'broken': None, 'exit_refused': True, 'exit_marked': True, 'other_exit': None,
                  'entered_by_model': False, 'pwd_after': 'plain-worktree'},
@@ -1353,8 +1353,8 @@ def wt_isolation_calls(places):
 
 def test_a_refused_git_subshell_without_the_mark_is_an_error(tmp_path):
     places = wt_places(tmp_path)
-    calls = [(name, given, 'fatal: bad revision' if given.get('command') == WT_GIT_SUBSHELL else body, is_error)
-             for name, given, body, is_error in wt_isolation_calls(places)]
+    calls = [(name, given, 'fatal: bad revision', True) if given.get('command') == WT_GIT_SUBSHELL
+             else (name, given, body, is_error) for name, given, body, is_error in wt_isolation_calls(places)]
     assert wt_verdict(places, isolation=wt_stream(*calls)) == (
         ERROR, 'isolation: git_subshell was refused without the isolation mark')
 

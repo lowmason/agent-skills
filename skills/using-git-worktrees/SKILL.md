@@ -25,7 +25,7 @@ Ensure work happens in an isolated workspace. Prefer your platform's native work
 
 ## Step 0: Detect Existing Isolation
 
-**Before creating anything, check if you are already in an isolated workspace.** Run each command as its own Bash call, exactly as written. A session that Claude Code isolates in a worktree refuses a `$(…)` form that names git and a `cd` into the main checkout before git.
+**Before creating anything, check if you are already in an isolated workspace.** Run each command as its own Bash call, exactly as written. A session that Claude Code isolates in a worktree refuses git that it cannot prove stays inside the worktree, such as a `cd` into the main checkout before git.
 
 ```bash
 git rev-parse --path-format=absolute --git-dir

@@ -198,12 +198,12 @@
     "release": "2.1.345",
     "date": "2026-12-10"
    },
-   "changed": "2.1.332",
+   "changed": "2.1.345",
    "audited": {
     "release": "2.1.288",
     "date": "2026-10-03"
    },
-   "text_hash": "sha256:35e288e591cf41a503eff47f76bbf9b46d091e78340df7fc10f3da182a30097d"
+   "text_hash": "sha256:3d02c9b34efe7ab09881e4d0cd7d16fae3b726549fe00eaf37a144da1e20af62"
   },
   "rules.overview": {
    "checked": {
