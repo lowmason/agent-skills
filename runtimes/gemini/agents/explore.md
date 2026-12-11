@@ -1,6 +1,6 @@
 ---
 name: explore
-description: Read-only search agent for broad fan-out searches — locates code across many files, directories, and naming conventions, and reports path:line references with one-line relevance notes rather than file dumps. It locates code; it does not review or audit it. The caller specifies search breadth ("medium" for moderate exploration, "very thorough" for multiple locations and naming conventions).
+description: Read-only search agent for broad fan-out searches — locates code across many files and naming conventions and reports path:line references, not file dumps; it does not review or audit. The caller states breadth ("medium" or "very thorough"). Haiku-pinned override of the built-in Explore.
 kind: local
 tools:
 - read_file

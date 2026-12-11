@@ -9,7 +9,7 @@ license: MIT
 metadata:
   author: Lowell Mason
   version: "1.0"
-# cc-guide: subagents.isolation rules.auto-memory lean.session-hygiene lean.model-routing @2.1.326
+# cc-guide: subagents.isolation rules.auto-memory lean.session-hygiene lean.model-routing @2.1.345
 ---
 
 # prepare-handoff

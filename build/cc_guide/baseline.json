@@ -4730,7 +4730,7 @@
    "subagents.isolation": "sha256:6c0ec769b14b72a473eb493931b412e9741bd6948f65d5601e48e502a93eb96c"
   },
   "CLAUDE.md": {
-   "skills.locations": "sha256:7d7379bce86fab0cc1ccb25e006e5862441c88ba22a0784ce2c7f6bce5a6631f"
+   "skills.locations": "sha256:1cb50152dd0e637804040baf09453561ff30914bf42891fea7b44a08f60f4d62"
   },
   "README.md": {
    "commands.overview": "sha256:6de5fb46c87c7127bfde48b3c29b67c34db91a2c08dfd9968a65f0e729c8d5e0",
@@ -4760,7 +4760,7 @@
    "subagents.tools": "sha256:4dfb59051550cd72b54b124487fb5cf9ad1977aeef576c0c02c6cded0c661bb6"
   },
   "agents/security-auditor.md": {
-   "subagents.frontmatter": "sha256:aa8449f54fac046103fa842471f04994dfa2b784e127f35bff7d7d8b897a3c0d",
+   "subagents.frontmatter": "sha256:24cebfd3a980e9d44000ceb5d4cdeea1ee286ad13efeecebe38dd80304342714",
    "subagents.tools": "sha256:4dfb59051550cd72b54b124487fb5cf9ad1977aeef576c0c02c6cded0c661bb6"
   },
   "agents/task-reviewer.md": {
@@ -4768,8 +4768,8 @@
    "subagents.tools": "sha256:4dfb59051550cd72b54b124487fb5cf9ad1977aeef576c0c02c6cded0c661bb6"
   },
   "agents/test-runner.md": {
-   "subagents.frontmatter": "sha256:8b368d4b09a632d3785e6de641eadbdafb09442359b52c55f5a6bf0ac8e5371b",
-   "subagents.models": "sha256:fde45a05e386f80aa08994d8b970b2faa124b583e346e5f4f9fc8aa009239b91",
+   "subagents.frontmatter": "sha256:24cebfd3a980e9d44000ceb5d4cdeea1ee286ad13efeecebe38dd80304342714",
+   "subagents.models": "sha256:30ad9242bf04c1b6641372ea02fff411d3b54e53beb0d95309b0c3d7062abbe0",
    "subagents.tools": "sha256:4dfb59051550cd72b54b124487fb5cf9ad1977aeef576c0c02c6cded0c661bb6"
   },
   "build/cc_guide/conformance.toml": {
@@ -4830,6 +4830,10 @@
    "subagents.models": "sha256:fde45a05e386f80aa08994d8b970b2faa124b583e346e5f4f9fc8aa009239b91",
    "subagents.tools": "sha256:4dfb59051550cd72b54b124487fb5cf9ad1977aeef576c0c02c6cded0c661bb6"
   },
+  "build/cc_guide/probe_process.py": {
+   "lean.model-routing": "sha256:6bd7cef4d30f08555c7ebd1a2aee81a9b1fe4028fed4a3aca17ac2de28ea16fb",
+   "subagents.frontmatter": "sha256:24cebfd3a980e9d44000ceb5d4cdeea1ee286ad13efeecebe38dd80304342714"
+  },
   "build/cc_guide/probe_worktrees.py": {
    "subagents.worktrees": "sha256:35e288e591cf41a503eff47f76bbf9b46d091e78340df7fc10f3da182a30097d"
   },
@@ -4861,8 +4865,8 @@
    "subagents.tools": "sha256:4dfb59051550cd72b54b124487fb5cf9ad1977aeef576c0c02c6cded0c661bb6"
   },
   "commands/deferred.md": {
-   "commands.overview": "sha256:0c3698b18a9d82ee46f5e132b8ee40f32d8fef1e24a553990f2ac4082f4f6a15",
-   "skills.frontmatter": "sha256:2b8390828bf28c8fe7ea550031f821bf9623715832af04c9686673bba6adfebd"
+   "commands.overview": "sha256:432a946e6bd8469e88c4ce8f7613e366658648759e3cea94778bdff9cf575bc7",
+   "skills.frontmatter": "sha256:43c88e6477325291beaa8d4599f4fe6270b4f05c52d08a6a7151483ff05d3829"
   },
   "commands/fix-issue.md": {
    "commands.overview": "sha256:6de5fb46c87c7127bfde48b3c29b67c34db91a2c08dfd9968a65f0e729c8d5e0",
@@ -4887,8 +4891,8 @@
    "hooks.patterns": "sha256:f42950c53acc6ddc5869dfce09e3033bcbc64afb4542d187ed2ff49c2bacb500"
   },
   "hooks/probe-readonly-guard.sh": {
-   "hooks.exit-codes": "sha256:a73cbaa8890820119eeb79e81f3ff50f54190683df047c667dc7e43edbe5ea07",
-   "hooks.pitfalls": "sha256:91dcb124e2b4182d10438ea16ffa606aa91b0975c5e0f3c3cb2b537336f9930d"
+   "hooks.exit-codes": "sha256:81c69bfd21aafbc23bfe974f777e8fa738d10a603632948e0eec56f2ac12ed57",
+   "hooks.pitfalls": "sha256:bbfcd4dcaa2001f7937407d6fbaa1a8150ec9763d96a0078b3f358ff8906005d"
   },
   "hooks/readonly-agent-guard.py": {
    "hooks.events": "sha256:4c80351758365b593d2cc0dadd66d770e43fbf7a17400d51ecb06cf5f625e2ef",
@@ -4927,10 +4931,10 @@
    "hooks.patterns": "sha256:f42950c53acc6ddc5869dfce09e3033bcbc64afb4542d187ed2ff49c2bacb500"
   },
   "install.py": {
-   "commands.overview": "sha256:6de5fb46c87c7127bfde48b3c29b67c34db91a2c08dfd9968a65f0e729c8d5e0",
+   "commands.overview": "sha256:432a946e6bd8469e88c4ce8f7613e366658648759e3cea94778bdff9cf575bc7",
    "rules.hierarchy": "sha256:9b8f05a8891c270995d2f77dc8edceacbbe6909c8e9600349831f10683daf513",
-   "rules.rules-files": "sha256:0f321e51a40e17e961001641171b8ab2effeb3bfd966e9a7cf14a749b64d5d11",
-   "skills.locations": "sha256:df2ebadb677ff51dc92458ca523316cb01bf162ec31eabe3f6df37ca903abefb",
+   "rules.rules-files": "sha256:6a5391aeef2a4e67e414bbba4a90b59522638717c8f7d2469830d72a7e5fc5ee",
+   "skills.locations": "sha256:1cb50152dd0e637804040baf09453561ff30914bf42891fea7b44a08f60f4d62",
    "subagents.overview": "sha256:8185e034db913a7cb5101ab26f08550e41f4eb8a053d89b6cb5736a927275b5b"
   },
   "rules/clean-code-python.md": {
@@ -4949,14 +4953,14 @@
    "skills.locations": "sha256:df2ebadb677ff51dc92458ca523316cb01bf162ec31eabe3f6df37ca903abefb"
   },
   "skills/bayesian-workflow/SKILL.md": {
-   "skills.frontmatter": "sha256:0552041796f1bfb07744a4b7963a8a68737ca230d383206591eef67949641b55"
+   "skills.frontmatter": "sha256:43c88e6477325291beaa8d4599f4fe6270b4f05c52d08a6a7151483ff05d3829"
   },
   "skills/brainstorming/SKILL.md": {
    "lean.ceremony": "sha256:c099e23c969f692833401aa0ad8411105a4bbdb30735978dc8a5d48fe10cdde0",
    "lean.session-hygiene": "sha256:bf6859e66e4b453a3012e17112b8ceffb91bb124d3fb57589f86d16fe054ba4b"
   },
   "skills/derive-roadmap/SKILL.md": {
-   "lean.session-hygiene": "sha256:bf6859e66e4b453a3012e17112b8ceffb91bb124d3fb57589f86d16fe054ba4b"
+   "lean.session-hygiene": "sha256:4b24940c10eca7e3147366f7fdf447c92dbebb6720843411bf99dbaa98e9c785"
   },
   "skills/develop-testing-strategy/SKILL.md": {
    "lean.model-routing": "sha256:618f8a622275f7833181ad6e9bee88573bd576445dd1fd08061c7203ecf23b50",
@@ -4977,14 +4981,14 @@
    "skills.locations": "sha256:7d7379bce86fab0cc1ccb25e006e5862441c88ba22a0784ce2c7f6bce5a6631f"
   },
   "skills/prepare-handoff/SKILL.md": {
-   "lean.model-routing": "sha256:618f8a622275f7833181ad6e9bee88573bd576445dd1fd08061c7203ecf23b50",
-   "lean.session-hygiene": "sha256:bf6859e66e4b453a3012e17112b8ceffb91bb124d3fb57589f86d16fe054ba4b",
-   "rules.auto-memory": "sha256:7de1de635261f0a97e2573c45ffb0fde09021c654f02b0fe65eb34cfdf9966b4",
-   "subagents.isolation": "sha256:601e7d5cdc6bbb2e259eb810e1085544ba22bbca10b1db90e612779d58bf409e"
+   "lean.model-routing": "sha256:6bd7cef4d30f08555c7ebd1a2aee81a9b1fe4028fed4a3aca17ac2de28ea16fb",
+   "lean.session-hygiene": "sha256:4b24940c10eca7e3147366f7fdf447c92dbebb6720843411bf99dbaa98e9c785",
+   "rules.auto-memory": "sha256:d186d59e9a6ca7c8fe691839e7f04f25a889874b37f143567af23bd1a8f85b36",
+   "subagents.isolation": "sha256:6c0ec769b14b72a473eb493931b412e9741bd6948f65d5601e48e502a93eb96c"
   },
   "skills/recommend-probabilistic-model/SKILL.md": {
-   "lean.model-routing": "sha256:0e7b0a8ae44e3b51bbf54e2dad95ebd445f8c95024d991382e28d84a8eb7c89a",
-   "lean.session-hygiene": "sha256:aba7bee23985e41f0bae12e474568e79572bd45b678cc775d1b1805ae39a9edc"
+   "lean.model-routing": "sha256:6bd7cef4d30f08555c7ebd1a2aee81a9b1fe4028fed4a3aca17ac2de28ea16fb",
+   "lean.session-hygiene": "sha256:4b24940c10eca7e3147366f7fdf447c92dbebb6720843411bf99dbaa98e9c785"
   },
   "skills/requesting-code-review/SKILL.md": {
    "subagents.frontmatter": "sha256:aa8449f54fac046103fa842471f04994dfa2b784e127f35bff7d7d8b897a3c0d",
@@ -5017,8 +5021,8 @@
    "skills.progressive-disclosure": "sha256:d362daa0485a8505a431cf71fe4cbd1d30f89a419d507d106e234a207785a9b8"
   },
   "skills/writing-plans/SKILL.md": {
-   "lean.model-routing": "sha256:618f8a622275f7833181ad6e9bee88573bd576445dd1fd08061c7203ecf23b50",
-   "lean.session-hygiene": "sha256:bf6859e66e4b453a3012e17112b8ceffb91bb124d3fb57589f86d16fe054ba4b"
+   "lean.model-routing": "sha256:6bd7cef4d30f08555c7ebd1a2aee81a9b1fe4028fed4a3aca17ac2de28ea16fb",
+   "lean.session-hygiene": "sha256:4b24940c10eca7e3147366f7fdf447c92dbebb6720843411bf99dbaa98e9c785"
   },
   "skills/writing-skills/SKILL.md": {
    "skills.description": "sha256:132d431c37bb5ee5a14c088018ae5ae91c212d53cae0f0f5365dddc4dc65b99c",

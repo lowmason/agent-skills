@@ -1,4 +1,4 @@
-# cc-guide: subagents.frontmatter lean.model-routing @2.1.326
+# cc-guide: subagents.frontmatter lean.model-routing @2.1.345
 '''Process control for a probe run (drift spec R10.4): the environment a run
 starts from, the claude command line, one run in its own process group with
 stdin closed, its stop on a timeout or a signal, and the stop signals that are

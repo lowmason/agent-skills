@@ -36,8 +36,8 @@ opening a follow-up PR.
    merge leaves the branch unmerged to git. Find the session's case, in this order:
    - **A worktree this session made**, by a call this conversation shows (`EnterWorktree`, or
      `git worktree add`): if you are in it through `EnterWorktree`, leave with `ExitWorktree`
-     action keep (action remove refuses a worktree whose commits are not on the original
-     branch). Then, from the main checkout, switch to the default branch, fast-forward it, run
+     action keep (action remove deletes the branch too; when it finds work at risk it asks for
+     approval, but an allow rule or auto or bypass mode lets it through). Then, from the main checkout, switch to the default branch, fast-forward it, run
      `git worktree remove <path>`, delete the local feature branch, and prune (`git fetch --prune`).
    - **No worktree**: switch the checkout to the default branch, fast-forward it, delete the local
      feature branch, and prune.
