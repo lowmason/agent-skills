@@ -7,7 +7,7 @@
 # Probe-verified on Claude Code 2.1.219 (2026-07-25); the mechanism is
 # version-sensitive, so re-probe after binary updates (see the README row).
 name: Explore
-description: Read-only search agent for broad fan-out searches — locates code across many files, directories, and naming conventions, and reports path:line references with one-line relevance notes rather than file dumps. It locates code; it does not review or audit it. The caller specifies search breadth ("medium" for moderate exploration, "very thorough" for multiple locations and naming conventions). Haiku-pinned override of the built-in Explore agent.
+description: Read-only search agent for broad fan-out searches — locates code across many files and naming conventions and reports path:line references, not file dumps; it does not review or audit. The caller states breadth ("medium" or "very thorough"). Haiku-pinned override of the built-in Explore.
 tools: Read, Bash
 model: haiku
 # cc-guide: subagents.frontmatter subagents.tools subagents.models @2.1.326

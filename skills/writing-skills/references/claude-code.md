@@ -11,8 +11,8 @@ Claude Code reads these keys beyond the Agent Skills spec's own:
 
 - `when_to_use`: more trigger text. Claude Code appends it to the description, and the two share
   one entry in the skill listing and that entry's length cap.
-- `model` and `effort`: the model for the rest of the turn in which the skill runs, and the
-  reasoning effort while the skill is active. With `context: fork`, `model` sets the forked
+- `model` and `effort`: the model for the turn when you run the skill with `/name` (when Claude
+  runs it, the session keeps its model), and the reasoning effort while the skill is active. With `context: fork`, `model` sets the forked
   subagent's model instead.
 - `context: fork`: Claude Code runs the body in an isolated subagent that does not see the
   conversation, so the body must stand alone. Only the subagent's final text comes back.
@@ -35,10 +35,11 @@ another.
 
 Fork a skill whose value is a **verdict or artifact** you act on (`tech-debt` returns a prioritized backlog). Do **not** fork a skill whose value is **guidance** — it has to stay resident to shape what the main thread writes next — nor one that dispatches subagents itself, nor one with a mix of artifact and question-answering operations, since `context` is all-or-nothing per skill.
 
-The reason not to fork a skill that dispatches subagents: with fork mode off
-(`CLAUDE_CODE_FORK_SUBAGENT=0`), the subagents that a subagent starts in `claude -p` and the
-Agent SDK start in the background. So a forked skill can return before its own subagents report.
-Fork mode is on by default. A forked skill also runs in the background by default in an
+The reason not to fork a skill that dispatches subagents: in `claude -p` and the Agent SDK,
+while fork mode is on (the default), a subagent waits only for a foreground nested subagent, and a
+background one reports to the main conversation if it outlasts its spawner. So a forked skill can
+return before its own subagents report. With fork mode off (`CLAUDE_CODE_FORK_SUBAGENT=0`,
+2.1.328+), subagents wait for their own subagents by default. A forked skill also runs in the background by default in an
 interactive session: the turn goes on without its result, and the fork gets the narrower tool set
 of background subagents. Claude Code waits for the result in `claude -p` and Agent SDK runs, and
 when `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1` is set. So do not fork a skill whose steps need a
