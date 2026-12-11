@@ -614,6 +614,92 @@ def test_task_brief_warns_on_a_stray_fence_that_hides_no_task(repo):
 # ── review-package ───────────────────────────────────────────────────────
 
 
+OUTLINE_PLAN = '''# Plan
+
+## Outline
+
+Slice A, then slice B.
+
+**Scope:** only the brief script.
+
+## Open for plan review
+
+Questions for the owner.
+
+## Global Constraints
+
+- Single quotes over double.
+
+### Task 1: First
+
+Body of 1.
+'''
+
+NO_OUTLINE_PLAN = '''# Plan
+
+## Global Constraints
+
+- Single quotes over double.
+
+### Task 1: First
+
+Body of 1.
+'''
+
+FENCED_OUTLINE_PLAN = '''# Plan
+
+## Outline
+
+Before the fence.
+
+```text
+## Not a heading
+```
+
+After the fence.
+
+## Global Constraints
+
+- Single quotes over double.
+
+### Task 1: First
+
+Body of 1.
+'''
+
+
+def test_task_brief_prepends_outline(repo):
+    out = repo / 'brief.md'
+    result = brief(repo, 'outlined.md', OUTLINE_PLAN, 1, out)
+    assert result.returncode == 0
+    body = out.read_text()
+    assert body.startswith('## Outline')
+    assert '**Scope:** only the brief script.' in body
+    assert 'Open for plan review' not in body
+    assert body.index('## Outline') < body.index('## Global Constraints') < body.index('### Task 1')
+
+
+def test_task_brief_without_outline_unchanged(repo):
+    out = repo / 'brief.md'
+    result = brief(repo, 'plain.md', NO_OUTLINE_PLAN, 1, out)
+    assert result.returncode == 0
+    # The bytes task-brief wrote at 9b7bf7e: Global Constraints, blank line, task.
+    assert out.read_text() == (
+        '## Global Constraints\n\n- Single quotes over double.\n\n'
+        '### Task 1: First\n\nBody of 1.\n'
+    )
+
+
+def test_task_brief_outline_fence(repo):
+    out = repo / 'brief.md'
+    result = brief(repo, 'fenced.md', FENCED_OUTLINE_PLAN, 1, out)
+    assert result.returncode == 0
+    body = out.read_text()
+    assert '## Not a heading' in body
+    assert 'After the fence.' in body
+    assert body.index('After the fence.') < body.index('## Global Constraints')
+
+
 def test_review_package_carries_commits_stat_and_diff(repo):
     (repo / 'a.txt').write_text('one\n')
     git('add', 'a.txt', 'plan.md', cwd=repo)
