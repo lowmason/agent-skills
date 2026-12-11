@@ -8,8 +8,10 @@ files, a row's second field, its claim, may hold `|` too: when the fields
 after it do not fit, it runs to the first `|` after which they do (a verdict
 and a doc reference, or a cited section, a quote and a verdict), and with no
 such `|` the plain split stands. A files row may give a range of lines,
-`file:first-last`. `-` marks an empty field. A `<section> | none` line says
-`none` and nothing else, since prose is never read as none. A leading list
+`file:first-last`, and a verify or audit row a range inside one section,
+`L<first>-<last>`. `-` marks an empty field. A `<section> | none` line says
+`none` and nothing else, since prose is never read as none; one that says
+more after `none` answers nothing but holds nothing by itself. A leading list
 marker and a Markdown table's outer pipes are no part of a row, and a line
 without `|` is prose, never a row. report_lines drops these lines too, so
 settle never lists them and they never move its exit to 1:
@@ -45,7 +47,8 @@ FILES_QUOTES = (3,)
 LIST_ITEM_RE = re.compile(r'[ \t]*(?:[-*+]|\d+[.)])[ \t]')
 CLOSE_QUOTE_RE = re.compile(r'"[ \t]*(?:\||$)')
 SEPARATOR_RE = re.compile(r'^[\s|:-]+$')
-LINE_REF_RE = re.compile(r'L(\d+)')
+# A verify or audit row's `L<line>`, or a range of lines, `L<first>-<last>`, which must fall in one section.
+LINE_REF_RE = re.compile(r'L(\d+)(?:-(\d+))?')
 DOC_REF_RE = re.compile(r'(.+):(\d+)')
 # A files row's `file:line`, or a range of lines, `file:first-last`.
 FILE_REF_RE = re.compile(r'(.+):(\d+)(?:-\d+)?')
@@ -145,3 +148,13 @@ def header_row(line: str) -> bool:
 def none_line(line: str) -> bool:
     '''Whether a `<section> | none` line says none.'''
     return split_row(line, 2)[1].strip().lower() == 'none'
+
+
+NONE_WITH_WORDS_RE = re.compile(r'none\b.+', re.IGNORECASE | re.DOTALL)
+
+
+def none_with_words(line: str) -> bool:
+    '''Whether a `<section> | ...` line opens its second field with `none`
+    and says more after it, as `<section> | none beyond the rows above`
+    does. Such a line is never read as none, but holds nothing by itself.'''
+    return bool(NONE_WITH_WORDS_RE.fullmatch(split_row(line, 2)[1].strip()))

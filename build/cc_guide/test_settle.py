@@ -567,7 +567,46 @@ def test_a_todo_owner_reaches_through_the_first_list_item_after_it(world, tmp_pa
         '  L19 alpha.reference STALE (next to a TODO(owner), report-only): Set ALPHA_ENV → Set ALPHA_ENV twice.']
 
 
+def test_a_line_range_inside_one_section_is_a_row_for_that_section(world, tmp_path):
+    '''Owner ruling, 2026-12-10: verifiers wrote `L44-52 | ...`, which fell in
+    no section and so held every section in the packet. A range whose two
+    ends fall in one section is a row for that section, checked as any row.'''
+    out = review(world, tmp_path, settled_triage=triage_file(tmp_path))
+    ranged = 'L19-20 | Set ALPHA_ENV | CONFIRMED | tools.md:5 | "runs alpha batches" | -'
+    stale = 'L14-15 | Alpha uses ALPHA_TOOL | STALE | tools.md:5 | "runs alpha batches" | Alpha batches.'
+    result = settled(out, stale, ranged)
+    assert result.lines[1:4] == [
+        "report: 1 confirmed, 1 correction(s), 0 owner's call, 0 unverified",
+        'corrections, to apply to the guide in the working tree:',
+        '  L14-15 alpha.overview STALE: Alpha uses ALPHA_TOOL → Alpha batches. (tools.md:5: "runs alpha batches")']
+    assert f'  {CLI} baseline advance alpha.overview alpha.reference --to 2.1.902' in result.lines
+    assert result.clean
+
+
+@pytest.mark.parametrize('line', ['L14-15 | x | WRONG | tools.md:5 | "fabricated" | Else.',
+                                  'L14-15 | x | STALE | tools.md:5 | "runs alpha batches" | -'],
+                         ids=['discarded', 'no-wording'])
+def test_a_line_range_row_is_checked_and_held_as_any_row(world, tmp_path, line):
+    out = review(world, tmp_path)
+    result = settled(out, line, 'alpha.reference | none')
+    assert 'held, neither advanced nor audited: alpha.overview' in result.lines
+
+
+def test_a_line_range_reaching_a_todo_owner_is_the_owners_call(world, tmp_path):
+    out = review(world, tmp_path, sids=('alpha.reference',))
+    todo_guide(out, ['<!-- TODO(owner): settle the span -->', '- Set `ALPHA_ENV`.', ''])
+    ranged = 'L17-19 | Set ALPHA_ENV | STALE | tools.md:5 | "runs alpha batches" | Set it twice.'
+    result = settled(out, ranged)
+    assert ('  L17-19 alpha.reference STALE (next to a TODO(owner), report-only): Set ALPHA_ENV → Set it twice.'
+            in result.lines)
+    assert 'held, neither advanced nor audited: alpha.reference' in result.lines
+
+
 @pytest.mark.parametrize('line', ['L99x | a claim | STALE | tools.md:5 | "runs" | x',
+                                  # Owner ruling, 2026-12-10: a range across two sections, or a reversed one, names
+                                  # no one section, so it still holds them all.
+                                  'L14-19 | a claim | CONFIRMED | tools.md:5 | "runs alpha batches" | -',
+                                  'L15-14 | a claim | CONFIRMED | tools.md:5 | "runs alpha batches" | -',
                                   # Review finding 11: past the guide's end is in no section.
                                   'L999 | an invented claim | WRONG | tools.md:5 | "runs alpha batches" | Else.',
                                   # m1 (final review): the fixture guide has 40 lines, so line 41 is past its end.
@@ -693,8 +732,10 @@ CONFIRMS = 'L19 | Set ALPHA_ENV | CONFIRMED | tools.md:5 | "runs alpha batches" 
     ('L19 | x | STALE | tools.md:5 | "runs alpha batches" | -', True),  # a correction with no wording
     ('L19 | stance | JUDGMENT (mechanism STALE) | tools.md:5 | "runs alpha batches" | -', True),  # a mechanism row
     ('alpha.reference | some', True),  # a none line in the packet that does not say none
+    # Owner ruling, 2026-12-10: a none line with words after `none` never answers, but holds nothing by itself.
+    ('alpha.reference | none beyond the rows above', False),
 ], ids=['unparseable', 'discarded-correction', 'discarded-mechanism', 'discarded-confirmation', 'no-wording',
-        'mechanism', 'broken-none'])
+        'mechanism', 'broken-none', 'none-with-words'])
 def test_each_hold_rule_alone_holds_its_section(world, tmp_path, extra, holds):
     '''I3 (final review): a CONFIRMED row answers alpha.reference, so the
     rule under test is the only thing that holds it.'''
@@ -704,6 +745,22 @@ def test_each_hold_rule_alone_holds_its_section(world, tmp_path, extra, holds):
     assert [line for line in result.lines if line.startswith(('held', f'  {CLI} baseline advance'))] == [
         *(['held, neither advanced nor audited: alpha.reference'] if holds else []),
         f"  {CLI} baseline advance {' '.join(advance)} --to 2.1.902"]
+
+
+@pytest.mark.parametrize('line', ['alpha.reference | none beyond the rows above',
+                                  'alpha.reference | None (L19 rows carry it)'])
+def test_a_none_line_with_more_words_is_listed_and_never_answers(world, tmp_path, line):
+    '''Owner ruling, 2026-12-10: settle still never reads prose as none, so
+    such a line answers nothing and is listed. A section that only it
+    answers is held as left out; one a surviving row answers is not.'''
+    out = review(world, tmp_path)
+    alone = settled(out, GOOD, line)
+    assert f'  unparseable: {line}' in alone.lines
+    assert 'left out (no surviving row, no none line), so held: alpha.reference' in alone.lines
+    assert not alone.clean
+    answered = settled(out, GOOD, CONFIRMS, line)
+    assert f'  unparseable: {line}' in answered.lines
+    assert not any(row.startswith(('held', 'left out')) for row in answered.lines)
 
 
 def test_a_discarded_row_outside_the_packet_holds_nothing(world, tmp_path):
