@@ -76,9 +76,7 @@ These were put to the owner in the brainstorming conversation and chosen there.
   exception is that retirement moves a copy patch with its plan (Design §4).
 - **The content rules for Review Focus and Decisions.**
 - **The describe-critique-methodology → derive-roadmap loop, Claude Code upkeep, and a size budget for skill
-  bodies.
-- **R7 (brief's new gate, O1).** The divergence and the credit are recorded in `NOTICE` and in the drift findings
-  file (Design §10).** Each has its own brief. This design frees only the body room it needs.
+  bodies.** Each has its own brief. This design frees only the body room it needs.
 
 ## Anti-goals
 
