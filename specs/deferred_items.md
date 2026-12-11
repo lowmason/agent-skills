@@ -4218,6 +4218,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       any positional reader. See `specs/baseline/red-baseline-reviewer-planning-contract.md` ("F1").
       Size: design. Revisit if: a plan written under the recipe cuts a test or a task the spec
       needs, or an F1 extension with a harder defect shows arm 2 handling fewer.
+      → planned 2026-12-11: specs/plans/127-plan-review-surface.md
 - [ ] Wording observations from plan 73's tests (Minors M14, M20, M22-M24): the Step
       Granularity list still says "Implement the minimal code to make the test pass"; the
       Review Focus template's "nothing lost, the right output" sits close to P1's pass phrase,

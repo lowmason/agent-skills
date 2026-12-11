@@ -1,0 +1,35 @@
+diff --git a/skills/executing-plans/SKILL.md b/skills/executing-plans/SKILL.md
+index 76fce34..00b6500 100644
+--- a/skills/executing-plans/SKILL.md
++++ b/skills/executing-plans/SKILL.md
+@@ -192,9 +192,10 @@ produces against what the other consumes, and what you found. Tasks that
+ share nothing get no row; a plan whose tasks share nothing gets the single
+ line `Pre-flight: no shared interfaces`. A conflict a row surfaces goes to
+ your human partner in one batched question before Task 1, while they are
+-present at launch; record their answer beside its row. No conflict: start
+-Task 1. Each task's own text is checked when you read
+-its brief, not here.
++present at launch; record their answer beside its row. A plan with a `## Outline`
++also gets one question listing each task-body choice of behavior,
++interface, data or cost that its Outline, open items and Decisions omit.
++Nothing to ask: start Task 1. Other task text is checked at its brief.
+ 
+ ## The Task Loop
+ 
+diff --git a/skills/subagent-driven-development/references/preflight.md b/skills/subagent-driven-development/references/preflight.md
+index 5a75f8b..6be77db 100644
+--- a/skills/subagent-driven-development/references/preflight.md
++++ b/skills/subagent-driven-development/references/preflight.md
+@@ -7,6 +7,12 @@ Before dispatching Task 1, scan the plan once for conflicts:
+ - tasks that contradict each other or the plan's Global Constraints
+ - anything the plan explicitly mandates that the review rubric treats as a
+   defect (a test that asserts nothing, verbatim duplication of a logic block)
++- when the plan has a `## Outline`: each choice in a task body that changes
++  behavior, an interface, data or cost and that neither the Outline, the
++  plan's open items nor its Decisions carry. Your human partner approved
++  those sections, not the task bodies. A plan with no Outline skips this
++  bullet: its task bodies were approved. For such a choice, ask whether
++  to keep it, not which text governs.
+ 
+ Present everything you find to your human partner as one batched question —
+ each finding beside the plan text that mandates it, asking which governs —
