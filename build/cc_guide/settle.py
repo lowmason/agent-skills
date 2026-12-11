@@ -35,8 +35,11 @@ refuses it once a later fetch has moved latest/.
   settle after the fix holds the file. A row outside the packet's sections
   holds nothing: the run neither reviews nor advances that section, and its
   triage may have advanced it already. A row whose guide line is in no
-  section, past the guide's last line included, holds every section in the
-  packet. A hold keeps `accept`, for the text the run changed.
+  section, past the guide's last line included, or whose range of lines
+  (`L<first>-<last>`) spans two sections, holds every section in the
+  packet. A `<section> | none` line with more words after `none` is listed
+  as unparseable and answers nothing, but holds nothing by itself (owner
+  ruling, 2026-12-10). A hold keeps `accept`, for the text the run changed.
 
 report_grammar.py states how a report's lines split into rows, and which
 lines are no rows. Settle also drops, without listing it, a well-formed
@@ -58,7 +61,8 @@ from lint import CLI
 from packets import BLOCKS, GUIDE, INDEX, REPORT, SETTLED, section_lines
 from quotes import QuoteFiles
 from report_grammar import (CHANGELOG_REF_RE, DOC_REF_RE, FILE_REF_RE, FILES_QUOTES, LINE_REF_RE, LIST_ITEM_RE,
-                            TRIAGE_QUOTES, VERIFY_QUOTES, given, none_line, report_lines, split_row, unquote)
+                            TRIAGE_QUOTES, VERIFY_QUOTES, given, none_line, none_with_words, report_lines, split_row,
+                            unquote)
 from state import SetupError, Source, covered_files, default_cache, read_utf8
 
 # The checkout this file sits in, as cli.py's REPO: the one whose files `baseline cite` stamps.
@@ -460,7 +464,8 @@ def settle_review(p: Packet, hold: tuple[str, ...]) -> Settled:
         if first in p.ids:  # `<section> | none`: the section holds no checkable claim
             if not none_line(line):
                 unverified.append(f'unparseable: {line}')
-                hold_inside(first)
+                if not none_with_words(line):  # `none` and more words answers nothing, but holds nothing either
+                    hold_inside(first)
             elif first in scope:
                 answered.add(first)
             # one for a section outside the packet's sections says nothing this run reviews, so it holds nothing
@@ -469,7 +474,9 @@ def settle_review(p: Packet, hold: tuple[str, ...]) -> Settled:
         row = split_row(line, 6, VERIFY_QUOTES, review_fits) if m else None
         verdict = review_verdict(row[2]) if row else ''
         n = int(m.group(1)) if m else 0
-        sid = section_at(p, n) if m else None
+        last = int(m.group(2)) if m and m.group(2) else n
+        # a range names its section only when both its ends fall in it
+        sid = section_at(p, n) if m and n <= last and section_at(p, last) == section_at(p, n) else None
         if row is None or verdict not in VERIFY_VERDICTS or sid is None:
             unverified.append(f'unparseable: {line}')
             if sid is None:
@@ -488,8 +495,8 @@ def settle_review(p: Packet, hold: tuple[str, ...]) -> Settled:
             hold_inside(sid)
             continue
         answered.add(sid)
-        where = f'L{n} {sid} {verdict}'
-        near = any(a <= n <= b for a, b in reaches)
+        where = f'L{n}' + (f'-{last}' if last != n else '') + f' {sid} {verdict}'
+        near = any(a <= last and n <= b for a, b in reaches)
         if verdict == 'CONFIRMED':
             confirmed += 1
         elif verdict in CORRECTIONS and sid not in scope:

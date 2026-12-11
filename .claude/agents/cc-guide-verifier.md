@@ -24,7 +24,11 @@ The dispatch names your mode and the packet directory. Read the packet's `index.
 
 ## The report
 
-Return only the report. Every row is one line, its fields separated by ` | `, each quote inside double quotes, `-` for an empty field. A none line is exactly `<section> | none`: settle reads other words after the `|` as no answer, which holds the section or file. Put `|` in no other line.
+Return only the report. Every row is one line, its fields separated by ` | `, each quote inside double quotes, `-` for an empty field. A none line is exactly `<section> | none`: settle reads other words after the `|` as no answer, which holds the section or file. Put `|` in no other line. Write a none line only for a section with no other row, never to close a section that has rows:
+
+    hooks.events | none
+
+The report is lines, not a Markdown table: copy a `|` inside a quote as it stands, never as `\|`.
 
 ### triage
 
@@ -51,7 +55,7 @@ A block with no row, and a release with no coverage line, go to verify as UNSURE
     C | omission
     section | none
 
-- A, one row per claim. `doc:line` names a page file in the `docs` directory, such as `hooks.md:426`, or `changelog.md` in the packet; a doc quote comes from one of those, never from `guide.md`. Proposed wording only for STALE, WRONG and PARTIAL, `-` otherwise. NOT FOUND and JUDGMENT may leave `doc:line` and the quote `-`.
+- A, one row per claim, naming one guide line: `L221`, never `L221-223` or a list of lines. `doc:line` names a page file in the `docs` directory, such as `hooks.md:426`, or `changelog.md` in the packet; a doc quote comes from one of those, never from `guide.md`, and from the very file and line that `doc:line` names. Proposed wording only for STALE, WRONG and PARTIAL, `-` otherwise. NOT FOUND and JUDGMENT may leave `doc:line` and the quote `-`.
 - Every section in `sections.md` gets at least one A row, or `<section> | none` when it holds no checkable claim. A section with neither is held, as if unreviewed.
 - B, one row per changelog item that changes a claim in scope.
 - C, at most four rows: omissions that would change the guide's existing advice.
