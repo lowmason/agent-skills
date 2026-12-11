@@ -38,7 +38,7 @@ spec's names.
 6. Commit lint, provenance and the backlog item  (Task 7)
    Check: `run_commit_lints.sh` runs the plan check and passes; `NOTICE` credits the source and names the
    divergence; the proportion item is ticked
-   Needs you: read `127-copy-repo-docs.patch` and the `NOTICE` text (open item 9)
+   Needs you: read `127-copy-repo-docs.patch` and the `NOTICE` paragraph in Task 7 (open item 9)
 
 **Scope:** in: spec §1 to §11 and its Testing section, for writing-plans, executing-plans and
 subagent-driven-development. out: shorter task bodies (R1), the Plan Completion Protocol beyond moving a patch, the
@@ -94,9 +94,14 @@ deferred backlog, `history.md` and `entry_check` ids, and any edit to plans 126 
   reply. No prompt names this plan, the spec, the answer key or the pass rules.
 - **Pre-registration.** Every case, key and rule shape is committed before its first rep. The numeric bars are
   committed after the controls and before the first treatment.
-- **Bars.** Additive: the treatment passes in at least 4 of 5 reps, and the control fails in at least 1 of 5. A
-  treatment below its bar gets one wording round, which needs a new patch and owner approval (C15): stop with
-  `BLOCKED (owner gate: Task 6 round)`.
+- **Bars.** Additive: the treatment passes in at least 4 of 5 reps, and the control fails in at least 1 of 5. For
+  plan cases, the control comparison uses rules (a) and (c) only: every control fails (b), since today's skill writes
+  no Outline, so (b) is a treatment-only conformance clause. A clean control never reverts an edit: record it for the
+  completion gate. A treatment below its bar gets one wording round, which needs a new patch and owner approval
+  (C15): stop with `BLOCKED (owner gate: Task 6 round)`.
+- **Scope (this plan's executor runs main's `task-brief`, so the Outline does not reach its briefs).** Out: shorter
+  task bodies (R1), the Plan Completion Protocol beyond moving a patch, the deferred backlog, `history.md` and
+  `entry_check` ids, and any edit to plans 126 or below.
 - **Commit gate.** Before each commit, `bash build/run_commit_lints.sh` prints `commit lints passed`. Commit messages
   use Conventional Commits in plain technical English.
 - **Python.** Single quotes, stdlib only, the dev Python in `build/versions.toml`.
@@ -118,8 +123,9 @@ deferred backlog, `history.md` and `entry_check` ids, and any edit to plans 126 
 
 - **D1** (owner, plan review, 2026-12-11): "You can increase the 400 word cap if needed." The cap stays 400 (R4) until a
   treatment rep that otherwise passes fails on the cap alone. Then Task 6's wording round raises it: the constant
-  `OUTLINE_WORD_CAP` in `plan_check.py`, and the number in a new copy patch for `references/plan-layout.md`, root
-  `CLAUDE.md` and `build/CLAUDE.md`, with the value shown to the owner with that patch. Applied in: Task 4, Task 6.
+  `OUTLINE_WORD_CAP` in `plan_check.py` and its test, and the number in a round patch for `references/plan-layout.md`,
+  shown to the owner with that patch. Task 7 then re-cuts `127-copy-repo-docs.patch` with the new number for root
+  `CLAUDE.md` and `build/CLAUDE.md`, and the owner approves it. Applied in: Task 4, Task 6, Task 7.
 
 ---
 
@@ -167,7 +173,11 @@ deferred backlog, `history.md` and `entry_check` ids, and any edit to plans 126 
 - [ ] **Step 2: Plan cases.** Each `wp-*` prompt embeds the writing-plans body at `<skill-commit>` and, when present,
   each of its `references/*.md` files. It also embeds the case input at the commit before its plan's first commit:
   the spec for `wp-wording` (plan 126) and `wp-code` (plan 80), and the three `specs/deferred_items.md` items for
-  `wp-backlog` (plan 124). It asks for the full plan as the reply.
+  `wp-backlog` (plan 124). It asks for the full plan as the reply. It says that no tools are available: in place of
+  each command it would run, the rep names the command, and for each copy patch it would cut, it names the files and
+  gives the new wording under a `Patch <name>:` line after the plan. Pre-register that the scorer cuts the reply at
+  the first `Patch` line before it runs `plan_check.py`, and that inline copy in a task body counts only through the
+  check's `warn:` line.
 - [ ] **Step 3: Answer keys.** In the record, list each case's key: plan 126's and plan 80's `## Open for plan review`
   items, and plan 124's F1 to F5. Copy them from the retired plans, with line numbers.
 - [ ] **Step 4: Guard fixtures.** Write two small plans with an Outline, open items, Decisions and three tasks. The
@@ -192,8 +202,9 @@ deferred backlog, `history.md` and `entry_check` ids, and any edit to plans 126 
   with `BLOCKED (owner gate: cost cap)`.
 - [ ] **Step 3: Score** each rep by hand. For plan reps, record key recall and backticked spans per 1,000 words, both
   over the plan's review section (the whole plan when it has none).
-- [ ] **Step 4: Set `R` and `B`** in the record from the controls: `R` above the control median recall, and `B` below
-  the control median density. Give the reason in one line each.
+- [ ] **Step 4: Set `R` and `B`** in the record from the controls: `R` a floor at or above the control median recall
+  (the design moves recall into the Outline and open items, it does not claim more), and `B` below the control
+  median density. Give the reason in one line each.
 - [ ] **Step 5: Commit** `test(baseline): plan review surface controls and bars`.
 
 ### Task 4: writing-plans text and `plan_check.py`
@@ -231,7 +242,8 @@ deferred backlog, `history.md` and `entry_check` ids, and any edit to plans 126 
 - [ ] **Step 3: Implement `plan_check.py`.** Fences follow CommonMark backtick and tilde runs, and task headings use
   `task-brief`'s grammar. A slice is a numbered line under the Outline, and its indented `Check:` and `Needs you:`
   lines. Its tasks are the `(Task…)` group at the end of its change line: commas and `a-b` ranges of integers. A
-  patch's task is the task whose body names the patch file. The task-file lines are `- Create:` and `- Modify:`.
+  patch's task is the task whose body names the patch file. The task-file lines are `- Create:` and `- Modify:`. Open
+  the file as `entry_check.py` does: a `python3` shebang, an empty PEP 723 block, and a docstring with the usage.
 - [ ] **Step 4: Run** the Step 2 command. Expected: PASS. Then `uv run python build/run_suites.py writing-plans`.
   Expected: all pass.
 - [ ] **Step 5: Apply** `git apply --check specs/plans/127-copy-writing-plans.patch`, then `git apply` it.
@@ -247,7 +259,7 @@ deferred backlog, `history.md` and `entry_check` ids, and any edit to plans 126 
   `127-copy-executors.patch`)
 
 - [ ] **Step 1: Apply** `git apply --check specs/plans/127-copy-executors.patch`, then `git apply` it.
-- [ ] **Step 2: Verify** the executing-plans body is at most 19,700 (19,662 expected), and
+- [ ] **Step 2: Verify** the executing-plans body is at most 19,700 (19,652 expected), and
   `bash build/run_commit_lints.sh` passes.
 - [ ] **Step 3: Commit** `feat(executors): pre-flight asks unapproved task-body choices`.
 
@@ -272,10 +284,12 @@ deferred backlog, `history.md` and `entry_check` ids, and any edit to plans 126 
   `specs/findings/superpowers-drift-v7-0-2.md`, `specs/deferred_items.md`
 - Modify: `CLAUDE.md`, `build/CLAUDE.md` (both by `127-copy-repo-docs.patch`)
 
-- [ ] **Step 1: Write the failing test** in `test_commit_lints.py`: the runner's lint names include `plan_check`
-  after `reference_tocs`, following the file's existing pattern for lint names.
+- [ ] **Step 1: Write the failing tests** in `test_commit_lints.py`. Add `'plan_check'` to `CHECKS`. Add
+  `test_plan_without_outline_is_refused(clone)` on the model of `test_missing_reference_toc_is_refused`: commit
+  `specs/plans/128-x.md` with a `### Task 1` and no `## Outline`, then assert that the commit is refused and that
+  `failed_names(result) == {'plan_check'}`.
 - [ ] **Step 2: Run** `cd build && uv run --with pytest --with pyyaml python -m pytest -q test_commit_lints.py`.
-  Expected: the new test FAILS.
+  Expected: `test_clean_commit_passes` and the new test FAIL.
 - [ ] **Step 3: Add** `run plan_check uv run skills/writing-plans/scripts/plan_check.py lint --above 127` after the
   `reference_tocs` line of `run_commit_lints.sh`.
 - [ ] **Step 4: Run** the Step 2 command. Expected: all pass, the clean-clone tests included.
@@ -284,12 +298,21 @@ deferred backlog, `history.md` and `entry_check` ids, and any edit to plans 126 
   `apps/riptide-rpi-claude-plugin` source in `github.com/humanlayer/humanlayer`. Record the URL and the stage names
   as HumanLayer spells them. If neither confirms an outline of vertical slices reviewed by a person, stop with
   `BLOCKED (owner gate: credit source)`.
-- [ ] **Step 7: `NOTICE`.** Under the planning-skills entry, add one paragraph that (1) records plan 127's
-  divergence from upstream writing-plans, (2) credits HumanLayer's workflow by idea only, under the name from Step 6,
-  with no text or code taken and no license file added, on the precedent of tech-debt's join-cardinality signal,
-  (3) names the two departures: one review after the whole plan, and an Outline written into the plan file. Name
-  `plan_check.py`, `test_plan_check.py` and the new parts of `references/plan-layout.md` as original works by Lowell
-  Mason under the same MIT terms. Run `uv run python build/check_provenance.py`.
+- [ ] **Step 7: `NOTICE`.** Add this paragraph after the plan 74 paragraph of the planning-skills entry, with
+  `<NAME>` and `<URL>` from Step 6. Any other change to it stops for the owner.
+
+  > Plan 127 (2026-12) diverged from upstream writing-plans on purpose. A plan now opens with an Outline of slices,
+  > each with a check the owner can make without reading code, and the owner approves the Outline, the open items,
+  > the decisions and any copy patch, not the task bodies. Exact wording moved into copy patches, and both executors
+  > ask about a task-body choice that no reviewed section carries. The Outline takes the idea, and only the idea, of
+  > the vertical-slice outline in HumanLayer's <NAME> workflow (<URL>). No HumanLayer text or code was taken, so no
+  > license file is added, as with tech-debt's join-cardinality signal. Two things differ from <NAME>: the owner
+  > reviews once, after the whole plan is written, and the Outline is a section of the plan file, not a stage of its
+  > own. writing-plans/scripts/plan_check.py, its tests (writing-plans/scripts/test_plan_check.py) and the Outline
+  > and Copy Patches sections of writing-plans/references/plan-layout.md are original works by Lowell Mason under the
+  > same MIT terms. The reference's header and task templates are the adapted upstream text, moved from SKILL.md.
+
+  Run `uv run python build/check_provenance.py`.
 - [ ] **Step 8: Findings and backlog.** Under finding 9 of `specs/findings/superpowers-drift-v7-0-2.md`, add one
   line that points to the `NOTICE` paragraph. In `specs/deferred_items.md`, tick the item "Watch the Proportion
   check's 'cut it before you save it'" with `→ done <date>: plan 127 replaced the 5× ratio with plan_check.py's
