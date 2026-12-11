@@ -6551,3 +6551,38 @@ review and the Plan Completion gate (2026-10-27) add the others.
       a treatment at the current text, and that plan 119 item is ticked. If the
       clean control of dr-provisional-amend-feed still blocks that tick, the owner
       rules on D2's condition at that gate.
+
+## cc-guide verify omissions (no plan. branch claude/cc-guide-held-sections) — 2026-12-10
+- [ ] Docs facts that the guide does not state. The `/cc-guide verify` runs of PR #320 and of this branch listed
+      them as omissions (report C rows). Owner ruling, 2026-12-10: defer them as one item, so a later guide pass
+      picks which ones earn a line. None of them holds a section. The facts, by guide section:
+      - `lean.session-hygiene`: the one-time "Autocompact now defaults to 400k tokens" prompt and its
+        `/autocompact 1m` opt-out (model-config.md:999-1009). the sessions that keep a 1M window by default
+        (model-config.md:1015-1022). the ~367K trigger at the 400K window (model-config.md:981).
+      - `lean.measure`: since 2.1.336 the status line's `used_percentage` counts against the auto-compact window,
+        not the full window (changelog.md:726).
+      - `lean.caching`: idle compaction on the one-hour TTL unless `idleCompaction` is false (prompt-caching.md:186).
+      - `lean.model-routing`: the `lockedEffortLevel` managed setting (changelog.md:246, 2.1.340. not yet in
+        settings-reference.md).
+      - `lean.expensive-ops`: since 2.1.340 accept-edits mode asks before every mv (changelog).
+      - `hooks.events`: the Interrupt event's details (main-conversation interrupts only, exit code and output
+        ignored except terminalSequence, matcher on source, 30 s default timeout. hooks.md:2966). tool, permission
+        and Stop hooks get `model` and the context window size since 2.1.345 (changelog.md:26).
+      - `hooks.handlers`: with the Bash sandbox on, an HTTP hook's host must be in
+        `sandbox.network.allowedDomains` (hooks.md:525).
+      - `hooks.configuration`: auto mode ignores approvals from skill, command and agent hooks (changelog.md:43).
+        The guide states it only under `skills.iterating`.
+      - `hooks.pitfalls`: the "hook failed" notice (hooks.md:827). a hook that starts a background process without
+        redirecting its output blocks the call (hooks.md:954).
+      - `skills.locations`: the claude.ai account row and the terminal-sync requirements (skills.md:252).
+      - `skills.frontmatter`: the `paths` base is the primary working directory and the sibling-worktree fix
+        (skills.md:1077). the fields that MCP-server skills ignore (skills.md:343).
+      - `skills.arguments`: `PreSkillShellCommand` hooks can log or block injected commands (skills.md:840).
+      - `subagents.isolation` and `subagents.frontmatter`: the three-layer nesting depth and the 20-subagent limit
+        (sub-agents.md:1093, 1118). the 15,000-token description warning (sub-agents.md:27). the harness marker
+        line in subagent reports (sub-agents.md:1027-1034).
+      - `subagents.models`: Explore stays on Fable for Fable sessions on Bedrock, Agent Platform, Foundry, Claude
+        Platform on AWS and a Claude apps gateway (sub-agents.md:41).
+      - `subagents.worktrees`: exit-time cleanup for `--worktree` sessions (worktrees.md:74-79).
+      Size: plan. Done when: each fact is added to the guide by a `/cc-guide` correction, or the owner rules it
+      out, and a verify run of its group no longer lists it.
