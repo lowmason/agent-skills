@@ -192,9 +192,10 @@ produces against what the other consumes, and what you found. Tasks that
 share nothing get no row; a plan whose tasks share nothing gets the single
 line `Pre-flight: no shared interfaces`. A conflict a row surfaces goes to
 your human partner in one batched question before Task 1, while they are
-present at launch; record their answer beside its row. No conflict: start
-Task 1. Each task's own text is checked when you read
-its brief, not here.
+present at launch; record their answer beside its row. A plan with a `## Outline`
+also gets one question listing each task-body choice of behavior,
+interface, data or cost that its Outline, open items and Decisions omit.
+Nothing to ask: start Task 1. Other task text is checked at its brief.
 
 ## The Task Loop
 
