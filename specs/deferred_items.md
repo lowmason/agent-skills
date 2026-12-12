@@ -6588,3 +6588,25 @@ review and the Plan Completion gate (2026-10-27) add the others.
       - `subagents.worktrees`: exit-time cleanup for `--worktree` sessions (worktrees.md:74-79).
       Size: plan. Done when: each fact is added to the guide by a `/cc-guide` correction, or the owner rules it
       out, and a verify run of its group no longer lists it.
+
+## 127-plan-review-surface — 2026-12-11
+- [ ] Like-for-like re-measure of wp-code key recall (plan Task 6, owner ruled
+      accept as a recorded gap). The treatment reached 2 of 5 reps against the bar of 4 of 5.
+      R was set from control reps that counted task bodies, while the treatment counts only the
+      Outline and open items. See specs/plans/completed/127-plan-review-surface.md and
+      specs/baseline/red-baseline-plan-review-surface.md ("Owner ruling on wp-code").
+      Size: plan. Done when: controls and treatments for wp-code are scored on one basis and
+      the record states whether the Outline misses choices a person must approve.
+- [ ] `plan_check.py` does not check where the open-items heading sits (final review,
+      declined to judge). Touches skills/writing-plans/scripts/plan_check.py. Size: quick-fix.
+      Revisit if: a plan with its open-items section outside the review surface passes `plan_check`.
+- [ ] `plan_check.py` treats a `#### Task 7a` heading as its own task (final review,
+      declined to judge). Touches skills/writing-plans/scripts/plan_check.py. Size: quick-fix.
+      Revisit if: a plan uses a level-4 task heading and `plan_check` reports a false slice error.
+- [ ] The `task-brief` fence pass sees only column-0 backtick fences (final review,
+      declined to judge). Touches skills/subagent-driven-development/scripts/task-brief.
+      Size: quick-fix. Revisit if: an Outline inside an indented fence is mis-captured in a brief.
+- [ ] Guard text says an unapproved task-body choice "also gets one question", while spec
+      section 5 says "the existing batched question" (final review, declined to judge). Touches
+      skills/executing-plans/SKILL.md and skills/subagent-driven-development/references/preflight.md.
+      Size: quick-fix. Done when: the two texts use one wording, or the spec is amended to match.

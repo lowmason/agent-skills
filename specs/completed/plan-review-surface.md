@@ -1,6 +1,6 @@
 # writing-plans: a review surface the owner can read
 
-**Status:** APPROVED (2026-12-11) by the owner at spec review. Next skill: writing-plans, in a fresh session.
+**Status:** COMPLETE (2026-12-11), executed by plan 127 (specs/plans/completed/127-plan-review-surface.md). Was APPROVED (2026-12-11) by the owner at spec review. Next skill: writing-plans, in a fresh session.
 **Skills changed:** `skills/writing-plans/` (body, a new reference, a new script),
 `skills/executing-plans/SKILL.md` (pre-flight), `skills/subagent-driven-development/` (`references/preflight.md`,
 `scripts/task-brief`).
