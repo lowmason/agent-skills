@@ -438,6 +438,25 @@ Changes from upstream:
     deliberately" sentence, which the reference now holds in the new
     form. Step 4b, Options 1 and 2 and Red Flags name the note on the
     item.
+    Plan 127 (2026-12) diverged from upstream writing-plans on
+    purpose. A plan now opens with an Outline of slices, each with a
+    check the owner can make without reading code, and the owner
+    approves the Outline, the open items, the decisions and any copy
+    patch, not the task bodies. Exact wording moved into copy patches,
+    and both executors ask about a task-body choice that no reviewed
+    section carries. The Outline takes the idea, and only the idea, of
+    the vertical-slice outline in HumanLayer's RPI workflow
+    (https://github.com/humanlayer/humanlayer/tree/main/apps/riptide-rpi-claude-plugin/skills/create-structure-outline).
+    No HumanLayer text or code was taken, so no license file is added,
+    as with tech-debt's join-cardinality signal. Two things differ
+    from RPI: the owner reviews once, after the whole plan is written,
+    and the Outline is a section of the plan file, not a stage of its
+    own. writing-plans/scripts/plan_check.py, its tests
+    (writing-plans/scripts/test_plan_check.py) and the Outline and
+    Copy Patches sections of writing-plans/references/plan-layout.md
+    are original works by Lowell Mason under the same MIT terms. The
+    reference's header and task templates are the adapted upstream
+    text, moved from SKILL.md.
     Plan 80 added a development history record, which is not upstream:
     writing-plans/references/history.md (the file specs/history.md, its
     entry format and its rules) and writing-plans/scripts/history_entry.py,

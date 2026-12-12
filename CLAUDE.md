@@ -77,8 +77,8 @@ uv run python build/run_suites.py --check
 # Commit lints: these three, the suite-registry check (run_suites.py --check, above), the dependency-drift test, snippet
 # Tier 1, sync_runtime_assets.py --check, the drift lint (cli.py lint, below), the link check (check_links.py, below),
 # the versions check (versions.py check, below), the reviewer-block check (check_reviewer_block.py, below), the
-# deferral lint (deferral_scan.py lint, below), the helper-path check (check_helper_paths.py, below) and the
-# reference-TOC check (check_reference_tocs.py, below).
+# deferral lint (deferral_scan.py lint, below), the helper-path check (check_helper_paths.py, below), the
+# reference-TOC check (check_reference_tocs.py, below) and the plan check (plan_check.py lint, below).
 # build/run_commit_lints.sh runs all of them; build/githooks/pre-commit runs it on each commit once enabled
 # (an owner step: git config core.hooksPath build/githooks writes repo config every worktree reads); the hook lints
 # the working tree, untracked drafts included except by the drift lint, which reads tracked files only.
@@ -132,6 +132,11 @@ uv run python build/check_helper_paths.py
 
 # Reference TOCs: a references/ file over 100 lines with 2+ ## headings starts with a ## Contents list of them; --write writes it
 uv run python build/check_reference_tocs.py [--write]
+
+# Plan check: each live plan above id 127 has an Outline of at most 400 words with every task in a slice, and no
+# task edits a copy patch's file before the patch's own task; it also names a <id>-*.patch whose plan has retired.
+# check <plan> is the planner's form, and it also prints words per task
+uv run skills/writing-plans/scripts/plan_check.py lint --above 127
 
 # Snippet gate: three tiers, cheapest first, run as three separate commands. Every command runs the parse check, but
 # --run does not run the --api checks, so a full check runs all three. Tier 1 covers all of skills/; Tiers 2 and 3

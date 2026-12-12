@@ -4209,7 +4209,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       fence.
       → triggered 2026-11-11: plan 81 reused the kit. Lines 2-3 of `specs/baseline/red-baseline-acceptance-tests/kit/run_reps.sh` say that it was adapted from this kit's `run_reps.sh`.
       → done 2026-11-12 (/deferred quick fix): 79db8ba fixes all five, test first where a script can hold a test. `FENCE_RE` reads fences of three or more backticks or tildes and closes one only on a run of its own character at least as long, with no info string. The VOID rule is one function, `void_reasons` in `kit/measure.py`, which `kit/show_reps.py` imports, and `measure.py selftest` checks each branch and that both scripts VOID the same reps. `run_reps.sh`'s usage error names `[<budget>]`. `kit/cases.py` gives a reuse the reading class for a `page < 1` remark. `f1/score_f1.py` finds the three missed spellings and has a `selftest`. Kit output over the 220 committed reps is byte-identical, and the new F1 matcher finds no hit in the four F1 reps. Plan 81's copied kit carries none of the five defects: its `run_reps.sh` usage names the budget, its `extract.py` fence reader is the CommonMark one, it has no `show_reps.py` and no F1 audit.
-- [ ] Watch the Proportion check's "cut it before you save it" (plan 73 final review
+- [x] Watch the Proportion check's "cut it before you save it" (plan 73 final review
       recommendation). Every plan measured under the new step recipe exceeds "about five
       times" the spec (F1 arm 2: 7.26 and 7.71; P12 round 2: 9.66 to 12.27), and in P12 the
       template's fixed sections alone are 2.55 times a 1,015-character spec, so the check fires
@@ -4219,6 +4219,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       Size: design. Revisit if: a plan written under the recipe cuts a test or a task the spec
       needs, or an F1 extension with a harder defect shows arm 2 handling fewer.
       → planned 2026-12-11: specs/plans/127-plan-review-surface.md
+      → done 2026-12-11: plan 127 replaced the 5× ratio with plan_check.py's words-per-task warning
 - [ ] Wording observations from plan 73's tests (Minors M14, M20, M22-M24): the Step
       Granularity list still says "Implement the minimal code to make the test pass"; the
       Review Focus template's "nothing lost, the right output" sits close to P1's pass phrase,

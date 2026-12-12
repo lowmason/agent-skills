@@ -31,6 +31,7 @@ run reviewer_block uv run python build/check_reviewer_block.py
 run deferral_lint uv run skills/writing-plans/scripts/deferral_scan.py lint --baseline build/deferral_baseline.txt
 run helper_paths uv run python build/check_helper_paths.py
 run reference_tocs uv run python build/check_reference_tocs.py
+run plan_check uv run skills/writing-plans/scripts/plan_check.py lint --above 127
 if [ "${#failed[@]}" -gt 0 ]; then
   echo "commit lints failed: ${failed[*]}" >&2
   exit 1

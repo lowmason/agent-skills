@@ -399,6 +399,8 @@ whether cutting plans to about five times the spec removes needed work; its
 F1 comparison had a ceiling and did not settle that risk. Keep those backlog
 items rather than marking the whole adopted finding unfinished again.
 
+Plan 127 changed finding 9's planning contract again: see the plan 127 paragraph of `NOTICE`'s planning-skills entry.
+
 ### 11. executing-plans was rebuilt as a ledgered native mode — adopted (plan 75); v7.0.2 items under finding 18
 
 **Adopted by plan 75 (2026-10-31)** from v7.0.1, as recorded in the 2026-10-28
