@@ -83,7 +83,7 @@ independently testable deliverable.
 
 ## Plan Layout
 
-Before you write a plan's first line, read [references/plan-layout.md](references/plan-layout.md). It holds the header, the `## Outline` your human partner approves, copy patches, and the task template.
+Before you write a plan's first line, read [references/plan-layout.md](references/plan-layout.md). It holds the header, the `## Outline` and open items your human partner approves, copy patches, and the task template. Settle your open items before you write the Outline.
 
 ## What a Step Contains
 
@@ -127,7 +127,7 @@ After writing the complete plan, look at the spec with fresh eyes and check the 
 
 **5. Check script:** Run `uv run <this-skill-dir>/scripts/plan_check.py check <plan>` and fix each failure. Read each task it warns on for transcript, and replace code bodies with signatures, test names and assertions. Move instruction text quoted in a task body to a copy patch. Run `git apply --check` on each patch.
 
-**6. Review surface:** Each `Check:` line needs no code to verify. Each task-body choice that changes behavior, an interface, data or cost is in the Outline, the open items or Decisions.
+**6. Review surface:** Each `Check:` line needs no code to verify. Read each task's Interfaces lines, test values and expected output: each call there that the spec does not state is in the Outline, the open items or Decisions. The Outline and open items name code in words, with at most one backticked span in a slice or an item.
 
 If you find issues, fix them inline. No need to re-review — just fix and move on. If you find a spec requirement with no task, add the task.
 

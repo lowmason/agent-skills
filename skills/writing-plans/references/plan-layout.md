@@ -10,10 +10,14 @@ and reviewers work from the task bodies, which stay agent-facing.
 
 - Plan Document Header
 - The Outline
+- Open Items
 - Copy Patches
 - Task Structure
 
 ## Plan Document Header
+
+The fences in this file show the layout. The plan file itself is plain
+Markdown, with no fence around it.
 
 **Every plan MUST start with this header:**
 
@@ -40,8 +44,9 @@ and reviewers work from the task bodies, which stay agent-facing.
 
 ## Open for plan review
 
-[Your own calls and open questions, each with the default you chose and
-where it applies. An empty section reads `None.`]
+[One numbered item for each call you made that the spec does not fix: the
+question, your default, the other choice and the task it applies in. An
+empty section reads `None.`]
 
 ## Global Constraints
 
@@ -80,11 +85,13 @@ The Outline is the first `## ` section, and it holds at most 400 words. It
 lists slices. A slice is one piece of work your human partner can check on
 their own, and it covers one or more tasks.
 
-- Each slice has a line that says what changes and names its tasks, a
-  `Check:` line, and a `Needs you:` line (`none` when it needs nothing).
-  Every task belongs to a slice.
+- Each slice has a line that says what changes and ends with its tasks, as
+  in (Tasks 3-6), with nothing after them: no colon, no period and no
+  bullets under the line. A `Check:` line and a `Needs you:` line (`none`
+  when it needs nothing) follow. Every task belongs to a slice.
 - Write the `Check:` line so that your partner can check it without reading
-  code: a behavior they can see, a count, a pass bar.
+  code: a behavior they can see, a count, a pass bar. Say what they see, not
+  the command that shows it.
 - Draw slices by what your partner can check, never by file, layer or phase.
   A wording plan gets one slice per edit, with its cases and pass bar. A plan
   with `**Spec:** none` gets one slice per backlog item. A large plan groups
@@ -93,9 +100,22 @@ their own, and it covers one or more tasks.
   one as a decision. A slice line that defers work carries its `→ item:` or
   `→ dropped:` marker.
 - The `**Scope:**` block holds the in-scope and out-of-scope lines.
-- Every task-body choice that changes behavior, an interface, data or cost
-  appears in the Outline, in `## Open for plan review` or in `## Decisions`.
-  Both executors look for one that does not, before Task 1.
+
+## Open Items
+
+Settle your calls before you write the Outline. A call is a value, rule,
+format, name or place that a task will fix and the spec does not state: a
+test's expected output, an Interfaces line, the reading of a rule that
+allows two. Each call gets one numbered open item, unless the Outline or
+Decisions already states it. Every task-body choice that changes behavior,
+an interface, data or cost must be visible there. Both executors look for
+one that is not, before Task 1.
+
+Write the Outline and the open items in words, for a partner who does not
+read code. Name a script, flag, path or message by what it does, and keep
+its exact text in the task body. Use at most one backticked span in a slice
+or an item, and no code blocks. A Needs you line names a copy patch by
+what it changes.
 
 ## Copy Patches
 
