@@ -312,6 +312,19 @@ def test_plan_without_outline_is_refused(clone):
     assert failed_names(result) == {'plan_check'}, result.stderr
 
 
+def test_plans_at_or_below_the_cutoff_are_not_checked(clone):
+    '''The plan_check lint reads only plans above id 127: ids 126 and 127 may lack an Outline.'''
+    for name in ('126-x.md', '127-x.md'):
+        (clone / 'specs' / 'plans' / name).write_text('# Plan\n\n### Task 1: Do it\n\nBody.\n')
+        git(clone, 'add', f'specs/plans/{name}')
+    before = head(clone)
+    result = commit(clone, '-m', 'old plans with no outline')
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert head(clone) != before
+    assert failed_names(result) == set(), result.stderr
+    assert '== plan_check' in result.stderr, result.stderr
+
+
 def test_hook_fails_open_without_uv(clone, tmp_path):
     env = clean_env(PATH=restricted_path(tmp_path))
     before = head(clone)
