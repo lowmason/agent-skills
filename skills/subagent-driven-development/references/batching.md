@@ -28,7 +28,8 @@ dispatch: it fills `[BASE]` and goes to `review-package` and `mutant-run` in
 every round, never the parent of a later dispatch, so the revert covers the
 whole batch and not only the last dispatch's change.
 
-Open that brief with the plan's Global Constraints, copied verbatim.
+Open that brief with the plan's Outline (when the plan has one) and then its
+Global Constraints, both copied verbatim.
 `task-brief` prepends them to every brief it writes, which is what lets
 **File Handoffs** promise the implementer its brief carries them; a brief you
 compose yourself inherits the promise with nothing mechanical to keep it, and

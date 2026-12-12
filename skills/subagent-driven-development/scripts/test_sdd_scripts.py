@@ -614,6 +614,151 @@ def test_task_brief_warns_on_a_stray_fence_that_hides_no_task(repo):
 # ── review-package ───────────────────────────────────────────────────────
 
 
+OUTLINE_PLAN = '''# Plan
+
+## Outline
+
+Slice A, then slice B.
+
+**Scope:** only the brief script.
+
+## Open for plan review
+
+Questions for the owner.
+
+## Global Constraints
+
+- Single quotes over double.
+
+### Task 1: First
+
+Body of 1.
+'''
+
+NO_OUTLINE_PLAN = '''# Plan
+
+## Global Constraints
+
+- Single quotes over double.
+
+### Task 1: First
+
+Body of 1.
+'''
+
+FENCED_OUTLINE_PLAN = '''# Plan
+
+## Outline
+
+Before the fence.
+
+```text
+## Not a heading
+```
+
+After the fence.
+
+## Global Constraints
+
+- Single quotes over double.
+
+### Task 1: First
+
+Body of 1.
+'''
+
+
+def test_task_brief_prepends_outline(repo):
+    out = repo / 'brief.md'
+    result = brief(repo, 'outlined.md', OUTLINE_PLAN, 1, out)
+    assert result.returncode == 0
+    body = out.read_text()
+    assert body.startswith('## Outline')
+    assert '**Scope:** only the brief script.' in body
+    assert 'Open for plan review' not in body
+    assert body.index('## Outline') < body.index('## Global Constraints') < body.index('### Task 1')
+
+
+def test_task_brief_without_outline_unchanged(repo):
+    out = repo / 'brief.md'
+    result = brief(repo, 'plain.md', NO_OUTLINE_PLAN, 1, out)
+    assert result.returncode == 0
+    # The bytes task-brief wrote at 9b7bf7e: Global Constraints, blank line, task.
+    assert out.read_text() == (
+        '## Global Constraints\n\n- Single quotes over double.\n\n'
+        '### Task 1: First\n\nBody of 1.\n'
+    )
+
+
+def test_task_brief_outline_fence(repo):
+    out = repo / 'brief.md'
+    result = brief(repo, 'fenced.md', FENCED_OUTLINE_PLAN, 1, out)
+    assert result.returncode == 0
+    body = out.read_text()
+    assert '## Not a heading' in body
+    assert 'After the fence.' in body
+    assert body.index('After the fence.') < body.index('## Global Constraints')
+
+
+def test_task_brief_outline_without_global_constraints(repo):
+    out = repo / 'brief.md'
+    plan = '# Plan\n\n## Outline\n\nSlice A.\n\n### Task 1: First\n\nBody of 1.\n\n### Task 2: Second\n\nBody of 2.\n'
+    result = brief(repo, 'outline-only.md', plan, 1, out)
+    assert result.returncode == 0
+    assert out.read_text() == '## Outline\n\nSlice A.\n\n### Task 1: First\n\nBody of 1.\n'
+    assert 'Body of 2.' not in out.read_text()
+
+
+def test_task_brief_keeps_outline_subsections(repo):
+    out = repo / 'brief.md'
+    plan = (
+        '# Plan\n\n## Outline\n\n### Slice A\n\nDetail A.\n\n### Slice B\n\nDetail B.\n\n'
+        '## Global Constraints\n\n- Rule.\n\n### Task 1: First\n\nBody of 1.\n'
+    )
+    result = brief(repo, 'subs.md', plan, 1, out)
+    assert result.returncode == 0
+    body = out.read_text()
+    assert 'Detail A.' in body and 'Detail B.' in body
+    assert body.index('Detail B.') < body.index('## Global Constraints')
+
+
+def test_task_brief_outline_longer_fence_holds_a_short_fence(repo):
+    out = repo / 'brief.md'
+    plan = (
+        '# Plan\n\n## Outline\n\n````text\n```\n## Inner heading\n```\n````\n\nAfter.\n\n'
+        '## Global Constraints\n\n- Rule.\n\n### Task 1: First\n\nBody of 1.\n'
+    )
+    result = brief(repo, 'longfence.md', plan, 1, out)
+    assert result.returncode == 0
+    body = out.read_text()
+    assert '## Inner heading' in body
+    assert 'After.' in body
+
+
+def test_task_brief_ignores_deeper_outline_heading(repo):
+    out = repo / 'brief.md'
+    plan = (
+        '# Plan\n\n## Global Constraints\n\n- Rule.\n\n### Task 1: First\n\nBody of 1.\n\n'
+        '#### Outline\n\nNot the plan outline.\n\n### Task 2: Second\n\nBody of 2.\n'
+    )
+    result = brief(repo, 'deeper.md', plan, 2, out)
+    assert result.returncode == 0
+    assert out.read_text() == '## Global Constraints\n\n- Rule.\n\n### Task 2: Second\n\nBody of 2.\n'
+
+
+def test_task_brief_takes_only_the_first_outline(repo):
+    out = repo / 'brief.md'
+    plan = (
+        '# Plan\n\n## Outline\n\nFirst outline.\n\n## Global Constraints\n\n- Rule.\n\n'
+        '## Outline\n\nSecond outline.\n\n### Task 1: First\n\nBody of 1.\n'
+    )
+    result = brief(repo, 'twice.md', plan, 1, out)
+    assert result.returncode == 0
+    body = out.read_text()
+    assert 'First outline.' in body
+    assert 'Second outline.' not in body
+
+
 def test_review_package_carries_commits_stat_and_diff(repo):
     (repo / 'a.txt').write_text('one\n')
     git('add', 'a.txt', 'plan.md', cwd=repo)

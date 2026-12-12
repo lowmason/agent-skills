@@ -4209,7 +4209,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       fence.
       → triggered 2026-11-11: plan 81 reused the kit. Lines 2-3 of `specs/baseline/red-baseline-acceptance-tests/kit/run_reps.sh` say that it was adapted from this kit's `run_reps.sh`.
       → done 2026-11-12 (/deferred quick fix): 79db8ba fixes all five, test first where a script can hold a test. `FENCE_RE` reads fences of three or more backticks or tildes and closes one only on a run of its own character at least as long, with no info string. The VOID rule is one function, `void_reasons` in `kit/measure.py`, which `kit/show_reps.py` imports, and `measure.py selftest` checks each branch and that both scripts VOID the same reps. `run_reps.sh`'s usage error names `[<budget>]`. `kit/cases.py` gives a reuse the reading class for a `page < 1` remark. `f1/score_f1.py` finds the three missed spellings and has a `selftest`. Kit output over the 220 committed reps is byte-identical, and the new F1 matcher finds no hit in the four F1 reps. Plan 81's copied kit carries none of the five defects: its `run_reps.sh` usage names the budget, its `extract.py` fence reader is the CommonMark one, it has no `show_reps.py` and no F1 audit.
-- [ ] Watch the Proportion check's "cut it before you save it" (plan 73 final review
+- [x] Watch the Proportion check's "cut it before you save it" (plan 73 final review
       recommendation). Every plan measured under the new step recipe exceeds "about five
       times" the spec (F1 arm 2: 7.26 and 7.71; P12 round 2: 9.66 to 12.27), and in P12 the
       template's fixed sections alone are 2.55 times a 1,015-character spec, so the check fires
@@ -4219,6 +4219,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       Size: design. Revisit if: a plan written under the recipe cuts a test or a task the spec
       needs, or an F1 extension with a harder defect shows arm 2 handling fewer.
       → planned 2026-12-11: specs/plans/127-plan-review-surface.md
+      → done 2026-12-11: plan 127 replaced the 5× ratio with plan_check.py's words-per-task warning
 - [ ] Wording observations from plan 73's tests (Minors M14, M20, M22-M24): the Step
       Granularity list still says "Implement the minimal code to make the test pass"; the
       Review Focus template's "nothing lost, the right output" sits close to P1's pass phrase,
@@ -6587,3 +6588,25 @@ review and the Plan Completion gate (2026-10-27) add the others.
       - `subagents.worktrees`: exit-time cleanup for `--worktree` sessions (worktrees.md:74-79).
       Size: plan. Done when: each fact is added to the guide by a `/cc-guide` correction, or the owner rules it
       out, and a verify run of its group no longer lists it.
+
+## 127-plan-review-surface — 2026-12-11
+- [ ] Like-for-like re-measure of wp-code key recall (plan Task 6, owner ruled
+      accept as a recorded gap). The treatment reached 2 of 5 reps against the bar of 4 of 5.
+      R was set from control reps that counted task bodies, while the treatment counts only the
+      Outline and open items. See specs/plans/completed/127-plan-review-surface.md and
+      specs/baseline/red-baseline-plan-review-surface.md ("Owner ruling on wp-code").
+      Size: plan. Done when: controls and treatments for wp-code are scored on one basis and
+      the record states whether the Outline misses choices a person must approve.
+- [ ] `plan_check.py` does not check where the open-items heading sits (final review,
+      declined to judge). Touches skills/writing-plans/scripts/plan_check.py. Size: quick-fix.
+      Revisit if: a plan with its open-items section outside the review surface passes `plan_check`.
+- [ ] `plan_check.py` treats a `#### Task 7a` heading as its own task (final review,
+      declined to judge). Touches skills/writing-plans/scripts/plan_check.py. Size: quick-fix.
+      Revisit if: a plan uses a level-4 task heading and `plan_check` reports a false slice error.
+- [ ] The `task-brief` fence pass sees only column-0 backtick fences (final review,
+      declined to judge). Touches skills/subagent-driven-development/scripts/task-brief.
+      Size: quick-fix. Revisit if: an Outline inside an indented fence is mis-captured in a brief.
+- [ ] Guard text says an unapproved task-body choice "also gets one question", while spec
+      section 5 says "the existing batched question" (final review, declined to judge). Touches
+      skills/executing-plans/SKILL.md and skills/subagent-driven-development/references/preflight.md.
+      Size: quick-fix. Done when: the two texts use one wording, or the spec is amended to match.

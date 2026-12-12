@@ -1308,3 +1308,22 @@ Closed earlier deferred items:
 - "**A stage added at an Ask under the old text is raised again at every resume (plan 119 Review Focus 5; owner" (deferred by 119-derive-roadmap-resume-and-parking-followups).
 - "**No case puts a headerless file at the roadmap path (plan 119 untested passage; owner ruled defer).** §3 now" (deferred by 119-derive-roadmap-resume-and-parking-followups).
 - "**After the partner answers, the agent raises a provisional file's partition again (plan 119 Task 6, unscored;" (deferred by 119-derive-roadmap-resume-and-parking-followups).
+
+## 127-plan-review-surface — 2026-12-11
+Plan: specs/plans/completed/127-plan-review-surface.md · Spec: specs/completed/plan-review-surface.md (retired)
+
+Differences from the design:
+- Ruling: plan 80 key items 1, 8, 12 are process items the spec cannot supply — Task 3 sets R from the controls and may drop them from recall counting — if wrong, R is set too high or too low for wp-code.
+- Ruling: patch-applying task exempt from the base rule for every path (plan_check.py:782-784) — spec:197 and C14 state "Tasks that apply an earlier patch are exempt" at task level — if wrong, a code edit in that task to a file a later patch touches goes unreported until that patch's git apply --check fails.
+- Ruling: owner, 2026-12-11, chose option 3 for Task 6 — accept wp-code (2/5 against 4 of 5 after the one wording round) as a recorded gap, no change to R, B or the kit, no second round — because R was set on a different basis than the treatment is scored and Task 5's guard covers choices left in task bodies — if wrong, the Outline may miss choices a person must approve; completion gate names it and proposes a deferred item for a like-for-like re-measure.
+- Ruling: owner 2026-12-11 re-cut the build/CLAUDE.md hunk to a blank line plus 2 lines (size target) and chose the name RPI with the plugin skill URL for NOTICE — spec has no sentence on either — if wrong, build/CLAUDE.md stays near its 200-line limit or NOTICE names the wrong source.
+- Ruling: owner 2026-12-11 approved 127-copy-final-review.patch as drafted, approved the NOTICE plan-layout label (F4), and let the ledger rulings and Declined-to-judge lines stand with the wp-code re-measure deferred — if wrong, scope fences keep omitting the Outline until a later plan.
+- Deviation (Task 1): `test_task_brief_without_outline_unchanged` passes at RED, since it pins bytes the old code already writes. Ruled in the ledger. Source: plan, Task 1.
+- Deviation (Task 3): `git log -1` over the skill dirs returned 0e47819, so `CONTROL` is `d8025b2`, with the reason in the record. Source: plan, Task 3.
+- Deviation (Task 6): round 1 (`6331064`, owner-approved wording patch `127-copy-round1.patch`, kept in the baseline runs folder) fixed backticks and `plan_check` shapes. wp-code stayed at 2 of 5, and the owner accepted it as a recorded gap, no second round. → deferred (like-for-like wp-code re-measure). Source: plan, Task 6.
+- Deviation (Task 7): `test_clean_commit_passes` did not fail at RED. A reviewer also asked for a test of the cutoff's lower side (`9396b74`). Source: plan, Task 7.
+- Deviation (Task 7): the final review added fixes. `task-brief` takes only the first level-2 Outline (`f15d058`), and `plan_check` rejects a slice that names a missing task (`dea90e5`). The owner approved `127-copy-final-review.patch` (`614f280`), which names the Outline in the scope fences and in batch briefs, and the NOTICE label for `plan-layout.md`. Source: plan, Task 7.
+- Deferred: 5 items. Source: specs/deferred_items.md, § 127-plan-review-surface.
+
+Closed earlier deferred items:
+- "Watch the Proportion check's \"cut it before you save it\" wording" (plan 73 final review) (deferred by 73-reviewer-and-planning-contract).

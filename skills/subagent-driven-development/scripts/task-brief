@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Extract one task's full text from an implementation plan into a file the
 # implementer reads in one call, so the task text never has to be pasted
-# through the controller's context. The plan's Global Constraints section
-# (when present, subsections included) is prepended to every brief — every
-# task's requirements implicitly include it (see writing-plans).
+# through the controller's context. The plan's Outline section and its Global
+# Constraints section (each when present, subsections included) are prepended
+# to every brief, Outline first — every task's requirements implicitly include
+# both (see writing-plans).
 #
 # Usage: task-brief PLAN_FILE TASK_NUMBER [OUTFILE]
 # Default OUTFILE: <repo-root>/.sdd/<plan-basename>/task-<N>-brief.md
@@ -148,10 +149,28 @@ gc=$(awk "$awk_lib"'
   ingc { print }
 ' "$plan")
 
-if [ -n "$gc" ]; then
-  printf '%s\n\n%s\n' "$gc" "$task" > "$out"
-else
-  printf '%s\n' "$task" > "$out"
-fi
+# The plan's Outline section, if present, captured the same way and printed
+# first. It ends at the next heading of the same or shallower level, or at a
+# task heading at any depth, so a following "## Open for plan review" never
+# reaches the brief.
+outline=$(awk "$awk_lib"'
+  /^```/ {
+    flen = 0
+    while (substr($0, flen + 1, 1) == "`") flen++
+    if (!infence) { infence = 1; openlen = flen }
+    else if (flen >= openlen) infence = 0
+  }
+  !infence && !inol && !olseen && /^##[ \t]+Outline[ \t]*$/ { inol = 1; olseen = 1; olvl = 2; print; next }
+  !infence && inol && /^#+[ \t]/ {
+    if (hlevel($0) <= olvl || task_id($0) != "") inol = 0
+  }
+  inol { print }
+' "$plan")
+
+{
+  if [ -n "$outline" ]; then printf '%s\n\n' "$outline"; fi
+  if [ -n "$gc" ]; then printf '%s\n\n' "$gc"; fi
+  printf '%s\n' "$task"
+} > "$out"
 
 echo "wrote ${out}: $(wc -l < "$out" | tr -d ' ') lines"

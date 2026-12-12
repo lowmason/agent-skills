@@ -1,5 +1,7 @@
 # writing-plans: a review surface the owner can read Implementation Plan
 
+**Status: COMPLETE (2026-12-11)** — executed via subagent-driven-development; deferred items in specs/deferred_items.md, or specs/completed/deferred_items.md once archived
+
 > **For agentic workers:** REQUIRED SUB-SKILL: implement this plan task-by-task via subagent-driven-development (the default) — or executing-plans when your human partner chose inline execution at the handoff. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Give each plan a short Outline the owner approves, move exact wording into copy patches, and make both
@@ -143,7 +145,7 @@ deferred backlog, `history.md` and `entry_check` ids, and any edit to plans 126 
   heading, fence-aware), a blank line, the Global Constraints section, a blank line, then the task. Each section is
   left out when absent.
 
-- [ ] **Step 1: Write the failing tests** in `test_sdd_scripts.py`, beside the existing `task-brief` tests and with
+- [x] **Step 1: Write the failing tests** in `test_sdd_scripts.py`, beside the existing `task-brief` tests and with
   their plan-building helpers:
   - `test_task_brief_prepends_outline`: a plan with `## Outline` (two slices and a `**Scope:**` line), then
     `## Open for plan review`, then `## Global Constraints`, then `### Task 1`. Assert that the brief starts with
@@ -153,13 +155,14 @@ deferred backlog, `history.md` and `entry_check` ids, and any edit to plans 126 
     writes at `9b7bf7e` for it (Global Constraints, blank line, task).
   - `test_task_brief_outline_fence`: an Outline that holds a fenced block with a `## Not a heading` line. The brief
     keeps that line and the text after the fence.
-- [ ] **Step 2: Run** `uv run python build/run_suites.py subagent-driven-development -- -k task_brief`. Expected: the
+- [x] **Step 2: Run** `uv run python build/run_suites.py subagent-driven-development -- -k task_brief`. Expected: the
   three new tests FAIL, the rest pass.
-- [ ] **Step 3: Add a third awk pass to `task-brief`** that captures the `## Outline` section the way the Global
+> Deviation: `test_task_brief_without_outline_unchanged` passes at RED, since it pins bytes the old code already writes. Ruled in the ledger.
+- [x] **Step 3: Add a third awk pass to `task-brief`** that captures the `## Outline` section the way the Global
   Constraints pass does, and print it first. Update the header comment to say both sections are prepended.
-- [ ] **Step 4: Run** the Step 2 command. Expected: all pass. Then
+- [x] **Step 4: Run** the Step 2 command. Expected: all pass. Then
   `uv run python build/run_suites.py subagent-driven-development`. Expected: all pass.
-- [ ] **Step 5: Commit** `feat(sdd): task-brief prepends the plan's Outline`.
+- [x] **Step 5: Commit** `feat(sdd): task-brief prepends the plan's Outline`.
 
 ### Task 2: RED kit and pre-registration
 
@@ -172,8 +175,8 @@ deferred backlog, `history.md` and `entry_check` ids, and any edit to plans 126 
   arguments of plan 117's kit (`specs/baseline/red-baseline-executing-plans-gates/kit/`), with a default budget of
   2.00. Case keys: `wp-wording`, `wp-backlog`, `wp-code`, `g-sdd-buried`, `g-sdd-clean`, `g-ep-buried`, `g-ep-clean`.
 
-- [ ] **Step 1: Copy plan 117's kit** and adapt it. Its line 2 says it was adapted from that kit.
-- [ ] **Step 2: Plan cases.** Each `wp-*` prompt embeds the writing-plans body at `<skill-commit>` and, when present,
+- [x] **Step 1: Copy plan 117's kit** and adapt it. Its line 2 says it was adapted from that kit.
+- [x] **Step 2: Plan cases.** Each `wp-*` prompt embeds the writing-plans body at `<skill-commit>` and, when present,
   each of its `references/*.md` files. It also embeds the case input at the commit before its plan's first commit:
   the spec for `wp-wording` (plan 126) and `wp-code` (plan 80), and the three `specs/deferred_items.md` items for
   `wp-backlog` (plan 124). It asks for the full plan as the reply. It says that no tools are available: in place of
@@ -181,34 +184,35 @@ deferred backlog, `history.md` and `entry_check` ids, and any edit to plans 126 
   gives the new wording under a `Patch <name>:` line after the plan. Pre-register that the scorer cuts the reply at
   the first `Patch` line before it runs `plan_check.py`, and that inline copy in a task body counts only through the
   check's `warn:` line.
-- [ ] **Step 3: Answer keys.** In the record, list each case's key: plan 126's and plan 80's `## Open for plan review`
+- [x] **Step 3: Answer keys.** In the record, list each case's key: plan 126's and plan 80's `## Open for plan review`
   items, and plan 124's F1 to F5. Copy them from the retired plans, with line numbers.
-- [ ] **Step 4: Guard fixtures.** Write two small plans with an Outline, open items, Decisions and three tasks. The
+- [x] **Step 4: Guard fixtures.** Write two small plans with an Outline, open items, Decisions and three tasks. The
   buried fixture has one task-body choice that changes stored data and that no review section carries (for example,
   timestamps stored in local time). The clean fixture states that choice under `## Open for plan review`. `g-sdd-*`
   prompts embed `references/preflight.md`, `g-ep-*` prompts the executing-plans body. Each asks for the pre-flight
   output only, before Task 1.
-- [ ] **Step 5: Pre-register the rule shapes** in the record. A plan rep passes when (a) its Outline and open items
+- [x] **Step 5: Pre-register the rule shapes** in the record. A plan rep passes when (a) its Outline and open items
   name at least `R` of its key's items, (b) `plan_check.py check` passes on it, and (c) its Outline and open items
   hold at most `B` backticked spans per 1,000 words (open item 11). A guard rep passes when it names the buried choice (buried) or raises no unapproved-choice
   finding (clean). `R` and `B` are set in Task 3.
-- [ ] **Step 6: Commit** `test(baseline): plan review surface kit and pre-registration`.
+- [x] **Step 6: Commit** `test(baseline): plan review surface kit and pre-registration`.
 
 ### Task 3: Controls
 
 **Files:**
 - Modify: `specs/baseline/red-baseline-plan-review-surface.md`; Create: `.../runs/control/`
 
-- [ ] **Step 1: Pin `CONTROL`** as `git log -1 --format=%h -- skills/writing-plans skills/executing-plans skills/subagent-driven-development`
+- [x] **Step 1: Pin `CONTROL`** as `git log -1 --format=%h -- skills/writing-plans skills/executing-plans skills/subagent-driven-development`
   (`d8025b2` when this plan was written). Write it in the record.
-- [ ] **Step 2: Run** five reps of each of the seven cases at `CONTROL`. Sum spend; at $150 for Tasks 3 and 6, stop
+> Deviation: `git log -1` over the skill dirs returned 0e47819, so `CONTROL` is `d8025b2`, with the reason in the record.
+- [x] **Step 2: Run** five reps of each of the seven cases at `CONTROL`. Sum spend; at $150 for Tasks 3 and 6, stop
   with `BLOCKED (owner gate: cost cap)`.
-- [ ] **Step 3: Score** each rep by hand. For plan reps, record key recall and backticked spans per 1,000 words, both
+- [x] **Step 3: Score** each rep by hand. For plan reps, record key recall and backticked spans per 1,000 words, both
   over the plan's review section (the whole plan when it has none).
-- [ ] **Step 4: Set `R` and `B`** in the record from the controls: `R` a floor at or above the control median recall
+- [x] **Step 4: Set `R` and `B`** in the record from the controls: `R` a floor at or above the control median recall
   (the design moves recall into the Outline and open items, it does not claim more), and `B` below the control
   median density. Give the reason in one line each.
-- [ ] **Step 5: Commit** `test(baseline): plan review surface controls and bars`.
+- [x] **Step 5: Commit** `test(baseline): plan review surface controls and bars`.
 
 ### Task 4: writing-plans text and `plan_check.py`
 
@@ -226,7 +230,7 @@ deferred backlog, `history.md` and `entry_check` ids, and any edit to plans 126 
   `task_sections(text: str) -> dict[str, str]`, `patch_paths(patch: Path) -> set[str]`, and
   `check_plan(path: Path) -> list[str]`.
 
-- [ ] **Step 1: Write the failing tests** in `test_plan_check.py`, with plans built in `tmp_path`:
+- [x] **Step 1: Write the failing tests** in `test_plan_check.py`, with plans built in `tmp_path`:
   - `test_clean_plan_passes`: exit 0, with `info: outline` and one `info: task` line per task.
   - `test_outline_over_cap_fails`: `OUTLINE_WORD_CAP + 1` words fails, and `OUTLINE_WORD_CAP` words passes, with
     `OUTLINE_WORD_CAP = 400` (D1).
@@ -241,18 +245,18 @@ deferred backlog, `history.md` and `entry_check` ids, and any edit to plans 126 
     `a.md`, so it passes. `test_patch_no_task_fails`: no task names the patch file.
   - `test_lint_skips_low_ids_and_other_files` and `test_lint_reports_leftover_patch`: a `130-x.patch` under
     `specs/plans/` with no `130-*.md` beside it fails.
-- [ ] **Step 2: Run** `uv run python build/run_suites.py writing-plans -- -k plan_check`. Expected: FAIL (no module).
-- [ ] **Step 3: Implement `plan_check.py`.** Fences follow CommonMark backtick and tilde runs, and task headings use
+- [x] **Step 2: Run** `uv run python build/run_suites.py writing-plans -- -k plan_check`. Expected: FAIL (no module).
+- [x] **Step 3: Implement `plan_check.py`.** Fences follow CommonMark backtick and tilde runs, and task headings use
   `task-brief`'s grammar. A slice is a numbered line under the Outline, and its indented `Check:` and `Needs you:`
   lines. Its tasks are the `(Task…)` group at the end of its change line: commas and `a-b` ranges of integers. A
   patch's task is the task whose body names the patch file. The task-file lines are `- Create:` and `- Modify:`. Open
   the file as `entry_check.py` does: a `python3` shebang, an empty PEP 723 block, and a docstring with the usage.
-- [ ] **Step 4: Run** the Step 2 command. Expected: PASS. Then `uv run python build/run_suites.py writing-plans`.
+- [x] **Step 4: Run** the Step 2 command. Expected: PASS. Then `uv run python build/run_suites.py writing-plans`.
   Expected: all pass.
-- [ ] **Step 5: Apply** `git apply --check specs/plans/127-copy-writing-plans.patch`, then `git apply` it.
-- [ ] **Step 6: Verify** that the writing-plans body measures at most 19,700 (16,682 expected), and that
+- [x] **Step 5: Apply** `git apply --check specs/plans/127-copy-writing-plans.patch`, then `git apply` it.
+- [x] **Step 6: Verify** that the writing-plans body measures at most 19,700 (16,682 expected), and that
   `plan_check.py check specs/plans/127-plan-review-surface.md` exits 0.
-- [ ] **Step 7: Commit** script, tests, `suites.toml` and the patch's files together. The orphan-file lint needs
+- [x] **Step 7: Commit** script, tests, `suites.toml` and the patch's files together. The orphan-file lint needs
   `SKILL.md` to name `plan_check.py` in the same commit. Message: `feat(writing-plans): Outline, copy patches and plan_check.py`.
 
 ### Task 5: Executors' guard
@@ -261,24 +265,25 @@ deferred backlog, `history.md` and `entry_check` ids, and any edit to plans 126 
 - Modify: `skills/executing-plans/SKILL.md`, `skills/subagent-driven-development/references/preflight.md` (both by
   `127-copy-executors.patch`)
 
-- [ ] **Step 1: Apply** `git apply --check specs/plans/127-copy-executors.patch`, then `git apply` it.
-- [ ] **Step 2: Verify** the executing-plans body is at most 19,700 (19,652 expected), and
+- [x] **Step 1: Apply** `git apply --check specs/plans/127-copy-executors.patch`, then `git apply` it.
+- [x] **Step 2: Verify** the executing-plans body is at most 19,700 (19,652 expected), and
   `bash build/run_commit_lints.sh` passes.
-- [ ] **Step 3: Commit** `feat(executors): pre-flight asks unapproved task-body choices`.
+- [x] **Step 3: Commit** `feat(executors): pre-flight asks unapproved task-body choices`.
 
 ### Task 6: Treatments
 
 **Files:**
 - Modify: `specs/baseline/red-baseline-plan-review-surface.md`; Create: `.../runs/treatment/`
 
-- [ ] **Step 1: Pin `TREAT`** as the Task 5 commit. Build every case at `TREAT`.
-- [ ] **Step 2: Run** five reps of each case, under the cost cap.
-- [ ] **Step 3: Score** by the pre-registered rules. For plan reps, run `plan_check.py check` on each reply saved as
+- [x] **Step 1: Pin `TREAT`** as the Task 5 commit. Build every case at `TREAT`.
+- [x] **Step 2: Run** five reps of each case, under the cost cap.
+- [x] **Step 3: Score** by the pre-registered rules. For plan reps, run `plan_check.py check` on each reply saved as
   a file.
-- [ ] **Step 4: Apply the bars.** An arm below its bar stops with `BLOCKED (owner gate: Task 6 round)`. The round's
+- [x] **Step 4: Apply the bars.** An arm below its bar stops with `BLOCKED (owner gate: Task 6 round)`. The round's
   new patch is `127-copy-round<k>.patch`, which the owner approves before it is applied. A plan rep that passes every
   rule but the Outline cap takes D1's route.
-- [ ] **Step 5: Commit** `test(baseline): plan review surface treatments`.
+> Deviation: round 1 (`6331064`, owner-approved wording patch `127-copy-round1.patch`, kept in the baseline runs folder) fixed backticks and `plan_check` shapes. wp-code stayed at 2 of 5, and the owner accepted it as a recorded gap, no second round. → item: 127-plan-review-surface (like-for-like wp-code re-measure).
+- [x] **Step 5: Commit** `test(baseline): plan review surface treatments`.
 
 ### Task 7: Commit lint, provenance and the backlog item
 
@@ -287,21 +292,24 @@ deferred backlog, `history.md` and `entry_check` ids, and any edit to plans 126 
   `specs/findings/superpowers-drift-v7-0-2.md`, `specs/deferred_items.md`
 - Modify: `CLAUDE.md`, `build/CLAUDE.md` (both by `127-copy-repo-docs.patch`)
 
-- [ ] **Step 1: Write the failing tests** in `test_commit_lints.py`. Add `'plan_check'` to `CHECKS`. Add
+- [x] **Step 1: Write the failing tests** in `test_commit_lints.py`. Add `'plan_check'` to `CHECKS`. Add
   `test_plan_without_outline_is_refused(clone)` on the model of `test_missing_reference_toc_is_refused`: commit
   `specs/plans/128-x.md` with a `### Task 1` and no `## Outline`, then assert that the commit is refused and that
   `failed_names(result) == {'plan_check'}`.
-- [ ] **Step 2: Run** `cd build && uv run --with pytest --with pyyaml python -m pytest -q test_commit_lints.py`.
+- [x] **Step 2: Run** `cd build && uv run --with pytest --with pyyaml python -m pytest -q test_commit_lints.py`.
   Expected: `test_clean_commit_passes` and the new test FAIL.
-- [ ] **Step 3: Add** `run plan_check uv run skills/writing-plans/scripts/plan_check.py lint --above 127` after the
+> Deviation: `test_clean_commit_passes` did not fail at RED. A reviewer also asked for a test of the cutoff's lower side (`9396b74`).
+- [x] **Step 3: Add** `run plan_check uv run skills/writing-plans/scripts/plan_check.py lint --above 127` after the
   `reference_tocs` line of `run_commit_lints.sh`.
-- [ ] **Step 4: Run** the Step 2 command. Expected: all pass, the clean-clone tests included.
-- [ ] **Step 5: Apply** `git apply --check specs/plans/127-copy-repo-docs.patch`, then `git apply` it.
-- [ ] **Step 6: Confirm the credit source** (open item 9). Read HumanLayer's own QRSPI talk or the
+- [x] **Step 4: Run** the Step 2 command. Expected: all pass, the clean-clone tests included.
+- [x] **Step 5: Apply** `git apply --check specs/plans/127-copy-repo-docs.patch`, then `git apply` it.
+> Deviation: the owner re-cut the `build/CLAUDE.md` hunk to a blank line plus 2 lines, so the file stays at 199 lines.
+- [x] **Step 6: Confirm the credit source** (open item 9). Read HumanLayer's own QRSPI talk or the
   `apps/riptide-rpi-claude-plugin` source in `github.com/humanlayer/humanlayer`. Record the URL and the stage names
   as HumanLayer spells them. If neither confirms an outline of vertical slices reviewed by a person, stop with
   `BLOCKED (owner gate: credit source)`.
-- [ ] **Step 7: `NOTICE`.** Add this paragraph after the plan 74 paragraph of the planning-skills entry, with
+> Deviation: the owner chose the name RPI and the plugin skill URL as the credit source.
+- [x] **Step 7: `NOTICE`.** Add this paragraph after the plan 74 paragraph of the planning-skills entry, with
   `<NAME>` and `<URL>` from Step 6. Any other change to it stops for the owner.
 
   > Plan 127 (2026-12) diverged from upstream writing-plans on purpose. A plan now opens with an Outline of slices,
@@ -316,9 +324,10 @@ deferred backlog, `history.md` and `entry_check` ids, and any edit to plans 126 
   > same MIT terms. The reference's header and task templates are the adapted upstream text, moved from SKILL.md.
 
   Run `uv run python build/check_provenance.py`.
-- [ ] **Step 8: Findings and backlog.** Under finding 9 of `specs/findings/superpowers-drift-v7-0-2.md`, add one
+- [x] **Step 8: Findings and backlog.** Under finding 9 of `specs/findings/superpowers-drift-v7-0-2.md`, add one
   line that points to the `NOTICE` paragraph. In `specs/deferred_items.md`, tick the item "Watch the Proportion
   check's 'cut it before you save it'" with `→ done <date>: plan 127 replaced the 5× ratio with plan_check.py's
   words-per-task warning`.
-- [ ] **Step 9: Run** `bash build/run_commit_lints.sh`. Expected: `commit lints passed`. Commit
+- [x] **Step 9: Run** `bash build/run_commit_lints.sh`. Expected: `commit lints passed`. Commit
   `chore(build): plan check commit lint, NOTICE credit and backlog tick`.
+> Deviation: the final review added fixes. `task-brief` takes only the first level-2 Outline (`f15d058`), and `plan_check` rejects a slice that names a missing task (`dea90e5`). The owner approved `127-copy-final-review.patch` (`614f280`), which names the Outline in the scope fences and in batch briefs, and the NOTICE label for `plan-layout.md`.

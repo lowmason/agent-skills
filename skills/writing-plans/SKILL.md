@@ -44,8 +44,8 @@ When the session began from a handoff brief:
 - Read the artifact at or after the brief's earliest commit.
 - Log each of the brief's decisions in `## Decisions` with source `brief`,
   applied where its Home says.
-- Settle each default the brief flags in the plan, and list it for your human
-  partner's review.
+- Settle each default the brief flags in the plan, and list it under
+  `## Open for plan review`.
 - Honor the brief's owner gates and its leave-alone list.
 
 ## Scope Check
@@ -81,101 +81,9 @@ independently testable deliverable.
 - "Run the tests and make sure they pass" - step
 - "Commit" - step
 
-## Plan Document Header
+## Plan Layout
 
-**Every plan MUST start with this header:**
-
-```markdown
-# [Feature Name] Implementation Plan
-
-> **For agentic workers:** REQUIRED SUB-SKILL: implement this plan task-by-task via subagent-driven-development (the default) — or executing-plans when your human partner chose inline execution at the handoff. Steps use checkbox (`- [ ]`) syntax for tracking.
-
-**Goal:** [One sentence describing what this builds]
-
-**Architecture:** [2-3 sentences about approach]
-
-**Tech Stack:** [Key technologies/libraries]
-
-**Spec:** [Path to the spec or design doc this plan implements, or `none`. The plan argues from the spec, so executors read both.]
-
-## Global Constraints
-
-[The spec's project-wide requirements — version floors, dependency limits,
-naming and copy rules, platform requirements — one line each, with exact
-values copied verbatim from the spec. Every task's requirements implicitly
-include this section.]
-
-## Review Focus
-
-[The five input classes or failure modes the spec implies but no task's
-tests exercise that are most likely to bite a person using this software
-— one line each, naming the input or condition and the behavior a
-reasonable person would expect, most likely first. The spec is a vision
-document: it says what the software must do, not everything it will
-meet, and its silence on an input is not permission for that input to
-break the program. Write the list here, once, with the spec in front of
-you. Then, for each line, add the test that pins it, in the task whose
-code the person would see fail, in that task's own step style. The test
-asserts what the person sees (nothing lost, the right output), not a
-value that an earlier task computes on the way. With no spec, the plan is
-the requirement, and the list is what its requirements imply.]
-
-## Decisions
-
-[One line per decision your human partner took after the spec was approved:
-`- **D<n>** (owner, <brief | plan review>, YYYY-MM-DD): <decision>. Applied in: <Task N | Global Constraints | Task N (spec amendment)>.`
-An empty section reads `None.`]
-
----
-```
-
-## Task Structure
-
-````markdown
-### Task N: [Component Name]
-
-**Files:**
-- Create: `exact/path/to/file.py`
-- Modify: `exact/path/to/existing.py:123-145`
-- Test: `tests/exact/path/to/test.py`
-
-**Interfaces:**
-- Consumes: [what this task uses from earlier tasks — exact signatures]
-- Produces: [what later tasks rely on — exact function names, parameter
-  and return types. A task's implementer sees only their own task; this
-  block is how they learn the names and types neighboring tasks use.]
-
-- [ ] **Step 1: Write the failing test**
-
-```python
-def test_specific_behavior():
-    result = function(input)
-    assert result == expected
-```
-
-- [ ] **Step 2: Run test to verify it fails**
-
-Run: `pytest tests/path/test.py::test_name -v`
-Expected: FAIL with "function not defined"
-
-- [ ] **Step 3: Implement `function(input: InputType) -> ResultType` in `exact/path/to/file.py`**
-
-One line on the approach when the signature and the test leave a choice
-(which library call, which data structure); a code block only for an
-algorithm they do not determine.
-
-- [ ] **Step 4: Run test to verify it passes**
-
-Run: `pytest tests/path/test.py::test_name -v`
-Expected: PASS
-
-- [ ] **Step 5: Commit**
-
-```bash
-git add tests/path/test.py src/path/file.py
-git commit -m "feat: add specific feature"
-```
-````
+Before you write a plan's first line, read [references/plan-layout.md](references/plan-layout.md). It holds the header, the `## Outline` and open items your human partner approves, copy patches, and the task template. Settle your open items before you write the Outline.
 
 ## What a Step Contains
 
@@ -188,7 +96,7 @@ of step carries what makes it unambiguous and nothing more:
 - **A code step:** the exact signature (name, parameters, return type), the
   file it lives in, and the specific values the spec pins. The implementer
   writes the body. A body appears only for an algorithm the signature and
-  tests do not determine, or for exact copy the spec fixes.
+  tests do not determine. Exact wording goes in a copy patch.
 - **A verification step:** the command to run and the output that means it
   passed.
 - **A reference to another task:** that task's Interfaces block says what
@@ -217,7 +125,9 @@ After writing the complete plan, look at the spec with fresh eyes and check the 
 
 **4. Review Focus:** For each input class or failure mode the spec implies, is there a task whose tests exercise it? The five uncovered ones most likely to bite a person go in the Review Focus section, and each line there gets its test, placed as the template says. An empty section means you checked and found none, not that you skipped the check.
 
-**5. Proportion:** Compare the plan's length to the spec's. A plan more than about five times as long as the spec it implements is a transcript of the program, not a plan: cut it before you save it. Replace code bodies with signatures, test names and assertions, drop a step that repeats an earlier result, and keep each step unambiguous. Wording that a micro-test fixed against a no-guidance control is exact copy: keep it word for word, and never count it as transcript.
+**5. Check script:** Run `uv run <this-skill-dir>/scripts/plan_check.py check <plan>` and fix each failure. Read each task it warns on for transcript, and replace code bodies with signatures, test names and assertions. Move instruction text quoted in a task body to a copy patch. Run `git apply --check` on each patch.
+
+**6. Review surface:** Each `Check:` line needs no code to verify. Read each task's Interfaces lines, test values and expected output: each call there that the spec does not state is in the Outline, the open items or Decisions. The Outline and open items name code in words, with at most one backticked span in a slice or an item.
 
 If you find issues, fix them inline. No need to re-review — just fix and move on. If you find a spec requirement with no task, add the task.
 
@@ -233,7 +143,8 @@ already there.
 ### 1. Plan review
 
 **"Plan complete and saved to `specs/plans/<id>-<spec-name>.md`. Please review
-it before anything runs."**
+the Outline, the open items, Decisions and any copy patch before anything
+runs. The task bodies are agent-facing: spot-check them if you like."**
 
 Apply each decision your human partner takes, and log it in `## Decisions`:
 
@@ -383,8 +294,8 @@ finishing-a-development-branch.
 **5. Retire.** First, run
 `uv run <this-skill-dir>/scripts/deferral_scan.py scan <plan> [<spec>]` and
 resolve each line it lists with a marker (**Markers**, same reference);
-name the spec only if it retires, below. Then `git mv` the plan to
-`specs/plans/completed/`, in one `chore(specs): retire plan <id>` commit.
+name the spec only if it retires, below. Then `git mv` the plan, and each
+`<id>-*.patch` beside it, to `specs/plans/completed/`, in one `chore(specs): retire plan <id>` commit.
 Retire the spec to `specs/completed/` (marked complete at top) in the same
 commit **only if** the spec file exists and no other live plan in
 `specs/plans/` implements it (match by the `<spec-name>` suffix in plan

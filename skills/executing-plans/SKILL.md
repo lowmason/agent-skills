@@ -53,7 +53,7 @@ Five things stop you, and only these. For them, stop and ask:
 2. A security-sensitive action.
 3. A side effect outside this worktree that norms say you ask about first: a merge, a push to a shared branch, a publish.
 4. A plan so broken that every path forward is a guess.
-5. The explicit scope fence: a line in the plan (its Global Constraints, its header or a task) or in your partner's launch message that puts a file, a directory, a system or a kind of change out of bounds for this run — "Do not edit `skills/`", "No changes outside `build/`", "Do not change the public API". A ruling never crosses a fence: when the only fix crosses one, stop and ask. A task's text that contradicts a Global Constraint that is not a fence is not a stop: the constraint wins, and that is a ruling.
+5. The explicit scope fence: a line in the plan (its Outline, its Global Constraints, its header or a task) or in your partner's launch message that puts a file, a directory, a system or a kind of change out of bounds for this run — "Do not edit `skills/`", "No changes outside `build/`", "Do not change the public API". A ruling never crosses a fence: when the only fix crosses one, stop and ask. A task's text that contradicts a Global Constraint that is not a fence is not a stop: the constraint wins, and that is a ruling.
 
 ## When to Use
 
@@ -192,9 +192,10 @@ produces against what the other consumes, and what you found. Tasks that
 share nothing get no row; a plan whose tasks share nothing gets the single
 line `Pre-flight: no shared interfaces`. A conflict a row surfaces goes to
 your human partner in one batched question before Task 1, while they are
-present at launch; record their answer beside its row. No conflict: start
-Task 1. Each task's own text is checked when you read
-its brief, not here.
+present at launch; record their answer beside its row. A plan with a `## Outline`
+also gets one question listing each task-body choice of behavior,
+interface, data or cost that its Outline, open items and Decisions omit.
+Nothing to ask: start Task 1. Other task text is checked at its brief.
 
 ## The Task Loop
 

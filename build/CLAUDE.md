@@ -87,6 +87,9 @@ bullets must equal the other `## ` headings, in order and word for word.
 `--write` writes or refreshes each failing list, and a second run changes
 nothing.
 
+`../skills/writing-plans/scripts/plan_check.py lint --above 127` is the fifteenth commit lint. It checks each live
+plan above id 127 for an Outline of at most 400 words, every task in a slice, and no patch that outlives its plan.
+
 `versions.toml` is the one file where a person sets the dev Python, the freeze date, each pinned
 package version and each cited-only version (design: `specs/completed/package-versions.md`). `versions.py` reads
 it: `sync` writes `.python-version`, `uv.toml` and `skills/uv.toml`, `run` and `verify` install a
