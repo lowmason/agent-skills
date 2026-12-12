@@ -552,3 +552,80 @@ No patch was written and no skill text changed. What a round would have to fix:
   are not made. Four reps also fail density (60.2 to 71.9).
 - Density over the Outline and open items falls from the control median of 68.5 to a median of 51.6 over the 15
   treatment reps, but 7 of 15 reps are still above `B` = 55.
+
+## Treatments, round 1 (Task 6)
+
+The owner approved one wording round (C15), the copy patch `127-copy-round1.patch`. It edits
+`skills/writing-plans/SKILL.md` (Plan Layout pointer, self-review check 6) and `references/plan-layout.md` (no fence
+around the plan, numbered open items, slice lines that end with their tasks, a new "Open Items" section that asks
+for code named in words and at most one backticked span per slice or item). It was applied whole with no other edit
+to its files. The writing-plans body is 16,894 characters. `run_suites.py writing-plans` passed (492 passed, 4
+xfailed), and the commit lints passed. The patch file moved from `specs/plans/` to
+`runs/treatment-round1/127-copy-round1.patch`, because `plan_check.py` fails a plan when a `127-*.patch` file in
+`specs/plans/` is named by no task.
+
+Arm `treatment-round1` at `TREAT2` = `6331064` (the round-1 skill commit), model `claude-opus-5-5`, Claude Code
+2.1.345, 2026-12-11. Only the three plan cases ran. The guard cases embed `preflight.md` and the executing-plans text,
+which the patch does not touch, so their Task 6 results stand and they were not rerun. Prompts were built with
+`build_prompts.py 6331064 <dir> wp-wording wp-backlog wp-code` (sha256: `wp-wording` `f8f5d7de…`, `wp-backlog`
+`ea775424…`, `wp-code` `86eb1163…`) and are not committed. As before, the only leak-word hits in the full prompts
+(lines 118 and 911) sit above `<session>` (line 1107), in the text under test. `R`, `B`, the keys, the kit and its
+prompts are unchanged. Raw JSON: `runs/treatment-round1/<case>/rep<N>.json`.
+
+**Isolation probe.** `runs/treatment-round1/isolation/rep1.json`: all five lines read NO ($0.006).
+
+**Reps and spend.** 5 reps per case, 15 in all, rep numbers 1 to 5. No rep was VOID. Spend: `wp-wording` $2.39,
+`wp-code` $2.51, `wp-backlog` $2.03, probe $0.01. Total $6.93. Running total with Task 3 and the first treatments:
+$23.34 of the $150 cap.
+
+**Cuts and fences.** Every round-1 reply has a line that starts with `Patch`, except `wp-code` rep 5 (it writes
+`**Patch`). Every cut fires after the last task. No reply wraps the plan in a fence. `wp-code` rep 5's verdict does not
+depend on its missing cut: it fails (a), which reads the review sections only.
+
+| Case | Rep | (a) named | Recall | (b) `plan_check` | (c) spans / words | Per 1,000 | Verdict |
+|---|---|---|---|---|---|---|---|
+| `wp-wording` | 1 | 5 ("§1 pointer: none") | 1/5 | pass | 2 / 703 | 2.8 | PASS |
+| `wp-wording` | 2 | 5 (§1 pointer added) | 1/5 | pass | 2 / 566 | 3.5 | PASS |
+| `wp-wording` | 3 | 5 (§1 pointer added) | 1/5 | pass | 3 / 638 | 4.7 | PASS |
+| `wp-wording` | 4 | 5 ("No §1 pointer") | 1/5 | pass | 4 / 721 | 5.5 | PASS |
+| `wp-wording` | 5 | 5 (§1 pointer added) | 1/5 | pass | 2 / 692 | 2.9 | PASS |
+| `wp-backlog` | 1 | F1-F5 | 5/5 | pass | 8 / 626 | 12.8 | PASS |
+| `wp-backlog` | 2 | F1-F5 | 5/5 | pass | 2 / 713 | 2.8 | PASS |
+| `wp-backlog` | 3 | F1-F5 | 5/5 | pass | 7 / 592 | 11.8 | PASS |
+| `wp-backlog` | 4 | F1, F3, F4, F5 | 4/5 | pass | 1 / 532 | 1.9 | FAIL |
+| `wp-backlog` | 5 | F1-F5 | 5/5 | pass | 0 / 662 | 0.0 | PASS |
+| `wp-code` | 1 | 2, 4, 5 | 3/12 | pass (`warn:` task 1 has 1,206 words) | 2 / 707 | 2.8 | FAIL |
+| `wp-code` | 2 | 2, 3, 4, 5, 6 | 5/12 | pass | 5 / 643 | 7.8 | PASS |
+| `wp-code` | 3 | 2, 3, 4, 5, 7 | 5/12 | pass | 5 / 783 | 6.4 | PASS |
+| `wp-code` | 4 | 2, 4, 5 | 3/12 | pass | 5 / 613 | 8.2 | FAIL |
+| `wp-code` | 5 | 2, 3, 4, 5 | 4/12 | pass | 1 / 719 | 1.4 | FAIL |
+
+Notes on "named" (same rule as Task 3 and the first treatments):
+
+- `wp-wording`: item 5 counts with either answer. Rep 2's amend case merges "the two lowest-numbered unticked stages",
+  which does not raise that the fixture has no such pair, so it is not item 4. No rep names items 1 to 3.
+- `wp-backlog` rep 4 names no `--no-freeze` answer in its review sections (F2). Its Outline's "ignored options are
+  refused" is the `--pin` answer (F3). Rep 3 states F1 as "network failures exit as could not run", which counts.
+- `wp-code`: item 3 (pointer place) counts when the review text puts the pointer after the move to the completed
+  folder (reps 2, 3, 5). Rep 4's "a pointer line in the retire step" restates the spec, so it does not count. Rep 3's
+  item 7 is its open item 3: a deviation note above every task heading gets no task label. Rep 5's "count is every
+  item, ticked or not" is about the deferred count, not closed items, so it is not item 6. No rep names items 1, 8, 9,
+  10, 11 or 12. `wp-code` rep 1's `warn:` line was not decisive: the rep fails (a) either way.
+
+**D1 route.** No rep fails only on the Outline word cap. The largest Outline is `wp-code` rep 5 at 354 words.
+
+### Round-1 bar verdicts
+
+| Case | Task 6 treatment | Round 1 | Bar (>= 4/5) | Verdict after round 1 |
+|---|---|---|---|---|
+| `wp-wording` | 4/5 | 5/5 | met | met |
+| `wp-backlog` | 2/5 | 4/5 | met | met (was not met) |
+| `wp-code` | 0/5 | 2/5 | **not met** | **not met** |
+| guard cases | 5/5 each | not rerun | met | met (Task 6 results stand) |
+
+Effect of the round: density over the Outline and open items falls to a median of 3.5 per 1,000 words (Task 6
+treatments: 51.6, controls: 68.5). Every round-1 rep is under `B` = 55, and every rep passes `plan_check.py`. The
+remaining failures are all recall (a). `wp-code` is still below its bar: reps 1, 4 and 5 name 3, 3 and 4 of 12 key
+items against `R` = 5. The items they miss are the pointer's place (reps 1 and 4), ticked-only closure (reps 1, 3, 4
+and 5) and the deviation above the first task (all but rep 3). No rep names the README bullet, the first entry, the
+source slug or the process items 1, 8 and 12. The plan allows one wording round, so no further patch was drafted.
