@@ -704,3 +704,38 @@ def test_usage_error_exits_2():
     with pytest.raises(SystemExit) as raised:
         main(['lint', '--above', 'x'])
     assert raised.value.code == 2
+
+
+# --- slices naming tasks the plan lacks ----------------------------------------------------
+
+
+def test_slice_names_missing_task_fails(tmp_path, capsys):
+    outline = '''## Outline
+
+1. First  (Tasks 1-3)
+   Check: x
+   Needs you: none
+2. Second  (Task 4b)
+   Check: y
+   Needs you: none
+'''
+    text = plan_text(outline=outline, tasks=task('1') + task('2'))
+    code, lines = run_check(write_plan(tmp_path, text), capsys)
+    assert code == 1
+    fails = kinds(lines, 'fail')
+    assert 'fail: slice 1 names task 3, which the plan does not have' in fails, lines
+    assert 'fail: slice 2 names task 4b, which the plan does not have' in fails, lines
+    assert not any('names task 1,' in ln or 'names task 2,' in ln for ln in fails), lines
+
+
+def test_slice_naming_existing_letter_tasks_passes(tmp_path, capsys):
+    outline = '''## Outline
+
+1. First  (Tasks 1-2, 2b)
+   Check: x
+   Needs you: none
+'''
+    text = plan_text(outline=outline, tasks=task('1') + task('2') + task('2b'))
+    code, lines = run_check(write_plan(tmp_path, text), capsys)
+    assert code == 0, lines
+    assert kinds(lines, 'fail') == []

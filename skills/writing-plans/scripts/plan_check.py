@@ -296,6 +296,8 @@ def check_outline(text: str, tasks: dict[str, str]) -> list[str]:
             out.append(f'fail: slice {s.number} has no Check: line')
         if not s.has_needs:
             out.append(f'warn: slice {s.number} has no Needs you: line')
+        out += [f'fail: slice {s.number} names task {tid}, which the plan does not have'
+                for tid in s.tasks if tid not in tasks]
         covered.update(s.tasks)
     out += [f'fail: task {tid} is in no slice' for tid in tasks if tid not in covered]
     return out
