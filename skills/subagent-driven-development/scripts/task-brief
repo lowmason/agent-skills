@@ -160,7 +160,7 @@ outline=$(awk "$awk_lib"'
     if (!infence) { infence = 1; openlen = flen }
     else if (flen >= openlen) infence = 0
   }
-  !infence && !inol && /^#+[ \t]+Outline[ \t]*$/ { inol = 1; olvl = hlevel($0); print; next }
+  !infence && !inol && !olseen && /^##[ \t]+Outline[ \t]*$/ { inol = 1; olseen = 1; olvl = 2; print; next }
   !infence && inol && /^#+[ \t]/ {
     if (hlevel($0) <= olvl || task_id($0) != "") inol = 0
   }

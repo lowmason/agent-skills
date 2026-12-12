@@ -735,6 +735,30 @@ def test_task_brief_outline_longer_fence_holds_a_short_fence(repo):
     assert 'After.' in body
 
 
+def test_task_brief_ignores_deeper_outline_heading(repo):
+    out = repo / 'brief.md'
+    plan = (
+        '# Plan\n\n## Global Constraints\n\n- Rule.\n\n### Task 1: First\n\nBody of 1.\n\n'
+        '#### Outline\n\nNot the plan outline.\n\n### Task 2: Second\n\nBody of 2.\n'
+    )
+    result = brief(repo, 'deeper.md', plan, 2, out)
+    assert result.returncode == 0
+    assert out.read_text() == '## Global Constraints\n\n- Rule.\n\n### Task 2: Second\n\nBody of 2.\n'
+
+
+def test_task_brief_takes_only_the_first_outline(repo):
+    out = repo / 'brief.md'
+    plan = (
+        '# Plan\n\n## Outline\n\nFirst outline.\n\n## Global Constraints\n\n- Rule.\n\n'
+        '## Outline\n\nSecond outline.\n\n### Task 1: First\n\nBody of 1.\n'
+    )
+    result = brief(repo, 'twice.md', plan, 1, out)
+    assert result.returncode == 0
+    body = out.read_text()
+    assert 'First outline.' in body
+    assert 'Second outline.' not in body
+
+
 def test_review_package_carries_commits_stat_and_diff(repo):
     (repo / 'a.txt').write_text('one\n')
     git('add', 'a.txt', 'plan.md', cwd=repo)
