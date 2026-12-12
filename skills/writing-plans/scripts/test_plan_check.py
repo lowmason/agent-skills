@@ -269,6 +269,12 @@ Check: not indented, so not this slice's line
 '''
     got = slices(outline)
     assert got[0].has_check is False
+    after_prose = '''1. First change  (Task 1)
+Prose that ends the slice.
+   Check: indented, but after the prose
+'''
+    got = slices(after_prose)
+    assert got == [Slice(1, 'First change', ['1'], False, False)]
 
 
 def test_letter_task_ids_in_slice(tmp_path, capsys):
