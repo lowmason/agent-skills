@@ -78,7 +78,7 @@ human partner only for the five stops listed under Fix dispatches.
   2. A security-sensitive action.
   3. A side effect outside this worktree that norms say you ask about first: a merge, a push to a shared branch, a publish.
   4. A plan so broken that every path forward is a guess.
-  5. The explicit scope fence: a line in the plan (its Global Constraints, its header or a task) or in your partner's launch message that puts a file, a directory, a system or a kind of change out of bounds for this run — "Do not edit `skills/`", "No changes outside `build/`", "Do not change the public API". A ruling never crosses a fence: when the only fix crosses one, stop and ask. A task's text that contradicts a Global Constraint that is not a fence is not a stop: the constraint wins, and that is a ruling.
+  5. The explicit scope fence: a line in the plan (its Outline, its Global Constraints, its header or a task) or in your partner's launch message that puts a file, a directory, a system or a kind of change out of bounds for this run — "Do not edit `skills/`", "No changes outside `build/`", "Do not change the public API". A ruling never crosses a fence: when the only fix crosses one, stop and ask. A task's text that contradicts a Global Constraint that is not a fence is not a stop: the constraint wins, and that is a ruling.
 - Every fix dispatch — resumed for rounds 1-3, fresh for 4-5 (see **Fix
   Rounds**) — carries the implementer contract and follows
   test-driven-development. Name the covering test files in the dispatch. The

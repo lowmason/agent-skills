@@ -453,10 +453,11 @@ Changes from upstream:
     and the Outline is a section of the plan file, not a stage of its
     own. writing-plans/scripts/plan_check.py, its tests
     (writing-plans/scripts/test_plan_check.py) and the Outline and
-    Copy Patches sections of writing-plans/references/plan-layout.md
-    are original works by Lowell Mason under the same MIT terms. The
-    reference's header and task templates are the adapted upstream
-    text, moved from SKILL.md.
+    Copy Patches sections of writing-plans/references/plan-layout.md,
+    its Open Items section and its opening lines 3 to 7 are original
+    works by Lowell Mason under the same MIT terms. The reference's
+    header and task templates are the adapted upstream text, moved
+    from SKILL.md.
     Plan 80 added a development history record, which is not upstream:
     writing-plans/references/history.md (the file specs/history.md, its
     entry format and its rules) and writing-plans/scripts/history_entry.py,
