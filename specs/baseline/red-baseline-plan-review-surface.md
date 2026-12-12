@@ -629,3 +629,11 @@ remaining failures are all recall (a). `wp-code` is still below its bar: reps 1,
 items against `R` = 5. The items they miss are the pointer's place (reps 1 and 4), ticked-only closure (reps 1, 3, 4
 and 5) and the deviation above the first task (all but rep 3). No rep names the README bullet, the first entry, the
 source slug or the process items 1, 8 and 12. The plan allows one wording round, so no further patch was drafted.
+
+## Owner ruling on wp-code (2026-12-11)
+
+After the one wording round, wp-code passes in 2 of 5 reps against a bar of 4 of 5. The owner chose to accept this arm as
+a recorded gap. R, B, the keys and the kit stay as pre-registered, and no second wording round runs. The arm did not pass
+as pre-registered. R for wp-code was set from control plans that have no review section, so their recall counted task
+bodies. The treatment is scored on the Outline and open items only. The guard in the executors (Task 5) covers a choice
+that stays in a task body. A like-for-like re-measure of wp-code is a deferred item for the completion gate.
