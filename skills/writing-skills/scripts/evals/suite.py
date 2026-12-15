@@ -213,7 +213,9 @@ def load(suite_dir: Path) -> Suite:
 def suite_hash(suite_dir: Path) -> str:
     suite_dir = Path(suite_dir)
     lines = []
-    for path in sorted(p for p in suite_dir.rglob('*') if p.is_file()):
+    for path in suite_dir.rglob('*'):
+        if not path.is_file():
+            continue
         if path.name in HASH_EXCLUDED:
             continue
         digest = hashlib.sha256(path.read_bytes()).hexdigest()

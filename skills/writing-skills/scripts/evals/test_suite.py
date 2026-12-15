@@ -174,6 +174,9 @@ def test_budget_aids_and_panel_load(tmp_path, make_suite):
 def test_hash_matches_the_stated_algorithm(tmp_path, make_suite):
     import hashlib
     d = make_suite(tmp_path)
+    (d / 'a').mkdir()
+    (d / 'a/b.txt').write_text('b')
+    (d / 'a.txt').write_text('a')
     lines = sorted(
         f'{p.relative_to(d).as_posix()}\t{hashlib.sha256(p.read_bytes()).hexdigest()}\n'
         for p in d.rglob('*') if p.is_file()
