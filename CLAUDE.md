@@ -97,16 +97,19 @@ bash build/skill_scan.sh
 
 # Claude Code guide drift detector (build/cc_guide/): suite cc_guide; lint, run before committing a change to the guide, to
 # build/cc_guide/ or to a file carrying a citation (its STALE lines never fail it); check, which fetches the docs and
-# reports what is due (exit 1 = due; reads main unless --worktree); /cc-guide acts on what it reports; a SessionStart
+# reports the distance to the reference release, the 30-day move cap, triage due, ADVANCES waiting and guard probes due
+# (exit 1 = a lint violation, a passed cap or a guard probe DIVERGES or ERROR with no later PASS; reads main unless
+# --worktree); /cc-guide acts on what it reports, and /cc-guide move runs the heavy work once a month at most; a SessionStart
 # hook (build/cc_guide/notice.sh) runs check --hook once the last good check is a day old; the terminal shows its notice, and Claude gets it as context in the CLI and Desktop;
-# .github/workflows/cc-guide-drift.yml runs check --worktree weekly as an advisory job that fails when something is due;
-# check also compares the Codex and agy guides' cli-stamp lines with the installed CLIs (build/cc_guide/cli_versions.py); the notice
-# names a guide whose CLI has a newer major.minor, and a guide refresh updates its stamp line with its header
+# .github/workflows/cc-guide-drift.yml runs check --worktree weekly as an advisory job that fails on the same exit 1;
+# check also compares the Codex guide's cli-stamp line with the installed CLI (build/cc_guide/cli_versions.py) and only
+# reports it; a move refreshes that guide; the agy guide is frozen at 1.5.7 and no longer checked
 uv run python build/cc_guide/cli.py lint
 uv run python build/cc_guide/cli.py check
 
-# Live probes (spec R10): binaries lists the claude binaries installed; probes runs the due probes against the one named
-# (about $0.05-0.30 each), appends rows to build/cc_guide/PROBES.md and commits nothing; /cc-guide probes drives both
+# Live probes (spec R10): binaries lists the claude binaries installed; probes runs the guard probes due for the binary
+# named, or with --move the other probes, at a move (about $0.05-0.30 each), appends rows to build/cc_guide/PROBES.md and
+# commits nothing; /cc-guide probes and /cc-guide move drive both
 uv run python build/cc_guide/cli.py binaries
 uv run python build/cc_guide/cli.py probes --claude <path>
 

@@ -232,12 +232,13 @@ are in [`build/`](build/), and [`build/CLAUDE.md`](build/CLAUDE.md) gives the de
 
 | What can go stale | Mechanism | When it runs |
 |---|---|---|
-| Claude Code facts in skills, agents, hooks, rules and settings | `build/cc_guide/`, the drift detector for the Claude Code guide | each session start (at most daily), weekly on GitHub, and on demand |
-| The Codex and Antigravity guides | a `cli-stamp` version line in each guide, compared with the installed CLI | with each drift check |
+| Claude Code facts in skills, agents, hooks, rules and settings | `build/cc_guide/`, the drift detector for the Claude Code guide, pinned to a reference release | cheap reports at each session start (at most daily) and weekly on GitHub; the heavy work at a move, at most every 30 days |
+| The Codex guide | a `cli-stamp` version line, compared with the installed Codex CLI | reported with each drift check, refreshed at a move |
+| The Antigravity (`agy`) guide | none: frozen at its 1.5.7 stamp and not maintained. Nobody verifies the generated Gemini adapters in `runtimes/` against current `agy` | never |
 | Pinned Python and package versions in examples and tests | `build/versions.py` and `build/versions.toml` | weekly on GitHub, and a commit lint |
 | Code examples in skill text | `build/check_snippets.py` and `build/check_jax_examples.py` | a commit lint (parse only), and on demand (API checks and runs) |
 | PML book citations in `recommend-probabilistic-model` | `build/verify_citations.py` (Gate A) and a human read of each cited section (Gate B) | on demand |
-| Adapted superpowers skills | a versioned drift assessment in [`specs/findings/`](specs/findings/) | by hand, when upstream releases |
+| Adapted superpowers skills | a versioned drift assessment in [`specs/findings/`](specs/findings/) | by hand, when a planning skill shows a problem in real work or upstream ships a minor or major release |
 | Security of the skill text and scripts | `build/skill_scan.sh` (Cisco AI Defense `skill-scanner`, static analyzers only) | weekly on GitHub, and on demand |
 
 ### The Claude Code guide and its drift detector
@@ -249,11 +250,21 @@ sections that [`build/cc_guide/conformance.toml`](build/cc_guide/conformance.tom
 Claude Code fact carries a citation comment, such as the `<!-- cc-guide: … -->` line at the top of
 this README. The comment names the guide sections that the file relies on.
 
+The guide describes one Claude Code release, the **reference release**, named in its stamp line.
+The heavy upkeep work happens at a **move**, which brings the guide and the citing files up to a newer
+release and then sets the reference release to it. A move is due 30 days after the last one, and you
+can move sooner at any time. Between moves only cheap reports run, plus the two **guard probes**
+(`guard-liveness` and `worktree-isolation`), which check safety behavior on each new binary. A guide
+section that no file, conformance entry or probe names is **reference-only**: the guide labels it,
+and its drift waits for its group's audit.
+
 The detector in [`build/cc_guide/`](build/cc_guide/) finds four kinds of drift:
 
 - **Changed docs.** `cli.py check` fetches the Claude Code docs into a cache outside the repo. It
   compares each cited docs block with the hash in `baseline.json`.
 - **Untriaged releases.** It lists the Claude Code releases that nobody has triaged against the guide.
+  A weekly triage reads them. It records the sections a release touches as pending for the move, and
+  it lists `ADVANCES` lines: release items that a skill, agent or hook here could use.
 - **Stale citations.** `cli.py lint` reports `STALE` for a file that was reviewed before a cited
   section last changed.
 - **Due probes.** A probe is a short live `claude -p` run that checks a behavior the guide states.
@@ -263,9 +274,12 @@ You hear about drift in three ways:
 
 1. A `SessionStart` hook (`build/cc_guide/notice.sh`, wired in `.claude/settings.json`) runs the
    check once the last good check is a day old. It shows a one-line notice in the terminal. In the
-   Desktop app, Claude gets the line as context and quotes it in its first reply.
+   Desktop app, Claude gets the line as context and quotes it in its first reply. The notice gives
+   the releases past the reference release, the date the cap falls due, the `ADVANCES` lines waiting
+   and any guard probes due on a new binary.
 2. [`.github/workflows/cc-guide-drift.yml`](.github/workflows/cc-guide-drift.yml) runs the check
-   every week. The job fails when something is due, so GitHub sends a failed-run notice.
+   every week. The job fails only when the cap has passed, a guard probe diverged or failed, or the
+   check itself fails, so GitHub sends a failed-run notice.
 3. You can run the check yourself:
 
 ```bash
@@ -273,7 +287,9 @@ uv run python build/cc_guide/cli.py check
 ```
 
 To act on a report, run the project skill `/cc-guide` (in `.claude/skills/cc-guide/`) in a
-worktree. Its modes are `triage`, `verify`, `audit`, `files` and `probes`. Each mode except `probes`
+worktree. Its modes are `move`, `triage`, `verify`, `audit`, `files` and `probes`. `move` runs the
+whole move in order: triage, verify, the files pass, one group's audit, the other probes, the Codex
+guide refresh, the `ADVANCES` list, and last the new reference release. Each mode except `probes`
 sends the `cc-guide-verifier` agent to compare guide text with the docs. A script then re-checks the
 agent's quotes before any correction is applied. `/cc-guide` commits nothing. You review the diff.
 
