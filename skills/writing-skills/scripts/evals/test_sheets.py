@@ -99,6 +99,16 @@ def test_same_seed_same_sheets(tmp_path):
     assert first.with_name('one.key.json').read_text() == second.with_name('two.key.json').read_text()
 
 
+def test_the_order_results_json_lists_the_reps_does_not_change_the_sheets(tmp_path):
+    s, root = make_run(tmp_path)
+    sheets.build(s, [root], 5, tmp_path / 'one')
+    results = json.loads((root / 'results.json').read_text())
+    results['reps'].reverse()
+    (root / 'results.json').write_text(json.dumps(results))
+    sheets.build(s, [root], 5, tmp_path / 'two')
+    assert (tmp_path / 'one' / 'K1.txt').read_text() == (tmp_path / 'two' / 'K1.txt').read_text()
+
+
 def test_refuses_an_out_dir_inside_git(tmp_path):
     s, root = make_run(tmp_path)
     repo = tmp_path / 'repo'
