@@ -720,7 +720,8 @@ def run_check(repo, cache, folder=None, today=date(2026, 9, 5), fetch=None):
 @pytest.mark.parametrize('today, code', [(date(2026, 9, 8), 0), (date(2026, 9, 9), 1)])
 def test_exit_zero_before_the_cap_and_one_once_a_move_is_due(tmp_path, docs_dir, today, code):
     repo = drift_repo(tmp_path / 'repo', docs_dir)
-    assert run_check(repo, tmp_path / 'cache', docs_dir, today)[0] == code
+    got, report, _ = run_check(repo, tmp_path / 'cache', docs_dir, today)
+    assert (got, report['due']['move']['due']) == (code, bool(code))
 
 
 # The fixture changelog as the page has served it since 2026-10-20: bold
@@ -760,7 +761,8 @@ def test_the_move_line_names_the_cap_date(tmp_path, docs_dir):
 def test_the_cap_is_the_manifests_move_days_not_the_changelog_days(tmp_path, docs_dir, today, code):
     repo = drift_repo(tmp_path / 'repo', docs_dir)
     write_tree(repo, {state.MANIFEST: MANIFEST_TOML.replace('move_days = 7', 'move_days = 10')})
-    assert run_check(repo, tmp_path / 'cache', docs_dir, today)[0] == code
+    got, report, _ = run_check(repo, tmp_path / 'cache', docs_dir, today)
+    assert (got, report['due']['move']['due_from']) == (code, '2026-09-12')
 
 
 def test_changed_blocks_alone_exit_zero_and_wait_for_the_move(tmp_path, docs_dir):
