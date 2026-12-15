@@ -110,3 +110,9 @@ def test_build_refuses_an_arm_without_skill_md(tmp_path, make_suite):
     arm.files.pop('SKILL.md')
     with pytest.raises(prompts.PromptError, match='no file SKILL.md'):
         prompts.build(s, case, arm)
+
+
+def test_frame_and_wrapper_keep_names_that_belong_to_the_other_template(tmp_path, make_suite):
+    s, case, arm = _setup(tmp_path, make_suite, frame='{path} {text} {body}\n{reads}', reads='I\n{path} {body} {conversation} {text}\n')
+    out = prompts.build(s, case, arm)
+    assert out == f'{{path}} {{text}} Body line\n\nI\n{READ} {{body}} {{conversation}} read text\n'
