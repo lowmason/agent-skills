@@ -1337,3 +1337,22 @@ Differences from the design:
 - Deviation (Task 11): `build/CLAUDE.md` was reflowed to 199 lines after the copy patch took it to 212, over the guide's 200-line target. Source: plan, Task 11.
 - Deviation (final review): `guards_due` uses the last row per probe, `baseline move` keeps ADVANCES rows newer than its target, and the audit packet reaches back to the group's lowest `checked` release (`9b27eb6`). Source: final review.
 - Deferred: 3 items. Source: specs/deferred_items.md, § 128-claude-code-upkeep-model.
+
+## 129-eval-harness — 2026-12-15
+Plan: specs/plans/completed/129-eval-harness.md · Spec: specs/completed/eval-harness.md (retired)
+
+Differences from the design:
+- Ruling (Task 2): a patch that deletes a file is not supported by `arms.materialize`; it fails with an `ArmError` when the control needs the file — the brief names no deletion patches — a deletion-only arm patch is refused until a later task needs it.
+- Ruling (Task 3): the parity treatment arm is built from the committed ref `6ac24722e3`, not from the worktree the manifest records — the frozen builder cannot rerun a worktree, and the 8 prompts match the manifest sha256 byte for byte — a drift between the worktree and the commit would not show.
+- Ruling (Task 5): citing `lean.mcp` from `runner.py` made the cc_guide stamp drop one line of `specs/guides/claude-code-customization-guide.md` and write `build/cc_guide/baseline.json` — plan open item 12 cites those sections and the step runs `cite` — the guide edit is one revert if the owner disagrees.
+- Ruling (unclear, Task 5): the environment test excuses the three keys that a `/bin/sh` stub adds itself (`PWD`, `SHLVL`, `_`); `child_env()` stays pinned to nine keys — no spec sentence decides it — a real extra key would still show.
+- Ruling (Task 5): `run_batch` runs the other reps when rep 1 exits nonzero — neither the brief nor the spec requires a stop, and Task 7 checks the cap before each batch — a bad rep 1 can spend one batch before the user sees it.
+- Ruling (Task 9): the panel voters get the sheet's conversation as the request section — a sheet holds no separate request field — a suite whose reps answer another prompt shows voters the wrong context.
+- Decision D7 (spec amendment): the isolation probe passes when line 7 shows at most the account email, because the Keychains link that logs the child in also puts the email in its context. Source: plan, `## Decisions`.
+- Decision D8 and D10: the pointer text was recut for a round-2 retest (it now sends the reader to the parity suite as an example) and corrected after the final review (`reads.txt` joins the edit list, and the copied `registration.json` is deleted). Source: plan, `## Decisions`.
+- Decision D9: the pointer landed with two misses on record: E1 treatment 2/5 on Sonnet, and E2 treatment 3/5 on Opus against a 5/5 control. Source: plan, `## Decisions`; specs/baseline/red-baseline-eval-harness.md.
+- Deviation (Task 1): the loader also refuses an unknown shape, an unknown grader name and a bar `of` that is not `reps`. Source: plan, Task 1.
+- Deviation (Task 5): `run_one` returns `Rep.number` 0 and `run_batch` sets it. Source: plan, Task 5.
+- Deviation (Task 7): raw output sits at `scratch/<suite>/round<r>/<run-id>/<cell>/`. Source: plan, Task 7.
+- Final review: four code defects were fixed: `run --into` erased earlier grades, a non-regression verdict ignored an incomplete control cell, `suite_hash` counted dot-files that git ignores, and `report` merged runs from different rounds. Source: ledger, final review.
+- Deferred: 5 items. Source: specs/deferred_items.md, § 129-eval-harness.

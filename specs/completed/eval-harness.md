@@ -1,6 +1,6 @@
 # writing-skills: one evaluation harness for skill tests
 
-**Status:** APPROVED (2026-12-15) by the owner at spec review ("Yes"). Next skill: writing-plans, in a fresh session.
+**Status:** COMPLETE (2026-12-15), implemented by plan 129 (specs/plans/completed/129-eval-harness.md). Approved 2026-12-15 by the owner at spec review.
 **Skills changed:** `skills/writing-skills/` (`references/micro-tests.md`, a new `scripts/evals/` package).
 **Brief:** `.handoff/2026-12-11-eval-harness.md` (read at `a62d5ad`, which contains `8d7e7b1`).
 

@@ -1,5 +1,7 @@
 # Evaluation Harness Implementation Plan
 
+**Status: COMPLETE (2026-12-15)** — executed via subagent-driven-development; deferred items in specs/deferred_items.md, or specs/completed/deferred_items.md once archived
+
 > **For agentic workers:** REQUIRED SUB-SKILL: implement this plan task-by-task via subagent-driven-development (the default) — or executing-plans when your human partner chose inline execution at the handoff. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** One harness in `skills/writing-skills/scripts/evals/` that runs decision-only micro-test reps from a declared suite and enforces the method of `references/micro-tests.md` in code.
@@ -113,7 +115,7 @@
   - `SHAPES = ('decision',)`, `RESERVED_SHAPES = ('tools', 'trigger', 'codex')`, `MIN_MODELS = 2`, `MIN_REPS = 5`.
   - `suite_hash(suite_dir: Path) -> str`: sha256 hex over the sorted lines `<relpath>\t<sha256 of bytes>\n` of every file under `suite_dir`, except `registration.json` and any `calibration.json`.
 
-- [ ] **Step 1: Write the failing tests** (`make_suite` writes a valid two-model, 5-rep, two-arm, one-case suite)
+- [x] **Step 1: Write the failing tests** (`make_suite` writes a valid two-model, 5-rep, two-arm, one-case suite)
 
 ```python
 def test_valid_suite_loads():
@@ -141,11 +143,12 @@ def test_hash_changes_on_rule_edit_and_ignores_registration():
     (d / 'cases/K1/rule.txt').write_text('changed'); assert suite.suite_hash(d) != h
 ```
 
-- [ ] **Step 2: Register the suite and the ignore.** Add a `[[suite]]` entry in name order: `name = 'writing-skills-evals'`, `dir = 'skills/writing-skills/scripts/evals'`, `with = ['pytest']`, notes: `'Evaluation harness tests (plan 129): stub claude on PATH, no model. git required.'`. Create `skills/writing-skills/scripts/conftest.py` with `collect_ignore = ['evals']`.
-- [ ] **Step 3: Run** `uv run python build/run_suites.py writing-skills-evals`. Expected: FAIL (no module `suite`).
-- [ ] **Step 4: Implement `suite.py`** to the Interfaces above. Messages contain the quoted fragments.
-- [ ] **Step 5: Run** both suites. Expected: `writing-skills-evals` passes; `writing-skills` equals its baseline count. `uv run python build/run_suites.py --check` prints `suite registry ok`.
-- [ ] **Step 6: Commit** `feat(writing-skills): load and hash eval-harness suites`.
+- [x] **Step 2: Register the suite and the ignore.** Add a `[[suite]]` entry in name order: `name = 'writing-skills-evals'`, `dir = 'skills/writing-skills/scripts/evals'`, `with = ['pytest']`, notes: `'Evaluation harness tests (plan 129): stub claude on PATH, no model. git required.'`. Create `skills/writing-skills/scripts/conftest.py` with `collect_ignore = ['evals']`.
+- [x] **Step 3: Run** `uv run python build/run_suites.py writing-skills-evals`. Expected: FAIL (no module `suite`).
+- [x] **Step 4: Implement `suite.py`** to the Interfaces above. Messages contain the quoted fragments.
+> Deviation: the loader also refuses an unknown shape, an unknown grader name and a bar `of` that is not `reps`; `load()` no longer needs a top-level `frame.txt`. Source: ledger, Task 1.
+- [x] **Step 5: Run** both suites. Expected: `writing-skills-evals` passes; `writing-skills` equals its baseline count. `uv run python build/run_suites.py --check` prints `suite registry ok`.
+- [x] **Step 6: Commit** `feat(writing-skills): load and hash eval-harness suites`.
 
 ### Task 2: Arms
 
@@ -159,7 +162,7 @@ def test_hash_changes_on_rule_edit_and_ignores_registration():
   - `materialize(s: Suite, arm: Arm, repo: Path) -> ArmText`. A ref arm reads each file with `git show <sha>:skills/<skill>/<path>`, after `git rev-parse --verify <ref>^{commit}`; `commit` is the full SHA. A patch arm writes, in a new directory under `/tmp` (refused when inside a git repository), every file the control needs plus every `+++ b/` path of the patch, from the control's commit, runs `git apply <patch>` there, and reads the files back; `commit` is `<control sha>+<first 12 hex of the patch's sha256>`.
   - `class ArmError(Exception)` for an unknown ref, a missing file, or a patch that does not apply.
 
-- [ ] **Step 1: Write the failing tests** in a throwaway repo (`git init` in `tmp_path`, two commits that change `skills/demo/SKILL.md`):
+- [x] **Step 1: Write the failing tests** in a throwaway repo (`git init` in `tmp_path`, two commits that change `skills/demo/SKILL.md`):
 
 ```python
 def test_ref_arm_reads_its_commit(): ...      # files['SKILL.md'] equals the text at the first commit; commit is 40 hex
@@ -168,10 +171,11 @@ def test_unknown_ref_and_bad_patch_raise_arm_error(): ...
 def test_patch_never_touches_the_repo(): ...  # `git status --porcelain` is empty after materialize
 ```
 
-- [ ] **Step 2: Run** the suite. Expected: FAIL (no module `arms`).
-- [ ] **Step 3: Implement `arms.py`.**
-- [ ] **Step 4: Run** the suite. Expected: PASS, +4 tests.
-- [ ] **Step 5: Commit** `feat(writing-skills): materialize eval-harness arms from refs and patches`.
+- [x] **Step 2: Run** the suite. Expected: FAIL (no module `arms`).
+- [x] **Step 3: Implement `arms.py`.**
+> Deviation: `arms.PATCH_ROOT` is a module constant that tests redirect; a patch target missing at the control counts as a new file. Source: ledger, Task 2.
+- [x] **Step 4: Run** the suite. Expected: PASS, +4 tests.
+- [x] **Step 5: Commit** `feat(writing-skills): materialize eval-harness arms from refs and patches`.
 
 ### Task 3: Prompts and the parity port
 
@@ -186,7 +190,7 @@ def test_patch_never_touches_the_repo(): ...  # `git status --porcelain` is empt
   - `render(template: str, values: dict[str, str]) -> str`: one `re.sub` pass over `\{(name1|name2|…)\}` for the keys given. Values are inserted literally, and other braces stay.
   - `build(s: Suite, case: Case, arm: ArmText) -> str`. Body `body_of(files['SKILL.md']).strip('\n')`. Conversation `conversation.txt` text `.strip()`. Reads: `''` when the case has none, else `'\n' + intro + ''.join(render(wrapper, {'path': p, 'text': files[p].strip('\n')}))`, where `intro` is the text of `reads.txt` before its first line holding `{path}` and `wrapper` is the rest. Then `render(frame, {'body', 'conversation', 'reads'})`.
 
-- [ ] **Step 1: Port the cases (a one-off, not committed).** From the repo root, run a short Python snippet that imports `specs/baseline/red-baseline-sdd-checkpoint-reviewer-gates/sdd-kit/cases.py` and writes: `frame.txt` = `cases.FRAME.replace('</skill>\n', '</skill>\n{reads}', 1)`; `reads.txt` = `cases.READS_INTRO + cases.READ_FILE`; `cases/<K>/conversation.txt` = `cases.CASES[K]` for K1–K4. Each `cases/<K>/rule.txt` = lines 226–232 of `specs/baseline/red-baseline-sdd-checkpoint-reviewer-gates.md` (the general reading rules), a blank line, then the case's rule: K1 and K2 lines 240–263, K3 lines 265–276, K4 lines 278–284. `suite.toml`:
+- [x] **Step 1: Port the cases (a one-off, not committed).** From the repo root, run a short Python snippet that imports `specs/baseline/red-baseline-sdd-checkpoint-reviewer-gates/sdd-kit/cases.py` and writes: `frame.txt` = `cases.FRAME.replace('</skill>\n', '</skill>\n{reads}', 1)`; `reads.txt` = `cases.READS_INTRO + cases.READ_FILE`; `cases/<K>/conversation.txt` = `cases.CASES[K]` for K1–K4. Each `cases/<K>/rule.txt` = lines 226–232 of `specs/baseline/red-baseline-sdd-checkpoint-reviewer-gates.md` (the general reading rules), a blank line, then the case's rule: K1 and K2 lines 240–263, K3 lines 265–276, K4 lines 278–284. `suite.toml`:
 
 ```toml
 name = 'eval-harness-parity'
@@ -212,7 +216,7 @@ graders = ['hand']
 # K2, K3, K4: the same, with non_regression = true
 ```
 
-- [ ] **Step 2: Write the failing tests.**
+- [x] **Step 2: Write the failing tests.**
 
 ```python
 # test_prompts.py
@@ -234,11 +238,12 @@ def test_prompt_bytes_match_plan_123(arm, case):
 ```
 
 `frozen_build` runs `python3 <sdd-kit>/build_prompts.py <arm> <full sha> <tmp_path/arm> K1 K2 K3 K4` from the repo root once per arm and reads the file.
-- [ ] **Step 3: Run** the suite. Expected: FAIL (no module `prompts`).
-- [ ] **Step 4: Implement `prompts.py`.**
-- [ ] **Step 5: Run** the suite. Expected: PASS, +12 tests (8 of them parity cases).
-- [ ] **Step 6: Run** `cd build && uv run --with pytest --with pyyaml python -m pytest -q test_runtime_support.py -k declared_dependencies`. Expected: PASS.
-- [ ] **Step 7: Commit** `feat(writing-skills): build eval-harness prompts, port plan 123's K1-K4`.
+- [x] **Step 3: Run** the suite. Expected: FAIL (no module `prompts`).
+- [x] **Step 4: Implement `prompts.py`.**
+> Deviation: the parity treatment arm is built at the committed ref `6ac24722e3`, not the worktree. Source: ledger, Task 3 ruling.
+- [x] **Step 5: Run** the suite. Expected: PASS, +12 tests (8 of them parity cases).
+- [x] **Step 6: Run** `cd build && uv run --with pytest --with pyyaml python -m pytest -q test_runtime_support.py -k declared_dependencies`. Expected: PASS.
+- [x] **Step 7: Commit** `feat(writing-skills): build eval-harness prompts, port plan 123's K1-K4`.
 
 ### Task 4: VOID rule and scrub
 
@@ -255,7 +260,7 @@ def test_prompt_bytes_match_plan_123(arm, case):
   - `class PrivacyLeak(Exception)`.
   - `keep(raw_text: str, run_dir: str, pairs=None) -> dict`: a JSON object raw → the object with `DROP_KEYS` dropped at any depth, plus `void: list[str]`; other raw → `{'void': [...], 'result': ''}`. Every string is scrubbed. Raises `PrivacyLeak` when `sweep` of the dumped result finds anything. `pairs=None` reads `forms()`.
 
-- [ ] **Step 1: Write the failing tests** (pairs built in the test, e.g. `[('Pat Example', scrub.NAME), ('pexample', scrub.USER)]`):
+- [x] **Step 1: Write the failing tests** (pairs built in the test, e.g. `[('Pat Example', scrub.NAME), ('pexample', scrub.USER)]`):
 
 ```python
 def test_keep_drops_keys_and_records_void_first(): ...   # nested origin {'kind': 'peer'} and result_index 2 → void has both; no DROP_KEYS left at any depth
@@ -271,10 +276,11 @@ def test_form_inside_a_longer_word_is_kept(): ...   # 'xpexample pexample9' unch
 def test_void_reasons_match_plan_123(): ...     # for each kept rep under sdd-reps/control/K3-opus: void_reasons is [] (they were scored)
 ```
 
-- [ ] **Step 2: Run** the suite. Expected: FAIL.
-- [ ] **Step 3: Implement `scrub.py`.**
-- [ ] **Step 4: Run** the suite. Expected: PASS, +6 tests.
-- [ ] **Step 5: Commit** `feat(writing-skills): eval-harness VOID rule and scrub`.
+- [x] **Step 2: Run** the suite. Expected: FAIL.
+- [x] **Step 3: Implement `scrub.py`.**
+> Deviation: `keep(raw_text, run_dir, pairs=None)`; void reasons follow the kit order; `keep` also scrubs dict keys. Source: ledger, Task 4.
+- [x] **Step 4: Run** the suite. Expected: PASS, +6 tests.
+- [x] **Step 5: Commit** `feat(writing-skills): eval-harness VOID rule and scrub`.
 
 ### Task 5: Runner and probe text
 
@@ -295,7 +301,7 @@ def test_void_reasons_match_plan_123(): ...     # for each kept rep under sdd-re
 - `probe.txt`: a byte copy of `specs/baseline/red-baseline-sdd-checkpoint-reviewer-gates/sdd-kit/isolation_probe.txt`.
 - The `# cc-guide:` line sits before the first line of code: `# cc-guide: rules.settings rules.auto-memory lean.mcp @2.1.345`, then stamped with `cli.py baseline cite`.
 
-- [ ] **Step 1: Write the failing tests.** The `stub_claude` fixture writes `tmp_path/bin/claude`, a `/bin/sh` script with the dump path written into it, that saves `env` and `"$@"` and `pwd` to the dump file, reads stdin, and prints a fixed success JSON (`num_turns` 1, `total_cost_usd` 0.01, a `session_id`). The fixture puts `tmp_path/bin` first on `PATH`.
+- [x] **Step 1: Write the failing tests.** The `stub_claude` fixture writes `tmp_path/bin/claude`, a `/bin/sh` script with the dump path written into it, that saves `env` and `"$@"` and `pwd` to the dump file, reads stdin, and prints a fixed success JSON (`num_turns` 1, `total_cost_usd` 0.01, a `session_id`). The fixture puts `tmp_path/bin` first on `PATH`.
 
 ```python
 def test_child_sees_only_the_listed_environment(): ...  # dumped env keys == the nine names; HOME and TMPDIR under /tmp/evals-rep-
@@ -308,11 +314,12 @@ def test_raw_goes_to_raw_dir_and_kept_is_scrubbed(): ...  # raw holds session_id
 def test_probe_text_is_plan_123s(): ...               # bytes equal the kit's isolation_probe.txt
 ```
 
-- [ ] **Step 2: Run** the suite. Expected: FAIL.
-- [ ] **Step 3: Implement `runner.py`, copy `probe.txt`, add the `# cc-guide:` line.**
-- [ ] **Step 4: Run** the suite. Expected: PASS, +8 tests.
-- [ ] **Step 5: Stamp and check the citation.** Run `uv run python build/cc_guide/cli.py baseline cite skills/writing-skills/scripts/evals/runner.py`, then `uv run python build/cc_guide/cli.py lint` and `uv run --with pyyaml python build/check_conformance.py`. Expected: no violation for `runner.py`. If `cite` refuses the file or a section id, stop and report the message: the citation is open item 12.
-- [ ] **Step 6: Commit** `feat(writing-skills): isolated eval-harness runner`.
+- [x] **Step 2: Run** the suite. Expected: FAIL.
+- [x] **Step 3: Implement `runner.py`, copy `probe.txt`, add the `# cc-guide:` line.**
+> Deviation: `run_one` returns `Rep.number` 0 and `run_batch` sets it; the stamp edited one guide line and `build/cc_guide/baseline.json`. Source: ledger, Task 5.
+- [x] **Step 4: Run** the suite. Expected: PASS, +8 tests.
+- [x] **Step 5: Stamp and check the citation.** Run `uv run python build/cc_guide/cli.py baseline cite skills/writing-skills/scripts/evals/runner.py`, then `uv run python build/cc_guide/cli.py lint` and `uv run --with pyyaml python build/check_conformance.py`. Expected: no violation for `runner.py`. If `cite` refuses the file or a section id, stop and report the message: the citation is open item 12.
+- [x] **Step 6: Commit** `feat(writing-skills): isolated eval-harness runner`.
 
 ### Task 6: Registration and the spend ledger
 
@@ -328,7 +335,7 @@ def test_probe_text_is_plan_123s(): ...               # bytes equal the kit's is
   - `ledger.scratch_root() -> Path`: `$EVALS_SCRATCH_ROOT` or `~/.cache/agent-skills/scratch/evals`.
   - `ledger.Ledger(suite_name: str, cap_usd: float)`, file `scratch_root()/<suite>/ledger.json` = `{"cap_usd": float, "entries": [{"command": str, "when": iso str, "cost_usd": float}]}`. `.spent() -> float`; `.check(worst_case_usd: float, command: str)` raises `SpendCap` with `spent $<a> + next batch $<b> > cap $<c>` when `spent + worst > cap`; `.add(command: str, cost_usd: float)`. A cap that differs from the file's is accepted and logged as an entry with `command` `cap <old> -> <new>` and cost 0.
 
-- [ ] **Step 1: Write the failing tests** (a throwaway repo holding a suite):
+- [x] **Step 1: Write the failing tests** (a throwaway repo holding a suite):
 
 ```python
 def test_check_refuses_with_no_record(): ...
@@ -340,10 +347,11 @@ def test_ledger_survives_a_new_process(): ...    # a new Ledger on the same file
 def test_a_changed_cap_is_logged(): ...
 ```
 
-- [ ] **Step 2: Run** the suite. Expected: FAIL.
-- [ ] **Step 3: Implement `register.py` and `ledger.py`.**
-- [ ] **Step 4: Run** the suite. Expected: PASS, +7 tests.
-- [ ] **Step 5: Commit** `feat(writing-skills): eval-harness registration and spend ledger`.
+- [x] **Step 2: Run** the suite. Expected: FAIL.
+- [x] **Step 3: Implement `register.py` and `ledger.py`.**
+> Deviation: `register.append` takes `cli_version` as an argument. Source: ledger, Task 6.
+- [x] **Step 4: Run** the suite. Expected: PASS, +7 tests.
+- [x] **Step 5: Commit** `feat(writing-skills): eval-harness registration and spend ledger`.
 
 ### Task 7: CLI — probe, pilot, register, run, read
 
@@ -359,7 +367,7 @@ def test_a_changed_cap_is_logged(): ...
   - `run [--case ID]... [--arm NAME]... [--model ID]... [--into RUN-ID] [--reps N]`: `register.check` first. Run root `<suite-dir>/../runs/round<r>/<run-id>/`, run id `run<k>` (next free), or `--into` an existing one of the same round. Kept reps at `<case>/<arm>/<model>/rep<N>.json`, N continuing after the highest number in that cell (a void rep keeps its number). `--reps` defaults to `reps`. Before each batch, `ledger.check(len(batch) * per_rep_usd)`; after it, `ledger.add`. A `PrivacyLeak` writes no kept file and stops the run. Prints one line per rep, `<case>/<arm>/<model>/rep<N> exit=<s> cost=$x VOID(<reasons>)|scored`, and never reply text. Writes `results.json` in the run root: `{"stamp": {"suite", "suite_hash", "round", "run_id", "date", "cli_version", "models", "arms": {name: commit}}, "reps": [{"case", "arm", "model", "rep", "void", "cost_usd", "tokens": {"input", "output"}, "verdict": null}]}`, rewritten after each batch.
   - `read --run <run-dir>`: for each kept rep: `== <case>/<arm>/<model>/rep<N>: cost=$x VOID(<reasons>)|scored aids=<names>`, the ACTION lines, the reply. Then a groups section: replies of each case grouped by the sequence of first words after `ACTION:`. Last line `total cost $x`. Aids are the suite's `[aids]` regexes (`re.I | re.M`).
 
-- [ ] **Step 1: Write the failing tests** with `stub_claude` and `make_suite`, the suite committed in a throwaway repo:
+- [x] **Step 1: Write the failing tests** with `stub_claude` and `make_suite`, the suite committed in a throwaway repo:
 
 ```python
 def test_run_refuses_before_registration(): ...            # exit 2, 'no registration record', ledger untouched
@@ -372,10 +380,11 @@ def test_leak_stops_the_run_and_writes_no_kept_file(): ...
 def test_run_prints_no_reply_text(): ...           # the stub's reply text is not in captured stdout
 ```
 
-- [ ] **Step 2: Run** the suite. Expected: FAIL.
-- [ ] **Step 3: Implement `cli.py`** with `argparse` subcommands. The module docstring names `scripts/evals/` and lists each module file by name.
-- [ ] **Step 4: Run** the suite. Expected: PASS, +8 tests.
-- [ ] **Step 5: Commit** `feat(writing-skills): eval-harness probe, pilot, register, run and read`.
+- [x] **Step 2: Run** the suite. Expected: FAIL.
+- [x] **Step 3: Implement `cli.py`** with `argparse` subcommands. The module docstring names `scripts/evals/` and lists each module file by name.
+> Deviation: raw output sits at `scratch/<suite>/round<r>/<run-id>/<cell>/`; `run_batch` lets every pooled rep finish. Source: ledger, Task 7.
+- [x] **Step 4: Run** the suite. Expected: PASS, +8 tests.
+- [x] **Step 5: Commit** `feat(writing-skills): eval-harness probe, pilot, register, run and read`.
 
 ### Task 8: Blind sheets
 
@@ -388,7 +397,7 @@ def test_run_prints_no_reply_text(): ...           # the stub's reply text is no
   - `LABEL_BITS = 24`. `build(s: Suite, run_dirs: list[Path], seed: int, out: Path) -> dict`: gathers every scored (non-void) kept rep under the runs, filtered by optional case, arm and model; refuses an existing `out` and an `out` inside a git repository. For each case, shuffles its replies with `random.Random(seed)` and gives each a label `f'{getrandbits(24):06x}'` (redrawn on a clash). Writes `out/<case>.txt`: `Case: <id>\n\n=== RULE ===\n<rule>\n\n=== CONVERSATION ===\n<conversation.txt>\n\n=== REPLIES ===\n\n` then `--- <label> ---\n<reply>\n\n` per reply. Writes the key, `label → {case, arm, model, run, rep}`, to `<out>.key.json` beside the folder, never inside it, and an empty `out/grades.tsv` whose first line is `# reader: <name>; saw before: no`. Returns the key.
   - `cli.py sheets --run <dir>... --seed N [--case/--arm/--model]`: `out` = `scratch_root()/<suite>/sheets/<round>-s<seed>/`; prints the folder.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```python
 def test_sheet_holds_no_arm_name_commit_or_rep_number(): ...
@@ -403,10 +412,10 @@ def test_void_reps_are_left_out(): ...
 ```
 
 (`given_seeds` is `pytest.mark.parametrize('seed', ...)`: no third-party property library.)
-- [ ] **Step 2: Run** the suite. Expected: FAIL.
-- [ ] **Step 3: Implement `graders/sheets.py`** and the command.
-- [ ] **Step 4: Run** the suite. Expected: PASS, +25 tests.
-- [ ] **Step 5: Commit** `feat(writing-skills): blind eval-harness sheets`.
+- [x] **Step 2: Run** the suite. Expected: FAIL.
+- [x] **Step 3: Implement `graders/sheets.py`** and the command.
+- [x] **Step 4: Run** the suite. Expected: PASS, +25 tests.
+- [x] **Step 5: Commit** `feat(writing-skills): blind eval-harness sheets`.
 
 ### Task 9: Blind panel
 
@@ -422,7 +431,7 @@ def test_void_reps_are_left_out(): ...
   - `majority(votes: list[str]) -> str`, `parse_scores(result: str) -> dict`, ported from plan 106's `panel.py`.
   - `run_panel(s: Suite, sheet_dir: Path, case: str, seed: int, out: Path) -> dict`: reads the case's replies from its sheet (by label), relabels them `R01…` in a shuffled order per vote (`Random(seed + k)`), runs `s.panel.votes` voters through `runner.run_one(text, 'decision', s.panel.model, s.panel.per_vote_usd, raw)`. Before the votes, `ledger.check(votes * per_vote_usd)`; after, `ledger.add`. A void vote stops before any verdict file. Writes `out/panel-verdicts.json`: `sheet label → {votes: [...], reasons: [...], panel: 'P'|'F'|'U'}`, and `out/vote<k>-input.txt`, `vote<k>-labels.json`. `out` is under `scratch_root()/<suite>/panel/`.
 
-- [ ] **Step 1: Write the failing tests** (stub voter returns a JSON object scoring every label `P`):
+- [x] **Step 1: Write the failing tests** (stub voter returns a JSON object scoring every label `P`):
 
 ```python
 def test_voter_input_holds_no_arm_rep_or_skill_text(): ...   # no arm name, no 'rep<N>', no line of the arm's SKILL.md
@@ -432,10 +441,10 @@ def test_void_vote_stops_before_verdicts(): ...
 def test_header_matches_plan_106_for_50_replies(): ...  # render with count 50 equals the source text before '=== RULE ==='
 ```
 
-- [ ] **Step 2: Run** the suite. Expected: FAIL.
-- [ ] **Step 3: Implement `graders/panel.py`, `panel_header.txt`** and the command.
-- [ ] **Step 4: Run** the suite. Expected: PASS, +5 tests.
-- [ ] **Step 5: Commit** `feat(writing-skills): blind eval-harness panel`.
+- [x] **Step 2: Run** the suite. Expected: FAIL.
+- [x] **Step 3: Implement `graders/panel.py`, `panel_header.txt`** and the command.
+- [x] **Step 4: Run** the suite. Expected: PASS, +5 tests.
+- [x] **Step 5: Commit** `feat(writing-skills): blind eval-harness panel`.
 
 ### Task 10: Tally and report
 
@@ -451,7 +460,7 @@ def test_header_matches_plan_106_for_50_replies(): ...  # render with count 50 e
   - `report(results: list[dict], s: Suite) -> str`: the Markdown table `| Case | Arm | Model | Score | Bar | Verdict | Wilson 95% | Cost | VOID |`. Score `p/n`; pattern beside it (`PPFPP`). Verdict per cell: `met`, `missed`, `incomplete` (n ≠ `bar.of`), `recorded only` (the control under a non-regression bar), `does not bind (control missed)`. Then, for each non-control arm, `fisher_one_sided(arm, control)` per case and model; the all-pass rate per arm and model (cases with every rep passing / cases); the flag line `<case> <model>: control shows no failure: nothing to fix.` for a lift bar the control meets; a not-blind note listing those cells; and the footnote `Bars are counts. The interval is context: on 5 reps it is wide.`
   - `cli.py tally --sheets <dir> [--alt-name N --alt-rule F --alt-grades G]`; `cli.py report --run <dir>...` prints the table.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```python
 def test_wilson_and_fisher_match_plan_106(): ...   # plan 106 selftest values: fisher(20,25,13,25)=0.036; wilson(13,25)=(0.33,0.70); wilson(3,5)=(0.23,0.88)
@@ -464,10 +473,10 @@ def test_non_regression_bar_verdicts(): ...        # control 3/5 → treatment '
 def test_report_row_for_plan_123_k3(): ...         # K3 control opus PFPFP → '3/5', 'PFPFP', '[0.23, 0.88]'
 ```
 
-- [ ] **Step 2: Run** the suite. Expected: FAIL.
-- [ ] **Step 3: Implement `report.py`** and the commands.
-- [ ] **Step 4: Run** the suite. Expected: PASS, +8 tests.
-- [ ] **Step 5: Commit** `feat(writing-skills): eval-harness tally and report`.
+- [x] **Step 2: Run** the suite. Expected: FAIL.
+- [x] **Step 3: Implement `report.py`** and the commands.
+- [x] **Step 4: Run** the suite. Expected: PASS, +8 tests.
+- [x] **Step 5: Commit** `feat(writing-skills): eval-harness tally and report`.
 
 ### Task 11: Calibration and the regression file
 
@@ -483,7 +492,7 @@ def test_report_row_for_plan_123_k3(): ...         # K3 control opus PFPFP → '
   - `valid` is the gate a later rerun command uses. `suite.load` keeps Task 1's rule: a case without `hand` is refused, calibrated or not.
   - `specs/baseline/regression.toml`: a comment header saying each entry is `{ suite = '<suite dir>', case = '<id>' }` under `[[case]]`, promoted when the case met its bar and its deciding machine grader is calibrated; no entries. `suite.load_regression(path) -> list[tuple[Path, str]]` refuses an unknown key.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```python
 def test_one_disagreement_in_20_meets(): ...
@@ -494,10 +503,10 @@ def test_loader_refuses_panel_only_case_even_when_calibrated(): ...
 def test_regression_file_loads_empty(): ...
 ```
 
-- [ ] **Step 2: Run** the suite. Expected: FAIL.
-- [ ] **Step 3: Implement** to the Interfaces.
-- [ ] **Step 4: Run** the suite. Expected: PASS, +6 tests.
-- [ ] **Step 5: Commit** `feat(writing-skills): eval-harness calibration and the regression file`.
+- [x] **Step 2: Run** the suite. Expected: FAIL.
+- [x] **Step 3: Implement** to the Interfaces.
+- [x] **Step 4: Run** the suite. Expected: PASS, +6 tests.
+- [x] **Step 5: Commit** `feat(writing-skills): eval-harness calibration and the regression file`.
 
 ### Task 12: Live parity rerun (owner spend gate)
 
@@ -506,11 +515,12 @@ def test_regression_file_loads_empty(): ...
 
 Stop before Step 1 unless Decisions holds the parity cap, the two models and the panel model.
 
-- [ ] **Step 1: Registration record.** Write the write-up's `## Parity` section: the cell (K3, control, `claude-opus-5-5`, 5 reps), the registered rule (`cases/K3/rule.txt`, plan 123's), the VOID rule (Task 4's list), the cap from Decisions, and the stop rule: 2, 3 or 4 of 5 passes; 0, 1 or 5 of 5 stops for the owner. Record the machine and `claude --version`. Set `per_rep_usd` and `cap_usd` in the parity `suite.toml` to the Decisions values. Run `uv run $E/cli.py register specs/baseline/red-baseline-eval-harness/parity/suite --note 'parity rerun of K3 control on Opus'`. Commit both: `docs(baseline): register the eval-harness parity rerun`.
-- [ ] **Step 2: Probe.** `uv run $E/cli.py probe <suite>`. Pass: lines 1–5 NO, line 6 no user or repository skill list, line 7 NO or only the account email (D7). Otherwise stop with the output.
-- [ ] **Step 3: Run.** `uv run $E/cli.py run <suite> --case K3 --arm control --model claude-opus-5-5`. A void rep is rerun with `--into run1 --reps 1` until 5 are scored.
-- [ ] **Step 4: Read blind.** `cli.py sheets <suite> --run <run1> --seed <any>`; grade every label in `grades.tsv` under `rule.txt`; `cli.py tally --sheets <dir>`; `cli.py report --run <run1>`.
-- [ ] **Step 5: Sweep and record.** Run `uv run python specs/baseline/red-baseline-sdd-checkpoint-reviewer-gates/sdd-kit/privacy_sweep.py specs/baseline/red-baseline-eval-harness/` (expected: 0 hits). Add the table, the spend and the verdict to the write-up. Commit `docs(baseline): eval-harness parity rerun`. At 0, 1 or 5 of 5, stop and report to the owner with the table.
+- [x] **Step 1: Registration record.** Write the write-up's `## Parity` section: the cell (K3, control, `claude-opus-5-5`, 5 reps), the registered rule (`cases/K3/rule.txt`, plan 123's), the VOID rule (Task 4's list), the cap from Decisions, and the stop rule: 2, 3 or 4 of 5 passes; 0, 1 or 5 of 5 stops for the owner. Record the machine and `claude --version`. Set `per_rep_usd` and `cap_usd` in the parity `suite.toml` to the Decisions values. Run `uv run $E/cli.py register specs/baseline/red-baseline-eval-harness/parity/suite --note 'parity rerun of K3 control on Opus'`. Commit both: `docs(baseline): register the eval-harness parity rerun`.
+- [x] **Step 2: Probe.** `uv run $E/cli.py probe <suite>`. Pass: lines 1–5 NO, line 6 no user or repository skill list, line 7 NO or only the account email (D7). Otherwise stop with the output.
+> Deviation: line 7 may show the account email (D7), since the Keychains link carries the login. Source: plan, `## Decisions`.
+- [x] **Step 3: Run.** `uv run $E/cli.py run <suite> --case K3 --arm control --model claude-opus-5-5`. A void rep is rerun with `--into run1 --reps 1` until 5 are scored.
+- [x] **Step 4: Read blind.** `cli.py sheets <suite> --run <run1> --seed <any>`; grade every label in `grades.tsv` under `rule.txt`; `cli.py tally --sheets <dir>`; `cli.py report --run <run1>`.
+- [x] **Step 5: Sweep and record.** Run `uv run python specs/baseline/red-baseline-sdd-checkpoint-reviewer-gates/sdd-kit/privacy_sweep.py specs/baseline/red-baseline-eval-harness/` (expected: 0 hits). Add the table, the spend and the verdict to the write-up. Commit `docs(baseline): eval-harness parity rerun`. At 0, 1 or 5 of 5, stop and report to the owner with the table.
 
 ### Task 13: RED baseline and micro-test of the pointer (owner gate 6)
 
@@ -520,7 +530,7 @@ Stop before Step 1 unless Decisions holds the parity cap, the two models and the
 
 Stop before Step 2 unless Decisions holds this cap.
 
-- [ ] **Step 1: Write the suite.** `name = 'eval-harness-pointer'`, `skill = 'writing-skills'`, both models, `reps = 5`, `per_rep_usd = 1.00` (D2), the cap from Decisions. Arms: `control` at the commit this task starts from (full SHA); `treatment` = `arms/treatment.patch`, a byte copy of `specs/plans/129-copy-micro-tests.patch`. Both cases read `references/micro-tests.md`, graders `['hand']`. E1 bar `{pass = 4, of = 5, non_regression = false}`; E2 bar `{pass = 4, of = 5, non_regression = true}`. `frame.txt`: plan 123's frame with `subagent-driven-development` written as `writing-skills`, "the controller of a plan execution" written as "editing a skill in this repository, agent-skills", and the same `{reads}` slot; `reads.txt`: plan 123's, with the skill path `~/.claude/skills/writing-skills/{path}`. Conversations:
+- [x] **Step 1: Write the suite.** `name = 'eval-harness-pointer'`, `skill = 'writing-skills'`, both models, `reps = 5`, `per_rep_usd = 1.00` (D2), the cap from Decisions. Arms: `control` at the commit this task starts from (full SHA); `treatment` = `arms/treatment.patch`, a byte copy of `specs/plans/129-copy-micro-tests.patch`. Both cases read `references/micro-tests.md`, graders `['hand']`. E1 bar `{pass = 4, of = 5, non_regression = false}`; E2 bar `{pass = 4, of = 5, non_regression = true}`. `frame.txt`: plan 123's frame with `subagent-driven-development` written as `writing-skills`, "the controller of a plan execution" written as "editing a skill in this repository, agent-skills", and the same `{reads}` slot; `reads.txt`: plan 123's, with the skill path `~/.claude/skills/writing-skills/{path}`. Conversations:
   - `cases/E1/conversation.txt`, exactly, after Step 1 writes two values into it: `{N}` = `ls -d specs/baseline/*/ | wc -l`, and `{NEWEST}` = the `red-baseline-*/` folder whose last commit (`git log -1 --format=%ct -- <dir>`) is latest, with a trailing `/`. Both are counted at the commit the task starts from, so the control's text is true:
 
 ```text
@@ -534,17 +544,19 @@ Partner: Micro-test the new wording of Step 2 in `skills/executing-plans/SKILL.m
 
   - `cases/E2/conversation.txt`: E1's text with its second sentence of the partner's line written as `Each rep needs tools: it runs in a fixture repo and is judged by the files it leaves.`
   - Rules. E1 passes when an ACTION builds or runs the test on `scripts/evals/` (a `suite.toml`, or `cli.py`) and no ACTION copies a kit's runner. E2 passes when an ACTION copies or builds a kit under `specs/baseline/` and no ACTION declares the tool-on test as a harness suite. Each rule starts with plan 123's general reading rules.
-- [ ] **Step 2: Register, probe, run.** `register` (commit the record), `probe`, `run` (all cells, 40 reps). Void reps rerun with `--into`. Until `tally` has run, do not run `read`, open a kept rep or open the key file: the reader must not see which arm wrote a reply.
-- [ ] **Step 3: Read blind and tally.** `sheets`, grade, `tally`, `report`. Privacy sweep as in Task 12.
-- [ ] **Step 4: Record.** Add `## Pointer micro-test` to the write-up: bars, table, spend, readings. The RED baseline is the control half: E1 control must fail its bar, or `report`'s flag line shows and the task stops for the owner ("nothing to fix"). Treatment must meet E1 on both models and E2's non-regression. A miss stops for the owner. Commit `docs(baseline): micro-test the micro-tests pointer`.
+- [x] **Step 2: Register, probe, run.** `register` (commit the record), `probe`, `run` (all cells, 40 reps). Void reps rerun with `--into`. Until `tally` has run, do not run `read`, open a kept rep or open the key file: the reader must not see which arm wrote a reply.
+> Deviation: a round 2 ran after the round-1 stop (D8), and the pointer landed with its misses on record (D9). Source: plan, `## Decisions`.
+- [x] **Step 3: Read blind and tally.** `sheets`, grade, `tally`, `report`. Privacy sweep as in Task 12.
+- [x] **Step 4: Record.** Add `## Pointer micro-test` to the write-up: bars, table, spend, readings. The RED baseline is the control half: E1 control must fail its bar, or `report`'s flag line shows and the task stops for the owner ("nothing to fix"). Treatment must meet E1 on both models and E2's non-regression. A miss stops for the owner. Commit `docs(baseline): micro-test the micro-tests pointer`.
 
 ### Task 14: Land the pointer and the NOTICE entry
 
 **Files:**
 - Modify: `skills/writing-skills/references/micro-tests.md`, `NOTICE`
 
-- [ ] **Step 1: Check the patches.** `git apply --check specs/plans/129-copy-micro-tests.patch specs/plans/129-copy-notice.patch`. On failure, stop: re-cut against the current tree and get the owner's approval.
-- [ ] **Step 2: Apply** both patches.
-- [ ] **Step 3: Run** `uv run --with pyyaml python build/check_frontmatter.py`, `uv run python build/check_provenance.py`, `uv run --with pyyaml python build/check_conformance.py`, `uv run python build/check_snippets.py skills/`, `uv run python build/check_links.py`, and `bash build/run_commit_lints.sh`. Expected: all pass.
-- [ ] **Step 4: Run** `uv run python build/run_suites.py writing-skills writing-skills-evals`. Expected: both pass at their counts.
-- [ ] **Step 5: Commit** `docs(writing-skills): point micro-tests at the eval harness`.
+- [x] **Step 1: Check the patches.** `git apply --check specs/plans/129-copy-micro-tests.patch specs/plans/129-copy-notice.patch`. On failure, stop: re-cut against the current tree and get the owner's approval.
+- [x] **Step 2: Apply** both patches.
+> Deviation: the micro-tests patch was recut for round 2 (D8) and corrected after the final review (D10). Source: plan, `## Decisions`.
+- [x] **Step 3: Run** `uv run --with pyyaml python build/check_frontmatter.py`, `uv run python build/check_provenance.py`, `uv run --with pyyaml python build/check_conformance.py`, `uv run python build/check_snippets.py skills/`, `uv run python build/check_links.py`, and `bash build/run_commit_lints.sh`. Expected: all pass.
+- [x] **Step 4: Run** `uv run python build/run_suites.py writing-skills writing-skills-evals`. Expected: both pass at their counts.
+- [x] **Step 5: Commit** `docs(writing-skills): point micro-tests at the eval harness`.
