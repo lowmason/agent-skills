@@ -1,5 +1,8 @@
 """skills/writing-skills/scripts/evals/ test fixtures: a valid suite on disk that tests bend one way at a time."""
 
+import os
+from pathlib import Path
+
 import pytest
 
 DEFAULT_MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5']
@@ -71,3 +74,62 @@ def build_suite(tmp_path, **overrides):
 @pytest.fixture
 def make_suite():
     return build_suite
+
+
+STUB_SUCCESS = ('{"type": "result", "subtype": "success", "is_error": false, "num_turns": 1, '
+                '"result": "ok", "total_cost_usd": 0.01, "session_id": "sess-stub-0001"}')
+
+
+class Stub:
+    """A `claude` stand-in on PATH. Each run writes its env, argv, cwd, stdin and Keychains link to dump files."""
+
+    def __init__(self, tmp_path):
+        self.bin = tmp_path / 'bin'
+        self.bin.mkdir()
+        self.path = self.bin / 'claude'
+        self.dump = tmp_path / 'dump'
+        self.dump.mkdir()
+        self.log = tmp_path / 'stub.log'
+        self.write()
+
+    def write(self, output=STUB_SUCCESS, exit_status=0, stderr='', sleep=0):
+        out = self.path.parent / 'stdout.txt'
+        out.write_text(output)
+        err = self.path.parent / 'stderr.txt'
+        err.write_text(stderr)
+        d = self.dump
+        self.path.write_text(
+            '#!/bin/sh\n'
+            f"echo \"start $$\" >> '{self.log}'\n"
+            f"env > '{d}/env'\n"
+            f"printf '%s\\0' \"$@\" > '{d}/argv'\n"
+            f"pwd -P > '{d}/cwd'\n"
+            f"if [ -L \"$HOME/Library/Keychains\" ]; then readlink \"$HOME/Library/Keychains\" > '{d}/keychains'; "
+            f"else rm -f '{d}/keychains'; fi\n"
+            f"cat > '{d}/stdin'\n"
+            f'sleep {sleep}\n'
+            f"echo \"end $$\" >> '{self.log}'\n"
+            f"cat '{err}' >&2\n"
+            f"cat '{out}'\n"
+            f'exit {exit_status}\n'
+        )
+        self.path.chmod(0o755)
+
+    def env(self) -> dict:
+        lines = (self.dump / 'env').read_text().splitlines()
+        return dict(line.split('=', 1) for line in lines if '=' in line)
+
+    def argv(self) -> list:
+        return (self.dump / 'argv').read_text().split('\0')[:-1]
+
+    def cwd(self):
+        return Path((self.dump / 'cwd').read_text().strip())
+
+
+@pytest.fixture
+def stub_claude(tmp_path, monkeypatch):
+    """Put a stub `claude` first on PATH; no test calls the real CLI or spends money."""
+    stub = Stub(tmp_path)
+    monkeypatch.setenv('PATH', f'{stub.bin}:{os.environ.get("PATH", "")}')
+    monkeypatch.setenv('EVALS_SCRATCH_ROOT', str(tmp_path / 'scratch'))
+    return stub
