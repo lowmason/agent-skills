@@ -4,15 +4,19 @@ citing file (drift spec R7). The write sets on disk are test_cli.py's.'''
 import copy
 import re
 import subprocess
+from datetime import date
 from pathlib import Path
 
 import pytest
 
 import baseline
 import blocks
+import cc_fixtures
+import check
 import guide
 import lint
 import state
+from docs import Release
 from cc_fixtures import (DOCS, DROPPED_MANIFEST, EXTRA_MANIFEST, FIXTURE_CHANGED, GUIDE_IDS, MANIFEST_TOML,  # noqa: F401
                          MDX_PAGE, NO_BETA_GUIDE, NO_BETA_MANIFEST, docs_dir, fixture_snapshot, fixture_state,
                          guide_text, isolated_home, with_extra, without_beta_reference, write_tree)
@@ -56,8 +60,65 @@ def test_a_new_changed_exceeds_every_citer_stamp(newest, citers, expected):
 
 def test_init_writes_the_format_first_and_an_empty_cited_map_last(docs_dir):
     s = fixture_state(docs_dir)
-    assert list(s) == ['format', 'sections', 'groups', 'llms', 'cited']
-    assert (s['format'], s['cited']) == (3, {})
+    assert list(s) == ['format', 'reference', 'triaged', 'pending', 'advances', 'sections', 'groups', 'llms', 'cited']
+    assert (s['format'], s['cited']) == (4, {})
+
+
+def test_init_sets_the_reference_and_the_cursor_at_the_init_release(docs_dir):
+    s = fixture_state(docs_dir)
+    stamp = {'release': cc_fixtures.FIXTURE_RELEASE, 'date': cc_fixtures.FIXTURE_DAY}
+    assert (s['reference'], s['triaged'], s['pending'], s['advances']) == (stamp, stamp, [], [])
+
+
+def format3(checked):
+    '''A format-3 baseline whose sections carry these checked stamps, as (release, date).'''
+    stamp = {'release': '2.1.1', 'date': '2026-01-01'}
+    return {'format': 3,
+            'sections': {sid: {'checked': {'release': r, 'date': d}, 'changed': r, 'audited': stamp,
+                               'text_hash': 'sha256:' + '0' * 64} for sid, (r, d) in checked.items()},
+            'groups': {'g': {'blocks': {}, 'snapshot': {}}}, 'llms': ['tools'], 'cited': {}}
+
+
+def test_upgrade_keeps_the_reference_at_the_lowest_checked_release():
+    raw = format3({'a.x': ('2.1.345', '2026-12-10'), 'a.y': ('2.1.346', '2026-12-12')})
+    new = baseline.upgrade(raw)
+    assert new['format'] == 4
+    assert new['reference'] == {'release': '2.1.345', 'date': '2026-12-10'}
+    assert new['triaged'] == {'release': '2.1.346', 'date': '2026-12-12'}
+    assert new['pending'] == ['a.x'] and new['advances'] == []
+    assert list(new)[:5] == ['format', 'reference', 'triaged', 'pending', 'advances']
+    assert list(new)[5:] == ['sections', 'groups', 'llms', 'cited']
+    assert raw['format'] == 3 and 'pending' not in raw
+
+
+def test_upgrade_orders_checked_stamps_by_release_then_date():
+    raw = format3({'a.x': ('2.1.345', '2026-12-11'), 'a.y': ('2.1.345', '2026-12-10'), 'a.z': ('2.1.1000', '2026-12-01'),
+                   'a.w': ('2.1.345.1', '2026-12-09')})
+    new = baseline.upgrade(raw)
+    assert new['reference'] == {'release': '2.1.345', 'date': '2026-12-10'}
+    assert new['triaged'] == {'release': '2.1.1000', 'date': '2026-12-01'}
+    assert new['pending'] == ['a.x', 'a.y', 'a.w']
+
+
+def test_upgrade_of_a_uniform_baseline_has_nothing_pending():
+    new = baseline.upgrade(format3({'a.x': ('2.1.345', '2026-12-10'), 'a.y': ('2.1.345', '2026-12-10')}))
+    assert new['reference'] == new['triaged'] and new['pending'] == []
+
+
+def test_upgrade_shares_no_structure_with_its_input():
+    raw = format3({'a.x': ('2.1.345', '2026-12-10'), 'a.y': ('2.1.346', '2026-12-12')})
+    before = copy.deepcopy(raw)
+    new = baseline.upgrade(raw)
+    new['sections']['a.x']['checked']['release'] = '9.9.9'
+    new['groups']['g']['snapshot']['p'] = '9.9.9'
+    new['reference']['release'] = '9.9.9'
+    assert raw == before
+
+
+def test_upgrade_keeps_the_sections_groups_llms_and_cited_untouched():
+    raw = format3({'a.x': ('2.1.345', '2026-12-10')})
+    new = baseline.upgrade(raw)
+    assert all(new[k] == raw[k] for k in ('sections', 'groups', 'llms', 'cited'))
 
 
 def test_derive_changed_aligns_by_parent_and_heading():
@@ -267,6 +328,157 @@ def test_advance_sets_checked_on_the_day_of_the_check(docs_dir):
     assert str(err.value) == 'unknown section IDs: beta.zzz'
 
 
+LABELS = {'2.1.900', '2.1.901', '2.1.902'}
+
+
+def test_baseline_triaged_moves_the_cursor_and_adds_pending(docs_dir):
+    s = fixture_state(docs_dir)
+    s['pending'] = ['beta.reference']
+    new = baseline.triaged(s, {'triaged_to': '2.1.902', 'pending': ['beta.overview', 'alpha.overview'],
+                               'advances': []}, LABELS, '2026-12-20')
+    assert new['triaged'] == {'release': '2.1.902', 'date': '2026-12-20'}
+    # the held order stays, and new IDs follow in section order
+    assert new['pending'] == ['beta.reference', 'alpha.overview', 'beta.overview']
+    assert new['sections'] == s['sections'] and new['reference'] == s['reference']
+    assert s['pending'] == ['beta.reference'] and s['triaged']['release'] == '2.1.900'
+    again = baseline.triaged(new, {'triaged_to': '2.1.902', 'pending': ['alpha.overview', 'alpha.overview']},
+                             LABELS, '2026-12-21')
+    assert again['pending'] == new['pending'] and again['triaged'] == {'release': '2.1.902', 'date': '2026-12-21'}
+
+
+def test_baseline_triaged_with_no_target_keeps_the_cursor_and_adds_pending(docs_dir):
+    s = fixture_state(docs_dir)
+    new = baseline.triaged(s, {'triaged_to': None, 'pending': ['beta.overview']}, LABELS, '2026-12-20')
+    assert (new['triaged'], new['pending']) == (s['triaged'], ['beta.overview'])
+
+
+def test_baseline_triaged_refuses_to_move_the_cursor_backwards(docs_dir):
+    s = baseline.triaged(fixture_state(docs_dir), {'triaged_to': '2.1.902', 'pending': []}, LABELS, '2026-12-20')
+    with pytest.raises(state.SetupError) as err:
+        baseline.triaged(s, {'triaged_to': '2.1.901', 'pending': []}, LABELS, '2026-12-21')
+    assert str(err.value) == '2.1.901 is older than the triage cursor 2.1.902'
+    with pytest.raises(state.SetupError) as err:
+        baseline.triaged(s, {'triaged_to': '2.1.950', 'pending': []}, LABELS, '2026-12-21')
+    assert str(err.value) == '2.1.950 is not a release in the newest cached changelog'
+    with pytest.raises(state.SetupError) as err:
+        baseline.triaged(s, {'triaged_to': '2.1.902', 'pending': ['beta.zzz']}, LABELS, '2026-12-21')
+    assert str(err.value) == 'unknown section IDs: beta.zzz'
+
+
+def moving(docs_dir, *, reference='2.1.900', triaged='2.1.902', pending=(), checked=None):
+    '''The fixture state at a triage cursor, with these sections pending and
+    these sections' checked releases (section ID -> release).'''
+    s = fixture_state(docs_dir)
+    s['reference'] = {'release': reference, 'date': '2026-12-10'}
+    s['triaged'] = {'release': triaged, 'date': '2026-12-20'}
+    s['pending'] = list(pending)
+    for sid, release in (checked or {}).items():
+        s['sections'][sid]['checked'] = {'release': release, 'date': '2026-12-10'}
+    return s
+
+
+MOVE_DAY = '2027-01-09'
+BETA_REFERENCE = ['beta.reference']
+
+
+def test_a_move_sets_the_reference_and_advances_tracked_sections(docs_dir):
+    s = moving(docs_dir)
+    new = baseline.move(s, BETA_REFERENCE, '2.1.902', LABELS, MOVE_DAY, [])
+    assert new['reference'] == {'release': '2.1.902', 'date': MOVE_DAY}
+    for sid in ('alpha.overview', 'alpha.reference', 'beta.overview'):
+        assert new['sections'][sid]['checked'] == {'release': '2.1.902', 'date': MOVE_DAY}
+    assert new['sections']['beta.reference']['checked'] == s['sections']['beta.reference']['checked']
+    assert (new['pending'], new['advances'], new['triaged']) == ([], [], s['triaged'])
+
+
+def test_a_move_with_a_held_section_clears_the_cap(docs_dir):
+    new = baseline.move(moving(docs_dir, pending=['alpha.overview']), [], '2.1.902', LABELS, MOVE_DAY, [])
+    assert new['pending'] == ['alpha.overview']
+    assert '1 section held below it' in guide.render_stamp(new, guide.held_sections(new, []))
+    newer = [Release(label, []) for label in ('2.1.903', '2.1.902')]
+    assert check.due_move(new, newer, 30, date(2027, 1, 10))['due'] is False
+    assert check.due_move(new, newer, 30, date(2027, 2, 8))['due'] is True
+
+
+def test_a_move_past_the_cursor_is_refused(docs_dir):
+    with pytest.raises(state.SetupError, match='triage through 2.1.902 first'):
+        baseline.move(moving(docs_dir, triaged='2.1.901'), [], '2.1.902', LABELS, MOVE_DAY, [])
+
+
+def test_a_move_refuses_a_release_the_changelog_lacks_and_one_below_the_reference(docs_dir):
+    s = moving(docs_dir, reference='2.1.901', triaged='2.1.950')
+    with pytest.raises(state.SetupError, match='2.1.950 is not a release in the newest cached changelog'):
+        baseline.move(s, [], '2.1.950', LABELS, MOVE_DAY, [])
+    with pytest.raises(state.SetupError, match='2.1.900 is older than the reference release 2.1.901'):
+        baseline.move(s, [], '2.1.900', LABELS, MOVE_DAY, [])
+
+
+def test_a_move_to_the_reference_release_dates_the_move_and_keeps_the_release(docs_dir):
+    new = baseline.move(moving(docs_dir, reference='2.1.901', checked={'alpha.overview': '2.1.901'}), [], '2.1.901',
+                        LABELS, MOVE_DAY, [])
+    assert new['reference'] == {'release': '2.1.901', 'date': MOVE_DAY}
+    assert new['sections']['alpha.overview']['checked'] == {'release': '2.1.901', 'date': '2026-12-10'}  # already there
+    assert new['sections']['alpha.reference']['checked'] == {'release': '2.1.901', 'date': MOVE_DAY}
+
+
+def test_a_move_holds_every_hold_id_and_advances_the_rest(docs_dir):
+    s = moving(docs_dir)
+    new = baseline.move(s, [], '2.1.902', LABELS, MOVE_DAY, ['beta.overview', 'alpha.reference', 'beta.overview'])
+    assert new['pending'] == ['alpha.reference', 'beta.overview']  # section order
+    for sid in ('alpha.reference', 'beta.overview'):
+        assert new['sections'][sid]['checked'] == s['sections'][sid]['checked']
+    for sid in ('alpha.overview', 'beta.reference'):
+        assert new['sections'][sid]['checked'] == {'release': '2.1.902', 'date': MOVE_DAY}
+    assert guide.held_sections(new, []) == ['alpha.reference', 'beta.overview']
+
+
+def test_a_move_refuses_a_hold_id_that_is_unknown_or_reference_only(docs_dir):
+    s = moving(docs_dir)
+    with pytest.raises(state.SetupError, match='unknown section IDs: beta.zzz'):
+        baseline.move(s, [], '2.1.902', LABELS, MOVE_DAY, ['beta.zzz'])
+    with pytest.raises(state.SetupError, match='beta.reference is reference only'):
+        baseline.move(s, BETA_REFERENCE, '2.1.902', LABELS, MOVE_DAY, ['beta.reference'])
+
+
+def test_a_move_keeps_a_pending_section_below_the_target_and_drops_one_at_it(docs_dir):
+    s = moving(docs_dir, pending=['alpha.overview', 'beta.overview'], checked={'beta.overview': '2.1.902'})
+    new = baseline.move(s, [], '2.1.902', LABELS, MOVE_DAY, [])
+    assert new['pending'] == ['alpha.overview']
+    assert new['sections']['alpha.overview']['checked'] == s['sections']['alpha.overview']['checked']
+    assert new['sections']['beta.overview']['checked'] == s['sections']['beta.overview']['checked']
+    assert s['pending'] == ['alpha.overview', 'beta.overview'] and s['reference']['release'] == '2.1.900'
+
+
+def test_a_move_holds_a_section_that_is_already_pending_once_and_one_already_at_the_target(docs_dir):
+    s = moving(docs_dir, pending=['alpha.overview'], checked={'beta.overview': '2.1.902'})
+    new = baseline.move(s, [], '2.1.902', LABELS, MOVE_DAY, ['alpha.overview', 'beta.overview'])
+    assert new['pending'] == ['alpha.overview', 'beta.overview']
+    assert new['sections']['beta.overview']['checked'] == s['sections']['beta.overview']['checked']
+
+
+def test_a_move_clears_the_advances_collected_so_far(docs_dir):
+    s = moving(docs_dir)
+    s['advances'] = [{'release': '2.1.901', 'item': 'B1', 'artifact': 'skills/a/SKILL.md', 'line': 'a new key'}]
+    assert baseline.move(s, [], '2.1.902', LABELS, MOVE_DAY, [])['advances'] == []
+    assert len(s['advances']) == 1
+
+
+def test_a_move_keeps_the_advances_for_releases_newer_than_the_target(docs_dir):
+    s = moving(docs_dir)
+    old = {'release': '2.1.901', 'item': 'B1', 'artifact': 'skills/a/SKILL.md', 'line': 'a new key'}
+    at = dict(old, release='2.1.902', item='B2')
+    newer = dict(old, release='2.1.903', item='B3')
+    s['advances'] = [old, at, newer]
+    assert baseline.move(s, [], '2.1.902', LABELS, MOVE_DAY, [])['advances'] == [newer]
+
+
+def test_a_move_leaves_a_section_already_past_the_target_alone(docs_dir):
+    s = moving(docs_dir, checked={'alpha.overview': '2.1.902'})
+    new = baseline.move(s, [], '2.1.901', LABELS, MOVE_DAY, [])
+    assert new['sections']['alpha.overview']['checked'] == s['sections']['alpha.overview']['checked']
+    assert new['sections']['beta.overview']['checked']['release'] == '2.1.901'
+
+
 def test_audited_sets_audited_and_checked_for_the_groups_sections(docs_dir):
     s = fixture_state(docs_dir)
     done = baseline.audited(s, MANIFEST, 'alpha', '2.1.902', '2026-10-04')
@@ -306,7 +518,7 @@ def test_add_copies_the_groups_oldest_checked_and_audited_in_the_stamps_order(do
     assert {i: v for i, v in new['sections'].items() if i != 'alpha.extra'} == before['sections']
     assert {k: new[k] for k in ('format', 'groups', 'llms', 'cited')} == {k: before[k] for k in ('format', 'groups', 'llms', 'cited')}
     assert s == before
-    assert guide.render_stamp(new['sections']) == guide.render_stamp(before['sections'])
+    assert guide.render_stamp(new, []) == guide.render_stamp(before, [])
 
 
 def test_add_in_a_new_group_copies_the_files_oldest_and_stays_above_a_citer(docs_dir):
@@ -877,10 +1089,23 @@ def test_rehash_refuses_a_hash_neither_parse_gives_and_a_missing_snapshot(docs_d
 
 
 def test_stamp_regenerates_only_the_region(docs_dir):
-    s = baseline.advance(fixture_state(docs_dir), GUIDE_IDS, '2.1.902', {'2.1.902'}, '2026-10-04')
-    stamped = baseline.stamp(guide_text(), s)
-    assert guide.stamp_content(stamped) == guide.render_stamp(s['sections'])
-    assert stamped == guide_text(guide.render_stamp(s['sections']))
+    s = fixture_state(docs_dir)
+    s['reference'] = {'release': '2.1.901', 'date': '2026-09-20'}
+    stamped = baseline.stamp(guide_text(), s, [])
+    held = guide.held_sections(s, [])
+    assert held == GUIDE_IDS
+    assert guide.stamp_content(stamped) == guide.render_stamp(s, held)
+    assert stamped == guide_text(guide.render_stamp(s, held))
+
+
+def test_stamp_writes_the_labels_of_the_reference_only_sections_and_no_others(docs_dir):
+    s = fixture_state(docs_dir)
+    stamped = baseline.stamp(guide_text(), s, ['beta.overview'])
+    label = guide.reference_label(s['sections']['beta.overview']['checked'])
+    assert stamped == guide.with_labels(guide_text(), {'beta.overview': label})
+    assert label in stamped and stamped.count('Reference only') == 1
+    assert baseline.stamp(stamped, s, ['beta.overview']) == stamped
+    assert baseline.stamp(stamped, s, []) == guide_text()
 
 
 def test_cite_stamps_the_highest_changed_and_changes_nothing_else(docs_dir):
@@ -901,3 +1126,19 @@ def test_cite_refuses_a_file_it_cannot_stamp(docs_dir):
         with pytest.raises(state.SetupError) as err:
             baseline.cite('hooks/gate.sh', text, s)
         assert str(err.value) == message
+
+
+def test_baseline_triaged_stores_each_advances_line_once(docs_dir):
+    one = {'release': '2.1.902', 'item': '2.1.902#2', 'artifact': 'hooks/gate.sh', 'line': 'drop the workaround'}
+    # the same item and artifact with other words is the same line
+    again = one | {'line': 'other words'}
+    other = one | {'artifact': 'agents/beta.md'}
+    s = fixture_state(docs_dir)
+    new = baseline.triaged(s, {'triaged_to': '2.1.902', 'pending': [], 'advances': [one, again]}, LABELS, '2026-12-20')
+    assert new['advances'] == [one] and s['advances'] == []
+    later = baseline.triaged(new, {'triaged_to': '2.1.902', 'pending': [], 'advances': [again, other]}, LABELS,
+                             '2026-12-21')
+    assert later['advances'] == [one, other]
+    # an ADVANCES line never moves the pin
+    assert (later['reference'], later['sections']) == (s['reference'], s['sections'])
+    assert state.parse_baseline(state.dump_baseline(later))['advances'] == [one, other]

@@ -6610,3 +6610,16 @@ review and the Plan Completion gate (2026-10-27) add the others.
       section 5 says "the existing batched question" (final review, declined to judge). Touches
       skills/executing-plans/SKILL.md and skills/subagent-driven-development/references/preflight.md.
       Size: quick-fix. Done when: the two texts use one wording, or the spec is amended to match.
+
+## 128-claude-code-upkeep-model — 2026-12-15
+- [ ] The session-start guard notice names only the version, not the binary or the probe IDs
+      (final review, Codex P2). Spec section 6 says "with their binary"; the Task 10 brief fixed
+      `guard probes due on <version>`. Touches build/cc_guide/notice.py. Size: quick-fix.
+      Revisit if: an owner cannot tell which executable to pass to `probes --claude`.
+- [ ] The `ADVANCES` recall is low: the replay confirmed 1 of 2 releases against a bar of 2 of 3
+      (specs/findings/advances-recall-replay.md). Tighten the `cc-guide-verifier` contract wording
+      for `ADVANCES` and re-run the replay. Touches .claude/agents/cc-guide-verifier.md.
+      Size: plan. Done when: a replay over the same three releases confirms at least 2 of 3.
+- [ ] Some `test_cli` tests call the real `newest_binaries` on the developer's PATH (ledger ruling,
+      Task 7). Worst case is two 30-second `--version` timeouts on a hung binary. Touches
+      build/cc_guide/test_cli.py. Size: quick-fix. Revisit if: a local run of the suite hangs or flakes.

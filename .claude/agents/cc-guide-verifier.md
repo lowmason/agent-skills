@@ -44,6 +44,15 @@ Give every block at least one row, and one row per section it touches. Give a bu
 - Hints are only hints: a bullet that touches a section its hints miss still gets a row.
 - A coverage line names sections comma-separated, as in `2.1.297 | rules.settings, hooks.pitfalls`, or says `none`.
 
+Also give an ADVANCES row for each bullet that adds something a skill, agent, hook, command or rule in this repo could use, whatever its triage verdict. One bullet can have a triage row and an ADVANCES row.
+
+    ADVANCES | item | artifact path | "source quote" | why
+
+- The item is a bullet, `<release>#<n>`. A block gets no ADVANCES row.
+- The artifact path is the repo path of one file that could use the item, as in `agents/explore.md`. Confirm with Glob that the file exists before you name it.
+- The source quote comes from the bullet's own text, as in a triage row. The why is one short line.
+- Give no ADVANCES row when no file here could use the bullet. A missing ADVANCES row holds nothing.
+
 A block with no row, and a release with no coverage line, go to verify as UNSURE: silence never counts as NOISE.
 
 ### verify and audit

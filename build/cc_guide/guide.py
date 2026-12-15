@@ -25,6 +25,8 @@ STAMP_OPEN = '<!-- cc-guide:stamp -->'
 STAMP_CLOSE = '<!-- /cc-guide:stamp -->'
 # What a guide without a stamp region lacks, as lint and `baseline stamp` say it.
 NO_STAMP = f'needs one stamp region, a {STAMP_OPEN} line then a {STAMP_CLOSE} line'
+# A reference-only section's label line (upkeep spec section 3), which sits on the line after the anchor.
+LABEL_RE = re.compile(r'^> Reference only: last verified \d{4}-\d{2}-\d{2}, at [0-9.]+\. Where the docs differ, the docs win\.$')
 BACKTICKS_RE = re.compile(r'`+')
 TERM_MIN, TERM_MAX = 3, 60
 # R3.6's generic words: its four examples, plus each single lowercase word or
@@ -112,8 +114,10 @@ def anchor_problems(text: str) -> list[str]:
 
 def text_hash(section_text: str) -> str:
     '''R2.3: `sha256:` over the section's text with every whitespace run
-    collapsed to one space, so a rewrap changes nothing.'''
-    collapsed = ' '.join(section_text.split())
+    collapsed to one space, so a rewrap changes nothing. A reference-only
+    label line (LABEL_RE) is not part of the text.'''
+    kept = (line for line in section_text.split('\n') if not LABEL_RE.match(line))
+    collapsed = ' '.join('\n'.join(kept).split())
     return 'sha256:' + hashlib.sha256(collapsed.encode('utf-8')).hexdigest()
 
 
@@ -186,15 +190,48 @@ def audited_order(stamp: dict) -> tuple:
     return stamp['date'], version_key(stamp['release'])
 
 
-def render_stamp(section_states: dict[str, dict]) -> str:
-    '''R1.2's generated sentence, from baseline.json's sections: the oldest
-    `checked` (checked_order) and the oldest `audited` (audited_order). Both
-    dates are the day the check or audit was done.'''
-    checked = min((s['checked'] for s in section_states.values()), key=checked_order)
-    audited = min((s['audited'] for s in section_states.values()), key=audited_order)
-    return (f"> Checked against the Claude Code docs and changelog through {checked['release']} "
-            f"on {checked['date']}; oldest full re-verification {audited['date']}, "
+def reference_label(checked: dict) -> str:
+    '''A reference-only section's label line, from its `checked` stamp.'''
+    return (f"> Reference only: last verified {checked['date']}, at {checked['release']}. "
+            'Where the docs differ, the docs win.')
+
+
+def held_sections(state: dict, reference_only: list[str]) -> list[str]:
+    '''The tracked sections whose `checked` release is below the reference
+    release, in section order.'''
+    floor = version_key(state['reference']['release'])
+    return [sid for sid, s in state['sections'].items()
+            if sid not in reference_only and version_key(s['checked']['release']) < floor]
+
+
+def render_stamp(state: dict, held: list[str]) -> str:
+    '''R1.2's generated sentence: the reference release and its date, the
+    count of held sections when `held` is not empty, and the oldest `audited`
+    (audited_order). The audit date is the day the audit was done.'''
+    reference = state['reference']
+    audited = min((s['audited'] for s in state['sections'].values()), key=audited_order)
+    noun = 'section' if len(held) == 1 else 'sections'
+    held_part = f' {len(held)} {noun} held below it;' if held else ''
+    return (f"> Checked against the Claude Code docs and changelog through {reference['release']} "
+            f"on {reference['date']};{held_part} oldest full re-verification {audited['date']}, "
             f"at {audited['release']}.")
+
+
+def with_labels(guide_text: str, labels: dict[str, str]) -> str:
+    '''The guide with each label in `labels` (section ID -> label line) on the
+    line right after its section's anchor, an old label there replaced, and a
+    label on any section not in `labels` removed.'''
+    lines = guide_text.split('\n')
+    # Section.line is the 1-based heading line, so that number is the 0-based index of the anchor line.
+    anchors = {s.line: s.id for s in sections(guide_text) if s.id}
+    out: list[str] = []
+    for i, line in enumerate(lines):
+        if i - 1 in anchors and LABEL_RE.match(line):
+            continue
+        out.append(line)
+        if i in anchors and anchors[i] in labels:
+            out.append(labels[anchors[i]])
+    return '\n'.join(out)
 
 
 # R5's citation-shaped line: after indentation, `#` or `<!--`, then

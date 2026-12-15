@@ -38,9 +38,13 @@ CHANGELOG_ROW = 'B | version | one line | changelog.md:line'
 OMISSION_ROW = 'C | omission'
 FILES_ROW = 'file:line | statement | section | "verbatim guide quote" | consistent / contradicts / not covered'
 NONE_ROW = 'section | none'
-FORMATS = (TRIAGE_ROW, COVERAGE_ROW, VERIFY_ROW, CHANGELOG_ROW, OMISSION_ROW, FILES_ROW, NONE_ROW)
+# A triage bullet that a file in this repo could use (upkeep spec section 2): a row of its own, whatever its verdict.
+ADVANCES = 'ADVANCES'
+ADVANCES_ROW = f'{ADVANCES} | item | artifact path | "source quote" | why'
+FORMATS = (TRIAGE_ROW, COVERAGE_ROW, ADVANCES_ROW, VERIFY_ROW, CHANGELOG_ROW, OMISSION_ROW, FILES_ROW, NONE_ROW)
 # Each row's quote fields, by index: only these may hold `|` and `"`.
 TRIAGE_QUOTES = (4, 5)
+ADVANCES_QUOTES = (3,)
 VERIFY_QUOTES = (4,)
 FILES_QUOTES = (3,)
 

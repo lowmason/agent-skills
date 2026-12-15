@@ -21,17 +21,20 @@ Run: uv run python build/cc_guide/cli.py <subcommand>
       is due (R6). Reads main's commit unless --ref or --worktree says
       otherwise; --docs DIR runs offline against a local copy. Writes only
       under the cache. Exit 0 nothing due, 1 something due, 2 an error.
-      Then each Codex and agy guide's cli-stamp line is compared with the
-      installed CLI's --version (cli_versions.py): one line per guide, which
+      Then the Codex guide's cli-stamp line is compared with the
+      installed CLI's --version (cli_versions.py): one line, which
       never changes the exit.
       --hook prints nothing, even on an error (a bad command line still gets
       argparse's usage on stderr), and leaves the session-start notice and
-      last-check.json in the cache instead (R9); the notice also names each
-      guide behind its CLI. notice.sh refresh passes --run, the ID it then
+      last-check.json in the cache instead (R9); the notice names the releases
+      past the reference release, the cap date, the ADVANCES lines waiting and
+      the guard probes due. notice.sh refresh passes --run, the ID it then
       looks for in last-check.json.
   baseline init [--docs DIR] [--release LABEL] [--date YYYY-MM-DD] [--force]
   baseline rebaseline GROUP [PAGE | 'PAGE › KEY' ...] [--head RELEASE]
   baseline advance ID [ID ...] --to RELEASE
+  baseline triaged --from DIR
+  baseline move --to RELEASE [--hold ID ...]
   baseline audited GROUP [--to RELEASE]
   baseline accept ID [ID ...] (--substantive | --editorial)
   baseline add ID [ID ...]
@@ -39,12 +42,20 @@ Run: uv run python build/cc_guide/cli.py <subcommand>
   baseline stamp
   baseline cite FILE [FILE ...]
   baseline rehash
+  baseline upgrade
       The only writer of baseline.json, the guide's stamp region and citation
       stamps (R7). cite stamps each file's citation at the highest `changed`
       among its cited sections, after a review, and records each cited
       section's `text_hash` in baseline.json; FILE is repo-relative, as
       lint and check print it. accept --substantive keeps a new `changed`
-      above every citer's stamp (R2.4). audited records the newest cached
+      above every citer's stamp (R2.4). triaged reads a settled triage's
+      DIR/settled.json: it moves the triage cursor to its release, never
+      backwards, and adds its pending sections; no section's `checked`
+      moves. move closes a move: it sets the reference release to RELEASE,
+      advances `checked` for each tracked section that is neither pending nor
+      held, and keeps the pending and held sections, so the cap clears even
+      with held sections; RELEASE must be no newer than the triage cursor.
+      audited records the newest cached
       release, or the release --to names, which settle sets to the audit
       packet's head. add creates the entry of each section created after
       init, once the guide anchors it and manifest.toml lists it in a group.
@@ -70,14 +81,19 @@ Run: uv run python build/cc_guide/cli.py <subcommand>
       export, takes the new bytes. With --head, the release a review read
       the docs at, it refuses when the latest fetch is at another release,
       so docs fetched after the review are never baselined.
-  packets (--triage [--through RELEASE] | --verify [ID ...] [--from DIR]
-           | --audit [GROUP] | --files [FILE ...]) [--out DIR]
+  packets (--triage [--through RELEASE] [--blocks] [--replay RELEASE ...]
+           | --verify [ID ...] [--from DIR] | --audit [GROUP]
+           | --files [FILE ...]) [--out DIR]
       Write the packets /cc-guide hands its verifier (R6.11), from check
       --worktree's inputs: run check --worktree first, since packets never
-      fetch. --verify and --audit copy their groups' pages to the head
-      release's snapshot, which the verifier greps. --verify with no IDs
-      takes the sections the settled triage --from names sent on. --audit
-      with no group takes the due one, and refuses when none is due. --out
+      fetch. --triage takes the releases after the triage cursor, and with
+      --blocks each block finding whose candidates are not all reference
+      only. --replay takes the named releases instead, whatever the
+      cursor, for the ADVANCES recall replay: its settle prints no command
+      and writes no settled.json. --verify and --audit copy their groups'
+      pages to the head release's snapshot, which the verifier greps. --verify with no IDs
+      takes the sections the settled triage --from names left pending. --audit
+      with no group takes the next one to audit. --out
       defaults to a new directory under the cache's packets/, and is refused
       inside any checkout. Exit 0, or 2 on an error.
   quotes --in DIR
@@ -94,9 +110,10 @@ Run: uv run python build/cc_guide/cli.py <subcommand>
       triage's DIR/settled.json. Exit 0 when every row parsed and every quote
       was found, with nothing discarded or left out; 1 otherwise; 2 on an
       error.
-  probes --claude PATH [--only ID [ID ...] | --force] [--allow-old]
-      Run the registered probes that are due (R6.7), or those --only names, or
-      every one with --force, against the binary PATH names, and append one
+  probes --claude PATH [--only ID [ID ...] | --force | --move] [--allow-old]
+      Run the guard probes with no PASS row at the binary's version, or those
+      --only names, or every probe with --force, or every non-guard probe with
+      --move (the move's run), against the binary PATH names, and append one
       row each to build/cc_guide/PROBES.md, uncommitted (R10). Each probe runs
       from a fresh temporary directory outside every repo and keeps its raw
       output under the cache's probes/. A binary older than the newest cached
@@ -121,6 +138,7 @@ missing page needs a manifest.toml edit first: rebaseline keeps its entries.
 release's date.
 '''
 import argparse
+import json
 import os
 import subprocess
 import sys
@@ -134,14 +152,15 @@ import cli_versions
 import notice
 import packets
 import probes
-from check import check, due_audit, http_get, releases_of, summary
+from check import check, http_get, next_audit, releases_of, summary
 from docs import page_file
-from guide import CITE_SHAPED_RE, by_section, file_citation, read_citations, render_stamp
+from guide import CITE_SHAPED_RE, by_section, file_citation, held_sections, read_citations, render_stamp
 from lint import lint, stale_lines
+from tiers import read_reference_only
 from quotes import check_rows
 from settle import settle
-from state import (BASELINE, BOOTSTRAP_DATE, BOOTSTRAP_RELEASE, MANIFEST, SetupError, Source, citing_files,
-                   copy_to_snapshot, default_cache, dump_baseline, is_iso_date, is_label, latest_dir,
+from state import (BASELINE, BOOTSTRAP_DATE, BOOTSTRAP_RELEASE, MANIFEST, UPGRADABLE_FORMAT, SetupError, Source,
+                   citing_files, copy_to_snapshot, default_cache, dump_baseline, is_iso_date, is_label, latest_dir,
                    newest_changelog, parse_baseline, parse_manifest, read_fetch_at, read_utf8, snapshot_docs,
                    snapshot_text, writable_snapshot)
 
@@ -187,6 +206,10 @@ def parser() -> argparse.ArgumentParser:
     adv = b.add_parser('advance')
     adv.add_argument('ids', nargs='+')
     adv.add_argument('--to', required=True)
+    b.add_parser('triaged').add_argument('--from', dest='settled', type=Path, required=True, metavar='DIR')
+    mv = b.add_parser('move')
+    mv.add_argument('--to', required=True, metavar='RELEASE')
+    mv.add_argument('--hold', nargs='+', default=[], metavar='ID')
     aud = b.add_parser('audited')
     aud.add_argument('group')
     aud.add_argument('--to', metavar='RELEASE', help='the release audited (default: the newest cached one)')
@@ -200,6 +223,7 @@ def parser() -> argparse.ArgumentParser:
     b.add_parser('stamp')
     b.add_parser('cite').add_argument('files', nargs='+')
     b.add_parser('rehash')
+    b.add_parser('upgrade')
     k = sub.add_parser('packets')
     mode = k.add_mutually_exclusive_group(required=True)
     mode.add_argument('--triage', action='store_true')
@@ -207,6 +231,8 @@ def parser() -> argparse.ArgumentParser:
     mode.add_argument('--audit', nargs='?', const='', metavar='GROUP')
     mode.add_argument('--files', nargs='*', metavar='FILE')
     k.add_argument('--through', metavar='RELEASE')
+    k.add_argument('--blocks', action='store_true')
+    k.add_argument('--replay', nargs='+', metavar='RELEASE')
     k.add_argument('--from', dest='settled', type=Path, metavar='DIR')
     k.add_argument('--out', type=Path)
     sub.add_parser('quotes').add_argument('--in', dest='root', type=Path, required=True)
@@ -218,6 +244,7 @@ def parser() -> argparse.ArgumentParser:
     which = pr.add_mutually_exclusive_group()
     which.add_argument('--only', nargs='+', metavar='ID')
     which.add_argument('--force', action='store_true')
+    which.add_argument('--move', action='store_true')
     pr.add_argument('--allow-old', action='store_true')
     sub.add_parser('binaries')
     return p
@@ -263,7 +290,8 @@ def run_lint(args, cache: Path) -> int:
     state = parse_baseline(source.require(BASELINE))
     releases = cached_releases(cache)
     files = citing_files(source, manifest.guide)
-    violations, notes = lint(source.require(manifest.guide), manifest, state,
+    guide_text = source.require(manifest.guide)
+    violations, notes = lint(guide_text, manifest, state, read_reference_only(source, manifest, guide_text),
                              None if releases is None else {r.label for r in releases}, files)
     for line in violations:
         print(line)
@@ -275,17 +303,17 @@ def run_lint(args, cache: Path) -> int:
 
 
 def run_check(args, cache: Path, today: date, now: datetime, fetch, version_text) -> int:
-    '''check, then the Codex and agy guides' stamps against their CLIs, which
-    the report lists and the notice names when behind, without changing the
-    exit.'''
+    '''check, then the Codex guide's stamp against its CLI, which the report
+    lists without changing the exit. The notice does not name it.'''
     if args.run is not None and not args.hook:
         raise SetupError('--run goes with --hook')
     source = Source(REPO, None if args.worktree else args.ref)
-    code, report, path = check(source, cache, docs_dir=args.docs, today=today, now=now, fetch=fetch)
-    guides = cli_versions.statuses(source, version_text)
+    code, report, path = check(source, cache, docs_dir=args.docs, today=today, now=now, fetch=fetch,
+                                binaries=lambda: probes.newest_binaries(os.environ.get('PATH', ''), Path.home()))
     if args.hook:
-        notice.after_check(cache, code, report, now, today, args.run, [g.part() for g in guides if g.behind])
+        notice.after_check(cache, code, report, now, today, args.run)
     else:
+        guides = cli_versions.statuses(source, version_text)
         lines = summary(report, path)
         print('\n'.join([*lines[:-1], *(g.line() for g in guides), lines[-1]]))
     return code
@@ -315,6 +343,26 @@ def review_stamps(tree: Source, guide: str, action: str) -> dict[str, list[str]]
     return {sid: [c.stamp for c in cs] for sid, cs in by_section(citations).items()}
 
 
+def read_old_baseline(text: str) -> dict:
+    '''baseline.json as raw JSON for `baseline upgrade`, which only a format-3
+    file passes. Anything else is a SetupError and the file stays as it is.'''
+    try:
+        raw = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise SetupError(f'baseline upgrade: {BASELINE} is not valid JSON ({exc})') from None
+    found = raw.get('format') if isinstance(raw, dict) else None
+    if found != UPGRADABLE_FORMAT or type(found) is not int:
+        raise SetupError(f'baseline upgrade: {BASELINE} is format {found}, not {UPGRADABLE_FORMAT}')
+    return raw
+
+
+def stamp_view(state: dict, reference_only: list[str]) -> tuple:
+    '''What `baseline stamp` writes from a state: the stamp sentence and each
+    reference-only section's `checked` stamp, which its label names.'''
+    return (render_stamp(state, held_sections(state, reference_only)),
+            {sid: state['sections'][sid]['checked'] for sid in reference_only if sid in state['sections']})
+
+
 def run_baseline(args, cache: Path, today: date) -> int:
     tree = Source(REPO)
     manifest = parse_manifest(tree.require(MANIFEST))
@@ -342,9 +390,17 @@ def run_baseline(args, cache: Path, today: date) -> int:
         baseline_path.write_text(dump_baseline(state), encoding='utf-8')
         print(f'wrote {BASELINE} from {docs}; next: baseline stamp')
         return 0
+    if args.action == 'upgrade':
+        old = read_old_baseline(tree.require(BASELINE))
+        new = baseline.upgrade(old)
+        baseline_path.write_text(dump_baseline(new), encoding='utf-8')
+        print(f"reference {new['reference']['release']} {new['reference']['date']};"
+              f" triaged {new['triaged']['release']} {new['triaged']['date']}; pending {len(new['pending'])}")
+        return 0
     state = parse_baseline(tree.require(BASELINE))
     if args.action == 'stamp':
-        guide_path.write_text(baseline.stamp(guide_text, state), encoding='utf-8')
+        guide_path.write_text(baseline.stamp(guide_text, state, read_reference_only(tree, manifest, guide_text)),
+                              encoding='utf-8')
         print(f'regenerated the stamp region in {manifest.guide}')
         return 0
     if args.action == 'cite':
@@ -381,6 +437,13 @@ def run_baseline(args, cache: Path, today: date) -> int:
     elif args.action == 'advance':
         labels = {r.label for r in newest_releases(cache)}
         new = baseline.advance(state, args.ids, args.to, labels, day)
+    elif args.action == 'triaged':
+        settled = packets.read_settled(args.settled / packets.SETTLED)
+        labels = {r.label for r in newest_releases(cache)}
+        new = baseline.triaged(state, settled, labels, day)
+    elif args.action == 'move':
+        labels = {r.label for r in newest_releases(cache)}
+        new = baseline.move(state, read_reference_only(tree, manifest, guide_text), args.to, labels, day, args.hold)
     elif args.action == 'rehash':
         new, notes = baseline.rehash(state, manifest, guide_text, partial(snapshot_text, cache))
         for line in notes:
@@ -408,7 +471,8 @@ def run_baseline(args, cache: Path, today: date) -> int:
         for line in notes:
             print(f'note: {line}', file=sys.stderr)
     baseline_path.write_text(dump_baseline(new), encoding='utf-8')
-    if render_stamp(new['sections']) != render_stamp(state['sections']):
+    reference_only = read_reference_only(tree, manifest, guide_text)
+    if stamp_view(new, reference_only) != stamp_view(state, reference_only):
         print('the stamp region is now stale: run baseline stamp', file=sys.stderr)
     print(f'updated {BASELINE}')
     return 0
@@ -417,26 +481,25 @@ def run_baseline(args, cache: Path, today: date) -> int:
 def run_packets(args, cache: Path, today: date, now: datetime) -> int:
     if args.through and not args.triage:
         raise SetupError('--through goes with --triage')
+    if args.blocks and not args.triage:
+        raise SetupError('--blocks goes with --triage')
+    if args.replay and not args.triage:
+        raise SetupError('--replay goes with --triage')
     if args.settled and args.verify is None:
         raise SetupError('--from goes with --verify')
     mode = next(m for m in ('triage', 'verify', 'audit', 'files') if getattr(args, m) not in (None, False))
     world = packets.load(Source(REPO), cache, now)
     out = args.out or cache / 'packets' / f"{now.strftime('%Y%m%dT%H%M%S')}-{mode}"
     if mode == 'triage':
-        made = packets.triage(world, out, args.through)
+        made = packets.triage(world, out, args.through, blocks=args.blocks, replay=args.replay)
         if made is None:
-            print('nothing to triage: no untriaged release and no block finding')
+            print('nothing to triage: no untriaged release' + (' and no block finding' if args.blocks else ''))
             return 0
         made = [made]
     elif mode == 'verify':
         made = packets.verify(world, out, args.verify, args.settled and args.settled / packets.SETTLED)
     elif mode == 'audit':
-        group = args.audit
-        if not group:
-            due = due_audit(world.manifest, world.state, world.manifest.cadence['audit_days'], today)
-            if not due['due']:
-                raise SetupError(f"no audit is due before {due['due_from']}: name a group to audit one anyway")
-            group = due['group']
+        group = args.audit or next_audit(world.manifest, world.state)
         made = [packets.audit(world, out, group)]
     else:
         made = packets.files(world, out, [repo_path(name) for name in args.files])
@@ -461,7 +524,8 @@ def run_settle(args) -> int:
 
 def run_probes(args, cache: Path, today: date, now: datetime) -> int:
     code, lines = probes.run(REPO, cache, args.claude.expanduser().absolute(), only=args.only, force=args.force,
-                             allow_old=args.allow_old, newest=newest_releases(cache)[0].label, today=today, now=now)
+                             move=args.move, allow_old=args.allow_old, newest=newest_releases(cache)[0].label,
+                             today=today, now=now)
     print('\n'.join(lines))
     return code
 

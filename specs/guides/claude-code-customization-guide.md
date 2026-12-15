@@ -10,6 +10,7 @@
 
 ## 1. The organizing constraint: context
 <!-- cc: context.overview -->
+> Reference only: last verified 2026-12-10, at 2.1.345. Where the docs differ, the docs win.
 
 Everything in this guide follows from one fact: **every token in context is paid for on every request and competes for the model's attention.** On a 200K window it also fills fast. On current 1M-window models running out is rare, but stale context still costs money and dilutes focus. Every token spent on configuration is a token unavailable for the task, and every always-loaded instruction competes for attention with the code in front of the model.
 
@@ -264,6 +265,7 @@ Desktop app worktree sessions differ. Project settings, hooks, skills, agents, c
 
 ## 6. Rules: CLAUDE.md, rules files, settings, permissions
 <!-- cc: rules.overview -->
+> Reference only: last verified 2026-12-10, at 2.1.345. Where the docs differ, the docs win.
 
 ### CLAUDE.md discipline
 <!-- cc: rules.claude-md -->
@@ -315,6 +317,7 @@ Pair permission rules with hooks. In Manual mode an allowlist makes `uv run …`
 
 ## 7. Hooks
 <!-- cc: hooks.overview -->
+> Reference only: last verified 2026-12-10, at 2.1.345. Where the docs differ, the docs win.
 
 Hooks are shell commands (or HTTP calls, MCP tool calls, prompts, or agents) that the harness executes at lifecycle events. They are the deterministic layer: instead of spending tokens instructing "always format with ruff," a `PostToolUse` hook formats every Write and Edit, every time, for free.
 
@@ -349,6 +352,7 @@ JSON on stdout unlocks finer control: universal fields (`continue`, `stopReason`
 
 ### Handler types ⚠
 <!-- cc: hooks.handlers -->
+> Reference only: last verified 2026-12-10, at 2.1.345. Where the docs differ, the docs win.
 
 | Type | Runs | Default timeout |
 |---|---|---|
@@ -423,9 +427,11 @@ exit 0
 
 ## 8. Running lean: the token-budget playbook
 <!-- cc: lean.overview -->
+> Reference only: last verified 2026-12-10, at 2.1.345. Where the docs differ, the docs win.
 
 ### Know your numbers first
 <!-- cc: lean.measure -->
+> Reference only: last verified 2026-12-10, at 2.1.345. Where the docs differ, the docs win.
 
 `/context` (what's loaded; since 2.1.319 the table Claude reads from it at the terminal keeps each list's 10 largest rows and gives on-demand MCP tools one row per server until they're called, so audit MCP cost with /context all), `/usage` (session tokens and estimated cost — computed locally at list price, or at your contracted rates while an administrator's managed `modelPricing` table is in effect; an estimate either way, not your bill; `/cost` and `/stats` are aliases; on a Pro, Max, Ultra, Team or Enterprise plan it also attributes recent usage to skills, subagents, plugins and MCP servers and recommends fixes, and from 2.1.305 the f key acts on the ones Claude Code can (it runs the shown /effort commands, then prompts Claude for some other rows), leaving the rest to you, and its Prompt cache (main) line shows the share of input served from cache (2.1.251+)), `/doctor` (listing cost, plus unused skills, MCP servers, and plugins), `/skill-doctor` (per-skill cost and usage; 2.1.252+, and unavailable in a session that skips feature-flag fetching). The status line can render live `current_usage` including cache reads/writes. For continuous tracking: OpenTelemetry (`CLAUDE_CODE_ENABLE_TELEMETRY=1` plus an OTLP exporter, endpoint, and protocol (`OTEL_EXPORTER_OTLP_PROTOCOL` or a per-signal one; since 2.1.323 an otlp exporter with an http:// or https:// endpoint and no protocol defaults to http/protobuf, so a gRPC collector, such as one on port 4317, still needs grpc set) exports `claude_code.token.usage` and `claude_code.cost.usage`; set it in your shell, user, or managed settings — since 2.1.282, project and local settings can't turn export on, choose its destination, or capture content, though an off value there, such as an exporter selector set to none, still applies) or the community `ccusage` tool. Establish a baseline before optimizing anything.
 
@@ -440,6 +446,7 @@ exit 0
 
 ### Caching: automatic, but don't fight it
 <!-- cc: lean.caching -->
+> Reference only: last verified 2026-12-10, at 2.1.345. Where the docs differ, the docs win.
 
 Claude Code caches in three layers (system prompt + tools / project context / conversation). Economics per MTok of base input: cache **reads cost 0.1×** on most models — **0.05× on Opus 5.5 and Sonnet 5.5, 0.025× on Fable 5.2 and Fable 5.1** — while 5-minute-TTL **writes cost 1.25×** and 1-hour writes 2×. A 5-minute write repays itself after one cache read, a 1-hour write after two. TTL depends on how you authenticate ⚠: **on a subscription, within your plan's included usage, the main conversation gets the 1-hour TTL automatically; subagents, compaction, and other background requests stay at 5 minutes, apart from a few server-controlled helper requests that get the hour, and API-key and cloud-provider auth stays at 5 minutes throughout.** `ENABLE_PROMPT_CACHING_1H=1` requests 1 hour for everything, subagents included (at 2× writes); `promptCacheTtl` / `subagentPromptCacheTtl` set each bucket separately. When controls conflict, `FORCE_PROMPT_CACHING_5M=1` wins, then the bucket's environment variable (`CLAUDE_CODE_PROMPT_CACHE_TTL` / `CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL`), then its setting, then a subagent's `experimental.cacheTtl`, and only then `ENABLE_PROMPT_CACHING_1H=1`.
 
@@ -481,6 +488,7 @@ List prices (November 2026, per MTok) ⚠:
 
 ### MCP hygiene
 <!-- cc: lean.mcp -->
+> Reference only: last verified 2026-12-10, at 2.1.345. Where the docs differ, the docs win.
 
 - Tool schemas are **deferred by default**: only tool names and server instructions load upfront; full schemas load on demand via tool search. `ENABLE_TOOL_SEARCH` tunes this (`auto` = load schemas upfront while they total under 10% of the window — up to ~100K tokens on a 1M window, so prefer the default or a small `auto:N`; `false` = all upfront; per-server `alwaysLoad: true` exempts a server). Since 2.1.304 deferral stays on behind a custom `ANTHROPIC_BASE_URL`. From 2.1.305, a 400 or 422 from the gateway can be retried without tool search, and MCP tools then load upfront. Deferral still falls back to upfront loading on models older than Opus 4, Sonnet 4 and Haiku 4.5 (older than the 4.5 generation on Google Cloud's Agent Platform) and on a Microsoft Foundry deployment hosted on Azure, and `ENABLE_TOOL_SEARCH=true` lifts neither fallback. `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS` keeps tool search off whatever `ENABLE_TOOL_SEARCH` says (managed settings can keep it on, 2.1.227+, except in a session that gets the HIPAA configuration, where neither turns it back on) ⚠.
 - `MAX_MCP_OUTPUT_TOKENS` (default 25,000) caps tool-result size; a successful result with no image content over the cap is written to disk and referenced instead of inlined. For a call that completes in the foreground, error text over ~11,000 characters keeps only its first and last 5,000, and a second threshold ignores this variable: a successful text result over 50,000 characters also goes to disk. A call moved to a background task reports through its task notification instead. A tool that declares `anthropic/maxResultSizeChars` uses that value for its text in place of both limits (ceiling 500,000 characters); image results stay under the token cap ⚠.
@@ -511,6 +519,7 @@ In practice this collapses into three paths:
 
 ### Guard expensive operations
 <!-- cc: lean.expensive-ops -->
+> Reference only: last verified 2026-12-10, at 2.1.345. Where the docs differ, the docs win.
 
 For anything costly to recompute — long test suites, big builds, simulations, model training, data pulls:
 
@@ -521,5 +530,6 @@ For anything costly to recompute — long test suites, big builds, simulations, 
 
 ## Further reading
 <!-- cc: reading.overview -->
+> Reference only: last verified 2026-12-10, at 2.1.345. Where the docs differ, the docs win.
 
 Official documentation (all under `code.claude.com/docs/en/`; append `.md` to any page for raw markdown, and `llms.txt`, at code.claude.com/docs/llms.txt outside the /en/ path, indexes them all): `skills`, `sub-agents`, `hooks` and `hooks-guide`, `memory` (CLAUDE.md, rules, auto-memory), `settings`, `permissions`, `permission-modes`, `model-config`, `advisor`, `context-window`, `prompt-caching`, `costs`, `monitoring-usage`, `mcp`, `fast-mode`, `changelog`. Current API pricing: `platform.claude.com/docs/en/about-claude/pricing`. The Haiku 4.5 SWE-bench figure is from Anthropic's launch post, `anthropic.com/news/claude-haiku-4-5`.

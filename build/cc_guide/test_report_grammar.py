@@ -30,3 +30,20 @@ def test_table_separators_header_rows_and_prose_are_no_rows():
     text = '\n'.join(['# Report', 'Prose without a pipe.', report_grammar.TRIAGE_ROW, '|---|---|',
                       '| item | verdict |', 'B1 | NOISE | - | - | - | "s" | why'])
     assert report_grammar.report_lines(text) == ['B1 | NOISE | - | - | - | "s" | why']
+
+
+def test_an_advances_row_parses_and_is_not_a_header_row():
+    line = 'ADVANCES | 2.1.902#1 | agents/explore.md | "Agents can now set effort" | explore could pin effort'
+    assert not report_grammar.header_row(line)
+    assert report_grammar.split_row(line, 5, (3,)) == [
+        'ADVANCES', '2.1.902#1', 'agents/explore.md', '"Agents can now set effort"', 'explore could pin effort']
+    assert report_grammar.ADVANCES_QUOTES == (3,)
+    # the echoed template is a header row, never a row
+    assert report_grammar.header_row(report_grammar.ADVANCES_ROW)
+    assert report_grammar.report_lines(report_grammar.ADVANCES_ROW) == []
+
+
+def test_an_advances_rows_quote_may_hold_a_pipe():
+    line = 'ADVANCES | 2.1.902#2 | hooks/gate.sh | "a crash | in" | why'
+    assert report_grammar.split_row(line, 5, report_grammar.ADVANCES_QUOTES) == [
+        'ADVANCES', '2.1.902#2', 'hooks/gate.sh', '"a crash | in"', 'why']

@@ -11,7 +11,8 @@ from cc_fixtures import fixture_repo, git, write_tree
 from state import Source
 
 REPO = Path(__file__).resolve().parents[2]
-(CODEX, CODEX_GUIDE), (AGY, AGY_GUIDE) = cli_versions.GUIDES
+((CODEX, CODEX_GUIDE),) = cli_versions.GUIDES
+AGY = 'agy'
 
 
 def guide(cli: str, version: str) -> str:
@@ -68,44 +69,51 @@ def stamped_repo(tmp_path, files: dict):
     return Source(fixture_repo(tmp_path / 'repo', files), 'main')
 
 
-def test_statuses_compare_each_guide_with_its_cli(tmp_path):
-    source = stamped_repo(tmp_path, {CODEX_GUIDE: guide(CODEX, '0.167.2'), AGY_GUIDE: guide(AGY, '1.5.7')})
-    got = cli_versions.statuses(source, fake({CODEX: 'codex-cli 0.163.0\n', AGY: '1.6.0\n'}))
-    assert got == [cli_versions.Status(CODEX, '0.167.2', '0.163.0', None),
-                   cli_versions.Status(AGY, '1.5.7', '1.6.0', None)]
-    assert [s.behind for s in got] == [False, True]
+def test_statuses_compare_the_codex_guide_with_its_cli(tmp_path):
+    source = stamped_repo(tmp_path, {CODEX_GUIDE: guide(CODEX, '0.167.2')})
+    got = cli_versions.statuses(source, fake({CODEX: 'codex-cli 0.172.0\n'}))
+    assert got == [cli_versions.Status(CODEX, '0.167.2', '0.172.0', None)]
+    assert [s.behind for s in got] == [True]
+
+
+def test_check_reads_no_agy_stamp(tmp_path):
+    '''agy is frozen (spec section 7): its guide is never read and its CLI never runs.'''
+    assert [cli for cli, _ in cli_versions.GUIDES] == [CODEX]
+    source = stamped_repo(tmp_path, {CODEX_GUIDE: guide(CODEX, '0.167.2'),
+                                     'specs/guides/antigravity-customization-guide.md': guide(AGY, '1.5.7')})
+    got = cli_versions.statuses(source, fake({CODEX: '0.167.2'}))  # an agy call raises KeyError
+    assert [s.cli for s in got] == [CODEX]
 
 
 def test_stamps_are_read_where_the_source_reads_not_from_the_working_tree(tmp_path):
-    source = stamped_repo(tmp_path, {CODEX_GUIDE: guide(CODEX, '0.167.2'), AGY_GUIDE: guide(AGY, '1.5.7')})
-    write_tree(source.repo, {AGY_GUIDE: guide(AGY, '1.6.0')})  # restamped, not committed
-    got = cli_versions.statuses(source, fake({CODEX: '0.167.2', AGY: '1.6.0'}))
-    assert got[1].stamped == '1.5.7' and got[1].behind
+    source = stamped_repo(tmp_path, {CODEX_GUIDE: guide(CODEX, '0.167.2')})
+    write_tree(source.repo, {CODEX_GUIDE: guide(CODEX, '0.172.0')})  # restamped, not committed
+    got = cli_versions.statuses(source, fake({CODEX: '0.172.0'}))
+    assert got[0].stamped == '0.167.2' and got[0].behind
     git(source.repo, 'commit', '-qam', 'restamp')
-    assert not cli_versions.statuses(source, fake({CODEX: '0.167.2', AGY: '1.6.0'}))[1].behind
+    assert not cli_versions.statuses(source, fake({CODEX: '0.172.0'}))[0].behind
 
 
 def test_a_cli_that_cannot_be_compared_is_skipped_with_the_reason(tmp_path):
-    source = stamped_repo(tmp_path, {CODEX_GUIDE: guide(CODEX, '0.167.2'), AGY_GUIDE: guide(AGY, '1.5.7')})
-    got = cli_versions.statuses(source, fake({CODEX: None, AGY: cli_versions.CliError('agy --version exited 3')}))
-    assert got == [cli_versions.Status(CODEX, '0.167.2', None, 'codex not found on PATH'),
-                   cli_versions.Status(AGY, '1.5.7', None, 'agy --version exited 3')]
-    got = cli_versions.statuses(source, fake({CODEX: 'unknown', AGY: '1.5.7'}))
+    source = stamped_repo(tmp_path, {CODEX_GUIDE: guide(CODEX, '0.167.2')})
+    got = cli_versions.statuses(source, fake({CODEX: None}))
+    assert got == [cli_versions.Status(CODEX, '0.167.2', None, 'codex not found on PATH')]
+    got = cli_versions.statuses(source, fake({CODEX: cli_versions.CliError('codex --version exited 3')}))
+    assert got == [cli_versions.Status(CODEX, '0.167.2', None, 'codex --version exited 3')]
+    got = cli_versions.statuses(source, fake({CODEX: 'unknown'}))
     assert got[0] == cli_versions.Status(CODEX, '0.167.2', None, 'no version in the output of codex --version')
     assert not any(s.behind for s in got)
 
 
 def test_a_guide_without_a_stamp_is_skipped_and_its_cli_never_runs(tmp_path):
-    source = stamped_repo(tmp_path, {AGY_GUIDE: '# A guide with no stamp\n'})
+    source = stamped_repo(tmp_path, {CODEX_GUIDE: '# A guide with no stamp\n'})
     got = cli_versions.statuses(source, fake({}))  # any call raises KeyError
-    assert got == [cli_versions.Status(CODEX, None, None, f'no cli-stamp line for codex in {CODEX_GUIDE}'),
-                   cli_versions.Status(AGY, None, None, f'no cli-stamp line for agy in {AGY_GUIDE}')]
+    assert got == [cli_versions.Status(CODEX, None, None, f'no cli-stamp line for codex in {CODEX_GUIDE}')]
 
 
-def test_the_summary_line_and_the_notice_part():
-    behind = cli_versions.Status(AGY, '1.5.7', '1.6.0', None)
-    assert behind.line() == 'agy guide: stamped 1.5.7, installed 1.6.0, behind'
-    assert behind.part() == 'agy guide 1.5.7, installed 1.6.0'
+def test_the_summary_line():
+    behind = cli_versions.Status(CODEX, '0.167.2', '0.172.0', None)
+    assert behind.line() == 'codex guide: stamped 0.167.2, installed 0.172.0, behind'
     current = cli_versions.Status(CODEX, '0.167.2', '0.163.0', None)
     assert current.line() == 'codex guide: stamped 0.167.2, installed 0.163.0, current'
     assert cli_versions.Status(CODEX, '0.167.2', None, 'codex not found on PATH').line() == (

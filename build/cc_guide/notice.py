@@ -46,53 +46,37 @@ def plural(count: int, noun: str) -> str:
     return f'{count} {noun}' + ('' if count == 1 else 's')
 
 
-def named_sections(report: dict) -> list[str]:
-    '''The candidate sections of the report's block findings, the most named
-    first, ties by ID.'''
-    counts: dict[str, int] = {}
-    for findings in report.get('findings', {}).values():
-        for finding in findings:
-            for sid in finding['candidates']:
-                counts[sid] = counts.get(sid, 0) + 1
-    return sorted(counts, key=lambda sid: (-counts[sid], sid))
-
-
-def fitted(names: list[str], room: int) -> str:
-    '''As many of names as fit in room characters, comma-separated, with
-    "+N more" for the rest.'''
-    for shown in range(len(names), 0, -1):
-        rest = len(names) - shown
-        text = ', '.join(names[:shown]) + (f', +{rest} more' if rest else '')
-        if len(text) <= room:
-            return text
-    return f'+{len(names)} more'
-
-
 def due_message(report: dict, today: date, limit: int = LIMIT) -> str | None:
-    '''R9.4: one line under limit characters naming every due item, or None
-    when nothing is due. The block item names its candidate sections as far
-    as the line has room.'''
+    '''One line under limit characters naming what waits, or None when
+    nothing does. The parts, in order: lint violations, the releases past the
+    reference release with the cap date, a due changelog triage, the ADVANCES
+    lines waiting, and one part for each binary with guard probes due. Guard
+    parts that would pass limit collapse into "+N more guard versions".
+    `today` is kept for the callers' signature; no part reads it.'''
     due = report['due']
-    before, after = [], []
+    parts = []
     if due.get('lint'):
-        before.append(plural(due['lint'], 'lint violation'))
+        parts.append(plural(due['lint'], 'lint violation'))
+    move = due.get('move') or {}
+    if move.get('ahead', 0) > 0:
+        brackets = f"cap {move['due_from']}" + (', move due' if move['due'] else '')
+        parts.append(f"{plural(move['ahead'], 'release')} past {move['reference']} ({brackets})")
     batch = due.get('changelog') or {}
     if batch.get('due'):
-        days = (today - date.fromisoformat(batch['last_triage'])).days
-        after.append(f"{plural(batch['releases'], 'release')} untriaged (last triage {days} d ago)")
-    if due.get('probes'):
-        after.append(f"probes due {len(due['probes'])}")
-    audit = due.get('audit') or {}
-    if audit.get('due'):
-        after.append(f"audit due: {audit['group']}")
-    blocks = due.get('blocks') or 0
-    if not (before or blocks or after):
+        parts.append(f"triage due: {plural(batch['releases'], 'release')}")
+    advances = report.get('advances') or []
+    if advances:
+        parts.append(f'{len(advances)} ADVANCES waiting')
+    guards = [f"guard probes due on {g['version']}" for g in due.get('guards') or []]
+    if not (parts or guards):
         return None
-    if blocks:
-        words = f"{plural(blocks, 'docs block')} changed"
-        frame = SEP.join([HEAD, *before, f'{words} ()', *after]) + TO_SKILL
-        before.append(f'{words} ({fitted(named_sections(report), limit - 1 - len(frame))})')
-    return SEP.join([HEAD, *before, *after]) + TO_SKILL
+    for shown in range(len(guards), -1, -1):
+        rest = len(guards) - shown
+        tail = guards[:shown] + ([f'+{rest} more guard versions'] if rest else [])
+        line = SEP.join([HEAD, *parts, *tail]) + TO_SKILL
+        if len(line) < limit:
+            break
+    return line
 
 
 def age_words(ok_epoch: int | None, now_epoch: int) -> str:
@@ -167,21 +151,15 @@ def record_check(cache: Path, code: int, now: datetime, run: str | None) -> dict
     return record
 
 
-def after_check(cache: Path, code: int, report: dict, now: datetime, today: date, run: str | None,
-                parts: list[str] = ()) -> None:
+def after_check(cache: Path, code: int, report: dict, now: datetime, today: date, run: str | None) -> None:
     '''check --hook once check() returned: the notice for its exit, then the
-    record (R9.3, R9.4). parts, one per guide behind its CLI (cli_versions),
-    follow the drift items on any exit, with their room kept under LIMIT, and
-    make a notice of their own when nothing else is due.'''
-    tail = ''.join(f'{SEP}{part}' for part in parts)
-    limit = LIMIT - len(tail)
+    record (R9.3, R9.4). Exit 0 and 1 both get the due line, since a move
+    that is ahead but not yet due is still named.'''
     if code == 2:
         reason = report['errors'][0] if report.get('errors') else 'check exited 2'
-        message = error_message(reason, last_ok(cache), int(now.timestamp()), limit)
+        message = error_message(reason, last_ok(cache), int(now.timestamp()))
     else:
-        message = due_message(report, today, limit) if code == 1 else None
-    if tail:
-        message = (message or HEAD) + tail
+        message = due_message(report, today)
     write_notice(cache, message)
     record_check(cache, code, now, run)
 

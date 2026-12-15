@@ -16,10 +16,15 @@ from docs import page_file, version_key
 from guide import ID_RE, TEXT_HASH_RE, section_terms, sections
 
 MANIFEST = 'build/cc_guide/manifest.toml'
+CONFORMANCE = 'build/cc_guide/conformance.toml'
 BASELINE = 'build/cc_guide/baseline.json'
 PROBES = 'build/cc_guide/PROBES.md'
-# baseline.json's layout number (R2.3): 1 was text block keys, 2 hashed keys.
-FORMAT = 3
+# baseline.json's layout number (R2.3): 1 was text block keys, 2 hashed keys, 3 had
+# no reference release, and 4 adds the reference, the triage cursor, pending and advances.
+FORMAT = 4
+UPGRADABLE_FORMAT = 3
+BASELINE_KEYS = ('format', 'reference', 'triaged', 'pending', 'advances', 'sections', 'groups', 'llms', 'cited')
+ADVANCE_KEYS = ('release', 'item', 'artifact', 'line')
 # R4.2's excluded trees, which the citation scan never reads.
 UNCITED = ('specs', 'runtimes', 'review')
 # guide.CITE_SHAPED_RE, spelled for `git grep -E`.
@@ -28,7 +33,7 @@ CITE_SHAPED_ERE = '^[[:blank:]]*(#|<!--)[[:blank:]]*cc-guide:'
 SKILL_MD_RE = re.compile(r'(?:\.claude/)?skills/[^/]+/SKILL\.md')
 MARKS = ('all', 'terms')
 SOURCE_KEYS = ('docs_base', 'llms', 'changelog', 'platform_base')
-CADENCE_KEYS = ('changelog_days', 'probe_days', 'audit_days')
+CADENCE_KEYS = ('changelog_days', 'move_days')
 TABLES = ('guide', 'sources', 'cadence', 'groups', 'sections', 'exclusion', 'probe')
 GROUP_RE = re.compile(r'[a-z0-9-]+')
 DATE_RE = re.compile(r'\d{4}-\d{2}-\d{2}')
@@ -162,6 +167,7 @@ class Manifest(NamedTuple):
     terms: dict[str, tuple[list[str], list[str]]]  # section -> (extra, exclude)
     exclusions: list[tuple[str, str]]  # (page pattern, reason)
     probes: dict[str, tuple[list[str], list[str]]]  # probe -> (sections, files)
+    guards: tuple[str, ...] = ()  # the probe IDs whose entry sets guard = true
 
     def pages(self) -> list[str]:
         return mapped_pages(self.groups)
@@ -212,6 +218,7 @@ def _header(raw: dict, problems: list[str]) -> tuple[str | None, dict[str, str],
     if cadence is not None:
         problems += [f'[cadence] {k} must be a positive integer' for k in CADENCE_KEYS
                      if not _positive(cadence.get(k))]
+        problems += [f'[cadence] unknown key {k!r}' for k in sorted(set(cadence) - set(CADENCE_KEYS))]
     return path, dict(sources or {}), dict(cadence or {})
 
 
@@ -291,9 +298,12 @@ def _exclusions(raw: dict, mapped: list[str], problems: list[str]) -> list[tuple
     return exclusions
 
 
-def _probes(raw: dict, owner: dict[str, str], problems: list[str]) -> dict[str, tuple[list[str], list[str]]]:
-    '''[[probe]]: each registered probe's sections and files (R10.1).'''
+def _probes(raw: dict, owner: dict[str, str], problems: list[str]
+            ) -> tuple[dict[str, tuple[list[str], list[str]]], tuple[str, ...]]:
+    '''[[probe]]: each registered probe's sections and files (R10.1), and the
+    IDs of those that set guard = true.'''
     probes: dict[str, tuple[list[str], list[str]]] = {}
+    guards: list[str] = []
     for p in _tables(raw, 'probe', problems):
         pid, secs, files = p.get('id'), p.get('sections'), p.get('files', [])
         if not (isinstance(pid, str) and pid) or pid in probes:
@@ -302,8 +312,13 @@ def _probes(raw: dict, owner: dict[str, str], problems: list[str]) -> dict[str, 
         if not _strings(secs) or not secs or any(s not in owner for s in secs) or not _strings(files):
             problems.append(f'[[probe]] {pid}: sections must name grouped sections; files is a list')
             continue
+        if not isinstance(p.get('guard', False), bool):
+            problems.append(f'[[probe]] {pid}: guard must be true or false')
+            continue
         probes[pid] = (secs, files)
-    return probes
+        if p.get('guard'):
+            guards.append(pid)
+    return probes, tuple(guards)
 
 
 def parse_manifest(text: str) -> Manifest:
@@ -318,10 +333,10 @@ def parse_manifest(text: str) -> Manifest:
     groups, owner = _groups(raw, problems)
     terms = _terms(raw, owner, problems)
     exclusions = _exclusions(raw, mapped_pages(groups), problems)
-    probes = _probes(raw, owner, problems)
+    probes, guards = _probes(raw, owner, problems)
     if problems:
         raise SetupError('\n'.join(f'{MANIFEST}: {p}' for p in problems))
-    return Manifest(guide_path, sources, cadence, groups, terms, exclusions, probes)
+    return Manifest(guide_path, sources, cadence, groups, terms, exclusions, probes, guards)
 
 
 def is_iso_date(value) -> bool:
@@ -359,10 +374,24 @@ def parse_baseline(text: str) -> dict:
         raise SetupError(f'{BASELINE}: not valid JSON ({exc})') from None
     problems: list[str] = []
     if isinstance(raw, dict) and (type(raw.get('format')) is not int or raw['format'] != FORMAT):
-        raise SetupError(f'{BASELINE}: format {raw.get("format")!r} is not {FORMAT}, the format this code reads')
-    if (not isinstance(raw, dict) or set(raw) != {'format', 'sections', 'groups', 'llms', 'cited'}
+        hint = '; run `uv run python build/cc_guide/cli.py baseline upgrade`' if raw.get('format') == UPGRADABLE_FORMAT else ''
+        raise SetupError(f'{BASELINE}: format {raw.get("format")!r} is not {FORMAT}, the format this code reads{hint}')
+    if (not isinstance(raw, dict) or set(raw) != set(BASELINE_KEYS)
             or not isinstance(raw['sections'], dict) or not isinstance(raw['groups'], dict)):
-        raise SetupError(f'{BASELINE}: holds exactly format, sections, groups, llms and cited')
+        raise SetupError(f'{BASELINE}: holds exactly format, reference, triaged, pending, advances,'
+                         ' sections, groups, llms and cited')
+    for key in ('reference', 'triaged'):
+        if not _stamp(raw[key]):
+            problems.append(f'{key} must be a release and date stamp')
+    pending = raw['pending']
+    if not (isinstance(pending, list) and all(isinstance(sid, str) and sid in raw['sections'] for sid in pending)
+            and len(set(pending)) == len(pending)):
+        problems.append('pending must be a list of distinct section IDs that sections holds')
+    advances = raw['advances']
+    if not (isinstance(advances, list)
+            and all(isinstance(a, dict) and set(a) == set(ADVANCE_KEYS) and all(isinstance(v, str) for v in a.values())
+                    and is_label(a['release']) for a in advances)):
+        problems.append('advances must be a list of {release, item, artifact, line} strings')
     if not raw['sections']:
         problems.append('sections must hold at least one section')
     for sid, s in raw['sections'].items():

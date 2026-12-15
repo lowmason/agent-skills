@@ -1,5 +1,15 @@
 {
- "format": 3,
+ "format": 4,
+ "reference": {
+  "release": "2.1.345",
+  "date": "2026-12-10"
+ },
+ "triaged": {
+  "release": "2.1.345",
+  "date": "2026-12-10"
+ },
+ "pending": [],
+ "advances": [],
  "sections": {
   "context.overview": {
    "checked": {

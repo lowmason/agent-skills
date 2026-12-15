@@ -1,6 +1,6 @@
 '''`check`: fetch the docs when the changelog head moved, compare each group's
-selected blocks with the baseline, list each section's untriaged releases
-and the files citing it, and report what is due (drift spec R6). For
+selected blocks with the baseline, list the releases after the triage
+cursor and the files citing each flagged section, and report what is due (drift spec R6). For
 `--hook` (R6.10), notice.py turns the report into the session-start notice;
 packets.py builds R6.11's packets from these parts.'''
 import contextlib
@@ -24,6 +24,7 @@ from blocks import SEP, block_hash, candidates, key_hash, key_names, page_blocks
 from docs import CHANGELOG, LLMS, Release, is_platform, page_file, page_url, parse_changelog, parse_llms, version_key
 from guide import by_section, read_citations
 from lint import lint, stale_by_section
+from tiers import read_reference_only
 from state import (BASELINE, DIVERGES, ERROR, GENERATION_PREFIX, LATEST, MANIFEST, PASS, PROBES, Manifest, ProbeRow,
                    SetupError, Snapshot, Source, block_namer, citing_files, fetch_record_in, group_terms, latest_dir,
                    no_snapshot, parse_baseline, parse_manifest, parse_probes, read_fetch_at, read_utf8, snapshot_text)
@@ -282,11 +283,11 @@ def compare(manifest: Manifest, state: dict, terms: dict, docs: Docs,
     return findings, deselected
 
 
-def untriaged(state: dict, releases: list[Release]) -> dict[str, list[str]]:
-    '''R6.6: per section, the releases after its `checked`, oldest first.'''
-    return {sid: [r.label for r in reversed(releases)
-                  if version_key(r.label) > version_key(s['checked']['release'])]
-            for sid, s in state['sections'].items()}
+def untriaged(state: dict, releases: list[Release]) -> list[str]:
+    '''The releases after the triage cursor, oldest first (upkeep spec
+    section 2).'''
+    cursor = version_key(state['triaged']['release'])
+    return [r.label for r in reversed(releases) if version_key(r.label) > cursor]
 
 
 def release_notes(releases: list[Release], pending: set[str], terms: dict) -> dict:
@@ -299,55 +300,73 @@ def release_notes(releases: list[Release], pending: set[str], terms: dict) -> di
 
 
 def due_changelog(state: dict, releases: list[Release], days: int, today: date) -> dict | None:
-    '''R6.7: the batch is due once some section that a release is newer
-    than was last triaged, its `checked` date, at least `days` ago. The
-    changelog gives no release dates (owner, 2026-10-20).'''
-    newest = version_key(releases[0].label)
-    waiting = [s['checked'] for s in state['sections'].values() if version_key(s['checked']['release']) < newest]
-    if not waiting:
+    '''R6.7: the batch is due once a release is newer than the triage
+    cursor and the cursor last moved at least `days` ago. The changelog
+    gives no release dates (owner, 2026-10-20). It never sets the exit.'''
+    after = untriaged(state, releases)
+    if not after:
         return None
-    floor = min(version_key(c['release']) for c in waiting)
-    pending = [r for r in releases if version_key(r.label) > floor]
-    last = min(date.fromisoformat(c['date']) for c in waiting)
+    last = date.fromisoformat(state['triaged']['date'])
     due_from = last + timedelta(days=days)
-    return {'releases': len(pending), 'oldest': pending[-1].label, 'last_triage': last.isoformat(),
+    return {'releases': len(after), 'oldest': after[0], 'last_triage': last.isoformat(),
             'due_from': due_from.isoformat(), 'due': today >= due_from}
 
 
-def due_probes(manifest: Manifest, rows: list[ProbeRow], newest: str, days: int, today: date) -> list[dict]:
-    '''R6.7: a registered probe is due with no row; with a DIVERGES or ERROR
-    row and no later PASS, since ERROR is never a pass (R10.5); or `days`
-    after its last row once a release has shipped past that row's version.'''
-    out = []
-    for pid in manifest.probes:
-        mine = [r for r in rows if r.probe == pid]
-        if not mine:
-            out.append({'probe': pid, 'why': 'never run'})
-            continue
-        unsettled: list[str] = []
-        for r in mine:
-            unsettled = [] if r.outcome == PASS else unsettled + [r.outcome]
-        last = mine[-1]
-        if unsettled:
-            word = DIVERGES if DIVERGES in unsettled else ERROR
-            out.append({'probe': pid, 'why': f'{word} with no later PASS'})
-        elif (today - last.date).days >= days and version_key(newest) > version_key(last.version):
-            out.append({'probe': pid, 'why': f'last run {last.date.isoformat()} at {last.version}'})
-    return out
+def due_move(state: dict, releases: list[Release], days: int, today: date) -> dict:
+    '''The move clock: `days` after the reference release's date, a move is
+    due once some release is newer than the reference release.'''
+    ref = state['reference']
+    ahead = sum(1 for r in releases if version_key(r.label) > version_key(ref['release']))
+    due_from = date.fromisoformat(ref['date']) + timedelta(days=days)
+    return {'reference': ref['release'], 'ahead': ahead, 'due_from': due_from.isoformat(),
+            'due': today >= due_from and ahead > 0}
 
 
-def due_audit(manifest: Manifest, state: dict, days: int, today: date) -> dict:
-    '''R6.7: one clock for every group. An audit is due `days` after the most
-    recent audit of any group, and targets the group with the oldest
-    `audited` date, ties broken in manifest order.'''
+def next_audit(manifest: Manifest, state: dict) -> str:
+    '''The group the next audit targets: the oldest `audited` date, ties in
+    manifest order. An audit has no clock of its own; it runs at the move.'''
     def day(sid: str) -> date:
         return date.fromisoformat(state['sections'][sid]['audited']['date'])
     groups = {gid: min(day(s) for s in g.sections if s in state['sections'])
               for gid, g in manifest.groups.items() if any(s in state['sections'] for s in g.sections)}
-    last = max(day(s) for s in state['sections'])
-    due_from = last + timedelta(days=days)
-    return {'group': min(groups, key=groups.get), 'last_audit': last.isoformat(),
-            'due_from': due_from.isoformat(), 'due': today >= due_from}
+    return min(groups, key=groups.get)
+
+
+def guards_due(manifest: Manifest, rows: list[ProbeRow], version: str) -> list[str]:
+    '''The guard probes whose last row at `version` is not a PASS (or that
+    have none), in manifest order. A later DIVERGES or ERROR makes it due again.'''
+    last = {r.probe: r.outcome for r in rows if version_key(r.version) == version_key(version)}
+    return [pid for pid in manifest.guards if last.get(pid) != PASS]
+
+
+def due_guards(manifest: Manifest, rows: list[ProbeRow], found: list) -> list[dict]:
+    '''One entry per version among the binaries `found` (probes.Candidate)
+    that has a guard probe due, with the first path seen at that version.'''
+    out: dict[str, dict] = {}
+    for binary in found:
+        if binary.version is None or binary.version in out:
+            continue
+        due = guards_due(manifest, rows, binary.version)
+        if due:
+            out[binary.version] = {'version': binary.version, 'path': str(binary.path), 'probes': due}
+    return list(out.values())
+
+
+def unsettled(manifest: Manifest, rows: list[ProbeRow], ids) -> list[dict]:
+    '''R10.5: each probe in `ids` whose last DIVERGES or ERROR has no later
+    PASS, since ERROR is never a pass. A probe with no row is not unsettled.'''
+    out = []
+    for pid in ids:
+        if pid not in manifest.probes:
+            continue
+        pending: list[str] = []
+        for r in rows:
+            if r.probe == pid:
+                pending = [] if r.outcome == PASS else pending + [r.outcome]
+        if pending:
+            word = DIVERGES if DIVERGES in pending else ERROR
+            out.append({'probe': pid, 'why': f'{word} with no later PASS'})
+    return out
 
 
 def sha256(text: str) -> str:
@@ -355,7 +374,7 @@ def sha256(text: str) -> str:
 
 
 def check(source: Source, cache: Path, *, docs_dir: Path | None, today: date, now: datetime,
-          fetch: Fetch) -> tuple[int, dict, Path]:
+          fetch: Fetch, binaries: Callable[[], list] = lambda: []) -> tuple[int, dict, Path]:
     '''Run R6 against one set of inputs: (exit code, report, report path).
     Exit 0 when nothing is due, 1 when something is, 2 on an error. Writes
     only under the cache, never inside the repo (R6.10).'''
@@ -379,10 +398,14 @@ def check(source: Source, cache: Path, *, docs_dir: Path | None, today: date, no
                     'docs': docs.origin if docs else None,
                     'hashes': {'manifest': sha256(manifest_text), 'baseline': sha256(baseline_text),
                                'guide': sha256(guide_text)}}
-    violations, notes = lint(guide_text, manifest, state, {r.label for r in releases} if releases else None, files)
+    violations, notes = lint(guide_text, manifest, state, read_reference_only(source, manifest, guide_text),
+                             {r.label for r in releases} if releases else None, files)
     report['lint'] = {'violations': violations, 'notes': notes}
     report['stale'] = stale_by_section(citations, state)
-    due = {'lint': len(violations)}
+    guards = unsettled(manifest, rows, manifest.guards)
+    others = unsettled(manifest, rows, [p for p in manifest.probes if p not in manifest.guards])
+    due = {'lint': len(violations), 'unsettled_guards': guards, 'guards': due_guards(manifest, rows, binaries())}
+    at_move = {'audit': next_audit(manifest, state), 'probes': others}
     if docs is not None:
         errors += docs.errors
         findings, deselected = compare(manifest, state, terms, docs, partial(snapshot_text, cache))
@@ -397,17 +420,17 @@ def check(source: Source, cache: Path, *, docs_dir: Path | None, today: date, no
             'citing': {sid: [c.path for c in cited.get(sid, [])] for sid in state['sections'] if sid in flagged},
             'llms': {'added': sorted(slugs - set(state['llms'])), 'removed': sorted(set(state['llms']) - slugs)},
             'untriaged': pending,
-            'releases': release_notes(releases, {l for ls in pending.values() for l in ls}, terms),
+            'releases': release_notes(releases, set(pending), terms),
         })
-        due.update({'blocks': len(findings),
-                    'changelog': due_changelog(state, releases, manifest.cadence['changelog_days'], today),
-                    'probes': due_probes(manifest, rows, releases[0].label, manifest.cadence['probe_days'], today)})
-    # R6.3: the due rules always run. The audit clock needs only the baseline, so a failed fetch keeps it.
-    due['audit'] = due_audit(manifest, state, manifest.cadence['audit_days'], today)
+        at_move['blocks'] = len(findings)
+        due['changelog'] = due_changelog(state, releases, manifest.cadence['changelog_days'], today)
+        due['move'] = due_move(state, releases, manifest.cadence['move_days'], today)
+    # R6.3: the due rules always run. The next audit needs only the baseline, so a failed fetch keeps it.
     report['due'] = due
+    report['at_move'] = at_move
+    report['advances'] = state['advances']
     report['errors'] = errors
-    anything = (due['lint'] or due.get('blocks') or (due.get('changelog') or {}).get('due')
-                or due.get('probes') or (due.get('audit') or {}).get('due'))
+    anything = due['lint'] or (due.get('move') or {}).get('due') or due['unsettled_guards']
     code = 2 if errors else 1 if anything else 0
     report['exit'] = code
     path = cache / 'reports' / f'{sha256(baseline_text)[:12]}.json'
@@ -434,7 +457,7 @@ def summary(report: dict, path: Path) -> list[str]:
         counts = {k: sum(1 for f in kinds if f['kind'] == k) for k in ('changed', 'missing', 'new', 'missing-page')}
         lines.append(f"blocks: {counts['changed']} changed, {counts['missing']} missing, {counts['new']} new, "
                      f"{counts['missing-page']} missing pages"
-                     f"; {sum(map(len, report['deselected'].values()))} deselected (informational)")
+                     f"; {sum(map(len, report['deselected'].values()))} deselected (informational) (for the move)")
         lines += [f"  [{f['group']}] {f['kind']} {Finding(**f).ref()}"
                   f" (candidates: {', '.join(f['candidates'])})" for f in kinds]
         citing = {sid: paths for sid, paths in report['citing'].items() if paths}
@@ -448,10 +471,22 @@ def summary(report: dict, path: Path) -> list[str]:
                      f"changelog: {batch['releases']} release(s) untriaged, oldest {batch['oldest']}; "
                      f"last triage {batch['last_triage']}; batch due from {batch['due_from']}"
                      + (', due' if batch['due'] else ''))
-        lines.append('probes: none due' if not due['probes'] else
-                     'probes: ' + '; '.join(f"{p['probe']} ({p['why']})" for p in due['probes']))
-    audit = due['audit']
-    lines.append(f"audit: {audit['group']} due from {audit['due_from']}" + (', due' if audit['due'] else ''))
+        move = due['move']
+        lines.append(f"move: {move['ahead']} release(s) past the reference release {move['reference']}; "
+                     f"cap due from {move['due_from']}" + (', due' if move['due'] else ''))
+    advances = report['advances']
+    lines.append(f'advances: {len(advances)} waiting')
+    lines += [f"  {a['item']} -> {a['artifact']}: {a['line']}" for a in advances]
+    lines.append(f"audit: next at the move: {report['at_move']['audit']}")
+    probes = report['at_move']['probes']
+    lines.append('probes at the move: none unsettled' if not probes else
+                 'probes at the move: ' + '; '.join(f"{p['probe']} ({p['why']})" for p in probes))
+    lines.append('guards: none due' if not due['guards'] else
+                 'guards: ' + '; '.join(f"{', '.join(g['probes'])} due on {g['version']} at {g['path']}"
+                                        for g in due['guards']))
+    if due['unsettled_guards']:
+        lines.append('unsettled guard probes: ' + '; '.join(f"{p['probe']} ({p['why']})"
+                                                         for p in due['unsettled_guards']))
     lines += [f'error: {e}' for e in report['errors']]
     lines.append({0: 'nothing due', 1: 'something is due', 2: 'error'}[report['exit']] + f'; report {path}')
     return lines

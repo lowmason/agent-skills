@@ -1,6 +1,6 @@
 # Claude Code upkeep: a pinned reference release
 
-**Status:** APPROVED (2026-12-14) by the owner at spec review, as written. Next skill: writing-plans, in a fresh
+**Status: COMPLETE (2026-12-15)** — implemented by plan 128 (specs/plans/completed/128-claude-code-upkeep-model.md). Earlier: APPROVED (2026-12-14) by the owner at spec review, as written. Next skill was: writing-plans, in a fresh
 session.
 **Changes:** `build/cc_guide/` (manifest, check, notice, packets, settle, probes), `.claude/skills/cc-guide/`,
 `.claude/agents/cc-guide-verifier.md`, `.github/workflows/cc-guide-drift.yml`, the guide's section labels,

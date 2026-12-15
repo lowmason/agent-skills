@@ -142,30 +142,102 @@ def test_with_stamp_raises_without_a_region():
     assert str(err.value) == 'the guide has no stamp region'
 
 
+REFERENCE = {'release': '2.1.345', 'date': '2026-12-10'}
+
+
+def stamp_state(checked=None, audited=None):
+    '''A format-4 state of two sections, with the reference at 2.1.345.'''
+    audit = audited or {'a.one': {'release': '2.1.9', 'date': '2026-08-01'},
+                        'a.two': {'release': '2.1.10', 'date': '2026-09-05'}}
+    check = checked or {'a.one': REFERENCE, 'a.two': REFERENCE}
+    return {'reference': dict(REFERENCE),
+            'sections': {sid: {'checked': check[sid], 'audited': audit[sid]} for sid in check}}
+
+
+def test_the_stamp_states_the_reference_release_not_the_lowest_checked():
+    s = stamp_state(checked={'a.one': {'release': '2.1.350', 'date': '2026-12-11'},
+                             'a.two': {'release': '2.1.300', 'date': '2026-11-01'}})
+    assert guide.render_stamp(s, []).startswith(
+        '> Checked against the Claude Code docs and changelog through 2.1.345 on 2026-12-10; oldest')
+
+
+def test_the_stamp_names_held_sections():
+    assert '; 1 section held below it; oldest full re-verification' in guide.render_stamp(stamp_state(), ['a.one'])
+    assert '; 2 sections held below it; oldest full re-verification' in guide.render_stamp(
+        stamp_state(), ['a.one', 'a.two'])
+    assert 'held' not in guide.render_stamp(stamp_state(), [])
+
+
 def test_render_stamp_breaks_a_tie_on_the_other_field():
-    '''Equal `checked` releases go to the earlier date; equal `audited`
-    dates go to the older release.'''
-    states = {
-        'a.one': {'checked': {'release': '2.1.9', 'date': '2026-09-09'},
-                  'audited': {'release': '2.1.10', 'date': '2026-08-01'}},
-        'a.two': {'checked': {'release': '2.1.9', 'date': '2026-09-05'},
-                  'audited': {'release': '2.1.9', 'date': '2026-08-01'}},
-    }
-    assert guide.render_stamp(states) == (
-        '> Checked against the Claude Code docs and changelog through 2.1.9 on 2026-09-05; '
+    '''Equal `audited` dates go to the older release.'''
+    s = stamp_state(audited={'a.one': {'release': '2.1.10', 'date': '2026-08-01'},
+                             'a.two': {'release': '2.1.9', 'date': '2026-08-01'}})
+    assert guide.render_stamp(s, []) == (
+        '> Checked against the Claude Code docs and changelog through 2.1.345 on 2026-12-10; '
         'oldest full re-verification 2026-08-01, at 2.1.9.')
 
 
-def test_render_stamp_names_the_oldest_checked_and_audited():
-    states = {
-        'a.one': {'checked': {'release': '2.1.10', 'date': '2026-09-05'},
-                  'audited': {'release': '2.1.9', 'date': '2026-08-01'}},
-        'a.two': {'checked': {'release': '2.1.9', 'date': '2026-09-09'},
-                  'audited': {'release': '2.1.10', 'date': '2026-09-05'}},
-    }
-    assert guide.render_stamp(states) == (
-        '> Checked against the Claude Code docs and changelog through 2.1.9 on 2026-09-09; '
-        'oldest full re-verification 2026-08-01, at 2.1.9.')
+def test_render_stamp_names_the_oldest_audited():
+    assert guide.render_stamp(stamp_state(), ['a.two']) == (
+        '> Checked against the Claude Code docs and changelog through 2.1.345 on 2026-12-10; '
+        '1 section held below it; oldest full re-verification 2026-08-01, at 2.1.9.')
+
+
+def test_held_sections_are_the_tracked_ones_below_the_reference_in_section_order():
+    old = {'release': '2.1.300', 'date': '2026-11-01'}
+    s = stamp_state(checked={'a.one': old, 'a.two': old, 'a.three': REFERENCE, 'a.four': old},
+                    audited={sid: {'release': '2.1.9', 'date': '2026-08-01'}
+                             for sid in ('a.one', 'a.two', 'a.three', 'a.four')})
+    assert guide.held_sections(s, ['a.two']) == ['a.one', 'a.four']
+    assert guide.held_sections(s, []) == ['a.one', 'a.two', 'a.four']
+
+
+def test_a_section_at_or_above_the_reference_is_not_held():
+    newer = {'release': '2.1.350', 'date': '2026-12-11'}
+    s = stamp_state(checked={'a.one': REFERENCE, 'a.two': newer})
+    assert guide.held_sections(s, []) == []
+
+
+def test_a_label_names_the_checked_stamp():
+    assert guide.reference_label({'release': '2.1.345', 'date': '2026-12-10'}) == (
+        '> Reference only: last verified 2026-12-10, at 2.1.345. Where the docs differ, the docs win.')
+    assert guide.LABEL_RE.fullmatch(guide.reference_label(REFERENCE))
+
+
+def test_a_label_line_leaves_the_text_hash_unchanged():
+    body = '### H\nsome text\n'
+    label = guide.reference_label(REFERENCE)
+    assert guide.text_hash(body) == guide.text_hash('### H\n' + label + '\nsome text\n')
+    assert guide.text_hash(body) != guide.text_hash('### H\nsome other text\n')
+
+
+LABELED = '\n'.join(['## A', '<!-- cc: a.one -->', 'body one', '### B', '<!-- cc: a.two -->', 'body two', ''])
+
+
+def test_with_labels_adds_replaces_and_removes():
+    first = guide.reference_label({'release': '2.1.300', 'date': '2026-11-01'})
+    second = guide.reference_label(REFERENCE)
+    added = guide.with_labels(LABELED, {'a.two': first})
+    assert added == '\n'.join(['## A', '<!-- cc: a.one -->', 'body one', '### B', '<!-- cc: a.two -->', first,
+                               'body two', ''])
+    replaced = guide.with_labels(added, {'a.two': second})
+    assert replaced.count('Reference only') == 1 and second in replaced
+    assert guide.with_labels(replaced, {}) == LABELED
+
+
+def test_with_labels_labels_several_sections_and_removes_only_the_dropped_one():
+    both = guide.with_labels(LABELED, {'a.one': guide.reference_label(REFERENCE),
+                                       'a.two': guide.reference_label(REFERENCE)})
+    assert both.count('Reference only') == 2
+    kept = guide.with_labels(both, {'a.one': guide.reference_label(REFERENCE)})
+    assert kept.count('Reference only') == 1
+    assert kept.split('\n')[2] == guide.reference_label(REFERENCE)
+
+
+def test_with_labels_is_idempotent():
+    labels = {'a.two': guide.reference_label(REFERENCE)}
+    once = guide.with_labels(LABELED, labels)
+    assert guide.with_labels(once, labels) == once
 
 
 def test_real_guide_has_no_anchor_problems():
@@ -173,3 +245,10 @@ def test_real_guide_has_no_anchor_problems():
     read with this module's grammar (R1.2); this suite imports nothing from
     build/ (R12.1).'''
     assert guide.anchor_problems(REAL_GUIDE.read_text(encoding='utf-8')) == []
+
+
+def test_held_sections_compare_releases_as_versions_not_strings():
+    low = {'release': '2.1.9', 'date': '2026-11-01'}
+    s = stamp_state(checked={'a.one': low, 'a.two': {'release': '2.1.100', 'date': '2026-11-02'}})
+    s['reference'] = {'release': '2.1.20', 'date': '2026-12-10'}
+    assert guide.held_sections(s, []) == ['a.one']

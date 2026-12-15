@@ -7,9 +7,9 @@ from pathlib import Path
 
 from blocks import SEP, block_hash, cut_page, key_hash, key_names, page_blocks, select
 from docs import is_platform, page_file, parse_llms, version_key
-from guide import (NO_STAMP, anchor_problems, audited_order, checked_order, file_citation, render_stamp, sections,
-                   stamp_bounds, text_hash, with_stamp)
-from state import FORMAT, Manifest, SetupError, Snapshot, block_namer, group_terms, no_snapshot, read_utf8
+from guide import (NO_STAMP, anchor_problems, audited_order, checked_order, file_citation, held_sections,
+                   reference_label, render_stamp, sections, stamp_bounds, text_hash, with_labels, with_stamp)
+from state import ADVANCE_KEYS, FORMAT, Manifest, SetupError, Snapshot, block_namer, group_terms, no_snapshot, read_utf8
 
 # R11.1: the July guide (verified at 2.1.219) and the refresh (at 2.1.288),
 # both read at the guide's path before 79ad04f moved it.
@@ -83,7 +83,9 @@ def init(manifest: Manifest, guide_text: str, docs: Path, release: str, day: str
     check_ids(manifest, guide_text)
     terms = group_terms(manifest, guide_text)
     llms = docs / 'llms.txt'
-    state: dict = {'format': FORMAT, 'sections': {}, 'groups': {},
+    stamp = {'release': release, 'date': day}
+    state: dict = {'format': FORMAT, 'reference': dict(stamp), 'triaged': dict(stamp), 'pending': [], 'advances': [],
+                   'sections': {}, 'groups': {},
                    'llms': sorted(parse_llms(read_utf8(llms))) if llms.is_file() else [], 'cited': {}}
     for s in sections(guide_text):
         state['sections'][s.id] = {'checked': {'release': release, 'date': day},
@@ -100,6 +102,19 @@ def init(manifest: Manifest, guide_text: str, docs: Path, release: str, day: str
                 snapshot[page] = release
         state['groups'][gid] = {'blocks': blocks, 'snapshot': snapshot}
     return state
+
+
+def upgrade(raw: dict) -> dict:
+    '''A format-3 baseline as format 4 (upkeep spec section 1): the reference
+    release is the lowest `checked` stamp and the triage cursor the highest,
+    in checked_order. A section checked below the cursor is pending for the
+    move, in section order. A new dict; `raw` stays as it was.'''
+    stamps = {sid: s['checked'] for sid, s in raw['sections'].items()}
+    low, high = min(stamps.values(), key=checked_order), max(stamps.values(), key=checked_order)
+    head = {'format': FORMAT, 'reference': dict(low), 'triaged': dict(high),
+            'pending': [sid for sid, stamp in stamps.items() if version_key(stamp['release']) < version_key(high['release'])],
+            'advances': []}
+    return {**head, **{k: copy.deepcopy(v) for k, v in raw.items() if k != 'format'}}
 
 
 def known(state: dict, ids) -> None:
@@ -246,6 +261,66 @@ def advance(state: dict, ids, to: str, labels: set[str], day: str) -> dict:
     new = copy.deepcopy(state)
     for sid in ids:
         new['sections'][sid]['checked'] = {'release': to, 'date': day}
+    return new
+
+
+def triaged(state: dict, settled: dict, labels: set[str], day: str) -> dict:
+    '''A settled triage's record (upkeep spec section 2): move the triage
+    cursor to its `triaged_to`, dated the day of the triage, and add its
+    pending sections and the `advances` it does not hold yet, one per (item,
+    artifact). A `triaged_to` of None keeps the cursor. It never moves the
+    cursor backwards and never touches a section's `checked`.'''
+    ids = settled.get('pending', [])
+    known(state, ids)
+    to = settled.get('triaged_to')
+    new = copy.deepcopy(state)
+    if to is not None:
+        if to not in labels:
+            raise SetupError(f'{to} is not a release in the newest cached changelog')
+        cursor = state['triaged']['release']
+        if version_key(to) < version_key(cursor):
+            raise SetupError(f'{to} is older than the triage cursor {cursor}')
+        new['triaged'] = {'release': to, 'date': day}
+    new['pending'] = [*state['pending'], *(sid for sid in state['sections']
+                                           if sid in ids and sid not in state['pending'])]
+    held = {(a['item'], a['artifact']) for a in new['advances']}
+    for a in settled.get('advances', []):
+        if (a['item'], a['artifact']) not in held:
+            held.add((a['item'], a['artifact']))
+            new['advances'].append({key: a[key] for key in ADVANCE_KEYS})
+    return new
+
+
+def move(state: dict, reference_only: list[str], to: str, labels: set[str], day: str, hold: list[str]) -> dict:
+    '''Close a move (upkeep spec section 4, step 8): set the reference release
+    to `to`, dated `day`, and advance `checked` to it for each tracked section
+    that is not pending, not held and checked below it. A held or pending
+    section keeps its older `checked`, and stays pending while it is below
+    `to`, or when it is named in `hold`. The move never waits for a held
+    section, so the 30-day cap clears at every move. `to` is a release in the
+    newest cached changelog, no older than the reference release and no newer
+    than the triage cursor. The `advances` for releases up to `to` are cleared, and the newer ones stay.'''
+    known(state, hold)
+    if to not in labels:
+        raise SetupError(f'{to} is not a release in the newest cached changelog')
+    reference = state['reference']['release']
+    if version_key(to) < version_key(reference):
+        raise SetupError(f'{to} is older than the reference release {reference}')
+    if version_key(to) > version_key(state['triaged']['release']):
+        raise SetupError(f'triage through {to} first')
+    untracked = [sid for sid in dict.fromkeys(hold) if sid in reference_only]
+    if untracked:
+        raise SetupError(f"{', '.join(untracked)} is reference only, so a move cannot hold it")
+    new = copy.deepcopy(state)
+    stamp = {'release': to, 'date': day}
+    for sid, section in new['sections'].items():
+        below = version_key(section['checked']['release']) < version_key(to)
+        if below and sid not in reference_only and sid not in state['pending'] and sid not in hold:
+            section['checked'] = dict(stamp)
+    new['reference'] = dict(stamp)
+    new['pending'] = [sid for sid, section in new['sections'].items()
+                      if sid in hold or (sid in state['pending'] and version_key(section['checked']['release']) < version_key(to))]
+    new['advances'] = [a for a in state['advances'] if version_key(a['release']) > version_key(to)]
     return new
 
 
@@ -407,11 +482,15 @@ def rehash(state: dict, manifest: Manifest, guide_text: str, snapshot: Snapshot)
     return new, notes
 
 
-def stamp(guide_text: str, state: dict) -> str:
-    '''R7 stamp: the guide with its stamp region regenerated (R1.2).'''
+def stamp(guide_text: str, state: dict, reference_only: list[str]) -> str:
+    '''R7 stamp: the guide with its stamp region regenerated (R1.2) and each
+    reference-only section's label written from its `checked` stamp.'''
     if stamp_bounds(guide_text) is None:
         raise SetupError(f'guide: {NO_STAMP}')
-    return with_stamp(guide_text, render_stamp(state['sections']))
+    labels = {sid: reference_label(state['sections'][sid]['checked'])
+              for sid in reference_only if sid in state['sections']}
+    stamped = with_stamp(guide_text, render_stamp(state, held_sections(state, reference_only)))
+    return with_labels(stamped, labels)
 
 
 def cite(path: str, text: str, state: dict) -> tuple[str, str]:

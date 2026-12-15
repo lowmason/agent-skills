@@ -1,7 +1,8 @@
-'''The Codex and agy guides' version stamps against the CLIs installed here
-(owner design, 2026-11-12). cli.py check runs it after the drift check: the
-report prints one line per guide and check --hook names each guide behind
-its CLI in the session-start notice. Neither changes check's exit.
+'''The Codex guide's version stamp against the CLI installed here (owner
+design, 2026-11-12). cli.py check runs it after the drift check and the
+report prints one line for it. It never changes check's exit and the
+session-start notice does not name it. The agy guide is frozen (spec
+section 7), so its stamp is not read.
 
 Each guide carries one line `<!-- cli-stamp: <cli> <X.Y.Z> -->` above its
 header, naming the newest release the guide covers; test_cli_versions.py
@@ -19,8 +20,7 @@ from typing import NamedTuple
 
 from state import SetupError, Source
 
-GUIDES = (('codex', 'specs/guides/codex-customization-guide.md'),
-          ('agy', 'specs/guides/antigravity-customization-guide.md'))
+GUIDES = (('codex', 'specs/guides/codex-customization-guide.md'),)
 TIMEOUT = 10  # seconds each --version call may take
 VERSION = re.compile(r'\b(\d+)\.(\d+)\.(\d+)\b')
 
@@ -47,10 +47,6 @@ class Status(NamedTuple):
             return f'{head}stamped {self.stamped}, installed {self.installed}, {verdict}'
         stamp = f'stamped {self.stamped}; ' if self.stamped else ''
         return f'{head}{stamp}skipped: {self.skipped}'
-
-    def part(self) -> str:
-        '''The notice part for a guide behind its CLI.'''
-        return f'{self.cli} guide {self.stamped}, installed {self.installed}'
 
 
 def read_stamp(text: str, cli: str) -> str | None:

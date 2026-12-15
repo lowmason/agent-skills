@@ -26,6 +26,7 @@ from lint import stale_citations
 from state import (BASELINE, MANIFEST, Manifest, SetupError, Source, baselined_text, citing_files, copy_to_snapshot,
                    covered_files, group_terms, latest_dir, parse_baseline, parse_manifest, read_fetch_at,
                    snapshot_text)
+from tiers import read_reference_only
 
 INDEX = 'index.json'
 REPORT = 'report.md'
@@ -35,8 +36,9 @@ BLOCKS = 'blocks.md'
 RELEASES = 'releases.md'
 SECTIONS = 'sections.md'
 COVERED = 'covered'
+NOTHING_PENDING = 'nothing pending'
 BLOCK_KINDS = ('changed', 'missing', 'new')
-RANGE = 20  # the untriaged releases one triage packet takes, when more are untriaged
+RANGE = 20  # the releases after the triage cursor one triage packet takes, when more are untriaged
 BACKTICK_RUN_RE = re.compile(r'`+')
 
 
@@ -53,6 +55,7 @@ class World(NamedTuple):
     findings: list[Finding]
     head: str  # the latest fetch's changelog head
     now: datetime
+    reference_only: list[str]  # the guide's reference-only sections (tiers.py), in guide order
 
 
 def load(source: Source, cache: Path, now: datetime) -> World:
@@ -68,7 +71,8 @@ def load(source: Source, cache: Path, now: datetime) -> World:
     terms = group_terms(manifest, guide)
     findings, _ = compare(manifest, state, terms, docs, partial(snapshot_text, cache))
     releases = releases_of(docs.changelog, str(root / 'docs' / CHANGELOG))
-    return World(source, cache, manifest, state, guide, terms, docs, releases, findings, record['changelog_head'], now)
+    return World(source, cache, manifest, state, guide, terms, docs, releases, findings, record['changelog_head'], now,
+                 read_reference_only(source, manifest, guide))
 
 
 def section_lines(guide_text: str) -> dict[str, tuple[int, int]]:
@@ -180,15 +184,15 @@ def block_items(world: World, found: list[Finding]) -> tuple[list[dict], list[st
     return entries, lines + ([] if found else ['None.', ''])
 
 
-def release_items(world: World, labels: list[str], pending: dict[str, list[str]]) -> tuple[list[dict], list[str]]:
+def release_items(world: World, labels: list[str], sids: list[str]) -> tuple[list[dict], list[str]]:
     '''The index entries and releases.md for untriaged releases: every bullet,
     numbered <release>#1, #2, ..., with the sections whose terms it contains
-    as hints only (R6.6). Hints and hits name only the sections the release
-    is untriaged for.'''
+    as hints only (R6.6). Each release is untriaged for every one of `sids`,
+    and hints and hits name only those.'''
     notes = release_notes(world.releases, set(labels), world.terms)
     entries, lines = [], ['# Untriaged releases', '']
     for label in labels:
-        mine = [sid for sid, ls in pending.items() if label in ls]
+        mine = list(sids)  # each release here is untriaged for every one of them
         bullets = [{'item': f'{label}#{n}', 'hints': [h for h in b['hints'] if h in mine], 'text': b['text']}
                    for n, b in enumerate(notes[label]['bullets'], start=1)]
         hits = [sid for sid in mine if any(sid in b['hints'] for b in bullets)]
@@ -199,47 +203,78 @@ def release_items(world: World, labels: list[str], pending: dict[str, list[str]]
     return entries, lines + ([] if labels else ['None.', ''])
 
 
-def triage(world: World, out: Path, through: str | None, size: int = RANGE) -> Path | None:
-    '''R8.4 step 1's packet: the guide, each changed, missing or new block,
-    and every bullet of each untriaged release. With `through`, only the
-    untriaged releases up to that one. A range counts the releases after the
-    newest one any section is checked through, so a section deferred in an
-    earlier range shows its earlier releases without their counting. More
-    than `size` of them need `through`: the error names the first range's,
-    and each range's index names the next one's, the size-th untriaged
-    release after its own.
-    Block findings belong to no release, so they ride in every range, the
-    oldest first, and are settled there against the current docs. A missing
-    page needs a manifest edit, so it is an owner item whose sections are
-    held. None when nothing is due.'''
-    pending = untriaged(world.state, world.releases)
-    every = sorted({label for ls in pending.values() for label in ls}, key=version_key)
+def triage(world: World, out: Path, through: str | None, size: int = RANGE, blocks: bool = False,
+           replay: list[str] | None = None) -> Path | None:
+    '''R8.4 step 1's packet: the guide and every bullet of each release after
+    the triage cursor, each untriaged for every section. With `through`,
+    only the untriaged releases up to that one. More than `size` of them
+    need `through`: the error names the first range's, and each range's
+    index names the next one's, the size-th untriaged release after its own.
+    With `blocks`, each changed, missing or new block rides along too, less
+    a block whose candidates are all reference only. Block findings belong
+    to no release, so they ride in every range, the oldest first, and are
+    settled there against the current docs. A missing page needs a manifest
+    edit, so with `blocks` it is an owner item whose sections are held.
+    None when nothing is due. With `replay`, the packet takes the named
+    releases instead, oldest first, whatever the cursor, and its index says
+    `replay`, so its settle prints no command: the ADVANCES recall replay
+    (upkeep spec section 2).'''
+    if replay:
+        return replay_triage(world, out, through, blocks, replay)
+    every = untriaged(world.state, world.releases)
     if through is not None and through not in every:
         raise SetupError(f"--through {through}: not an untriaged release ({', '.join(every) or 'none'})")
-    checked = max((s['checked']['release'] for s in world.state['sections'].values()), key=version_key)
-    fresh = [label for label in every if version_key(label) > version_key(checked)]
-    if through is None and len(fresh) > size:
-        raise SetupError(f'{len(fresh)} untriaged releases after {checked}: take them in ranges of {size}, the '
-                         f'first with --through {fresh[size - 1]}, or all at once with --through {every[-1]}')
+    if through is None and len(every) > size:
+        raise SetupError(f"{len(every)} untriaged releases after {world.state['triaged']['release']}: take them in "
+                         f'ranges of {size}, the first with --through {every[size - 1]}, or all at once with '
+                         f'--through {every[-1]}')
     labels = every[:every.index(through) + 1] if through is not None else every
     after = every[len(labels):]
-    pages = [f for f in world.findings if f.kind == 'missing-page']
-    found = [f for f in world.findings if f.kind in BLOCK_KINDS]
-    held = page_holds(world)
+    reference_only = set(world.reference_only)
+    pages = [f for f in world.findings if f.kind == 'missing-page'] if blocks else []
+    found = [f for f in world.findings if f.kind in BLOCK_KINDS
+             and not (f.candidates and set(f.candidates) <= reference_only)] if blocks else []
+    held = page_holds(world) if blocks else set()
     if not labels and not found and not pages:
         return None
-    rel_entries, rel_lines = release_items(world, labels, pending)
-    block_entries, block_lines = block_items(world, found)
+    return write_triage(world, out, labels, after[min(size, len(after)) - 1] if after else None, found, held,
+                        [f'missing page {f.page} in group {f.group}: drop or remap it in manifest.toml' for f in pages],
+                        replay=False)
+
+
+def replay_triage(world: World, out: Path, through: str | None, blocks: bool, replay: list[str]) -> Path:
+    '''triage's packet over the named releases, for the ADVANCES recall
+    replay: releases only, each untriaged for every section, as a triage
+    packet holds them.'''
+    if through is not None:
+        raise SetupError('--replay takes no --through')
+    if blocks:
+        raise SetupError('--replay takes no --blocks')
+    known = {r.label for r in world.releases}
+    unknown = [label for label in dict.fromkeys(replay) if label not in known]
+    if unknown:
+        raise SetupError(f"--replay {' '.join(unknown)}: not a release in the newest cached changelog")
+    return write_triage(world, out, sorted(set(replay), key=version_key), None, [], set(), [], replay=True)
+
+
+def write_triage(world: World, out: Path, labels: list[str], next_through: str | None, found: list[Finding],
+                 held: set[str], owner: list[str], replay: bool) -> Path:
+    '''A triage packet over the releases `labels`, oldest first, and the
+    block findings `found`.'''
     order = list(world.state['sections'])
+    rel_entries, rel_lines = release_items(world, labels, order)
+    block_entries, block_lines = block_items(world, found)
     index = header(world, 'triage') | {
         'newest': labels[-1] if labels else None,
-        'next_through': after[min(size, len(after)) - 1] if after else None,
+        'next_through': next_through,
         'quotes': {'guide': [GUIDE], 'source': [BLOCKS, RELEASES]},
         'groups': {gid: g.sections for gid, g in world.manifest.groups.items()},
         'blocks': block_entries,
         'releases': rel_entries,
         'held': sorted(held, key=order.index),
-        'owner': [f'missing page {f.page} in group {f.group}: drop or remap it in manifest.toml' for f in pages],
+        'owner': owner,
+        'reference_only': world.reference_only,
+        'replay': replay,
     }
     return write_packet(world, out, index, {GUIDE: world.guide, BLOCKS: block_lines, RELEASES: rel_lines})
 
@@ -293,23 +328,30 @@ def verify(world: World, out: Path, ids: list[str], settled: Path | None) -> lis
     '''R8.5's packets, one per group of the named sections: the guide, the
     sections' lines with the triage rows that sent them here, every block
     finding of the group, the changelog, and the group's pages copied to the
-    head release's snapshot. From a settled triage, `advance_to`, `cleared`
-    and `held` carry over for settle's bookkeeping, and no IDs means the
-    sections it sent on; a section it cleared is refused, since its own
-    commands advance it. `checked` names each section's checked release, so
-    settle never advances one backwards. --out is checked before the
-    snapshot is written.'''
+    head release's snapshot. From a settled triage, its `triaged_to` (as
+    `advance_to`), `cleared` and `held` carry over for settle's bookkeeping,
+    and no IDs means the sections it left pending; a section it cleared is
+    refused, since it is not pending. With no IDs and no `--from`, the
+    sections are the tracked ones pending for the move, `advance_to` is the
+    head release (the move's target), and `nothing pending` refuses when
+    there are none. Named IDs without `--from` keep `advance_to` empty, as a
+    spot check never advances a section. `checked` names each section's checked
+    release, so settle never advances one backwards. --out is checked before
+    the snapshot is written.'''
     triaged = read_settled(settled) if settled else {}
-    if not ids and not settled:
-        raise SetupError('--verify needs section IDs, or --from a settled triage')
-    ids = list(ids) or triaged.get('verify', [])
+    from_pending = not ids and not settled
+    if from_pending:
+        ids = [sid for sid in world.state['pending'] if sid not in world.reference_only]
+        if not ids:
+            raise SetupError(NOTHING_PENDING)
+    ids = list(ids) or triaged.get('pending', [])
     if not ids:
-        raise SetupError(f'{settled}: its triage sent no section to verify')
+        raise SetupError(f'{settled}: its triage left no section pending')
     known_sections(world, ids)
     again = [sid for sid in dict.fromkeys(ids) if sid in triaged.get('cleared', [])]
     if again:
-        raise SetupError(f"{settled}: its triage cleared {', '.join(again)}, which its own commands advance; "
-                         'verify without --from')
+        raise SetupError(f"{settled}: its triage cleared {', '.join(again)}, which it left out of the move's pending "
+                         'sections; verify without --from')
     holds = page_holds(world) | set(triaged.get('held', []))
     owner = world.manifest.group_of()
     groups = [gid for gid in world.manifest.groups if any(owner[sid] == gid for sid in ids)]
@@ -325,7 +367,7 @@ def verify(world: World, out: Path, ids: list[str], settled: Path | None) -> lis
         index = header(world, 'verify') | {
             'group': gid, 'sections': sids, 'lines': lines,
             'checked': {sid: world.state['sections'][sid]['checked']['release'] for sid in sids}, 'docs': str(docs),
-            'advance_to': triaged.get('advance_to'), 'cleared': triaged.get('cleared', []),
+            'advance_to': world.head if from_pending else triaged.get('triaged_to'), 'cleared': triaged.get('cleared', []),
             'held': [sid for sid in world.manifest.groups[gid].sections if sid in holds],
             'quotes': {'guide': [GUIDE], 'changelog': [CHANGELOG], 'docs': [str(docs)]}, 'blocks': entries,
         }
@@ -336,17 +378,18 @@ def verify(world: World, out: Path, ids: list[str], settled: Path | None) -> lis
 
 def audit(world: World, out: Path, group: str) -> Path:
     '''R8.6's packet: every section of the group, all its pages copied to the
-    head release's snapshot, every bullet of each release untriaged for its
-    sections, the changelog, and the group's block findings. --out is
+    head release's snapshot, every bullet of each release after the lowest
+    `checked` release among the group's sections (a reference-only section is
+    re-verified only here), the changelog, and the group's block findings. --out is
     checked before the snapshot is written.'''
     if group not in world.manifest.groups:
         raise SetupError(f'unknown group {group}')
     sids = world.manifest.groups[group].sections
     check_out(out, world.source.repo)
     docs = group_docs(world, [group])
-    pending = {sid: ls for sid, ls in untriaged(world.state, world.releases).items() if sid in sids}
-    labels = sorted({label for ls in pending.values() for label in ls}, key=version_key)
-    rel_entries, rel_lines = release_items(world, labels, pending)
+    low = min(version_key(world.state['sections'][sid]['checked']['release']) for sid in sids)
+    labels = [r.label for r in reversed(world.releases) if version_key(r.label) > low]
+    rel_entries, rel_lines = release_items(world, labels, sids)
     entries, block_lines = block_items(world, [f for f in world.findings if f.group == group and f.kind in BLOCK_KINDS])
     lines, section_md = section_list(world, sids, {})
     index = header(world, 'audit') | {

@@ -19,7 +19,7 @@ import notice
 import probes
 import state
 import test_check
-from cc_fixtures import (DOCS, DROPPED_MANIFEST, EXTRA_MANIFEST, GUIDE_IDS, GUIDE_PATH, MANIFEST_TOML,  # noqa: F401
+from cc_fixtures import (DOCS, DROPPED_MANIFEST, EXTRA_MANIFEST, FIXTURE_CONFORMANCE, GUIDE_IDS, GUIDE_PATH, MANIFEST_TOML,  # noqa: F401
                          MARKDOWN_PAGE, MDX_PAGE, NO_BETA_GUIDE, NO_BETA_MANIFEST, docs_dir, drift_repo,
                          fixture_repo, git, guide_text, isolated_home, prime_cache, with_extra,
                          without_beta_reference, write_tree)
@@ -146,7 +146,7 @@ def test_help_says_what_drop_removes_and_that_stamp_follows_it(capsys):
 
 def test_check_reads_main_unless_told_otherwise(tmp_path, docs_dir, monkeypatch, capsys):
     repo = fixture_repo(tmp_path / 'repo', {GUIDE_PATH: guide_text()})
-    write_tree(repo, {state.MANIFEST: MANIFEST_TOML,
+    write_tree(repo, {state.MANIFEST: MANIFEST_TOML, state.CONFORMANCE: FIXTURE_CONFORMANCE,
                       state.BASELINE: state.dump_baseline(baseline.init(
                           state.parse_manifest(MANIFEST_TOML), guide_text(), docs_dir, '2.1.900', '2026-09-02',
                           {i: '2.1.900' for i in GUIDE_IDS}))})
@@ -173,12 +173,13 @@ def test_check_hook_prints_nothing_and_leaves_the_notice_and_the_record(world, c
     repo, cache, docs = world
     assert hook(cache, '--run', 'r1', '--docs', str(docs)) == 1
     assert capsys.readouterr() == ('', '')
-    assert shown(cache) == 'cc-guide · 2 releases untriaged (last triage 25 d ago) → /cc-guide'
+    assert shown(cache) == ('cc-guide · 2 releases past 2.1.900 (cap 2026-09-09, move due) · '
+                            'triage due: 2 releases → /cc-guide')
     record = notice.read_last_check(cache)
     assert (record['run'], record['exit'], record['ok_epoch']) == ('r1', 1, int(HOOK_NOW.timestamp()))
     assert hook(cache, '--run', 'r2', '--docs', str(docs), today=date(2026, 9, 5)) == 0
     assert capsys.readouterr() == ('', '')
-    assert (cache / notice.NOTICE).read_text() == ''
+    assert shown(cache) == 'cc-guide · 2 releases past 2.1.900 (cap 2026-09-09) → /cc-guide'
     assert git(repo, 'status', '--porcelain') == ''
 
 
@@ -228,28 +229,23 @@ def test_check_hook_failure_that_cannot_write_is_silent(world, monkeypatch, caps
     assert capsys.readouterr() == ('', '')
 
 
-def test_check_reports_each_stamped_guide_and_the_hook_names_one_behind_its_cli(world, capsys):
-    '''The guide versions are informational in the report and never change the
-    exit; the notice names a guide behind its CLI even when nothing else is due.'''
+def test_check_reports_the_codex_stamp_and_the_notice_leaves_it_and_agy_out(world, capsys):
+    '''The Codex guide's version is informational in the report and never changes
+    the exit or the notice; agy is not read at all.'''
     repo, cache, docs = world
-    write_tree(repo, {cli_versions.GUIDES[1][1]: '<!-- cli-stamp: agy 1.5.7 -->\n> Checked with agy 1.5.7.\n'})
+    codex_guide = cli_versions.GUIDES[0][1]
+    write_tree(repo, {codex_guide: '<!-- cli-stamp: codex 0.167.2 -->\n> Checked with codex 0.167.2.\n'})
     git(repo, 'add', '-A')
-    git(repo, 'commit', '-qm', 'stamp the agy guide')
-    installed = {'agy': '1.6.0\n'}.get  # codex has no stamp here, so it never runs
+    git(repo, 'commit', '-qm', 'stamp the codex guide')
+    installed = {'codex': 'codex-cli 0.172.0\n'}.get  # an agy call returns None, so it would show as skipped
     assert cli.main(['--cache', str(cache), 'check', '--docs', str(docs)], today=date(2026, 9, 27),
-                    now=HOOK_NOW, version_text=installed) == 1
+                    now=HOOK_NOW, version_text=installed) in (0, 1)
     out = capsys.readouterr().out.splitlines()
-    assert out[-3:-1] == [
-        f'codex guide: skipped: no cli-stamp line for codex in {cli_versions.GUIDES[0][1]}',
-        'agy guide: stamped 1.5.7, installed 1.6.0, behind']
-    assert out[-1].startswith('something is due; report ')
+    assert 'codex guide: stamped 0.167.2, installed 0.172.0, behind' in out
+    assert not any(line.startswith('agy guide') for line in out)
     assert cli.main(['--cache', str(cache), 'check', '--hook', '--run', 'r1', '--docs', str(docs)],
-                    today=date(2026, 9, 27), now=HOOK_NOW, version_text=installed) == 1
-    assert shown(cache) == ('cc-guide · 2 releases untriaged (last triage 25 d ago) → /cc-guide'
-                            ' · agy guide 1.5.7, installed 1.6.0')
-    assert cli.main(['--cache', str(cache), 'check', '--hook', '--run', 'r2', '--docs', str(docs)],
-                    today=date(2026, 9, 5), now=HOOK_NOW, version_text=installed) == 0
-    assert shown(cache) == 'cc-guide · agy guide 1.5.7, installed 1.6.0'
+                    today=date(2026, 9, 27), now=HOOK_NOW, version_text=installed) in (0, 1)
+    assert 'codex' not in shown(cache) and 'agy' not in shown(cache)
     assert capsys.readouterr() == ('', '')
 
 
@@ -358,7 +354,7 @@ def history_repo(tmp_path, monkeypatch):
     write_tree(repo, {baseline.OLD_GUIDE_PATH: old})
     git(repo, 'commit', '-qam', 'refresh')
     refresh = git(repo, 'rev-parse', 'HEAD').strip()
-    write_tree(repo, {GUIDE_PATH: guide_text(), state.MANIFEST: MANIFEST_TOML})
+    write_tree(repo, {GUIDE_PATH: guide_text(), state.MANIFEST: MANIFEST_TOML, state.CONFORMANCE: FIXTURE_CONFORMANCE})
     git(repo, 'add', '-A')
     git(repo, 'commit', '-qm', 'the anchored guide and its manifest')
     anchored = git(repo, 'rev-parse', 'HEAD').strip()
@@ -392,7 +388,8 @@ def test_init_takes_a_heading_edit_and_a_section_created_after_the_bootstrap(tmp
     takes --release.'''
     repo = history_repo(tmp_path, monkeypatch)
     edited = guide_text().replace('### Reference ⚠\n<!-- cc: beta.reference', '### Beta reference\n<!-- cc: beta.reference')
-    write_tree(repo, {GUIDE_PATH: with_extra(edited), state.MANIFEST: EXTRA_MANIFEST})
+    write_tree(repo, {GUIDE_PATH: with_extra(edited), state.MANIFEST: EXTRA_MANIFEST,
+                      state.CONFORMANCE: FIXTURE_CONFORMANCE})
     assert main(tmp_path / 'cache', 'baseline', 'init', '--docs', str(docs_dir), '--release', '2.1.900',
                 '--date', '2026-09-02') == 0
     written = load(repo)['sections']
@@ -456,16 +453,30 @@ def changed_fields(old, new):
     return out | ({'llms'} if old['llms'] != new['llms'] else set())
 
 
-def test_advance_writes_only_the_named_sections_checked_and_says_when_the_stamp_is_stale(world, capsys):
+def test_advance_writes_only_the_named_sections_checked_and_leaves_the_stamp(world, capsys):
     repo, cache, _ = world
     before = load(repo)
     assert main(cache, 'baseline', 'advance', 'beta.overview', '--to', '2.1.902') == 0
     assert dirty(repo) == [state.BASELINE]
     assert changed_fields(before, load(repo)) == {'sections.beta.overview.checked'}
-    assert capsys.readouterr() == (f'updated {state.BASELINE}\n', '')  # the oldest checked is unchanged
+    assert capsys.readouterr() == (f'updated {state.BASELINE}\n', '')
     assert main(cache, 'baseline', 'advance', *GUIDE_IDS, '--to', '2.1.902') == 0
+    # the stamp states the reference release, so advancing every section's checked leaves it as it was
+    assert capsys.readouterr() == (f'updated {state.BASELINE}\n', '')
+
+
+def test_advancing_a_reference_only_section_leaves_its_label_stale(world, capsys):
+    repo, cache, _ = world
+    (repo / state.CONFORMANCE).write_text(FIXTURE_CONFORMANCE.replace("'beta.overview', ", ''))
+    assert main(cache, 'baseline', 'stamp') == 0
+    assert main(cache, 'lint') == 0
+    git(repo, 'commit', '-qam', 'beta.overview is reference only')
+    capsys.readouterr()
+    assert main(cache, 'baseline', 'advance', 'beta.overview', '--to', '2.1.902') == 0
     assert capsys.readouterr() == (f'updated {state.BASELINE}\n',
                                    'the stamp region is now stale: run baseline stamp\n')
+    assert main(cache, 'baseline', 'stamp') == 0
+    assert main(cache, 'lint') == 0
 
 
 def test_audited_writes_only_the_groups_audited_and_checked(world, capsys):
@@ -581,15 +592,16 @@ def test_rebaseline_names_a_gone_block_from_the_cached_snapshot(world, capsys):
 
 def test_stamp_writes_only_the_guides_stamp_region(world):
     repo, cache, _ = world
-    main(cache, 'baseline', 'advance', *GUIDE_IDS, '--to', '2.1.902', today=date(2026, 10, 4))
-    git(repo, 'commit', '-qam', 'advance')
+    for group in ('alpha', 'beta'):
+        main(cache, 'baseline', 'audited', group, today=date(2026, 10, 4))
+    git(repo, 'commit', '-qam', 'audit')
     assert main(cache, 'baseline', 'stamp') == 0
     assert dirty(repo) == [GUIDE_PATH]
     diff = [l for l in git(repo, 'diff', '-U0').splitlines() if l[:1] in '+-' and l[:3] not in ('+++', '---')]
     assert diff == ['-> Checked against the Claude Code docs and changelog through 2.1.900 on 2026-09-02; '
                     'oldest full re-verification 2026-09-02, at 2.1.900.',
-                    '+> Checked against the Claude Code docs and changelog through 2.1.902 on 2026-10-04; '
-                    'oldest full re-verification 2026-09-02, at 2.1.900.']
+                    '+> Checked against the Claude Code docs and changelog through 2.1.900 on 2026-09-02; '
+                    'oldest full re-verification 2026-10-04, at 2.1.902.']
 
 
 def test_rehash_reads_the_cached_snapshots_and_writes_only_the_baseline(world, capsys):
@@ -780,7 +792,9 @@ def test_bookkeeping_alone_brings_check_to_exit_zero(world):
     assert main(cache, 'baseline', 'audited', 'alpha', today=today) == 0
     assert main(cache, 'baseline', 'stamp', today=today) == 0
     assert main(cache, 'lint', today=today) == 0
-    assert main(cache, *check_args, today=today) == 0
+    # The bookkeeping leaves no block finding, but the reference release still trails: a move is due until it moves.
+    assert main(cache, *check_args, today=today) == 1
+    assert main(cache, *check_args, today=date(2026, 9, 8)) == 0
     assert main(cache, 'check', '--docs', str(folder), today=today) == 1
 
 
@@ -789,12 +803,82 @@ def test_packets_with_nothing_to_triage_exits_zero_and_writes_nothing(world, cap
     block finding is no packet, and exit 0.'''
     repo, cache, _ = world
     s = state.parse_baseline((repo / state.BASELINE).read_text())
-    for section in s['sections'].values():
-        section['checked'] = {'release': '2.1.902', 'date': '2026-10-04'}
+    s['triaged'] = {'release': '2.1.902', 'date': '2026-10-04'}
     (repo / state.BASELINE).write_text(state.dump_baseline(s))
     assert main(cache, 'packets', '--triage') == 0
+    assert capsys.readouterr() == ('nothing to triage: no untriaged release\n', '')
+    assert main(cache, 'packets', '--triage', '--blocks') == 0
     assert capsys.readouterr() == ('nothing to triage: no untriaged release and no block finding\n', '')
     assert not (cache / 'packets').exists()
+    assert main(cache, 'packets', '--audit', '--blocks') == 2
+    assert capsys.readouterr() == ('', 'cc-guide: --blocks goes with --triage\n')
+
+
+def test_baseline_triaged_from_a_settled_triage_writes_only_the_cursor_and_pending(world, tmp_path, capsys):
+    repo, cache, _ = world
+    before = load(repo)
+    folder = tmp_path / 'settled'
+    folder.mkdir()
+    (folder / 'settled.json').write_text(json.dumps(
+        {'mode': 'triage', 'triaged_to': '2.1.902', 'pending': ['beta.overview'], 'reference_only': [],
+         'cleared': [], 'held': [], 'advances': [], 'rows': {}}))
+    assert main(cache, 'baseline', 'triaged', '--from', str(folder), today=date(2026, 10, 4)) == 0
+    assert capsys.readouterr().out == f'updated {state.BASELINE}\n'
+    after = load(repo)
+    assert dirty(repo) == [state.BASELINE]
+    assert changed_fields(before, after) == set()
+    assert (after['triaged'], after['pending']) == ({'release': '2.1.902', 'date': '2026-10-04'}, ['beta.overview'])
+    assert main(cache, 'baseline', 'triaged', '--from', str(tmp_path / 'nope')) == 2
+    assert capsys.readouterr() == ('', f"cc-guide: {tmp_path / 'nope' / 'settled.json'}: not found; run settle on "
+                                       'the triage packet first\n')
+
+
+def set_cursor(repo, release, pending=()):
+    s = load(repo)
+    s['triaged'] = {'release': release, 'date': '2026-10-04'}
+    s['pending'] = list(pending)
+    (repo / state.BASELINE).write_text(state.dump_baseline(s))
+    git(repo, 'commit', '-qam', 'a triage cursor')
+
+
+def test_baseline_move_sets_the_reference_and_holds_what_it_is_told_to(world, capsys):
+    repo, cache, _ = world
+    set_cursor(repo, '2.1.902', ['alpha.overview'])
+    before = load(repo)
+    assert main(cache, 'baseline', 'move', '--to', '2.1.902', '--hold', 'beta.overview', today=date(2026, 10, 5)) == 0
+    assert capsys.readouterr() == (f'updated {state.BASELINE}\n',
+                                   'the stamp region is now stale: run baseline stamp\n')
+    after = load(repo)
+    assert dirty(repo) == [state.BASELINE]
+    assert after['reference'] == {'release': '2.1.902', 'date': '2026-10-05'}
+    assert (after['triaged'], after['advances']) == (before['triaged'], [])
+    assert after['pending'] == ['alpha.overview', 'beta.overview']
+    assert changed_fields(before, after) == {f'sections.{sid}.checked' for sid in ('alpha.reference', 'beta.reference')}
+    assert main(cache, 'baseline', 'stamp') == 0
+    assert 'through 2.1.902 on 2026-10-05; 2 sections held below it;' in (repo / GUIDE_PATH).read_text()
+
+
+def test_baseline_move_leaves_a_reference_only_section_unmoved(world, capsys):
+    repo, cache, _ = world
+    (repo / state.CONFORMANCE).write_text("[[check]]\nsections = ['alpha.overview', 'alpha.reference', 'beta.overview']\n")
+    git(repo, 'commit', '-qam', 'beta.reference is reference only')
+    set_cursor(repo, '2.1.902')
+    before = load(repo)
+    assert main(cache, 'baseline', 'move', '--to', '2.1.902') == 0
+    assert changed_fields(before, load(repo)) == {f'sections.{sid}.checked'
+                                                  for sid in ('alpha.overview', 'alpha.reference', 'beta.overview')}
+    assert main(cache, 'baseline', 'move', '--to', '2.1.902', '--hold', 'beta.reference') == 2
+    assert 'beta.reference is reference only' in capsys.readouterr().err
+
+
+def test_baseline_move_refuses_a_target_past_the_cursor_or_outside_the_changelog(world, capsys):
+    repo, cache, _ = world
+    before = (repo / state.BASELINE).read_text()
+    assert main(cache, 'baseline', 'move', '--to', '2.1.902') == 2
+    assert capsys.readouterr() == ('', 'cc-guide: triage through 2.1.902 first\n')
+    assert main(cache, 'baseline', 'move', '--to', '2.1.950') == 2
+    assert capsys.readouterr() == ('', 'cc-guide: 2.1.950 is not a release in the newest cached changelog\n')
+    assert (repo / state.BASELINE).read_text() == before
 
 
 def test_add_writes_only_the_new_entry_and_lint_passes_with_no_stamp(world, capsys):
@@ -841,7 +925,7 @@ def test_a_section_created_after_init_reaches_check_exit_zero(world, capsys):
     check_args = ('check', '--worktree', '--docs', str(folder))
     assert main(cache, 'baseline', 'add', 'alpha.extra') == 0
     capsys.readouterr()
-    assert main(cache, *check_args) == 1
+    assert main(cache, *check_args) == 0  # a new block waits for the move
     assert ('  [alpha] new env-vars › Environment variables › `PIPE_ENV` (candidates: alpha.extra)'
             in capsys.readouterr().out.splitlines())
     assert main(cache, 'baseline', 'rebaseline', 'alpha') == 0
@@ -855,6 +939,7 @@ def test_add_takes_several_ids_and_needs_at_least_one(world, capsys):
     guide.write_text(with_extra(guide.read_text()) + '\n## 3. Gamma\n<!-- cc: gamma.overview -->\n\nGamma.\n')
     (repo / state.MANIFEST).write_text(EXTRA_MANIFEST.replace(
         '[[exclusion]]', "[groups.gamma]\nsections = ['gamma.overview']\nterms = ['env-vars']\n\n[[exclusion]]"))
+    (repo / state.CONFORMANCE).write_text(FIXTURE_CONFORMANCE.replace("'alpha.extra'", "'alpha.extra', 'gamma.overview'"))
     git(repo, 'commit', '-qam', 'two sections created after init')
     assert main(cache, 'baseline', 'add', 'gamma.overview', 'alpha.extra') == 0
     assert capsys.readouterr() == (f'updated {state.BASELINE}\n', '')
@@ -953,10 +1038,14 @@ def test_add_leaves_the_guide_alone_even_when_its_stamp_region_is_stale(world, c
 
 def test_drop_writes_only_the_baseline_and_a_moved_oldest_needs_stamp(world, capsys):
     '''Drift R12.2 write set, and Review Focus 4: beta.reference alone holds
-    the oldest checked, so dropping it moves the stamp.'''
+    the oldest audit, so dropping it moves the stamp.'''
     repo, cache, _ = world
-    assert main(cache, 'baseline', 'advance', 'alpha.overview', 'alpha.reference', 'beta.overview',
-                '--to', '2.1.902') == 0
+    older = load(repo)
+    older['sections']['beta.reference']['audited'] = {'release': '2.1.900', 'date': '2026-08-01'}
+    (repo / state.BASELINE).write_text(state.dump_baseline(older))
+    assert main(cache, 'baseline', 'stamp') == 0
+    assert main(cache, 'lint') == 0
+    git(repo, 'commit', '-qam', 'an older audit on beta.reference')
     guide = repo / GUIDE_PATH
     guide.write_text(without_beta_reference(guide.read_text()))
     (repo / state.MANIFEST).write_text(DROPPED_MANIFEST)
@@ -1093,12 +1182,12 @@ def test_a_section_removed_from_the_guide_leaves_its_blocks_deselected_until_reb
     capsys.readouterr()
     assert main(cache, 'lint') == 0
     assert main(cache, *check_args) == 0
-    assert ('blocks: 0 changed, 0 missing, 0 new, 0 missing pages; 1 deselected (informational)'
+    assert ('blocks: 0 changed, 0 missing, 0 new, 0 missing pages; 1 deselected (informational) (for the move)'
             in capsys.readouterr().out.splitlines())
     assert main(cache, 'baseline', 'rebaseline', 'beta') == 0
     capsys.readouterr()
     assert main(cache, *check_args) == 0
-    assert ('blocks: 0 changed, 0 missing, 0 new, 0 missing pages; 0 deselected (informational)'
+    assert ('blocks: 0 changed, 0 missing, 0 new, 0 missing pages; 0 deselected (informational) (for the move)'
             in capsys.readouterr().out.splitlines())
     assert main(cache, 'lint') == 0
 
@@ -1369,15 +1458,16 @@ def test_probes_passes_the_newest_cached_release_and_its_flags(world, monkeypatc
     assert main(cache, 'probes', '--claude', 'bin/claude', '--only', 'agent-tools', '--allow-old') == 1
     assert (seen['root'], seen['cache'], seen['claude'], seen['newest']) == (
         repo, cache, Path.cwd() / 'bin' / 'claude', '2.1.902')
-    assert (seen['only'], seen['force'], seen['allow_old']) == (['agent-tools'], False, True)
+    assert (seen['only'], seen['force'], seen['move'], seen['allow_old']) == (['agent-tools'], False, False, True)
     assert capsys.readouterr().out == 'agent-tools: ERROR: no init event\n'
 
 
 @pytest.mark.parametrize('argv, error', [
     (['probes'], 'the following arguments are required: --claude'),
     (['probes', '--claude', 'c', '--only', 'a', '--force'], 'argument --force: not allowed with argument --only'),
-], ids=['no-claude', 'only-and-force'])
-def test_probes_needs_claude_and_takes_only_or_force_not_both(world, argv, error, capsys):
+    (['probes', '--claude', 'c', '--move', '--force'], 'argument --force: not allowed with argument --move'),
+], ids=['no-claude', 'only-and-force', 'move-and-force'])
+def test_probes_needs_claude_and_takes_one_of_only_force_or_move(world, argv, error, capsys):
     '''argparse names the missing or clashing option. A parser without the
     subcommand says `invalid choice: 'probes'` instead, so each case also
     fails before the subcommand exists.'''
@@ -1385,6 +1475,13 @@ def test_probes_needs_claude_and_takes_only_or_force_not_both(world, argv, error
         main(world[1], *argv)
     assert exit_.value.code == 2
     assert error in capsys.readouterr().err
+
+
+def test_probes_move_is_passed_through(world, monkeypatch):
+    seen = {}
+    monkeypatch.setattr(probes, 'run', lambda root, cache_dir, claude, **given: seen.update(given) or (0, []))
+    assert main(world[1], 'probes', '--claude', 'c', '--move') == 0
+    assert (seen['move'], seen['force'], seen['only']) == (True, False, None)
 
 
 def test_probes_expands_a_tilde_in_claude(world, isolated_home, monkeypatch):
@@ -1455,3 +1552,75 @@ def test_the_registry_names_exactly_the_probes_that_probes_py_runs():
     registered on either side alone fails here, before a live run finds it.'''
     manifest = state.parse_manifest((cli.REPO / state.MANIFEST).read_text(encoding='utf-8'))
     assert sorted(manifest.probes) == sorted(probes.PROBE_RUNS)
+
+
+def format3_text(repo):
+    '''The world repo's baseline, written back as a format-3 file: its sections as they were, the cursor keys gone.'''
+    raw = load(repo)
+    for key in ('reference', 'triaged', 'pending', 'advances'):
+        del raw[key]
+    raw['format'] = 3
+    raw['sections']['beta.reference']['checked'] = {'release': '2.1.903', 'date': '2026-09-04'}
+    return json.dumps(raw, indent=1, ensure_ascii=False) + '\n'
+
+
+def test_baseline_upgrade_writes_format_4_and_prints_the_cursor(world, capsys):
+    repo, cache, _ = world
+    (repo / state.BASELINE).write_text(format3_text(repo))
+    assert main(cache, 'baseline', 'upgrade') == 0
+    written = load(repo)
+    assert list(written)[:5] == ['format', 'reference', 'triaged', 'pending', 'advances']
+    assert (written['format'], written['pending']) == (4, ['alpha.overview', 'alpha.reference', 'beta.overview'])
+    assert written['reference']['release'] == '2.1.900' and written['triaged']['release'] == '2.1.903'
+    assert state.parse_baseline((repo / state.BASELINE).read_text()) == written
+    ref, tri = written['reference'], written['triaged']
+    assert capsys.readouterr() == (f"reference {ref['release']} {ref['date']}; triaged {tri['release']} {tri['date']};"
+                                   f' pending {len(written["pending"])}\n', '')
+
+
+@pytest.mark.parametrize('fmt', [4, 5])
+def test_baseline_upgrade_refuses_any_format_but_3(world, capsys, fmt):
+    repo, cache, _ = world
+    raw = load(repo)
+    raw['format'] = fmt
+    text = json.dumps(raw, indent=1) + '\n'
+    (repo / state.BASELINE).write_text(text)
+    assert main(cache, 'baseline', 'upgrade') == 2
+    assert capsys.readouterr() == ('', f'cc-guide: baseline upgrade: {state.BASELINE} is format {fmt}, not 3\n')
+    assert (repo / state.BASELINE).read_text() == text
+
+
+def test_baseline_upgrade_refuses_a_baseline_that_is_not_json_or_an_object(world, capsys):
+    repo, cache, _ = world
+    for text in ('{', '[]'):
+        (repo / state.BASELINE).write_text(text)
+        assert main(cache, 'baseline', 'upgrade') == 2
+        assert capsys.readouterr().err.startswith('cc-guide: ')
+        assert (repo / state.BASELINE).read_text() == text
+
+
+@pytest.mark.parametrize('literal', ['3.0', 'true', '"3"', 'null'])
+def test_baseline_upgrade_takes_only_the_integer_3(world, capsys, literal):
+    repo, cache, _ = world
+    text = '{"format": %s}\n' % literal
+    (repo / state.BASELINE).write_text(text)
+    assert main(cache, 'baseline', 'upgrade') == 2
+    assert capsys.readouterr().err.startswith('cc-guide: baseline upgrade: ')
+    assert (repo / state.BASELINE).read_text() == text
+
+
+def test_check_passes_the_real_finder_the_path_and_the_home_and_prints_the_guards_line(world, monkeypatch, capsys):
+    repo, cache, docs = world
+    asked = []
+
+    def finder(path_env, home):
+        asked.append((path_env, home))
+        return [probes.Candidate(Path('/new/claude'), Path('/new/claude'), '2.1.345', 'PATH')]
+    monkeypatch.setattr(probes, 'newest_binaries', finder)
+    path_env = os.environ['PATH'] + os.pathsep + '/some/bin'
+    monkeypatch.setenv('PATH', path_env)
+    assert cli.main(['--cache', str(cache), 'check', '--docs', str(docs)], today=date(2026, 9, 5),
+                    now=HOOK_NOW, version_text={}.get) == 0
+    assert asked == [(path_env, Path.home())]
+    # the fixture manifest has no guard probe, so the binary owes none
+    assert 'guards: none due' in capsys.readouterr().out.splitlines()

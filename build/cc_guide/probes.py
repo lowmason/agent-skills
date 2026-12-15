@@ -29,8 +29,8 @@ from typing import Callable, NamedTuple, Sequence
 
 import probe_checks
 import probe_worktrees
-from check import due_probes
-from docs import version_key
+from check import guards_due
+from docs import LABEL_RE, version_key
 from probe_checks import Verdict
 from probe_process import (GIT_ROUTING, PROBE_TIMEOUT, Execute, Invocation, Probe, Read, claude_args,
                            environ_without, execute, inherited_env, inherited_remaps, term_as_exit)
@@ -771,11 +771,13 @@ def locked(folder: Path):
         os.close(fd)
 
 
-def run(repo: Path, cache: Path, claude: Path, *, only: list[str] | None, force: bool, allow_old: bool,
+def run(repo: Path, cache: Path, claude: Path, *, only: list[str] | None, force: bool, move: bool, allow_old: bool,
         newest: str, today: date, now: datetime, execute: Execute = execute,
         version_of: Callable[[Path], str] = binary_version) -> tuple[int, list[str]]:
     '''R10.6: run the chosen probes and append a row for each; (exit code,
-    lines to print). Exit 0 when every probe passed or none was due, 1 when
+    lines to print). With no option, the guard probes with no PASS row at the
+    binary's version; --move, every non-guard probe; --force, every probe;
+    --only, those named. Exit 0 when every probe passed or none was due, 1 when
     any DIVERGES or is ERROR. A setup problem raises SetupError (exit 2):
     an unknown probe, an unusable binary, or one older than `newest`, the
     newest cached changelog release, without --allow-old (R10.3).'''
@@ -799,7 +801,8 @@ def run(repo: Path, cache: Path, claude: Path, *, only: list[str] | None, force:
         raise SetupError(f'--claude {claude} is {version}, older than the newest changelog release {newest}: '
                          'pass --allow-old to run it anyway, and each row records the flag (R10.3)')
     chosen = only or (list(manifest.probes) if force else
-                      [d['probe'] for d in due_probes(manifest, rows, newest, manifest.cadence['probe_days'], today)])
+                      [p for p in manifest.probes if p not in manifest.guards] if move else
+                      guards_due(manifest, rows, version))
     if not chosen:
         return 0, ['probes: none due']
     lines, outcomes = [f'probes: {version} at {shown_path(claude)}'], []
@@ -838,6 +841,31 @@ def binaries(path_env: str, home: Path, version_of: Callable[[Path], str] = bina
     for exe in sorted((home / DESKTOP_BUNDLES).glob(DESKTOP_GLOB)):
         found.append(Candidate(exe, exe.resolve(), version(exe), DESKTOP_NOTE))
     return found
+
+
+def newest_binaries(path_env: str, home: Path, version_of: Callable[[Path], str] = binary_version) -> list[Candidate]:
+    '''The binaries a check takes: the first executable `claude` on PATH, and
+    the Desktop bundle in the highest version folder (older bundles on disk
+    are ignored). Only those two run `--version`, and one whose version is
+    unknown is dropped.'''
+    def version(path: Path) -> str | None:
+        try:
+            return version_of(path)
+        except SetupError:
+            return None
+    chosen: list[tuple[Path, str]] = []
+    for folder in dict.fromkeys(filter(None, path_env.split(os.pathsep))):
+        exe = Path(folder) / 'claude'
+        if exe.is_file() and os.access(exe, os.X_OK):
+            chosen.append((exe, 'PATH'))
+            break
+    root = home / DESKTOP_BUNDLES
+    bundles = {exe: exe.relative_to(root).parts[0] for exe in sorted(root.glob(DESKTOP_GLOB))}
+    labelled = {exe: folder for exe, folder in bundles.items() if LABEL_RE.fullmatch(folder)}
+    if labelled:
+        chosen.append((max(labelled, key=lambda exe: version_key(labelled[exe])), DESKTOP_NOTE))
+    found = [Candidate(exe, exe.resolve(), version(exe), where) for exe, where in chosen]
+    return [c for c in found if c.version is not None]
 
 
 def describe(c: Candidate) -> str:
