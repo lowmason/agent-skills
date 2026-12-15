@@ -174,6 +174,7 @@ def test_calibrate_command_prints_and_refuses(tmp_path, make_suite, monkeypatch,
     argv = ['calibrate', str(s.dir), '--sheets', str(sheet_dir), '--case', 'K1', '--panel', str(panel_dir)]
     assert cli.main(argv) == 0
     assert 'n=20 agreements=19 meets=True' in capsys.readouterr().out
+    assert json.loads((s.dir / 'cases' / 'K1' / calibrate.CALIBRATION_FILE).read_text())['cli_version'] == CLI
     (panel_dir / panel.VERDICTS_FILE).unlink()
     assert cli.main(argv) == 2
     assert capsys.readouterr().err.startswith('refused:')
