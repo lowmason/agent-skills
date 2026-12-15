@@ -21,13 +21,14 @@ Run: uv run python build/cc_guide/cli.py <subcommand>
       is due (R6). Reads main's commit unless --ref or --worktree says
       otherwise; --docs DIR runs offline against a local copy. Writes only
       under the cache. Exit 0 nothing due, 1 something due, 2 an error.
-      Then each Codex and agy guide's cli-stamp line is compared with the
-      installed CLI's --version (cli_versions.py): one line per guide, which
+      Then the Codex guide's cli-stamp line is compared with the
+      installed CLI's --version (cli_versions.py): one line, which
       never changes the exit.
       --hook prints nothing, even on an error (a bad command line still gets
       argparse's usage on stderr), and leaves the session-start notice and
-      last-check.json in the cache instead (R9); the notice also names each
-      guide behind its CLI. notice.sh refresh passes --run, the ID it then
+      last-check.json in the cache instead (R9); the notice names the releases
+      past the reference release, the cap date, the ADVANCES lines waiting and
+      the guard probes due. notice.sh refresh passes --run, the ID it then
       looks for in last-check.json.
   baseline init [--docs DIR] [--release LABEL] [--date YYYY-MM-DD] [--force]
   baseline rebaseline GROUP [PAGE | 'PAGE › KEY' ...] [--head RELEASE]
@@ -302,18 +303,17 @@ def run_lint(args, cache: Path) -> int:
 
 
 def run_check(args, cache: Path, today: date, now: datetime, fetch, version_text) -> int:
-    '''check, then the Codex and agy guides' stamps against their CLIs, which
-    the report lists and the notice names when behind, without changing the
-    exit.'''
+    '''check, then the Codex guide's stamp against its CLI, which the report
+    lists without changing the exit. The notice does not name it.'''
     if args.run is not None and not args.hook:
         raise SetupError('--run goes with --hook')
     source = Source(REPO, None if args.worktree else args.ref)
     code, report, path = check(source, cache, docs_dir=args.docs, today=today, now=now, fetch=fetch,
                                 binaries=lambda: probes.newest_binaries(os.environ.get('PATH', ''), Path.home()))
-    guides = cli_versions.statuses(source, version_text)
     if args.hook:
-        notice.after_check(cache, code, report, now, today, args.run, [g.part() for g in guides if g.behind])
+        notice.after_check(cache, code, report, now, today, args.run)
     else:
+        guides = cli_versions.statuses(source, version_text)
         lines = summary(report, path)
         print('\n'.join([*lines[:-1], *(g.line() for g in guides), lines[-1]]))
     return code

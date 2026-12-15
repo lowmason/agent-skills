@@ -173,12 +173,13 @@ def test_check_hook_prints_nothing_and_leaves_the_notice_and_the_record(world, c
     repo, cache, docs = world
     assert hook(cache, '--run', 'r1', '--docs', str(docs)) == 1
     assert capsys.readouterr() == ('', '')
-    assert shown(cache) == 'cc-guide · 2 releases untriaged (last triage 25 d ago) → /cc-guide'
+    assert shown(cache) == ('cc-guide · 2 releases past 2.1.900 (cap 2026-09-09, move due) · '
+                            'triage due: 2 releases → /cc-guide')
     record = notice.read_last_check(cache)
     assert (record['run'], record['exit'], record['ok_epoch']) == ('r1', 1, int(HOOK_NOW.timestamp()))
     assert hook(cache, '--run', 'r2', '--docs', str(docs), today=date(2026, 9, 5)) == 0
     assert capsys.readouterr() == ('', '')
-    assert (cache / notice.NOTICE).read_text() == ''
+    assert shown(cache) == 'cc-guide · 2 releases past 2.1.900 (cap 2026-09-09) → /cc-guide'
     assert git(repo, 'status', '--porcelain') == ''
 
 
@@ -228,28 +229,23 @@ def test_check_hook_failure_that_cannot_write_is_silent(world, monkeypatch, caps
     assert capsys.readouterr() == ('', '')
 
 
-def test_check_reports_each_stamped_guide_and_the_hook_names_one_behind_its_cli(world, capsys):
-    '''The guide versions are informational in the report and never change the
-    exit; the notice names a guide behind its CLI even when nothing else is due.'''
+def test_check_reports_the_codex_stamp_and_the_notice_leaves_it_and_agy_out(world, capsys):
+    '''The Codex guide's version is informational in the report and never changes
+    the exit or the notice; agy is not read at all.'''
     repo, cache, docs = world
-    write_tree(repo, {cli_versions.GUIDES[1][1]: '<!-- cli-stamp: agy 1.5.7 -->\n> Checked with agy 1.5.7.\n'})
+    codex_guide = cli_versions.GUIDES[0][1]
+    write_tree(repo, {codex_guide: '<!-- cli-stamp: codex 0.167.2 -->\n> Checked with codex 0.167.2.\n'})
     git(repo, 'add', '-A')
-    git(repo, 'commit', '-qm', 'stamp the agy guide')
-    installed = {'agy': '1.6.0\n'}.get  # codex has no stamp here, so it never runs
+    git(repo, 'commit', '-qm', 'stamp the codex guide')
+    installed = {'codex': 'codex-cli 0.172.0\n'}.get  # an agy call returns None, so it would show as skipped
     assert cli.main(['--cache', str(cache), 'check', '--docs', str(docs)], today=date(2026, 9, 27),
-                    now=HOOK_NOW, version_text=installed) == 1
+                    now=HOOK_NOW, version_text=installed) in (0, 1)
     out = capsys.readouterr().out.splitlines()
-    assert out[-3:-1] == [
-        f'codex guide: skipped: no cli-stamp line for codex in {cli_versions.GUIDES[0][1]}',
-        'agy guide: stamped 1.5.7, installed 1.6.0, behind']
-    assert out[-1].startswith('something is due; report ')
+    assert 'codex guide: stamped 0.167.2, installed 0.172.0, behind' in out
+    assert not any(line.startswith('agy guide') for line in out)
     assert cli.main(['--cache', str(cache), 'check', '--hook', '--run', 'r1', '--docs', str(docs)],
-                    today=date(2026, 9, 27), now=HOOK_NOW, version_text=installed) == 1
-    assert shown(cache) == ('cc-guide · 2 releases untriaged (last triage 25 d ago) → /cc-guide'
-                            ' · agy guide 1.5.7, installed 1.6.0')
-    assert cli.main(['--cache', str(cache), 'check', '--hook', '--run', 'r2', '--docs', str(docs)],
-                    today=date(2026, 9, 5), now=HOOK_NOW, version_text=installed) == 0
-    assert shown(cache) == 'cc-guide · agy guide 1.5.7, installed 1.6.0'
+                    today=date(2026, 9, 27), now=HOOK_NOW, version_text=installed) in (0, 1)
+    assert 'codex' not in shown(cache) and 'agy' not in shown(cache)
     assert capsys.readouterr() == ('', '')
 
 

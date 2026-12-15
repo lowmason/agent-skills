@@ -1,8 +1,9 @@
 name: cc-guide-drift
 
 # Advisory only. Weekly, it runs the Claude Code guide's drift check (build/cc_guide/cli.py check) on
-# the checked-out tree and fails when the check reports something due: an untriaged release batch,
-# changed docs blocks, a probe or an audit past its cadence, or an error. GitHub then sends its
+# the checked-out tree. The job fails only on a passed cap, a guard probe's DIVERGES or ERROR row
+# with no later PASS, a lint violation, or an error. Routine drift (changed docs blocks, stale
+# files, an audit, a release batch not yet past the cap) does not fail it. GitHub then sends its
 # failed-run notice, which reaches the owner on any operating system and in any client, unlike the
 # session-start notice. The job log holds the whole report; the step summary holds only its
 # unindented summary lines. It is not a required check, and it opens no issue or PR and commits
