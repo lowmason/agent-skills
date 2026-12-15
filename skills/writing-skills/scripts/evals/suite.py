@@ -221,3 +221,25 @@ def suite_hash(suite_dir: Path) -> str:
         lines.append(f'{path.relative_to(suite_dir).as_posix()}\t{digest}\n')
     lines.sort()
     return hashlib.sha256(''.join(lines).encode()).hexdigest()
+
+
+REGRESSION_KEYS = ('suite', 'case')
+REGRESSION_TABLE = 'case'
+
+
+def load_regression(path: Path) -> list[tuple[Path, str]]:
+    """Read the regression list: `[[case]]` entries with a suite folder and a case id. Paths stay as written."""
+    path = Path(path)
+    try:
+        raw = tomllib.loads(path.read_text())
+    except tomllib.TOMLDecodeError as err:
+        raise SuiteError(f'{path.name} is not valid TOML: {err}') from err
+    _check_keys(raw, (REGRESSION_TABLE,))
+    entries = []
+    for entry in raw.get(REGRESSION_TABLE, []):
+        _check_keys(entry, REGRESSION_KEYS, 'case.')
+        for key in REGRESSION_KEYS:
+            if key not in entry:
+                raise SuiteError(f'missing key {key} in a case entry of {path.name}')
+        entries.append((Path(entry['suite']), entry['case']))
+    return entries

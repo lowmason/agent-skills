@@ -1,0 +1,4 @@
+# Regression set of the eval harness (skills/writing-skills/scripts/evals/).
+# Each entry is { suite = '<suite dir>', case = '<id>' } under [[case]].
+# Promote a case here when it has met its bar and its deciding machine grader is calibrated.
+# No case qualifies yet, so the set starts empty.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""skills/writing-skills/scripts/evals/ command line: probe, pilot, register, run, read, sheets, panel, tally and report.
+"""skills/writing-skills/scripts/evals/ command line: probe, pilot, register, run, read, sheets, panel, tally, report and calibrate.
 
 Usage: cli.py <command> <suite-dir> [options]. Exit 0 when the command did its work, 2 on a refusal
 (one line on stderr).
@@ -14,7 +14,8 @@ It wires the modules beside it:
 - ledger.py holds the spend ledger and the scratch root;
 - graders/sheets.py writes the blind sheets and their key;
 - graders/panel.py runs the blind panel on one case's sheet (graders/panel_header.txt is its voter header);
-- report.py tallies hand grades into results.json and prints the score table.
+- report.py tallies hand grades into results.json and prints the score table;
+- calibrate.py scores a panel's majorities against hand grades and writes calibration.json (no model call).
 
 Raw output goes under the scratch root only. `run` writes kept reps and results.json under
 <suite-dir>/../runs/round<r>/<run-id>/; the harness never commits.
@@ -30,6 +31,7 @@ from datetime import date
 from pathlib import Path
 
 import arms
+import calibrate
 import prompts
 import register
 import report
@@ -62,7 +64,8 @@ class CliError(Exception):
 
 
 REFUSALS = (CliError, suite.SuiteError, arms.ArmError, prompts.PromptError, register.RegisterError,
-            runner.RunnerError, SpendCap, scrub.PrivacyLeak, sheets.SheetError, panel.PanelError, report.ReportError)
+            runner.RunnerError, SpendCap, scrub.PrivacyLeak, sheets.SheetError, panel.PanelError, report.ReportError,
+            calibrate.CalibrationError)
 
 
 def _repo_root(suite_dir: Path) -> Path:
@@ -351,8 +354,21 @@ def cmd_report(s: suite.Suite, args) -> int:
     return EXIT_OK
 
 
+def cmd_calibrate(s: suite.Suite, args) -> int:
+    case = _pick([args.case], tuple(c.id for c in s.cases), 'case')[0]
+    sheet_dir = Path(args.sheets).resolve()
+    if not sheet_dir.is_dir():
+        raise CliError(f'no sheet folder {sheet_dir}')
+    panel_dir = Path(args.panel).resolve()
+    if not panel_dir.is_dir():
+        raise CliError(f'no panel folder {panel_dir}')
+    record = calibrate.calibrate(s, case, sheet_dir, panel_dir, runner.claude_version())
+    print(f'n={record["n"]} agreements={record["agreements"]} meets={record["meets"]}')
+    return EXIT_OK
+
+
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog='cli.py', description='Eval harness: probe, pilot, register, run, read, sheets, panel, tally, report.')
+    parser = argparse.ArgumentParser(prog='cli.py', description='Eval harness: probe, pilot, register, run, read, sheets, panel, tally, report, calibrate.')
     sub = parser.add_subparsers(dest='command', required=True)
     probe = sub.add_parser('probe', help='run the isolation probe once on each model')
     probe.set_defaults(func=cmd_probe)
@@ -396,7 +412,12 @@ def _parser() -> argparse.ArgumentParser:
     table = sub.add_parser('report', help='print the score table of one or more runs')
     table.add_argument('--run', action='append', required=True)
     table.set_defaults(func=cmd_report)
-    for command in (probe, pilot, reg, run, read, sheet, vote, count, table):
+    cal = sub.add_parser('calibrate', help='score one case of a panel run against hand grades; writes calibration.json')
+    cal.add_argument('--sheets', type=Path, required=True)
+    cal.add_argument('--case', required=True)
+    cal.add_argument('--panel', type=Path, required=True)
+    cal.set_defaults(func=cmd_calibrate)
+    for command in (probe, pilot, reg, run, read, sheet, vote, count, table, cal):
         command.add_argument('suite_dir', type=Path)
     return parser
 
