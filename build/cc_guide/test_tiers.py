@@ -86,3 +86,8 @@ def test_read_reference_only_reads_citations_and_conformance_through_the_source(
     source = state.Source(repo)
     found = read_reference_only(source, parse_manifest(MANIFEST_TOML), source.require(GUIDE_PATH))
     assert found == ['alpha.reference', 'beta.reference']
+
+
+def test_reference_only_keeps_guide_order_when_it_is_not_alphabetical():
+    text = '\n'.join(['## 1. Zeta', '<!-- cc: zeta.one -->', '', '## 2. Alpha', '<!-- cc: alpha.one -->', ''])
+    assert reference_only(text, set()) == ['zeta.one', 'alpha.one']
