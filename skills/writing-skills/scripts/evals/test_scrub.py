@@ -119,6 +119,7 @@ def test_non_object_json_is_kept_void(raw):
     ({'result_index': -1}, 'result_index=-1'),
     ({'result_index': '0'}, 'result_index=0'),
     ({'result_index': True}, 'result_index=True'),
+    ({'result_index': False}, 'result_index=False'),
     ({'origin': {'kind': 'peer'}}, 'origin non-null'),
     ({'origin': 'peer'}, 'origin non-null'),
     ({'deep': [{'a': [{'b': {'origin': {'kind': 'peer'}}}]}]}, 'origin non-null'),
