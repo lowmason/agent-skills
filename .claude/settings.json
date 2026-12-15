@@ -3,10 +3,10 @@
     "availableModels": ["sonnet", "opus", "haiku", "fable"],
     "enforceAvailableModels": true,
     "enabledPlugins": {
-        "plugin-dev@synced": true,
-        "hookify@synced": true,
-        "claude-code-setup@synced": true,
-        "skill-creator@synced": true
+        "plugin-dev@claude-plugins-official": true,
+        "hookify@claude-plugins-official": true,
+        "claude-code-setup@claude-plugins-official": true,
+        "skill-creator@claude-plugins-official": true
     },
     "hooks": {
         "SessionStart": [

@@ -1,6 +1,19 @@
 # Draft: trim plugins and skills for each project
 
-Status: owner-reviewed. Steps 1 to 3 of the rollout were applied on 2026-12-15: the user edit, and the agent-skills edit in PR #332. The other project files are not applied.
+Status: owner-reviewed, revised 2026-12-15. The `@synced` layout below works in terminal sessions only. See "Revision: the desktop app ignores `@synced` keys". The other project files are not applied.
+
+## Revision: the desktop app ignores `@synced` keys
+
+A desktop Code session in a Group A repo still loaded the `pr-review-toolkit`, `plugin-dev` and `hookify` agents. Its transcript's agent listing shows them. In the same folder, `claude plugin list` showed them disabled, and a headless `claude -p` session loaded none of them. The desktop app supplies account plugins to each session itself, so `enabledPlugins` does not reach them. It does honor `@claude-plugins-official` keys.
+
+The layout that works in both places:
+
+1. The owner removes the seldom-used plugins from the claude.ai account. This is the only switch that stops them in the desktop app.
+2. `plugin-dev`, `hookify`, `skill-creator` and `claude-code-setup` come from the `claude-plugins-official` marketplace instead. They are installed at user scope and set `false` in user settings.
+3. agent-skills' `.claude/settings.json` turns those 4 on with `@claude-plugins-official` keys.
+4. The `@synced` entries in user settings are removed once the account no longer holds those plugins.
+
+`obsidian-notes` and `obsidian-sync` are not in `claude-plugins-official`. They either stay on the account, and so load in every desktop session, or they go.
 
 ## What loads today
 
@@ -55,13 +68,15 @@ Owner decisions, 2026-12-15: `claude-md-management` stays on. `project-artifact`
 
 ### 2. agent-skills (`.claude/settings.json`), turn the plugin-authoring set back on
 
+Revised: the keys below are the `@claude-plugins-official` ones now in the file. The first version used `@synced` keys.
+
 ```json
 {
   "enabledPlugins": {
-    "plugin-dev@synced": true,
-    "hookify@synced": true,
-    "claude-code-setup@synced": true,
-    "skill-creator@synced": true
+    "plugin-dev@claude-plugins-official": true,
+    "hookify@claude-plugins-official": true,
+    "claude-code-setup@claude-plugins-official": true,
+    "skill-creator@claude-plugins-official": true
   }
 }
 ```
@@ -168,7 +183,7 @@ The agent-skills repo gets no skill overrides. It edits all of its skills.
 | A project file can turn a synced plugin off | Same docs page |
 | `skillOverrides` reaches personal `~/.claude/skills/` | Your user settings set the `aws-*` personal skills to `off`, and they are absent from this session's listing |
 | A project `true` re-enables a plugin that user settings set `false` | Verified 2026-12-15 with `claude plugin list`: `plugin-dev@synced` shows loaded in agent-skills and disabled in a Group A repo |
-| The desktop app honors these keys the same way as the CLI | **Not verified.** The docs page speaks of "terminal sessions" |
+| The desktop app honors these keys the same way as the CLI | **False** for `@synced` keys (2026-12-15, see the revision above). True for `@claude-plugins-official` keys |
 
 ## Suggested rollout
 
