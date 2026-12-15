@@ -192,7 +192,6 @@ def load(suite_dir: Path) -> Suite:
     if not raw_cases:
         raise SuiteError('a suite needs at least one case')
     cases = tuple(_load_case(suite_dir, c, reps) for c in raw_cases)
-    _need_file(suite_dir, FRAME_FILE)
     _need_file(suite_dir, READS_FILE)
     return Suite(
         dir=suite_dir,

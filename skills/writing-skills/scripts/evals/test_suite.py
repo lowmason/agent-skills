@@ -48,10 +48,16 @@ def _edit_toml(d, old, new):
     path.write_text(text.replace(old, new, 1))
 
 
-@pytest.mark.parametrize('shape', ['trigger', 'codex', 'bogus'])
-def test_loader_refuses_other_shapes(tmp_path, make_suite, shape):
-    with pytest.raises(suite.SuiteError, match=f"shape '?{shape}'?"):
+@pytest.mark.parametrize('shape', ['tools', 'trigger', 'codex'])
+def test_loader_refuses_each_reserved_shape_as_reserved(tmp_path, make_suite, shape):
+    with pytest.raises(suite.SuiteError, match=f"reserved shape '{shape}'"):
         suite.load(make_suite(tmp_path, shape=shape))
+
+
+def test_loader_refuses_an_unknown_shape_as_unknown(tmp_path, make_suite):
+    with pytest.raises(suite.SuiteError, match="unknown shape 'bogus'") as err:
+        suite.load(make_suite(tmp_path, shape='bogus'))
+    assert 'reserved shape' not in str(err.value)
 
 
 def test_reserved_shape_refusal_names_all_reserved(tmp_path, make_suite):
