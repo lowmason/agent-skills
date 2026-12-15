@@ -21,7 +21,11 @@ refuses it once a later fetch has moved latest/.
   `baseline triaged` command that moves the triage cursor and records the
   pending sections; a group's blocks wait while a section a row for one of
   them flagged, in any group, is flagged. An owner item stops the cursor
-  below its release.
+  below its release. An ADVANCES row is kept, for `baseline triaged` to
+  store, when its item is a bullet in the packet, its source quote is in
+  that bullet's text and its artifact is a tracked file; any other is
+  listed as unverified and holds nothing. A replay packet's settle prints
+  the same lines but no command, and writes no settled.json.
 - verify, audit and files discard a row whose quote fails, a quote a row
   need not give included, and list it as unverified. Surviving corrections
   are listed to apply; JUDGMENT, NOT FOUND, omissions and not-covered rows
@@ -63,9 +67,9 @@ from guide import CITE_SHAPED_RE, STAMP_PATTERN, sections
 from lint import CLI
 from packets import BLOCKS, GUIDE, INDEX, REPORT, SETTLED, section_lines
 from quotes import QuoteFiles
-from report_grammar import (CHANGELOG_REF_RE, DOC_REF_RE, FILE_REF_RE, FILES_QUOTES, LINE_REF_RE, LIST_ITEM_RE,
-                            TRIAGE_QUOTES, VERIFY_QUOTES, given, none_line, none_with_words, report_lines, split_row,
-                            unquote)
+from report_grammar import (ADVANCES, ADVANCES_QUOTES, CHANGELOG_REF_RE, DOC_REF_RE, FILE_REF_RE, FILES_QUOTES,
+                            LINE_REF_RE, LIST_ITEM_RE, TRIAGE_QUOTES, VERIFY_QUOTES, given, none_line, none_with_words,
+                            report_lines, split_row, unquote)
 from state import SetupError, Source, covered_files, default_cache, read_utf8
 
 # The checkout this file sits in, as cli.py's REPO: the one whose files `baseline cite` stamps.
@@ -129,8 +133,9 @@ class Tally:
     '''A triage report read row by row: the sections each item sends to
     verify, why, and what the report got wrong or left out.'''
 
-    def __init__(self, p: Packet):
+    def __init__(self, p: Packet, repo: Path):
         self.p = p
+        self.source = Source(repo)
         self.files = QuoteFiles(p.folder)
         self.blocks = {b['item']: b for b in p.index['blocks']}
         self.releases = {r['label']: r for r in p.index['releases']}
@@ -152,6 +157,8 @@ class Tally:
         self.broken_blocks: list[tuple[str, str, str]] = []  # (block, why, detail): a broken line names the block
         self.spoiled: set[str] = set()  # releases a broken line names, never covered
         self.stray: list[str] = []  # broken rows that name no section, block or bullet
+        self.advances: dict[tuple[str, str], dict] = {}  # (item, artifact) -> a kept ADVANCES row, the first given
+        self.unverified: list[str] = []  # ADVANCES rows settle could not keep; they hold nothing
 
     def named(self, item: str) -> str:
         if item in self.blocks:
@@ -223,6 +230,29 @@ class Tally:
         lines = self.files.lines(BLOCKS) or []
         return any(quote in lines[n - 1] for first, last in self.blocks[item]['lines']
                    for n in range(first, min(last, len(lines)) + 1))
+
+    def advances_row(self, line: str) -> None:
+        '''An ADVANCES row is kept when its item is a bullet in the packet,
+        its source quote is in that bullet's text, its why is given and its
+        artifact is one tracked file. Any other is listed as unverified and
+        holds nothing: it flags no section, names no owner item and leaves
+        its release's coverage as it is.'''
+        row = split_row(line, 5, ADVANCES_QUOTES)
+        item, artifact = (row[1], given(row[2])) if row else ('', '')
+        if not (row is not None and item in self.bullets and given(row[4])
+                and self.source_found(item, unquote(row[3])) and artifact and self.tracked(artifact)):
+            self.unverified.append(line)
+            return
+        self.advances.setdefault((item, artifact), {'release': self.release_of[item], 'item': item,
+                                                    'artifact': artifact, 'line': given(row[4])})
+
+    def tracked(self, artifact: str) -> bool:
+        '''Whether the artifact path is one tracked file in the checkout. A
+        path git refuses, as one outside the repo, is none.'''
+        try:
+            return self.source.tracked_under(artifact) == [artifact]
+        except SetupError:
+            return False
 
     def coverage(self, label: str, line: str) -> None:
         rest = split_row(line, 2)[1]
@@ -301,11 +331,17 @@ class Tally:
         return [i for i in self.blocks if i not in self.answered] + [r for r in self.releases if r not in self.covered]
 
 
-def settle_triage(p: Packet) -> Settled:
-    t = Tally(p)
+def settle_triage(p: Packet, repo: Path) -> Settled:
+    '''Triage: R8.4's fail-safe rules, and the ADVANCES rows a file in the
+    checkout at repo could use. A replay packet prints what it found and no
+    command, and its settled.json is never written (settle).'''
+    t = Tally(p, repo)
+    replay = bool(p.index.get('replay'))
     for line in report_lines(p.report):
         first = (split_row(line, 2) or [''])[0]
-        if first in t.releases:
+        if first.upper() == ADVANCES:
+            t.advances_row(line)
+        elif first in t.releases:
             t.coverage(first, line)
         else:
             t.row(first, line)
@@ -335,6 +371,8 @@ def settle_triage(p: Packet) -> Settled:
            f'report: {len(t.answered)} item(s) answered, {len(t.covered)} of {len(t.releases)} release(s) covered; '
            f'{t.failed} quote(s) not found; {t.unparseable} unparseable line(s); {len(omitted)} left out']
     out += [f'  {n}' for n in t.notes]
+    out += [f'  {ADVANCES} unverified: {line}' for line in t.unverified]
+    out += [f"{ADVANCES} {a['item']} -> {a['artifact']}: {a['line']}" for a in t.advances.values()]
     out += [f'UNSURE or TOUCHES {sid}: ' + '; '.join(dict.fromkeys(t.flags[sid])) for sid in pending]
     if pending:
         out.append(f"pending for the move: {' '.join(pending)}")
@@ -346,18 +384,21 @@ def settle_triage(p: Packet) -> Settled:
              for gid, refs in rebaseline.items()]
     if target or pending:
         steps.append(command(p, 'baseline', 'triaged', '--from', str(p.folder)))
-    if steps:
+    if replay:
+        out.append('replay: no commands, and no settled.json; it records nothing')
+    elif steps:
         out.append('then, in this order (R8.8):')
         out += [f'  {s}' for s in [*steps, command(p, 'baseline', 'stamp'), command(p, 'lint'), CONFORMANCE]]
     else:
         out.append('nothing to record')
-    if index.get('next_through'):
+    if index.get('next_through') and not replay:
         out.append('next range, once these commands are run: '
                    + command(p, 'packets', '--triage', '--through', index['next_through']))
-    saved = {'mode': 'triage', 'triaged_to': target, 'pending': pending, 'reference_only': waiting,
-             'cleared': cleared, 'held': sorted(held, key=order.index), 'advances': [],
-             'rows': {sid: list(dict.fromkeys(t.evidence[sid])) for sid in pending}}
-    return Settled(out, not t.failed and not t.unparseable and not omitted, saved)
+    saved = None if replay else {
+        'mode': 'triage', 'triaged_to': target, 'pending': pending, 'reference_only': waiting, 'cleared': cleared,
+        'held': sorted(held, key=order.index), 'advances': list(t.advances.values()),
+        'rows': {sid: list(dict.fromkeys(t.evidence[sid])) for sid in pending}}
+    return Settled(out, not t.failed and not t.unparseable and not omitted and not t.unverified, saved)
 
 
 # ---- verify and audit (R8.5, R8.6, R8.8) ------------------------------------
@@ -678,15 +719,17 @@ def settle(folder: Path, hold: Iterable[str] = (), repo: Path | None = None) -> 
     `hold` names the sections, or the file, the session leaves for the
     owner: they are held as a discarded correction holds them. A files
     packet's copy is compared with its file in the checkout at repo,
-    REPO by default.'''
+    REPO by default, and a triage's ADVANCES artifacts are looked up there.
+    A replay triage writes no settled.json.'''
     p = read_packet(folder)
     mode = p.index.get('mode')
     hold = tuple(dict.fromkeys(hold))
     if mode == 'triage':
         if hold:
             raise SetupError('--hold goes with a verify, audit or files packet')
-        result = settle_triage(p)
-        (folder / SETTLED).write_text(json.dumps(result.saved, indent=1) + '\n', encoding='utf-8')
+        result = settle_triage(p, repo or REPO)
+        if result.saved is not None:  # a replay records nothing
+            (folder / SETTLED).write_text(json.dumps(result.saved, indent=1) + '\n', encoding='utf-8')
         return result
     if mode in ('verify', 'audit'):
         unknown = [h for h in hold if h not in p.index['sections']]

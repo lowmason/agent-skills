@@ -924,8 +924,8 @@ def test_the_report_is_keyed_by_the_baseline_hash_and_check_writes_only_its_cach
     baseline_sha = report['hashes']['baseline']
     assert path == cache / 'reports' / f'{baseline_sha[:12]}.json'
     assert set(report) == {'generated_at', 'inputs', 'docs', 'hashes', 'lint', 'stale', 'latest_release', 'findings',
-                           'deselected', 'citing', 'llms', 'untriaged', 'releases', 'due', 'at_move', 'errors',
-                           'exit'}
+                           'deselected', 'citing', 'llms', 'untriaged', 'releases', 'due', 'at_move', 'advances',
+                           'errors', 'exit'}
     assert git(repo, 'status', '--porcelain') == ''
     assert written() == [f'reports/{baseline_sha[:12]}.json']
     run_check(repo, cache, fetch=serving(docs_dir))
@@ -1063,3 +1063,20 @@ def test_the_summary_names_each_due_probe_and_each_binary(tmp_path, docs_dir):
                                   now=NOW, fetch=None, binaries=lambda: found)
     assert ('guards: p1, p3 due on 2.1.344 at /a/claude; p1, p3 due on 2.1.345 at /b/claude'
             in check.summary(report, path))
+
+
+def test_the_report_and_summary_list_each_advances_line_waiting(tmp_path, docs_dir):
+    repo = drift_repo(tmp_path / 'repo', docs_dir)
+    code, report, path = run_check(repo, tmp_path / 'cache', docs_dir)
+    assert report['advances'] == []
+    assert 'advances: 0 waiting' in check.summary(report, path)
+    s = state.parse_baseline((repo / state.BASELINE).read_text())
+    s['advances'] = [{'release': '2.1.902', 'item': '2.1.902#2', 'artifact': 'hooks/gate.sh', 'line': 'drop it'},
+                     {'release': '2.1.901', 'item': '2.1.901#1', 'artifact': 'agents/beta.md', 'line': 'use ALPHA_ENV'}]
+    write_tree(repo, {state.BASELINE: state.dump_baseline(s)})
+    again, report, path = run_check(repo, tmp_path / 'cache', docs_dir)
+    assert (again, report['advances']) == (code, s['advances'])
+    lines = check.summary(report, path)
+    at = lines.index('advances: 2 waiting')
+    assert lines[at + 1:at + 3] == ['  2.1.902#2 -> hooks/gate.sh: drop it', '  2.1.901#1 -> agents/beta.md: use ALPHA_ENV']
+    assert lines[at + 3].startswith('audit: ')

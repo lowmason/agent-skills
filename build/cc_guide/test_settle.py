@@ -14,8 +14,8 @@ import packets
 import report_grammar
 import settle
 import state
-from cc_fixtures import (DOCS, FIXTURE_CONFORMANCE, FIXTURE_RELEASE, GUIDE_PATH, MANIFEST_TOML, docs_dir, fixture_repo,  # noqa: F401
-                         fixture_state, git, guide_text, isolated_home, prime_cache, write_tree)
+from cc_fixtures import (CHANGELOG_TEXT, DOCS, FIXTURE_CONFORMANCE, FIXTURE_RELEASE, GUIDE_PATH, MANIFEST_TOML,  # noqa: F401
+                         docs_dir, fixture_repo, fixture_state, git, guide_text, isolated_home, prime_cache, write_tree)
 from lint import CLI
 
 NOW = datetime(2026, 10, 4, 12, 0, tzinfo=timezone.utc)
@@ -1528,3 +1528,87 @@ def test_a_packet_built_on_another_cache_names_it_in_every_command(world, tmp_pa
     default = packets.triage(load(world), tmp_path / 'd', '2.1.901', blocks=True)
     assert json.loads((default / packets.INDEX).read_text())['cache'] == str(state.default_cache().resolve())
     assert not any('--cache' in line for line in settled(default, *rows).lines)
+
+
+# ---- ADVANCES rows (upkeep spec section 2) ----------------------------------
+
+COVERED = ('2.1.901 | none', '2.1.902 | none')
+CRASH = 'ADVANCES | 2.1.902#2 | hooks/gate.sh | "Fixed a crash" | the gate could drop its crash workaround'
+KEPT = {'release': '2.1.902', 'item': '2.1.902#2', 'artifact': 'hooks/gate.sh',
+        'line': 'the gate could drop its crash workaround'}
+
+
+def test_a_verified_advances_row_reaches_settled_json(world, tmp_path):
+    out = triage(world, tmp_path)
+    # a repeated (item, artifact) is kept once
+    result = settled(out, report_grammar.ADVANCES_ROW, CRASH, CRASH.replace('drop its', 'shed its'), *COVERED)
+    saved = json.loads((out / packets.SETTLED).read_text())
+    assert saved['advances'] == [KEPT]
+    assert (saved['triaged_to'], saved['pending']) == ('2.1.902', [])
+    assert 'ADVANCES 2.1.902#2 -> hooks/gate.sh: the gate could drop its crash workaround' in result.lines
+    assert not any(line.startswith(('  ADVANCES unverified', '  unparseable')) for line in result.lines)
+    assert result.lines[1].startswith('report: 0 item(s) answered, 2 of 2 release(s) covered; 0 quote(s) not found')
+    assert result.clean
+
+
+def test_an_advances_row_whose_quote_holds_a_pipe_is_kept(world, tmp_path):
+    latest(world, {'changelog.md': CHANGELOG_TEXT.replace('Fixed a crash in', 'Fixed a crash | in')})
+    out = triage(world, tmp_path)
+    result = settled(out, 'ADVANCES | 2.1.902#2 | hooks/gate.sh | "a crash | in" | why', *COVERED)
+    assert json.loads((out / packets.SETTLED).read_text())['advances'] == [KEPT | {'line': 'why'}]
+    assert result.clean
+
+
+@pytest.mark.parametrize('artifact', ['agents/new.md', 'agents/gone.md', 'hooks', 'hooks/'])
+def test_an_advances_row_naming_an_untracked_file_is_unverified_and_holds_nothing(world, tmp_path, artifact):
+    write_tree(world[0], {'agents/new.md': 'untracked\n'})
+    out = triage(world, tmp_path)
+    row = CRASH.replace('hooks/gate.sh', artifact)
+    result = settled(out, row, *COVERED)
+    saved = json.loads((out / packets.SETTLED).read_text())
+    assert (saved['advances'], saved['pending'], saved['triaged_to'], saved['held']) == ([], [], '2.1.902', [])
+    assert f'  ADVANCES unverified: {row}' in result.lines
+    assert not any(line.startswith(('UNSURE', 'owner', 'pending')) for line in result.lines)
+    assert not result.clean
+
+
+@pytest.mark.parametrize('row', [
+    # the quote is another bullet's
+    'ADVANCES | 2.1.902#2 | hooks/gate.sh | "Changed how" | why',
+    # no quote
+    'ADVANCES | 2.1.902#2 | hooks/gate.sh | - | why',
+    # not a bullet in the packet: a block, a bullet out of range, a release
+    'ADVANCES | B1 | hooks/gate.sh | "Fixed a crash" | why',
+    'ADVANCES | 2.1.902#3 | hooks/gate.sh | "Fixed a crash" | why',
+    'ADVANCES | 2.1.902 | hooks/gate.sh | "Fixed a crash" | why',
+    # no why, and a row with too few fields
+    'ADVANCES | 2.1.902#2 | hooks/gate.sh | "Fixed a crash" | -',
+    'ADVANCES | 2.1.902#2 | hooks/gate.sh',
+])
+def test_an_advances_row_whose_quote_is_missing_is_unverified(world, tmp_path, row):
+    out = triage(world, tmp_path)
+    result = settled(out, row, *COVERED)
+    saved = json.loads((out / packets.SETTLED).read_text())
+    assert (saved['advances'], saved['pending'], saved['triaged_to']) == ([], [], '2.1.902')
+    assert f'  ADVANCES unverified: {row}' in result.lines
+    assert not any(line.startswith(('UNSURE', 'owner', 'pending')) for line in result.lines)
+    assert not result.clean
+
+
+def test_a_replay_packet_settles_with_no_commands(world, tmp_path):
+    '''A replay reads releases triage has read already: its settle prints
+    the rows and the ADVANCES lines it kept, records nothing and writes no
+    settled.json, so `baseline triaged --from` cannot take it.'''
+    repo = world[0]
+    s = state.parse_baseline((repo / state.BASELINE).read_text())
+    s['triaged'] = {'release': '2.1.902', 'date': '2026-10-02'}
+    (repo / state.BASELINE).write_text(state.dump_baseline(s))
+    out = packets.triage(load(world), tmp_path / 'p', None, replay=['2.1.902'])
+    assert json.loads((out / packets.INDEX).read_text())['replay'] is True
+    result = settled(out, CRASH, '2.1.902#1 | TOUCHES | beta.overview | 1 | - | "Changed how" | why',
+                     '2.1.902 | beta.overview')
+    assert 'ADVANCES 2.1.902#2 -> hooks/gate.sh: the gate could drop its crash workaround' in result.lines
+    assert any(line.startswith('UNSURE or TOUCHES beta.overview') for line in result.lines)
+    assert not any(CLI in line or CONFORMANCE in line for line in result.lines)
+    assert not (out / packets.SETTLED).exists()
+    assert result.lines[-1] == 'replay: no commands, and no settled.json; it records nothing'

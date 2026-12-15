@@ -1117,3 +1117,17 @@ def test_cite_refuses_a_file_it_cannot_stamp(docs_dir):
         with pytest.raises(state.SetupError) as err:
             baseline.cite('hooks/gate.sh', text, s)
         assert str(err.value) == message
+
+
+def test_baseline_triaged_stores_each_advances_line_once(docs_dir):
+    one = {'release': '2.1.902', 'item': '2.1.902#2', 'artifact': 'hooks/gate.sh', 'line': 'drop the workaround'}
+    # the same item and artifact with other words is the same line
+    again = one | {'line': 'other words'}
+    other = one | {'artifact': 'agents/beta.md'}
+    s = fixture_state(docs_dir)
+    new = baseline.triaged(s, {'triaged_to': '2.1.902', 'pending': [], 'advances': [one, again]}, LABELS, '2026-12-20')
+    assert new['advances'] == [one] and s['advances'] == []
+    later = baseline.triaged(new, {'triaged_to': '2.1.902', 'pending': [], 'advances': [again, other]}, LABELS,
+                             '2026-12-21')
+    assert later['advances'] == [one, other]
+    assert state.parse_baseline(state.dump_baseline(later))['advances'] == [one, other]

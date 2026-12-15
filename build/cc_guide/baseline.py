@@ -9,7 +9,7 @@ from blocks import SEP, block_hash, cut_page, key_hash, key_names, page_blocks, 
 from docs import is_platform, page_file, parse_llms, version_key
 from guide import (NO_STAMP, anchor_problems, audited_order, checked_order, file_citation, held_sections,
                    reference_label, render_stamp, sections, stamp_bounds, text_hash, with_labels, with_stamp)
-from state import FORMAT, Manifest, SetupError, Snapshot, block_namer, group_terms, no_snapshot, read_utf8
+from state import ADVANCE_KEYS, FORMAT, Manifest, SetupError, Snapshot, block_namer, group_terms, no_snapshot, read_utf8
 
 # R11.1: the July guide (verified at 2.1.219) and the refresh (at 2.1.288),
 # both read at the guide's path before 79ad04f moved it.
@@ -267,8 +267,9 @@ def advance(state: dict, ids, to: str, labels: set[str], day: str) -> dict:
 def triaged(state: dict, settled: dict, labels: set[str], day: str) -> dict:
     '''A settled triage's record (upkeep spec section 2): move the triage
     cursor to its `triaged_to`, dated the day of the triage, and add its
-    pending sections. A `triaged_to` of None keeps the cursor. It never moves
-    the cursor backwards and never touches a section's `checked`.'''
+    pending sections and the `advances` it does not hold yet, one per (item,
+    artifact). A `triaged_to` of None keeps the cursor. It never moves the
+    cursor backwards and never touches a section's `checked`.'''
     ids = settled.get('pending', [])
     known(state, ids)
     to = settled.get('triaged_to')
@@ -282,6 +283,11 @@ def triaged(state: dict, settled: dict, labels: set[str], day: str) -> dict:
         new['triaged'] = {'release': to, 'date': day}
     new['pending'] = [*state['pending'], *(sid for sid in state['sections']
                                            if sid in ids and sid not in state['pending'])]
+    held = {(a['item'], a['artifact']) for a in new['advances']}
+    for a in settled.get('advances', []):
+        if (a['item'], a['artifact']) not in held:
+            held.add((a['item'], a['artifact']))
+            new['advances'].append({key: a[key] for key in ADVANCE_KEYS})
     return new
 
 

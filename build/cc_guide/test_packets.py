@@ -815,3 +815,39 @@ def test_each_range_names_the_next_ranges_through(world, tmp_path):
                               '--through 2.1.904, or all at once with --through 2.1.905')
     i = index(packets.triage(load(world), tmp_path / 'd', '2.1.904', size=2))
     assert ([r['label'] for r in i['releases']], i['next_through']) == (['2.1.903', '2.1.904'], '2.1.905')
+
+
+def test_a_replay_packet_takes_the_named_releases_whatever_the_cursor(world, tmp_path):
+    set_baseline(world, triaged={'release': '2.1.902', 'date': '2026-10-04'})
+    assert packets.triage(load(world), tmp_path / 'none', None) is None
+    i = index(packets.triage(load(world), tmp_path / 'p', None, replay=['2.1.902', '2.1.901', '2.1.902']))
+    assert ([r['label'] for r in i['releases']], i['newest'], i['next_through'], i['replay'], i['blocks']) == (
+        ['2.1.901', '2.1.902'], '2.1.902', None, True, [])
+    assert i['releases'][0]['bullets'][0]['text'] == 'Added `ALPHA_ENV` to the alpha tools'
+    assert index(packets.triage(load(world), tmp_path / 'q', None, replay=['2.1.900']))['replay'] is True
+
+
+def test_a_triage_packet_is_no_replay(world, tmp_path):
+    assert index(packets.triage(load(world), tmp_path / 'p', None))['replay'] is False
+
+
+@pytest.mark.parametrize('through, blocks, replay, message', [
+    (None, False, ['2.1.950'], '--replay 2.1.950: not a release in the newest cached changelog'),
+    ('2.1.902', False, ['2.1.901'], '--replay takes no --through'),
+    (None, True, ['2.1.901'], '--replay takes no --blocks'),
+])
+def test_a_replay_refuses_an_unknown_release_through_and_blocks(world, tmp_path, through, blocks, replay, message):
+    with pytest.raises(state.SetupError) as err:
+        packets.triage(load(world), tmp_path / 'p', through, blocks=blocks, replay=replay)
+    assert str(err.value) == message
+
+
+def test_the_cli_writes_a_replay_packet_only_with_triage(world, monkeypatch, capsys, tmp_path):
+    repo, cache = world
+    monkeypatch.setattr(cli, 'REPO', repo)
+    base = ['--cache', str(cache), 'packets']
+    assert cli.main([*base, '--triage', '--replay', '2.1.901', '--out', str(tmp_path / 'a')], now=NOW) == 0
+    assert ([r['label'] for r in index(tmp_path / 'a')['releases']], index(tmp_path / 'a')['replay']) == (
+        ['2.1.901'], True)
+    assert cli.main([*base, '--audit', '--replay', '2.1.901', '--out', str(tmp_path / 'b')], now=NOW) == 2
+    assert '--replay goes with --triage' in capsys.readouterr().err

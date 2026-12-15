@@ -203,7 +203,8 @@ def release_items(world: World, labels: list[str], sids: list[str]) -> tuple[lis
     return entries, lines + ([] if labels else ['None.', ''])
 
 
-def triage(world: World, out: Path, through: str | None, size: int = RANGE, blocks: bool = False) -> Path | None:
+def triage(world: World, out: Path, through: str | None, size: int = RANGE, blocks: bool = False,
+           replay: list[str] | None = None) -> Path | None:
     '''R8.4 step 1's packet: the guide and every bullet of each release after
     the triage cursor, each untriaged for every section. With `through`,
     only the untriaged releases up to that one. More than `size` of them
@@ -214,7 +215,12 @@ def triage(world: World, out: Path, through: str | None, size: int = RANGE, bloc
     to no release, so they ride in every range, the oldest first, and are
     settled there against the current docs. A missing page needs a manifest
     edit, so with `blocks` it is an owner item whose sections are held.
-    None when nothing is due.'''
+    None when nothing is due. With `replay`, the packet takes the named
+    releases instead, oldest first, whatever the cursor, and its index says
+    `replay`, so its settle prints no command: the ADVANCES recall replay
+    (upkeep spec section 2).'''
+    if replay:
+        return replay_triage(world, out, through, blocks, replay)
     every = untriaged(world.state, world.releases)
     if through is not None and through not in every:
         raise SetupError(f"--through {through}: not an untriaged release ({', '.join(every) or 'none'})")
@@ -231,19 +237,44 @@ def triage(world: World, out: Path, through: str | None, size: int = RANGE, bloc
     held = page_holds(world) if blocks else set()
     if not labels and not found and not pages:
         return None
+    return write_triage(world, out, labels, after[min(size, len(after)) - 1] if after else None, found, held,
+                        [f'missing page {f.page} in group {f.group}: drop or remap it in manifest.toml' for f in pages],
+                        replay=False)
+
+
+def replay_triage(world: World, out: Path, through: str | None, blocks: bool, replay: list[str]) -> Path:
+    '''triage's packet over the named releases, for the ADVANCES recall
+    replay: releases only, each untriaged for every section, as a triage
+    packet holds them.'''
+    if through is not None:
+        raise SetupError('--replay takes no --through')
+    if blocks:
+        raise SetupError('--replay takes no --blocks')
+    known = {r.label for r in world.releases}
+    unknown = [label for label in dict.fromkeys(replay) if label not in known]
+    if unknown:
+        raise SetupError(f"--replay {' '.join(unknown)}: not a release in the newest cached changelog")
+    return write_triage(world, out, sorted(set(replay), key=version_key), None, [], set(), [], replay=True)
+
+
+def write_triage(world: World, out: Path, labels: list[str], next_through: str | None, found: list[Finding],
+                 held: set[str], owner: list[str], replay: bool) -> Path:
+    '''A triage packet over the releases `labels`, oldest first, and the
+    block findings `found`.'''
     order = list(world.state['sections'])
     rel_entries, rel_lines = release_items(world, labels, order)
     block_entries, block_lines = block_items(world, found)
     index = header(world, 'triage') | {
         'newest': labels[-1] if labels else None,
-        'next_through': after[min(size, len(after)) - 1] if after else None,
+        'next_through': next_through,
         'quotes': {'guide': [GUIDE], 'source': [BLOCKS, RELEASES]},
         'groups': {gid: g.sections for gid, g in world.manifest.groups.items()},
         'blocks': block_entries,
         'releases': rel_entries,
         'held': sorted(held, key=order.index),
-        'owner': [f'missing page {f.page} in group {f.group}: drop or remap it in manifest.toml' for f in pages],
+        'owner': owner,
         'reference_only': world.reference_only,
+        'replay': replay,
     }
     return write_packet(world, out, index, {GUIDE: world.guide, BLOCKS: block_lines, RELEASES: rel_lines})
 

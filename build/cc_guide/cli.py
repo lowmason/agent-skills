@@ -80,15 +80,17 @@ Run: uv run python build/cc_guide/cli.py <subcommand>
       export, takes the new bytes. With --head, the release a review read
       the docs at, it refuses when the latest fetch is at another release,
       so docs fetched after the review are never baselined.
-  packets (--triage [--through RELEASE] [--blocks]
+  packets (--triage [--through RELEASE] [--blocks] [--replay RELEASE ...]
            | --verify [ID ...] [--from DIR] | --audit [GROUP]
            | --files [FILE ...]) [--out DIR]
       Write the packets /cc-guide hands its verifier (R6.11), from check
       --worktree's inputs: run check --worktree first, since packets never
       fetch. --triage takes the releases after the triage cursor, and with
       --blocks each block finding whose candidates are not all reference
-      only. --verify and --audit copy their groups' pages to the head
-      release's snapshot, which the verifier greps. --verify with no IDs
+      only. --replay takes the named releases instead, whatever the
+      cursor, for the ADVANCES recall replay: its settle prints no command
+      and writes no settled.json. --verify and --audit copy their groups'
+      pages to the head release's snapshot, which the verifier greps. --verify with no IDs
       takes the sections the settled triage --from names left pending. --audit
       with no group takes the next one to audit. --out
       defaults to a new directory under the cache's packets/, and is refused
@@ -229,6 +231,7 @@ def parser() -> argparse.ArgumentParser:
     mode.add_argument('--files', nargs='*', metavar='FILE')
     k.add_argument('--through', metavar='RELEASE')
     k.add_argument('--blocks', action='store_true')
+    k.add_argument('--replay', nargs='+', metavar='RELEASE')
     k.add_argument('--from', dest='settled', type=Path, metavar='DIR')
     k.add_argument('--out', type=Path)
     sub.add_parser('quotes').add_argument('--in', dest='root', type=Path, required=True)
@@ -480,13 +483,15 @@ def run_packets(args, cache: Path, today: date, now: datetime) -> int:
         raise SetupError('--through goes with --triage')
     if args.blocks and not args.triage:
         raise SetupError('--blocks goes with --triage')
+    if args.replay and not args.triage:
+        raise SetupError('--replay goes with --triage')
     if args.settled and args.verify is None:
         raise SetupError('--from goes with --verify')
     mode = next(m for m in ('triage', 'verify', 'audit', 'files') if getattr(args, m) not in (None, False))
     world = packets.load(Source(REPO), cache, now)
     out = args.out or cache / 'packets' / f"{now.strftime('%Y%m%dT%H%M%S')}-{mode}"
     if mode == 'triage':
-        made = packets.triage(world, out, args.through, blocks=args.blocks)
+        made = packets.triage(world, out, args.through, blocks=args.blocks, replay=args.replay)
         if made is None:
             print('nothing to triage: no untriaged release' + (' and no block finding' if args.blocks else ''))
             return 0

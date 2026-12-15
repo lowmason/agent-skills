@@ -427,6 +427,7 @@ def check(source: Source, cache: Path, *, docs_dir: Path | None, today: date, no
     # R6.3: the due rules always run. The next audit needs only the baseline, so a failed fetch keeps it.
     report['due'] = due
     report['at_move'] = at_move
+    report['advances'] = state['advances']
     report['errors'] = errors
     anything = due['lint'] or (due.get('move') or {}).get('due') or due['unsettled_guards']
     code = 2 if errors else 1 if anything else 0
@@ -472,6 +473,9 @@ def summary(report: dict, path: Path) -> list[str]:
         move = due['move']
         lines.append(f"move: {move['ahead']} release(s) past the reference release {move['reference']}; "
                      f"cap due from {move['due_from']}" + (', due' if move['due'] else ''))
+    advances = report['advances']
+    lines.append(f'advances: {len(advances)} waiting')
+    lines += [f"  {a['item']} -> {a['artifact']}: {a['line']}" for a in advances]
     lines.append(f"audit: next at the move: {report['at_move']['audit']}")
     probes = report['at_move']['probes']
     lines.append('probes at the move: none unsettled' if not probes else
