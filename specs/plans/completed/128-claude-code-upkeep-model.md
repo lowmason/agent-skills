@@ -1,5 +1,7 @@
 # Claude Code upkeep model Implementation Plan
 
+**Status: COMPLETE (2026-12-15)** — executed via subagent-driven-development; deferred items in specs/deferred_items.md, or specs/completed/deferred_items.md once archived
+
 > **For agentic workers:** REQUIRED SUB-SKILL: implement this plan task-by-task via subagent-driven-development (the default) — or executing-plans when your human partner chose inline execution at the handoff. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Pin the Claude Code guide to a reference release that moves at most every 30 days, so that heavy upkeep runs only inside a move, and between moves only cheap reports and the guard probes run.
@@ -103,7 +105,7 @@
   - `reference_only(guide_text: str, tracked_ids: set[str]) -> list[str]`: the guide's section IDs not in `tracked_ids`, in guide order.
   - `read_reference_only(source: Source, manifest: Manifest, guide_text: str) -> list[str]`: reads the citing files and `CONFORMANCE` through `source`, then returns `reference_only(...)`.
 
-- [ ] **Step 1: Write the failing tests** in `build/cc_guide/test_tiers.py`. Build `Citation` values and a small conformance dict inline. Use `cc_fixtures.MANIFEST_TOML` and `cc_fixtures.guide_text()` (sections `alpha.overview`, `alpha.reference`, `beta.overview`, `beta.reference`).
+- [x] **Step 1: Write the failing tests** in `build/cc_guide/test_tiers.py`. Build `Citation` values and a small conformance dict inline. Use `cc_fixtures.MANIFEST_TOML` and `cc_fixtures.guide_text()` (sections `alpha.overview`, `alpha.reference`, `beta.overview`, `beta.reference`).
 
 ```python
 def test_a_section_cited_outside_specs_and_cc_guide_is_tracked():
@@ -130,24 +132,24 @@ def test_reference_only_lists_untracked_sections_in_guide_order():
 
 `manifest()` and `manifest_with_probe()` are local helpers over `parse_manifest(MANIFEST_TOML)`, the second with one `[[probe]]` table appended.
 
-- [ ] **Step 2: Run them and see them fail**
+- [x] **Step 2: Run them and see them fail**
 
 Run: `uv run python build/run_suites.py cc_guide -- test_tiers.py -q`
 Expected: FAIL, `ModuleNotFoundError: No module named 'tiers'`
 
-- [ ] **Step 3: Implement `tiers.py`** with the three functions above. Parse `CONFORMANCE` with `tomllib`. Missing `check`, `exception` or `kinds` keys mean none.
+- [x] **Step 3: Implement `tiers.py`** with the three functions above. Parse `CONFORMANCE` with `tomllib`. Missing `check`, `exception` or `kinds` keys mean none.
 
-- [ ] **Step 4: Run them and see them pass**
+- [x] **Step 4: Run them and see them pass**
 
 Run: `uv run python build/run_suites.py cc_guide -- test_tiers.py -q`
 Expected: 5 passed
 
-- [ ] **Step 5: Check the live list (D1)**
+- [x] **Step 5: Check the live list (D1)**
 
 Run: `cd build/cc_guide && uv run python -c "from pathlib import Path; from state import Source, MANIFEST, parse_manifest; from tiers import read_reference_only; s=Source(Path('../..').resolve()); m=parse_manifest(s.require(MANIFEST)); print(read_reference_only(s, m, s.require(m.guide)))"`
 Expected: exactly these 10, in guide order: `context.overview`, `rules.overview`, `hooks.overview`, `hooks.handlers`, `lean.overview`, `lean.measure`, `lean.caching`, `lean.mcp`, `lean.expensive-ops`, `reading.overview`. Any other list: stop and report it.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add build/cc_guide/tiers.py build/cc_guide/test_tiers.py build/cc_guide/state.py
@@ -170,7 +172,7 @@ git commit -m "feat(cc_guide): compute tracked and reference-only guide sections
   - `baseline.upgrade(raw: dict) -> dict`: from a format-3 dict to format 4, keys in the order above. `reference` = the lowest `checked` by `guide.checked_order`. `triaged` = the highest. `pending` = the sections whose `checked` release is below the highest, in section order. `advances = []`.
   - `cli.py baseline upgrade`: reads `baseline.json` as raw JSON, refuses any format but 3 (exit 2), writes format 4, and prints `reference <r> <d>; triaged <r> <d>; pending <n>`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 # test_baseline.py
@@ -198,29 +200,29 @@ def test_baseline_upgrade_refuses_a_format_4_file(tmp_path): ...  # exit 2, file
 
 `format3` builds a format-3 dict with those `checked` stamps. Update the format-3 dicts written inline in existing tests to format 4.
 
-- [ ] **Step 2: Run them and see them fail**
+- [x] **Step 2: Run them and see them fail**
 
 Run: `uv run python build/run_suites.py cc_guide -- -q -k "upgrade or format_3 or pending_must"`
 Expected: FAIL
 
-- [ ] **Step 3: Implement** `parse_baseline`, `init`, `upgrade` and the subcommand as the Interfaces state. The format error message names `cli.py baseline upgrade` when the format is 3.
+- [x] **Step 3: Implement** `parse_baseline`, `init`, `upgrade` and the subcommand as the Interfaces state. The format error message names `cli.py baseline upgrade` when the format is 3.
 
-- [ ] **Step 4: Run the whole suite**
+- [x] **Step 4: Run the whole suite**
 
 Run: `uv run python build/run_suites.py cc_guide`
 Expected: all pass
 
-- [ ] **Step 5: Migrate the real state.** Re-read it first: a probe run elsewhere may have moved it.
+- [x] **Step 5: Migrate the real state.** Re-read it first: a probe run elsewhere may have moved it.
 
 Run: `git fetch origin && git merge --no-edit origin/main && cli.py baseline upgrade`
 Expected: `reference 2.1.345 2026-12-10; triaged ...; pending ...`. If the reference release is not 2.1.345, stop and report the printed line to the owner.
 
-- [ ] **Step 6: Check the repo**
+- [x] **Step 6: Check the repo**
 
 Run: `cli.py lint && cli.py check --worktree; echo $?`
 Expected: lint clean; check exits 0 or 1, never 2.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add build/cc_guide/state.py build/cc_guide/baseline.py build/cc_guide/cli.py build/cc_guide/baseline.json build/cc_guide/test_*.py
@@ -250,7 +252,7 @@ git commit -m "feat(cc_guide): baseline format 4 with the reference release and 
   - `lint.stamp_problems(guide_text, state, reference_only)` also reports `section <id>: its reference-only label does not match baseline.json; run cli.py baseline stamp`. `lint.lint(...)` gains a `reference_only: list[str]` parameter after `state`.
   - `baseline.stamp(guide_text, state, reference_only) -> str` writes the stamp region and the labels.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 def test_the_stamp_states_the_reference_release_not_the_lowest_checked():
@@ -272,24 +274,24 @@ def test_lint_flags_a_missing_label_on_a_reference_only_section():
     assert any('beta.overview: its reference-only label' in x for x in v)
 ```
 
-- [ ] **Step 2: Run them and see them fail**
+- [x] **Step 2: Run them and see them fail**
 
 Run: `uv run python build/run_suites.py cc_guide -- -q test_guide.py test_lint.py`
 Expected: FAIL
 
-- [ ] **Step 3: Implement** the Interfaces above, and pass `read_reference_only(...)` at each caller of `lint`, `render_stamp` and `baseline.stamp`.
+- [x] **Step 3: Implement** the Interfaces above, and pass `read_reference_only(...)` at each caller of `lint`, `render_stamp` and `baseline.stamp`.
 
-- [ ] **Step 4: Run the whole suite**
+- [x] **Step 4: Run the whole suite**
 
 Run: `uv run python build/run_suites.py cc_guide`
 Expected: all pass
 
-- [ ] **Step 5: Stamp the guide**
+- [x] **Step 5: Stamp the guide**
 
 Run: `cli.py baseline stamp && cli.py lint && git diff --stat specs/guides/`
 Expected: lint clean. The stamp line is unchanged, since no section is held. Ten label lines are added, one under each section that Task 1's Step 5 listed.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add build/cc_guide specs/guides/claude-code-customization-guide.md
@@ -318,7 +320,7 @@ git commit -m "feat(cc_guide): stamp the reference release and label reference-o
   - `probes.run(..., move: bool)`: `chosen = only or (all if force else non-guard probes if move else guards_due(manifest, rows, version))`.
   - Summary lines: `move: <n> release(s) past the reference release <r>; cap due from <date>[, due]`, `audit: next at the move: <group>`, `blocks: ... (for the move)`, `probes at the move: ...`, and `unsettled guard probes: ...` when any.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 def test_a_move_is_due_only_after_the_cap_and_with_a_newer_release():
@@ -346,24 +348,24 @@ def test_a_manifest_with_probe_days_is_refused():
     ...  # SetupError naming 'unknown' or the cadence key
 ```
 
-- [ ] **Step 2: Run them and see them fail**
+- [x] **Step 2: Run them and see them fail**
 
 Run: `uv run python build/run_suites.py cc_guide -- -q test_check.py test_probes.py test_state.py`
 Expected: FAIL
 
-- [ ] **Step 3: Implement** the Interfaces above. Edit `manifest.toml` by hand as the Files list says.
+- [x] **Step 3: Implement** the Interfaces above. Edit `manifest.toml` by hand as the Files list says.
 
-- [ ] **Step 4: Run the whole suite**
+- [x] **Step 4: Run the whole suite**
 
 Run: `uv run python build/run_suites.py cc_guide`
 Expected: all pass
 
-- [ ] **Step 5: Check the live report**
+- [x] **Step 5: Check the live report**
 
 Run: `cli.py check --worktree; echo $?`
 Expected: a line `move: <n> release(s) past the reference release 2.1.345; cap due from 2027-01-09`, an `audit: next at the move:` line, and exit 0. Exit 1 only from a lint violation or the committed `worktree-isolation` DIVERGES row; name which in the report.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add build/cc_guide
@@ -393,7 +395,7 @@ All five readers of per-section `checked` as a triage cursor change in this one 
   - `baseline.triaged(state: dict, settled: dict, labels: set[str], day: str) -> dict`: sets `triaged` to `{settled['triaged_to'], day}`, refusing a move backwards. It appends new `pending` IDs in section order without duplicates. `cli.py baseline triaged --from DIR` reads `DIR/settled.json`.
   - `packets.verify` with `--from` takes its IDs from the settled `pending`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 def test_untriaged_lists_the_releases_after_the_cursor():
@@ -419,24 +421,24 @@ def test_baseline_triaged_moves_the_cursor_and_adds_pending():
 def test_baseline_triaged_refuses_to_move_the_cursor_backwards(): ...
 ```
 
-- [ ] **Step 2: Run them and see them fail**
+- [x] **Step 2: Run them and see them fail**
 
 Run: `uv run python build/run_suites.py cc_guide -- -q test_check.py test_packets.py test_settle.py test_baseline.py`
 Expected: FAIL
 
-- [ ] **Step 3: Implement** the Interfaces above. Update the existing triage tests whose expected output named `advance` or `verify:`.
+- [x] **Step 3: Implement** the Interfaces above. Update the existing triage tests whose expected output named `advance` or `verify:`.
 
-- [ ] **Step 4: Run the whole suite**
+- [x] **Step 4: Run the whole suite**
 
 Run: `uv run python build/run_suites.py cc_guide`
 Expected: all pass
 
-- [ ] **Step 5: Check the live report**
+- [x] **Step 5: Check the live report**
 
 Run: `cli.py check --worktree`
 Expected: a `changelog:` line counting the releases after the cursor.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add build/cc_guide
@@ -459,7 +461,7 @@ git commit -m "feat(cc_guide): triage moves its cursor and records sections pend
   - `packets --verify` with no IDs and no `--from` takes the tracked IDs in `state['pending']`; it refuses with `nothing pending` when there are none. With no `--from`, the index's `advance_to` is the head release.
   - `packets --audit` with no group builds `next_audit(...)`'s group and no longer refuses on a timer.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 def test_a_move_sets_the_reference_and_advances_tracked_sections():
@@ -484,19 +486,19 @@ def test_verify_without_from_advances_to_the_head(...): ...
 def test_audit_with_no_group_takes_the_rotation_group_without_a_timer(...): ...
 ```
 
-- [ ] **Step 2: Run them and see them fail**
+- [x] **Step 2: Run them and see them fail**
 
 Run: `uv run python build/run_suites.py cc_guide -- -q test_baseline.py test_packets.py`
 Expected: FAIL
 
-- [ ] **Step 3: Implement** the Interfaces above.
+- [x] **Step 3: Implement** the Interfaces above.
 
-- [ ] **Step 4: Run the whole suite**
+- [x] **Step 4: Run the whole suite**
 
 Run: `uv run python build/run_suites.py cc_guide`
 Expected: all pass
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add build/cc_guide
@@ -519,7 +521,7 @@ git commit -m "feat(cc_guide): baseline move closes a move, even with held secti
   - `check(..., binaries: Callable[[], list[Candidate]] = lambda: [])`: `report['due']['guards'] = due_guards(...)`, which never changes the exit.
   - Summary line `guards: none due`, or `guards: <ids> due on <version> at <path>` for each entry.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 def test_newest_binaries_takes_the_path_claude_and_the_newest_bundle(tmp_path):
@@ -533,24 +535,24 @@ def test_no_binary_found_means_no_guard_due(...):
     ...  # check with binaries=lambda: []: report['due']['guards'] == [], exit 0, no error
 ```
 
-- [ ] **Step 2: Run them and see them fail**
+- [x] **Step 2: Run them and see them fail**
 
 Run: `uv run python build/run_suites.py cc_guide -- -q test_probes.py test_check.py`
 Expected: FAIL
 
-- [ ] **Step 3: Implement** the Interfaces above. `run_check` passes `lambda: newest_binaries(os.environ.get('PATH', ''), Path.home())`.
+- [x] **Step 3: Implement** the Interfaces above. `run_check` passes `lambda: newest_binaries(os.environ.get('PATH', ''), Path.home())`.
 
-- [ ] **Step 4: Run the whole suite**
+- [x] **Step 4: Run the whole suite**
 
 Run: `uv run python build/run_suites.py cc_guide`
 Expected: all pass
 
-- [ ] **Step 5: Check the live report**
+- [x] **Step 5: Check the live report**
 
 Run: `cli.py check --worktree | grep '^guards:'`
 Expected: a `guards:` line. It names `worktree-isolation` due on 2.1.345 while that probe's DIVERGES row stands, or `none due` once a later PASS row exists.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add build/cc_guide
@@ -579,7 +581,7 @@ git commit -m "feat(cc_guide): guard probes come due on each new binary"
   - `report['advances']` = `state['advances']`. Summary: `advances: <n> waiting`, then one indented line per entry: `<item> -> <artifact>: <line>`.
   - `packets --triage --replay R ...` builds a triage packet over the named releases, whatever the cursor, with `index['replay'] = True`. Its settle prints the rows and the `ADVANCES` lines it kept, and no commands.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 def test_an_advances_row_parses_and_is_not_a_header_row():
@@ -594,24 +596,24 @@ def test_baseline_triaged_stores_each_advances_line_once(): ...
 def test_a_replay_packet_settles_with_no_commands(...): ...
 ```
 
-- [ ] **Step 2: Run them and see them fail**
+- [x] **Step 2: Run them and see them fail**
 
 Run: `uv run python build/run_suites.py cc_guide -- -q test_report_grammar.py test_settle.py test_skill_files.py`
 Expected: FAIL. `test_the_skill_and_the_verifier_state_the_report_formats_settle_parses` fails for the new form too.
 
-- [ ] **Step 3: Apply the copy patch**
+- [x] **Step 3: Apply the copy patch**
 
 Run: `git apply --check specs/plans/128-copy-advances.patch && git apply specs/plans/128-copy-advances.patch`
 Expected: no output. If `--check` fails, stop: re-cut the patch against the current tree, and the owner approves the re-cut patch before the task goes on.
 
-- [ ] **Step 4: Implement** the Interfaces above.
+- [x] **Step 4: Implement** the Interfaces above.
 
-- [ ] **Step 5: Run the whole suite**
+- [x] **Step 5: Run the whole suite**
 
 Run: `uv run python build/run_suites.py cc_guide`
 Expected: all pass
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add build/cc_guide .claude/agents/cc-guide-verifier.md .claude/skills/cc-guide/references/formats.md
@@ -626,25 +628,25 @@ git commit -m "feat(cc_guide): the ADVANCES verdict, its settle checks and a rep
 **Interfaces:**
 - Consumes: `packets --triage --replay` and its settle (Task 8), the verifier contract (Task 8)
 
-- [ ] **Step 1: Confirm the replay set.** For each of 2.1.293, 2.1.304 and 2.1.345, find the commit that changed a file here because of that release, with `git log --oneline -S '<release>' -- agents hooks skills .claude rules`, and the release bullet behind it. The record names: 2.1.293, the `haiku` alias moving to Haiku 5.5 (agent model pins); 2.1.304, `--strict-mcp-config` needed for tool-free `claude -p` runs (micro-test isolation); 2.1.345, `$(git …)` now running in a worktree (`c90952c`, `d8025b2`, the worktree skills). Write the release, the bullet and the artifact path for each into the findings file. A release with no such commit is replaced by another one found the same way, and the file says so.
+- [x] **Step 1: Confirm the replay set.** For each of 2.1.293, 2.1.304 and 2.1.345, find the commit that changed a file here because of that release, with `git log --oneline -S '<release>' -- agents hooks skills .claude rules`, and the release bullet behind it. The record names: 2.1.293, the `haiku` alias moving to Haiku 5.5 (agent model pins); 2.1.304, `--strict-mcp-config` needed for tool-free `claude -p` runs (micro-test isolation); 2.1.345, `$(git …)` now running in a worktree (`c90952c`, `d8025b2`, the worktree skills). Write the release, the bullet and the artifact path for each into the findings file. A release with no such commit is replaced by another one found the same way, and the file says so.
 
-- [ ] **Step 2: Build the packet** on a fresh docs fetch.
+- [x] **Step 2: Build the packet** on a fresh docs fetch.
 
 Run: `git fetch origin && git merge --no-edit origin/main && cli.py check --worktree >/dev/null; cli.py packets --triage --replay 2.1.293 2.1.304 2.1.345`
 Expected: a packet directory path.
 
-- [ ] **Step 3: Dispatch one verifier** (about $0.05 to $0.20): the Agent tool, subagent type `cc-guide-verifier`, `model: sonnet`, prompt `Mode: triage. Packet: <absolute packet directory>. Read its index.json first, then follow your contract and return only the report.` Save its reply unchanged as `report.md` in the packet with the Write tool. If the agent ran in the background, take its reply from the task's handback record, never a summary.
+- [x] **Step 3: Dispatch one verifier** (about $0.05 to $0.20): the Agent tool, subagent type `cc-guide-verifier`, `model: sonnet`, prompt `Mode: triage. Packet: <absolute packet directory>. Read its index.json first, then follow your contract and return only the report.` Save its reply unchanged as `report.md` in the packet with the Write tool. If the agent ran in the background, take its reply from the task's handback record, never a summary.
 
-- [ ] **Step 4: Settle**
+- [x] **Step 4: Settle**
 
 Run: `cli.py settle <packet>`
 Expected: no commands, and one kept `ADVANCES` line for each bullet the verifier tied to a file.
 
-- [ ] **Step 5: Score and record.** A hit is a kept `ADVANCES` line on the Step 1 bullet that names the Step 1 artifact or a file in the same skill or agent. Write the hits, the misses with the verifier's rows for them, the settle output's counts, and the cost into the findings file. Quote no docs text there.
+- [x] **Step 5: Score and record.** A hit is a kept `ADVANCES` line on the Step 1 bullet that names the Step 1 artifact or a file in the same skill or agent. Write the hits, the misses with the verifier's rows for them, the settle output's counts, and the cost into the findings file. Quote no docs text there.
 
-- [ ] **Step 6: Apply the bar.** 2 or 3 hits: go on. Fewer: stop, and show the owner the findings file before Task 10.
+- [x] **Step 6: Apply the bar.** 2 or 3 hits: go on. Fewer: stop, and show the owner the findings file before Task 10.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add specs/findings/advances-recall-replay.md
@@ -663,7 +665,7 @@ git commit -m "docs(findings): ADVANCES recall replay over three past releases"
 - Consumes: the report keys of Tasks 4, 5, 7 and 8
 - Produces: `due_message(report, today, limit=LIMIT) -> str | None`. Its parts, in order and joined by ` · ` after `cc-guide`: the lint count when lint > 0; `<n> releases past <reference> (cap <due_from>)`, with `, move due` inside the brackets when due, when `ahead > 0`; `triage due: <n> releases` when the changelog batch is due; `<n> ADVANCES waiting` when any; `guard probes due on <version>` for each guard entry. Then ` → /cc-guide`. None when no part applies. No docs-block count, no audit part and no Codex part.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 def test_the_notice_states_the_distance_the_cap_advances_and_guards():
@@ -677,24 +679,24 @@ def test_the_notice_is_none_at_the_reference_release_with_nothing_waiting(): ...
 def test_check_reads_no_agy_stamp(): ...
 ```
 
-- [ ] **Step 2: Run them and see them fail**
+- [x] **Step 2: Run them and see them fail**
 
 Run: `uv run python build/run_suites.py cc_guide -- -q test_notice.py test_cli_versions.py`
 Expected: FAIL
 
-- [ ] **Step 3: Implement** the Interfaces above. Rewrite the workflow's header comment to say that the job fails only on a passed cap, a guard probe's DIVERGES or ERROR row with no later PASS, a lint violation, or an error. Change no trigger or pin.
+- [x] **Step 3: Implement** the Interfaces above. Rewrite the workflow's header comment to say that the job fails only on a passed cap, a guard probe's DIVERGES or ERROR row with no later PASS, a lint violation, or an error. Change no trigger or pin.
 
-- [ ] **Step 4: Run the suites**
+- [x] **Step 4: Run the suites**
 
 Run: `uv run python build/run_suites.py cc_guide && (cd build && uv run --with pytest --with pyyaml python -m pytest -q test_commit_lints.py)`
 Expected: all pass
 
-- [ ] **Step 5: Check the live notice**
+- [x] **Step 5: Check the live notice**
 
 Run: `cli.py check --worktree --hook >/dev/null; cat ~/.cache/agent-skills/cc-guide/notice.json`
 Expected: a message that starts `cc-guide · ` and names the releases past 2.1.345, with no `docs block` and no `codex` part.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add build/cc_guide .github/workflows/cc-guide-drift.yml
@@ -712,27 +714,27 @@ git commit -m "feat(cc_guide): the notice reports the move, ADVANCES and guard p
 **Interfaces:**
 - Consumes: every command name Tasks 2 to 8 produce. The patch names `baseline upgrade`, `baseline triaged --from`, `baseline move --to [--hold]`, `packets --triage --blocks`, `packets --verify` with no IDs, `packets --audit` with no group, `probes --move`, and the `guards:` summary line.
 
-- [ ] **Step 1: Check that the patch's command names match the code**
+- [x] **Step 1: Check that the patch's command names match the code**
 
 Run: `cli.py baseline --help; cli.py packets --help; cli.py probes --help`
 Expected: `upgrade`, `triaged`, `move`, `--blocks`, `--replay` and `--move` all appear. A name that differs: stop, re-cut the patch, and the owner approves it.
 
-- [ ] **Step 2: Apply the copy patch**
+- [x] **Step 2: Apply the copy patch**
 
 Run: `git apply --check specs/plans/128-copy-docs.patch && git apply specs/plans/128-copy-docs.patch`
 Expected: no output. If `--check` fails, stop: re-cut the patch, and the owner approves the re-cut patch before the task goes on.
 
-- [ ] **Step 3: Run every gate**
+- [x] **Step 3: Run every gate**
 
 Run: `uv run python build/run_suites.py cc_guide && uv run --with pyyaml python build/check_conformance.py && cli.py lint && bash build/run_commit_lints.sh`
 Expected: all pass, lint clean, and the commit-lint runner ends with no failure.
 
-- [ ] **Step 4: Check the spec's Done-when list**
+- [x] **Step 4: Check the spec's Done-when list**
 
 Run: `cli.py check --worktree; echo $?`
 Expected: a `move:` line with the cap date, a `guards:` line, an `advances:` line, a `changelog:` line keyed on the cursor, no verify, files or audit item marked due, and exit 0, or 1 only from the committed guard DIVERGES row.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add .claude/skills/cc-guide/SKILL.md CLAUDE.md build/CLAUDE.md README.md

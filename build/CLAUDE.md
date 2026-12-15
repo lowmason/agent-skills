@@ -103,7 +103,7 @@ the same change.
 `cc_guide/` holds two tools for `specs/guides/claude-code-customization-guide.md`.
 `conformance.toml` is the register `check_conformance.py` reads. The rest is
 the drift detector (`specs/completed/claude-code-drift-automation-spec.md`,
-as `specs/claude-code-upkeep-model.md` amends it): `manifest.toml`
+as `specs/completed/claude-code-upkeep-model.md` amends it): `manifest.toml`
 is the owner's configuration, `baseline.json` its state, written only by
 `cli.py baseline`, and `cli.py --help` lists the subcommands. The state holds
 the reference release (the guide's stamp line, with the date of the last

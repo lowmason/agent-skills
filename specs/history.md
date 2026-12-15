@@ -1327,3 +1327,13 @@ Differences from the design:
 
 Closed earlier deferred items:
 - "Watch the Proportion check's \"cut it before you save it\" wording" (plan 73 final review) (deferred by 73-reviewer-and-planning-contract).
+
+## 128-claude-code-upkeep-model — 2026-12-15
+Plan: specs/plans/completed/128-claude-code-upkeep-model.md · Spec: specs/completed/claude-code-upkeep-model.md (retired)
+
+Differences from the design:
+- Ruling (Task 6): a `verify` with named IDs and no `--from` does not advance a section, and the head release applies only to a pending-sourced verify — a spot check must not advance a section, and the literal reading breaks existing `test_settle` tests — a spot-check verify needs an explicit advance later if wrong.
+- Deviation (Task 9): the ADVANCES replay confirmed 1 of 2 releases, below the plan's bar of 2 of 3. The owner delegated the call and the run went on. Source: specs/findings/advances-recall-replay.md.
+- Deviation (Task 11): `build/CLAUDE.md` was reflowed to 199 lines after the copy patch took it to 212, over the guide's 200-line target. Source: plan, Task 11.
+- Deviation (final review): `guards_due` uses the last row per probe, `baseline move` keeps ADVANCES rows newer than its target, and the audit packet reaches back to the group's lowest `checked` release (`9b27eb6`). Source: final review.
+- Deferred: 3 items. Source: specs/deferred_items.md, § 128-claude-code-upkeep-model.
