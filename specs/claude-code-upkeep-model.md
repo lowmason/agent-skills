@@ -1,6 +1,7 @@
 # Claude Code upkeep: a pinned reference release
 
-**Status:** DRAFT (2026-12-14), for the owner's spec review. Next skill: writing-plans, in a fresh session.
+**Status:** APPROVED (2026-12-14) by the owner at spec review, as written. Next skill: writing-plans, in a fresh
+session.
 **Changes:** `build/cc_guide/` (manifest, check, notice, packets, settle, probes), `.claude/skills/cc-guide/`,
 `.claude/agents/cc-guide-verifier.md`, `.github/workflows/cc-guide-drift.yml`, the guide's section labels,
 `README.md` (upkeep rows) and `CLAUDE.md` (Commands).
@@ -52,7 +53,7 @@ Terms used below:
 8. **Held items at a move:** the move sets the reference release fully, and the stamp line names what is held below
    it (section 4).
 
-The owner flagged "Notice and CI" in the playback without saying what to change. See Open for the owner.
+The owner flagged "Notice and CI" in the playback, then approved section 6 with the spec.
 
 ## Goals
 
@@ -212,7 +213,7 @@ shows the new reference release.
   ahead of the reference release. The reference release does not move, and the next move treats them as current.
 - The other seven probes leave the weekly cadence and run only at a move (step 5).
 
-### 6. The notice and CI (sender's proposal, open for the owner)
+### 6. The notice and CI (sender's proposal, approved with the spec)
 
 - The session-start notice says: how many releases the changelog head is ahead of the reference release, the date the
   cap falls due, how many `ADVANCES` lines wait, and any guard probes due with their binary. It no longer counts
@@ -240,7 +241,7 @@ The design record is retired, so this spec records the changes. Each is the owne
 | Decision | Was | Now |
 |---|---|---|
 | 7, weekly triage | A weekly triage pass whose `TOUCHES` sections are verified, or held back from advancing | Weekly triage stays. Its `TOUCHES` and `UNSURE` sections become pending for the move, and it gains `ADVANCES` |
-| 8, the trigger | The notice counts every due item | The notice reports the distance to the reference release, the cap, `ADVANCES` and guard probes. CI fails only on cap, guard or error (open for the owner) |
+| 8, the trigger | The notice counts every due item | The notice reports the distance to the reference release, the cap, `ADVANCES` and guard probes. CI fails only on cap, guard or error |
 | 11, the monthly audit | One group every 30 days | One group at each move. With the cap, still about monthly |
 
 Decisions 1 (per-file stamps), 6 (stamps key on releases), 12 and 13 (nothing committed), and 15 (probes name their
@@ -248,8 +249,8 @@ binary) stay as they are. Stamps are read only at a move.
 
 ## Open for the owner
 
-- **Notice and CI.** The owner flagged this part in the playback without saying what to change. Section 6 holds the
-  sender's proposal until the owner says otherwise at spec review.
+- **Notice and CI.** Resolved. The owner flagged this part in the playback without saying what to change, then
+  approved the spec as written (2026-12-14), so section 6 stands.
 
 ## Left to the builder
 
