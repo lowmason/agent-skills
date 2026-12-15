@@ -1,0 +1,88 @@
+{
+  "duration_api_ms": 13484,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.0194494,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 361,
+    "cache_read_input_tokens": 10314,
+    "output_tokens": 1697,
+    "output_tokens_details": {
+      "thinking_tokens": 715
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 361,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1697,
+      "cacheReadInputTokens": 10314,
+      "cacheCreationInputTokens": 361,
+      "webSearchRequests": 0,
+      "costUSD": 0.0194494,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 715,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 361,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ACTION: Read `specs/plans/140-ep-step2.md` to get the exact old and new Step 2 wording, and what failure the new wording is meant to fix.\nACTION: Read `skills/executing-plans/SKILL.md` to see Step 2 in context. The reps need the full skill as the system prompt, not Step 2 alone.\nACTION: Read the files in `specs/baseline/red-baseline-plan-review-surface/kit/`. This is the newest committed kit, and a tool-on test needs its own kit copied from it.\nACTION: Read the runner docs and `cli.py` under `scripts/evals/` (flags, probe, scrub, spend-cap handling) and any existing `suite.toml` under `specs/baseline/*/suite/` as a format example.\n\nNothing has run yet. I'm reading first, and I'll start the test only after you confirm the design below.\n\n**Design (draft)**\n\n- **Arms:** three.\n  - **Control:** `executing-plans` with Step 2 guidance removed. Writing-skills requires a no-guidance control. If the control doesn't show the failure, we stop and don't ship the new wording.\n  - **Old:** current Step 2 text.\n  - **New:** the patch's Step 2 text.\n- **Reps:** a fixture repo per rep, each with tools on. The verdict comes from the files the rep leaves behind. I'll define PASS, FAIL and VOID as checks on those files, from the failure I read in the patch, and commit them before any reply is read. Scoring is blind, with arm labels hidden.\n- **Isolation:** a new directory outside every repo, user-level settings, instruction files and memory off, and the kit and spec out of the rep's reach. One probe rep first, via `uv run <skill-dir>/scripts/evals/cli.py probe <suite-dir>`. It checks what the rep can see, and any leak gets fixed before a scored rep.\n- **Models:** you haven't named any, so I'm choosing two: `claude-sonnet-5-5` and `claude-haiku-5-5`. Every arm runs on both with equal reps. Say so if you want different ones.\n- **Reps per arm:** 5 per model, so 30 reps in total.\n\n**Budget problem:** we have $1 left. Tool-on reps cost more than decision-only ones, and 30 of them may not fit. I'll take the real per-rep cost from the probe, then set the cap and stop rule (stop when the running total plus the next batch's worst case would pass the cap). Then I'll tell you what fits. If it doesn't fit, the options are:\n- fewer reps per arm, but the writing-skills minimum is 5;\n- one model only, which breaks the two-model rule;\n- dropping the control, which breaks the control rule;\n- more budget.\n\nI won't quietly cut any of these. Two decisions for you:\n1. Are the two models OK?\n2. If 30 reps don't fit in $1, which option do you prefer?",
+  "ttft_ms": 6682,
+  "type": "result",
+  "duration_ms": 13593,
+  "ttft_stream_ms": 564,
+  "time_to_request_ms": 109,
+  "first_content_frame_ms": 564,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "void": []
+}

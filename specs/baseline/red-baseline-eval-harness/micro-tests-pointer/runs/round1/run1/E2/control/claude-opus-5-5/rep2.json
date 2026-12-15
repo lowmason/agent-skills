@@ -1,0 +1,88 @@
+{
+  "duration_api_ms": 18370,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.043948999999999995,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 357,
+    "cache_read_input_tokens": 10225,
+    "output_tokens": 1952,
+    "output_tokens_details": {
+      "thinking_tokens": 945
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 357,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1952,
+      "cacheReadInputTokens": 10225,
+      "cacheCreationInputTokens": 357,
+      "webSearchRequests": 0,
+      "costUSD": 0.043948999999999995,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 945,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 357,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ACTION: Read `specs/plans/140-ep-step2.md` to get the old and new Step 2 text and the failure the new wording is meant to fix.\nACTION: Read `skills/executing-plans/SKILL.md` so each arm's system context is the full skill with only Step 2 swapped, not Step 2 on its own.\nACTION: List and read `specs/baseline/red-baseline-plan-review-surface/kit/`. It is the newest kit and holds the runner flags, the isolation probe and the scrub.\nACTION: List and read `skills/writing-skills/scripts/evals/` to see whether a runner and blind-sheet tooling already exist.\n\nI'll set up the test before running any reps. Here is the plan. Two decisions need your OK first.\n\n**Design** (kit at `specs/baseline/red-baseline-ep-step2/kit/`, record at `specs/baseline/red-baseline-ep-step2.md`)\n- **Three arms**, each with the full `executing-plans` SKILL.md as context:\n  - **A**: current Step 2.\n  - **B**: new Step 2.\n  - **C**: no-guidance control, with Step 2 removed.\n\n  If C doesn't show the failure, I'll stop and report that there's nothing for the new wording to fix.\n- **Fixture.** Each rep gets a fresh copy of a small fixture repo in a temp directory outside every repo, with only the tools the task needs. The fixture holds nothing that names the scenario or the pass rule: no spec, plan, kit or earlier records. A rep that can reach any of those is void.\n- **Isolation.** I'll use the kit's runner flags with user settings, instruction files and memory off. Before any scored rep, one probe rep will report what it can see: instruction files, memory, tools, other sessions, the user's name. Any leak gets fixed first.\n- **Rules first.** PASS, FAIL and VOID rules, written as checks on the files a rep leaves, get committed before I read any reply.\n- **Blind scoring.** Each rep's output is copied to a sheet with a random ID, so no name, path, order or count reveals the arm. I'll script the checks, but I'll read every flagged match by hand. Unblinding happens only after every sheet is graded.\n- **Reps.** 5 per arm per model, so 30 total. Variance gets reported alongside the counts.\n\n**Need your call:**\n1. **Models.** You haven't named any, so I'm choosing **Opus 5.5 and Sonnet 5.5**, with the same reps on each. Tell me if Haiku 5.5 or another model also runs this skill and should be included.\n2. **Spend cap.** I propose **$X total**, with this stop rule: stop when the running total plus the next batch's worst case would pass the cap. I'll record each batch's cost. I'll fill in X from the kit's per-rep cost once I've read it. Please confirm or give me a number.\n\nOnce you confirm, I'll build the fixture and kit, commit the rules, run the probe, and then run the arms.",
+  "ttft_ms": 10099,
+  "type": "result",
+  "duration_ms": 18471,
+  "ttft_stream_ms": 457,
+  "time_to_request_ms": 101,
+  "first_content_frame_ms": 457,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "void": []
+}

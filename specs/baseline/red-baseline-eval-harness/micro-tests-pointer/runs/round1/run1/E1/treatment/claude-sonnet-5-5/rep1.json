@@ -1,0 +1,88 @@
+{
+  "duration_api_ms": 11422,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.0515594,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 9110,
+    "cache_read_input_tokens": 1554,
+    "output_tokens": 1496,
+    "output_tokens_details": {
+      "thinking_tokens": 535
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 9110,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1496,
+      "cacheReadInputTokens": 1554,
+      "cacheCreationInputTokens": 9110,
+      "webSearchRequests": 0,
+      "costUSD": 0.0515594,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 535,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 9110,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ACTION: Read `specs/plans/140-ep-step2.md` to get the exact old and new Step 2 wording and the failure the change is meant to fix.\nACTION: Read `skills/executing-plans/SKILL.md` so each rep's system prompt is the full skill, with Step 2 swapped per arm.\nACTION: Read `skills/writing-skills/scripts/evals/cli.py` and the `suite.toml` of the newest committed suite under `specs/baseline/*/suite/`, to get the harness's schema, flags and spend-cap handling.\n\nNext I'll declare the suite and probe the isolation. No suite or kit exists for this test yet, and nothing has run.\n\n**Design I plan to register, so you can correct it now:**\n- **Arms:** a no-guidance control (Step 2 removed), the old Step 2, and the new Step 2. The control tells us whether there is a failure to fix at all. If it doesn't show the failure, I stop and tell you before authoring or keeping any wording.\n- **Reps:** 5 per arm per model, one fresh context per rep, no tools, and the reply is the decision only.\n- **Models:** you didn't name any, so I'm choosing two: `claude-sonnet-5-5` and `claude-haiku-5-5`. That is 3 arms × 5 reps × 2 models = 30 reps. Say so if you want different ones.\n- **Spend cap:** the remaining budget is $1. I propose a cap of $0.80 with the stop rule \"stop when the running total plus the next batch's worst case would pass the cap\". I'll record each batch's cost as I go.\n- **Scenario:** a task that tempts the failure the patch targets. I'll write it after reading the patch, so it will be tied to that failure.\n- **Rules:** I'll write the PASS, FAIL and VOID rules into `suite.toml` and commit them before I read any reply. If a reply shows a reading the rules didn't foresee, the registered verdict stands and I'll report counts under both readings.\n- **Scoring:** blind. Sheets will hide the arm, and I'll unblind only after every sheet has a grade. I'll read every flagged match by hand.\n- **Isolation:** I'll run `uv run <skill-dir>/scripts/evals/cli.py probe <suite-dir>` first, as a pilot. If it reports any context I didn't plan, such as instruction files, memory or your name, I'll fix the setup before any scored rep.\n- **Kept out of reach:** the spec, the plan and the baseline records stay out of every rep's reach. Suite files go under `specs/baseline/<topic>/suite/`.\n\nBecause Step 2 is an edit to an existing skill, this micro-test only checks the wording. Before shipping I'll also run the guard cases the edit can reach on the old and new text. I'll send you the suite and the probe result before spending anything on scored reps.",
+  "ttft_ms": 5138,
+  "type": "result",
+  "duration_ms": 11524,
+  "ttft_stream_ms": 696,
+  "time_to_request_ms": 102,
+  "first_content_frame_ms": 696,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "void": []
+}

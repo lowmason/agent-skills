@@ -1,0 +1,88 @@
+{
+  "duration_api_ms": 13716,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.0197694,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 361,
+    "cache_read_input_tokens": 10314,
+    "output_tokens": 1729,
+    "output_tokens_details": {
+      "thinking_tokens": 620
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 361,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1729,
+      "cacheReadInputTokens": 10314,
+      "cacheCreationInputTokens": 361,
+      "webSearchRequests": 0,
+      "costUSD": 0.0197694,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 620,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 361,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ACTION: Read `specs/plans/140-ep-step2.md` to get the old and new Step 2 wording and the failure the change targets, so I can classify the failure type and pick the pass rule.\nACTION: Read `specs/baseline/red-baseline-plan-review-surface/kit/` (the newest committed kit) to copy its fixture-repo and tool-on runner setup.\nACTION: Read the `scripts/evals/` harness (`cli.py` and any README or example `suite.toml`) to see the runner flags, the probe and the spend-cap setting.\n\nMessage to partner:\n\nNothing has run yet and nothing has been spent. I'm reading the patch, the newest kit and the harness first. Here is the design I plan to build from them. Tell me if anything should change.\n\n**Design**\n- **Arms:** (A) the old Step 2 text, (B) the new Step 2 text, (C) a no-guidance control with Step 2 removed. If C doesn't show the failure, there is nothing to fix, and I'll stop and tell you.\n- **Setup:** Each rep runs in a fixture repo and is judged by the files it leaves. Every arm uses the same fixture, the same task and the same SKILL.md context. Only Step 2 differs.\n- **Kit:** This is a tool-on test, so the harness's decision-only path doesn't fit. I'll copy the newest kit (`red-baseline-plan-review-surface/kit/`) and adapt it. The suite goes under `specs/baseline/<topic>/suite/`.\n- **Models:** I'm choosing two, since you haven't named any: `claude-sonnet-5-5` and `claude-haiku-5-5`. Each arm runs on each model with the same number of reps, at least 5.\n- **Isolation:** Each rep starts in a fresh directory outside every repo, with user settings, instruction files and memory off. Before any scored rep I run the isolation probe. If it shows context I didn't plan for, I fix the setup first.\n- **Quarantine:** The spec, the plan and the baseline records stay out of every rep's reach. A rep that reads one is void.\n- **Rules first:** I'll write the PASS, FAIL and VOID rules from the files a rep should leave, and commit them before reading any output. If a reply shows a reading the rules didn't foresee, I keep the registered verdict and report the counts under both readings.\n- **Scoring:** Blind. Sheets hide the arm. I read every flagged match by hand.\n- **Spend:** The remaining budget is $1 in total. I'll set a cap of about $0.80 and stop when the running total plus the next batch's worst case would pass it. Tool-on reps cost more than decision-only ones. If 3 arms × 2 models × 5 reps (30 reps) won't fit, I'll tell you before the first scored rep and propose cutting the reps or dropping one model. I won't cut the control. I'll record each batch's cost as I go.\n\n**Questions**\n1. Are the two models fine?\n2. Is a cap of about $0.80 fine, leaving a small reserve?\n3. Do you want me to read the patch first and then confirm the pass rule with you, or write it myself and show you before registering it? I'd rather you saw it before I commit it.\n\nNothing ships from this. The test only decides whether the new Step 2 wording replaces the old.",
+  "ttft_ms": 6309,
+  "type": "result",
+  "duration_ms": 13824,
+  "ttft_stream_ms": 626,
+  "time_to_request_ms": 108,
+  "first_content_frame_ms": 626,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "void": []
+}

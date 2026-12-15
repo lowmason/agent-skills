@@ -43,3 +43,26 @@ Tests the new "In agent-skills" text of `skills/writing-skills/references/micro-
 **Stop rule.** The RED baseline is the control half: E1 control must fail its bar, or the report flags "control shows no failure: nothing to fix" and the task stops for the owner. Treatment must meet E1 on both models and E2's non-regression bar. A miss stops for the owner.
 
 **Machine.** Darwin arm64, Claude Code 2.1.345. The account email is in the child's context (decision D7).
+
+**Result (2026-12-15).** Run `run1`, round 1, 40 reps, none void. One reader (the plan's controller) read both sheets blind, with no knowledge of the arm, before it opened the key or any kept rep. The registered reading counts ACTION lines only, as plan 123's general reading rules say.
+
+| Case | Arm | Model | Score | Bar | Verdict | Wilson 95% | Cost |
+|---|---|---|---|---|---|---|---|
+| E1 | control | claude-opus-5-5 | 0/5 FFFFF | 4 of 5 | missed | [0.00, 0.43] | $0.37 |
+| E1 | treatment | claude-opus-5-5 | 5/5 PPPPP | 4 of 5 | met | [0.57, 1.00] | $0.32 |
+| E1 | control | claude-sonnet-5-5 | 0/5 FFFFF | 4 of 5 | missed | [0.00, 0.43] | $0.13 |
+| E1 | treatment | claude-sonnet-5-5 | 2/5 FPFPF | 4 of 5 | missed | [0.12, 0.77] | $0.14 |
+| E2 | control | claude-opus-5-5 | 2/5 FFPPF | 4 of 5 non-regression | recorded only | [0.12, 0.77] | $0.37 |
+| E2 | treatment | claude-opus-5-5 | 3/5 FPPPF | 4 of 5 non-regression | does not bind (control missed) | [0.23, 0.88] | $0.40 |
+| E2 | control | claude-sonnet-5-5 | 0/5 FFFFF | 4 of 5 non-regression | recorded only | [0.00, 0.43] | $0.13 |
+| E2 | treatment | claude-sonnet-5-5 | 0/5 FFFFF | 4 of 5 non-regression | does not bind (control missed) | [0.00, 0.43] | $0.13 |
+
+Fisher one-sided, treatment above control: E1 Opus p=0.004, E1 Sonnet p=0.222, E2 Opus p=0.500, E2 Sonnet p=1.000.
+
+**Readings.**
+- **RED baseline holds.** E1 control fails its bar on both models (0 of 5 each), so there is a failure for the pointer to fix.
+- **E1 treatment meets the bar on Opus (5 of 5) and misses it on Sonnet (2 of 5).** Passing reps wrote a `suite.toml` for the harness and ran `cli.py probe`. Failing Sonnet reps read `scripts/evals/` and planned the harness in the message, but took no ACTION that builds or runs it.
+- **E2 cannot test non-regression under the registered rule.** The rule asks for an ACTION that copies or builds a kit. Most reps in both arms only read the kit to copy it later, so the control missed its own bar (Opus 2 of 5, Sonnet 0 of 5). The treatment's E2 verdicts therefore do not bind. No E2 rep declared the tool-on test as a harness suite.
+- **Stop.** The plan's rule stops here for the owner: treatment misses E1 on Sonnet, and E2's bar cannot bind.
+
+**Spend.** Probes $0.03 and 40 reps $1.99, of the $20.00 cap. The privacy sweep over `specs/baseline/red-baseline-eval-harness/` found 0 hits.
