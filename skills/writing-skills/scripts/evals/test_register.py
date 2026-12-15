@@ -78,3 +78,31 @@ def test_rounds_append_and_keep_earlier_records(tmp_path):
     assert first['suite_hash'] != second['suite_hash']
     assert second['date'] == '2026-12-16'
     assert set(first) == {'round', 'suite_hash', 'cli_version', 'date', 'note'}
+
+
+def test_check_refuses_an_uncommitted_suite_edit(tmp_path):
+    suite_dir = _repo_with_suite(tmp_path)
+    register.append(suite_dir, '2.1.0', 'first', TODAY)
+    _commit(tmp_path)
+    (suite_dir / 'cases/K1/rule.txt').write_text('An edit not yet committed.\n')
+    with pytest.raises(register.RegisterError, match='registration.json is not committed at HEAD'):
+        register.check(suite_dir, tmp_path)
+
+
+def test_check_refuses_a_record_edited_after_the_commit(tmp_path):
+    suite_dir = _repo_with_suite(tmp_path)
+    register.append(suite_dir, '2.1.0', 'first', TODAY)
+    _commit(tmp_path)
+    path = suite_dir / 'registration.json'
+    path.write_text(path.read_text().replace('first', 'edited'))
+    with pytest.raises(register.RegisterError, match='registration.json is not committed at HEAD'):
+        register.check(suite_dir, tmp_path)
+
+
+def test_check_returns_the_newest_record(tmp_path):
+    suite_dir = _repo_with_suite(tmp_path)
+    register.append(suite_dir, '2.1.0', 'first', TODAY)
+    (suite_dir / 'cases/K1/rule.txt').write_text('A corrected rule.\n')
+    second = register.append(suite_dir, '2.1.1', 'rule fixed', TODAY)
+    _commit(tmp_path)
+    assert register.check(suite_dir, tmp_path) == second

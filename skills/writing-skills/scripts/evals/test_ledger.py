@@ -51,3 +51,9 @@ def test_a_changed_cap_is_logged(scratch):
     assert data['entries'][-1]['command'] == 'cap 1.0 -> 2.0'
     assert data['entries'][-1]['cost_usd'] == 0
     assert book.spent() == pytest.approx(0.25)
+
+
+def test_a_batch_that_reaches_the_cap_exactly_is_allowed():
+    book = ledger.Ledger('demo', 1.00)
+    book.add('probe', 0.60)
+    book.check(0.40, 'run')
