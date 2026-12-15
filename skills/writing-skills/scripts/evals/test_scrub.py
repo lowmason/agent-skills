@@ -137,7 +137,7 @@ def test_null_origin_at_any_depth_is_not_void():
     assert scrub.void_reasons(_bent(deep=[{'a': {'origin': None}}])) == []
 
 
-@pytest.mark.parametrize('key', sorted(scrub.DROP_KEYS))
+@pytest.mark.parametrize('key', ['origin', 'session_id', 'uuid', 'credential_expires_at'])
 def test_each_drop_key_goes_at_top_and_nested(key, fake_home):
     raw = _bent(**{key: None, 'nested': [{'inner': {key: 'v', 'keep': 1}}]})
     kept = scrub.keep(raw, RUN, PAIRS)
@@ -165,7 +165,7 @@ def test_each_identity_form_becomes_its_token(fake_home):
     assert scrub.scrub_text(text, RUN, ALL_PAIRS) == '<USER-EMAIL>, <USER-EMAIL-LOCAL>; (<USER-NAME>) $USER.'
 
 
-@pytest.mark.parametrize('text', ['xpexample', 'pexample9', 'Pat Examples', '1Pat Example'])
+@pytest.mark.parametrize('text', ['xpexample', 'pexample9', 'Pat Examples', '1Pat Example', 'patXexample'])
 def test_each_side_of_a_longer_word_is_kept(text, fake_home):
     assert scrub.scrub_text(text, RUN, ALL_PAIRS) == text
 
