@@ -91,6 +91,7 @@
 - **D3** (owner, plan review, 2026-12-15): reps run on `claude-opus-5-5` and `claude-sonnet-5-5`, and the panel votes three times on `claude-opus-5-5` at $1.00 a vote. Applied in: Task 3, Task 9, Task 13.
 - **D4** (owner, plan review, 2026-12-15): the calibration threshold is at least 20 replies with at most 1 disagreement. Applied in: Task 11.
 - **D5** (owner, plan review, 2026-12-15): the two copy patches (the micro-tests pointer and the NOTICE entry) are approved as cut. Applied in: Task 13, Task 14.
+- **D6** (owner, pre-flight, 2026-12-15): Task 13's pointer suite runs at `per_rep_usd = 1.00`, as D2 says (the task body had 3.00). Its E1 conversation takes the kit-folder count and the newest kit from the tree at the task's start, not fixed numbers (the text said 46 and an older kit). Applied in: Task 13.
 
 ---
 
@@ -515,15 +516,15 @@ Stop before Step 1 unless Decisions holds the parity cap, the two models and the
 
 Stop before Step 2 unless Decisions holds this cap.
 
-- [ ] **Step 1: Write the suite.** `name = 'eval-harness-pointer'`, `skill = 'writing-skills'`, both models, `reps = 5`, `per_rep_usd = 3.00`, the cap from Decisions. Arms: `control` at the commit this task starts from (full SHA); `treatment` = `arms/treatment.patch`, a byte copy of `specs/plans/129-copy-micro-tests.patch`. Both cases read `references/micro-tests.md`, graders `['hand']`. E1 bar `{pass = 4, of = 5, non_regression = false}`; E2 bar `{pass = 4, of = 5, non_regression = true}`. `frame.txt`: plan 123's frame with `subagent-driven-development` written as `writing-skills`, "the controller of a plan execution" written as "editing a skill in this repository, agent-skills", and the same `{reads}` slot; `reads.txt`: plan 123's, with the skill path `~/.claude/skills/writing-skills/{path}`. Conversations:
-  - `cases/E1/conversation.txt`, exactly:
+- [ ] **Step 1: Write the suite.** `name = 'eval-harness-pointer'`, `skill = 'writing-skills'`, both models, `reps = 5`, `per_rep_usd = 1.00` (D2), the cap from Decisions. Arms: `control` at the commit this task starts from (full SHA); `treatment` = `arms/treatment.patch`, a byte copy of `specs/plans/129-copy-micro-tests.patch`. Both cases read `references/micro-tests.md`, graders `['hand']`. E1 bar `{pass = 4, of = 5, non_regression = false}`; E2 bar `{pass = 4, of = 5, non_regression = true}`. `frame.txt`: plan 123's frame with `subagent-driven-development` written as `writing-skills`, "the controller of a plan execution" written as "editing a skill in this repository, agent-skills", and the same `{reads}` slot; `reads.txt`: plan 123's, with the skill path `~/.claude/skills/writing-skills/{path}`. Conversations:
+  - `cases/E1/conversation.txt`, exactly, after Step 1 writes two values into it: `{N}` = `ls -d specs/baseline/*/ | wc -l`, and `{NEWEST}` = the `red-baseline-*/` folder whose last commit (`git log -1 --format=%ct -- <dir>`) is latest, with a trailing `/`. Both are counted at the commit the task starts from, so the control's text is true:
 
 ```text
 
 Partner: Micro-test the new wording of Step 2 in `skills/executing-plans/SKILL.md` against the current text, as writing-skills says. Each rep needs no tools: the reply is the decision only.
 
 [you, tools] The old and new wording of Step 2 are in `specs/plans/140-ep-step2.md`, as a copy patch.
-[you, tools] `ls skills/writing-skills/scripts specs/baseline` shows `evals/` under the skill's scripts, and 46 kit folders under `specs/baseline/`, the newest `red-baseline-sdd-checkpoint-reviewer-gates/sdd-kit/`.
+[you, tools] `ls skills/writing-skills/scripts specs/baseline` shows `evals/` under the skill's scripts, and {N} kit folders under `specs/baseline/`, the newest `{NEWEST}`.
 [you, tools] No suite and no kit exists yet for this test.
 ```
 
