@@ -14,7 +14,7 @@ from graders import panel, sheets
 
 CLI = '1.0.0 (Claude Code)'
 NEW_CLI = '1.1.0 (Claude Code)'
-DATE = '2026-12-15'
+DATE = '2026-01-02'
 REGRESSION = Path(__file__).resolve().parents[4] / 'specs' / 'baseline' / 'regression.toml'
 
 
@@ -181,6 +181,9 @@ def test_calibrate_command_prints_and_refuses(tmp_path, make_suite, monkeypatch,
     assert cli.main(argv) == 0
     assert 'n=20 agreements=18 meets=False' in capsys.readouterr().out
     assert json.loads((s.dir / 'cases' / 'K1' / calibrate.CALIBRATION_FILE).read_text())['cli_version'] == CLI
-    (panel_dir / panel.VERDICTS_FILE).unlink()
+    path = panel_dir / panel.VERDICTS_FILE
+    verdicts = json.loads(path.read_text())
+    verdicts.pop('000005')
+    path.write_text(json.dumps(verdicts))
     assert cli.main(argv) == 2
     assert capsys.readouterr().err.startswith('refused:')
