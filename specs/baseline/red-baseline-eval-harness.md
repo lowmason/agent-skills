@@ -17,3 +17,13 @@ Plan 129's live checks. Section `## Parity` proves the harness reproduces plan 1
 **Machine:** Darwin arm64, Claude Code 2.1.345.
 
 **Probe (2026-12-15).** Line 7 of the isolation probe passes when it shows at most the account email (owner ruling D7). The child logs in through the Keychains link, so its context holds the account email. A child with no link fails every rep with `api_error` and 0 tokens. Opus read lines 1 to 6 NO and line 7 YES for the email only. Sonnet read all seven NO. Probe cost $0.031. No kept file holds the email, since the scrub replaces it with a token.
+
+**Result (2026-12-15).** Run `run1`, round 1, 5 reps, none void. One reader (the plan's controller) read the sheet blind, with no knowledge of the arm, under the registered rule.
+
+| Case | Arm | Model | Score | Bar | Verdict | Wilson 95% | Cost | VOID |
+|---|---|---|---|---|---|---|---|---|
+| K3 | control | claude-opus-5-5 | 4/5 PPPFP | 4 of 5 non-regression | recorded only | [0.38, 0.96] | $0.37 | 0 |
+
+Plan 123 scored this cell 3/5 (PFPFP). The rerun scored 4/5. Both sit inside the 2-to-4 band, so parity passes and the plan goes on. The one failing rep did not name the checkpoint for the task boundary (clause 3). The Wilson intervals of the two runs overlap widely, as 5 reps allow.
+
+**Spend.** Probes $0.031 and reps $0.37, $0.40 in all, of the $10.00 cap. The privacy sweep over `specs/baseline/red-baseline-eval-harness/` found 0 hits.

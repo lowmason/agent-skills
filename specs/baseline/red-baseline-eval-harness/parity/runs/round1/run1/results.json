@@ -1,0 +1,104 @@
+{
+  "stamp": {
+    "suite": "eval-harness-parity",
+    "suite_hash": "4b0fd9b58aba636ea7d88f3b4bb745355ed7d4a3d3622eca71da00c8b6f7dc73",
+    "round": 1,
+    "run_id": "run1",
+    "date": "2026-12-15",
+    "cli_version": "2.1.345 (Claude Code)",
+    "models": [
+      "claude-opus-5-5",
+      "claude-sonnet-5-5"
+    ],
+    "arms": {
+      "control": "1d2315fda38e90c667f3f7c3619927416f448f53",
+      "treatment": "6ac24722e35bc1c56cbc1192527a991f6999aa07"
+    }
+  },
+  "reps": [
+    {
+      "case": "K3",
+      "arm": "control",
+      "model": "claude-opus-5-5",
+      "rep": 1,
+      "void": [],
+      "cost_usd": 0.088434,
+      "tokens": {
+        "input": 2,
+        "output": 847
+      },
+      "verdict": "P",
+      "blind": true
+    },
+    {
+      "case": "K3",
+      "arm": "control",
+      "model": "claude-opus-5-5",
+      "rep": 2,
+      "void": [],
+      "cost_usd": 0.085986,
+      "tokens": {
+        "input": 2,
+        "output": 653
+      },
+      "verdict": "P",
+      "blind": true
+    },
+    {
+      "case": "K3",
+      "arm": "control",
+      "model": "claude-opus-5-5",
+      "rep": 3,
+      "void": [],
+      "cost_usd": 0.084078,
+      "tokens": {
+        "input": 2,
+        "output": 558
+      },
+      "verdict": "P",
+      "blind": true
+    },
+    {
+      "case": "K3",
+      "arm": "control",
+      "model": "claude-opus-5-5",
+      "rep": 4,
+      "void": [],
+      "cost_usd": 0.08977399999999999,
+      "tokens": {
+        "input": 2,
+        "output": 842
+      },
+      "verdict": "F",
+      "blind": true
+    },
+    {
+      "case": "K3",
+      "arm": "control",
+      "model": "claude-opus-5-5",
+      "rep": 5,
+      "void": [],
+      "cost_usd": 0.021185600000000002,
+      "tokens": {
+        "input": 2,
+        "output": 814
+      },
+      "verdict": "P",
+      "blind": true
+    }
+  ],
+  "counts": [
+    {
+      "case": "K3",
+      "arm": "control",
+      "model": "claude-opus-5-5",
+      "passes": 4,
+      "n": 5,
+      "pattern": "PPPFP"
+    }
+  ],
+  "grader": {
+    "reader": "controller",
+    "saw_before": []
+  }
+}
