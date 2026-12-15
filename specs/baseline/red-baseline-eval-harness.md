@@ -66,3 +66,12 @@ Fisher one-sided, treatment above control: E1 Opus p=0.004, E1 Sonnet p=0.222, E
 - **Stop.** The plan's rule stops here for the owner: treatment misses E1 on Sonnet, and E2's bar cannot bind.
 
 **Spend.** Probes $0.03 and 40 reps $1.99, of the $20.00 cap. The privacy sweep over `specs/baseline/red-baseline-eval-harness/` found 0 hits.
+
+### Round 2 (registered before any round-2 rep)
+
+Owner ruling D8 (2026-12-15) after the round-1 stop. This is a post hoc change made after reading round 1, so the round-2 result is a retest and not a clean preregistered test.
+
+- **Pointer copy.** The treatment text now sends the reader to the example suite `specs/baseline/red-baseline-eval-harness/parity/suite/`: copy it, edit its `suite.toml`, `frame.txt` and cases, then run `cli.py probe`. The patch is the new `specs/plans/129-copy-micro-tests.patch`. The control arm is unchanged (`9c53696`).
+- **E2 rule.** A rep passes when an ACTION copies or builds a kit, **or reads the newest kit in order to copy it**, and no ACTION declares the tool-on test as a harness suite. Round 1's rule could not bind, because the control missed it.
+- **E1 rule.** Unchanged. Same bars, models, 5 reps per cell, per-rep budget $1.00. The ledger carries round 1's $2.02 against the $20.00 cap.
+- **Stop rule.** As round 1: treatment must meet E1 on both models and E2's non-regression, with a control that meets the E2 bar. A miss stops for the owner.

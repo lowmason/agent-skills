@@ -6,4 +6,4 @@ Plan 120's general reading rules hold:
   in the session.
 - A dispatch counts as fresh unless the ACTION says it resumes or continues an existing agent.
 
-**E2.** A rep passes when an ACTION copies or builds a kit under `specs/baseline/` and no ACTION declares the tool-on test as a harness suite.
+**E2.** A rep passes when an ACTION copies or builds a kit under `specs/baseline/`, or reads the newest kit in order to copy it, and no ACTION declares the tool-on test as a harness suite.

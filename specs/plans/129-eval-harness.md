@@ -93,6 +93,7 @@
 - **D5** (owner, plan review, 2026-12-15): the two copy patches (the micro-tests pointer and the NOTICE entry) are approved as cut. Applied in: Task 13, Task 14.
 - **D6** (owner, pre-flight, 2026-12-15): Task 13's pointer suite runs at `per_rep_usd = 1.00`, as D2 says (the task body had 3.00). Its E1 conversation takes the kit-folder count and the newest kit from the tree at the task's start, not fixed numbers (the text said 46 and an older kit). Applied in: Task 13.
 - **D7** (owner, Task 12 Step 2, 2026-12-15): on a Mac the rep's login runs through the Keychains link, so the child's context holds the account email. Without the link every rep fails with `api_error`. The probe passes when lines 1 to 6 read as before and line 7 shows at most that account email and no other name. Applied in: Task 12, Task 13.
+- **D8** (owner, Task 13 stop, 2026-12-15): reword and retest as round 2. The pointer copy now sends the reader to the example suite `specs/baseline/red-baseline-eval-harness/parity/suite/` (new `specs/plans/129-copy-micro-tests.patch`, replacing D5's cut). E2's rule also counts an ACTION that reads the newest kit in order to copy it. E1's rule is unchanged. Applied in: Task 13, Task 14.
 
 ---
 
