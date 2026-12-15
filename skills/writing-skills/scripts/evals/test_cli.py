@@ -351,3 +351,20 @@ def test_a_leak_in_one_pooled_rep_keeps_the_others(repo, tmp_path, monkeypatch, 
     monkeypatch.setattr(runner, 'run_one', real)
     assert cli.main(['run', str(suite_dir), *ONE_CELL, '--into', 'run1', '--reps', '1']) == 0
     assert _kept(repo)[-1] == f'round1/run1/K1/control/{OPUS}/rep5.json'
+
+
+def test_into_keeps_the_grades_of_an_earlier_batch(repo):
+    suite_dir = _register(repo)
+    assert cli.main(['run', str(suite_dir), *ONE_CELL, '--reps', '1']) == 0
+    path = repo / 'runs/round1/run1/results.json'
+    graded = json.loads(path.read_text())
+    graded['reps'][0].update({'verdict': 'P', 'blind': True, 'alt': {'strict': 'F'}})
+    graded['counts'] = [{'case': 'K1', 'arm': 'control', 'model': OPUS, 'passes': 1, 'n': 1, 'pattern': 'P'}]
+    graded['grader'] = {'reader': 'ann', 'saw_before': []}
+    path.write_text(json.dumps(graded))
+    assert cli.main(['run', str(suite_dir), *ONE_CELL, '--into', 'run1', '--reps', '1']) == 0
+    data = json.loads(path.read_text())
+    first, second = data['reps']
+    assert (first['verdict'], first['blind'], first['alt']) == ('P', True, {'strict': 'F'})
+    assert second['verdict'] is None and 'blind' not in second
+    assert data['counts'] == graded['counts'] and data['grader'] == graded['grader']

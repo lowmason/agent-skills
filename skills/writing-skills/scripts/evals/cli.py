@@ -199,14 +199,24 @@ def _kept_reps(run_root: Path) -> list[tuple[tuple[str, str, str, int], dict]]:
     return sorted(found, key=lambda item: item[0])
 
 
+GRADE_KEYS = ('verdict', 'blind', 'alt')
+
+
 def _write_results(run_root: Path, stamp: dict) -> None:
+    """Rebuild the reps from the kept files. A rep already in results.json keeps its grade, and so do the other sections."""
     path = run_root / RESULTS_FILE
-    if path.exists():
-        stamp = json.loads(path.read_text())['stamp']
-    reps = [{'case': case, 'arm': arm, 'model': model, 'rep': number, 'void': kept.get('void', []),
-             'cost_usd': kept.get(COST_KEY, 0), 'tokens': _tokens(kept), 'verdict': None}
-            for (case, arm, model, number), kept in _kept_reps(run_root)]
-    path.write_text(json.dumps({'stamp': stamp, 'reps': reps}, indent=2) + '\n')
+    earlier = json.loads(path.read_text()) if path.exists() else {}
+    stamp = earlier.get('stamp', stamp)
+    graded = {(r['case'], r['arm'], r['model'], r['rep']): r for r in earlier.get('reps', [])}
+    reps = []
+    for place, kept in _kept_reps(run_root):
+        case, arm, model, number = place
+        rep = {'case': case, 'arm': arm, 'model': model, 'rep': number, 'void': kept.get('void', []),
+               'cost_usd': kept.get(COST_KEY, 0), 'tokens': _tokens(kept), 'verdict': None}
+        rep.update({key: graded[place][key] for key in GRADE_KEYS if key in graded.get(place, {})})
+        reps.append(rep)
+    sections = {key: value for key, value in earlier.items() if key not in ('stamp', 'reps')}
+    path.write_text(json.dumps({'stamp': stamp, 'reps': reps, **sections}, indent=2) + '\n')
 
 
 def cmd_run(s: suite.Suite, args) -> int:
