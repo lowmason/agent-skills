@@ -807,12 +807,34 @@ def test_packets_with_nothing_to_triage_exits_zero_and_writes_nothing(world, cap
     block finding is no packet, and exit 0.'''
     repo, cache, _ = world
     s = state.parse_baseline((repo / state.BASELINE).read_text())
-    for section in s['sections'].values():
-        section['checked'] = {'release': '2.1.902', 'date': '2026-10-04'}
+    s['triaged'] = {'release': '2.1.902', 'date': '2026-10-04'}
     (repo / state.BASELINE).write_text(state.dump_baseline(s))
     assert main(cache, 'packets', '--triage') == 0
+    assert capsys.readouterr() == ('nothing to triage: no untriaged release\n', '')
+    assert main(cache, 'packets', '--triage', '--blocks') == 0
     assert capsys.readouterr() == ('nothing to triage: no untriaged release and no block finding\n', '')
     assert not (cache / 'packets').exists()
+    assert main(cache, 'packets', '--audit', '--blocks') == 2
+    assert capsys.readouterr() == ('', 'cc-guide: --blocks goes with --triage\n')
+
+
+def test_baseline_triaged_from_a_settled_triage_writes_only_the_cursor_and_pending(world, tmp_path, capsys):
+    repo, cache, _ = world
+    before = load(repo)
+    folder = tmp_path / 'settled'
+    folder.mkdir()
+    (folder / 'settled.json').write_text(json.dumps(
+        {'mode': 'triage', 'triaged_to': '2.1.902', 'pending': ['beta.overview'], 'reference_only': [],
+         'cleared': [], 'held': [], 'advances': [], 'rows': {}}))
+    assert main(cache, 'baseline', 'triaged', '--from', str(folder), today=date(2026, 10, 4)) == 0
+    assert capsys.readouterr().out == f'updated {state.BASELINE}\n'
+    after = load(repo)
+    assert dirty(repo) == [state.BASELINE]
+    assert changed_fields(before, after) == set()
+    assert (after['triaged'], after['pending']) == ({'release': '2.1.902', 'date': '2026-10-04'}, ['beta.overview'])
+    assert main(cache, 'baseline', 'triaged', '--from', str(tmp_path / 'nope')) == 2
+    assert capsys.readouterr() == ('', f"cc-guide: {tmp_path / 'nope' / 'settled.json'}: not found; run settle on "
+                                       'the triage packet first\n')
 
 
 def test_add_writes_only_the_new_entry_and_lint_passes_with_no_stamp(world, capsys):

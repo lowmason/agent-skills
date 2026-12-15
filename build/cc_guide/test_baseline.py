@@ -325,6 +325,43 @@ def test_advance_sets_checked_on_the_day_of_the_check(docs_dir):
     assert str(err.value) == 'unknown section IDs: beta.zzz'
 
 
+LABELS = {'2.1.900', '2.1.901', '2.1.902'}
+
+
+def test_baseline_triaged_moves_the_cursor_and_adds_pending(docs_dir):
+    s = fixture_state(docs_dir)
+    s['pending'] = ['beta.reference']
+    new = baseline.triaged(s, {'triaged_to': '2.1.902', 'pending': ['beta.overview', 'alpha.overview'],
+                               'advances': []}, LABELS, '2026-12-20')
+    assert new['triaged'] == {'release': '2.1.902', 'date': '2026-12-20'}
+    # the held order stays, and new IDs follow in section order
+    assert new['pending'] == ['beta.reference', 'alpha.overview', 'beta.overview']
+    assert new['sections'] == s['sections'] and new['reference'] == s['reference']
+    assert s['pending'] == ['beta.reference'] and s['triaged']['release'] == '2.1.900'
+    again = baseline.triaged(new, {'triaged_to': '2.1.902', 'pending': ['alpha.overview', 'alpha.overview']},
+                             LABELS, '2026-12-21')
+    assert again['pending'] == new['pending'] and again['triaged'] == {'release': '2.1.902', 'date': '2026-12-21'}
+
+
+def test_baseline_triaged_with_no_target_keeps_the_cursor_and_adds_pending(docs_dir):
+    s = fixture_state(docs_dir)
+    new = baseline.triaged(s, {'triaged_to': None, 'pending': ['beta.overview']}, LABELS, '2026-12-20')
+    assert (new['triaged'], new['pending']) == (s['triaged'], ['beta.overview'])
+
+
+def test_baseline_triaged_refuses_to_move_the_cursor_backwards(docs_dir):
+    s = baseline.triaged(fixture_state(docs_dir), {'triaged_to': '2.1.902', 'pending': []}, LABELS, '2026-12-20')
+    with pytest.raises(state.SetupError) as err:
+        baseline.triaged(s, {'triaged_to': '2.1.901', 'pending': []}, LABELS, '2026-12-21')
+    assert str(err.value) == '2.1.901 is older than the triage cursor 2.1.902'
+    with pytest.raises(state.SetupError) as err:
+        baseline.triaged(s, {'triaged_to': '2.1.950', 'pending': []}, LABELS, '2026-12-21')
+    assert str(err.value) == '2.1.950 is not a release in the newest cached changelog'
+    with pytest.raises(state.SetupError) as err:
+        baseline.triaged(s, {'triaged_to': '2.1.902', 'pending': ['beta.zzz']}, LABELS, '2026-12-21')
+    assert str(err.value) == 'unknown section IDs: beta.zzz'
+
+
 def test_audited_sets_audited_and_checked_for_the_groups_sections(docs_dir):
     s = fixture_state(docs_dir)
     done = baseline.audited(s, MANIFEST, 'alpha', '2.1.902', '2026-10-04')

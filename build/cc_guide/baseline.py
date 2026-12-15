@@ -264,6 +264,27 @@ def advance(state: dict, ids, to: str, labels: set[str], day: str) -> dict:
     return new
 
 
+def triaged(state: dict, settled: dict, labels: set[str], day: str) -> dict:
+    '''A settled triage's record (upkeep spec section 2): move the triage
+    cursor to its `triaged_to`, dated the day of the triage, and add its
+    pending sections. A `triaged_to` of None keeps the cursor. It never moves
+    the cursor backwards and never touches a section's `checked`.'''
+    ids = settled.get('pending', [])
+    known(state, ids)
+    to = settled.get('triaged_to')
+    new = copy.deepcopy(state)
+    if to is not None:
+        if to not in labels:
+            raise SetupError(f'{to} is not a release in the newest cached changelog')
+        cursor = state['triaged']['release']
+        if version_key(to) < version_key(cursor):
+            raise SetupError(f'{to} is older than the triage cursor {cursor}')
+        new['triaged'] = {'release': to, 'date': day}
+    new['pending'] = [*state['pending'], *(sid for sid in state['sections']
+                                           if sid in ids and sid not in state['pending'])]
+    return new
+
+
 def audited(state: dict, manifest: Manifest, group: str, release: str, day: str) -> dict:
     '''R7 audited: set `audited` for the group's sections to the current
     release and day, and advance their `checked` to it, never backwards.'''

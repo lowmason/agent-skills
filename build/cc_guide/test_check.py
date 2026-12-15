@@ -17,7 +17,8 @@ import check
 import docs
 import state
 from cc_fixtures import (DOCS, ENV_PAGE, FIXTURE_CONFORMANCE, GUIDE_PATH, MANIFEST_TOML, docs_dir, drift_repo,  # noqa: F401
-                         fixture_snapshot, fixture_state, git, guide_text, isolated_home, prime_cache, write_tree)
+                         fixture_repo, fixture_snapshot, fixture_state, git, guide_text, isolated_home, prime_cache,
+                         write_tree)
 
 MANIFEST = state.parse_manifest(MANIFEST_TOML)
 TERMS = state.group_terms(MANIFEST, guide_text())
@@ -139,13 +140,18 @@ def test_editing_one_row_flags_only_the_groups_whose_terms_match_it(docs_dir):
         ('alpha', 'changed', f'env-vars › {ENV} › `ALPHA_ENV`', ['alpha.reference'])]
 
 
-def test_each_section_lists_the_releases_after_its_checked_oldest_first(docs_dir):
+def test_untriaged_lists_the_releases_after_the_cursor():
+    s = {'triaged': {'release': '2.1.900', 'date': '2026-09-02'}}
+    assert check.untriaged(s, releases('2.1.902', '2.1.901', '2.1.900')) == ['2.1.901', '2.1.902']
+    s['triaged']['release'] = '2.1.902'
+    assert check.untriaged(s, releases('2.1.902', '2.1.901', '2.1.900')) == []
+
+
+def test_untriaged_reads_the_cursor_not_any_sections_checked(docs_dir):
     s = fixture_state(docs_dir)
-    s['sections']['beta.reference']['checked']['release'] = '2.1.901'
+    s['triaged'] = {'release': '2.1.901', 'date': '2026-09-20'}
     releases = docs.parse_changelog(DOCS['changelog.md'])
-    pending = check.untriaged(s, releases)
-    assert pending['alpha.overview'] == ['2.1.901', '2.1.902']
-    assert pending['beta.reference'] == ['2.1.902']
+    assert check.untriaged(s, releases) == ['2.1.902']
     notes = check.release_notes(releases, {'2.1.901', '2.1.902'}, TERMS)
     assert list(notes) == ['2.1.901', '2.1.902']
     assert notes['2.1.902']['bullets'] == [
@@ -155,30 +161,26 @@ def test_each_section_lists_the_releases_after_its_checked_oldest_first(docs_dir
 
 @pytest.mark.parametrize('today, due', [(date(2026, 9, 8), False), (date(2026, 9, 9), True)])
 def test_the_changelog_batch_is_due_a_week_after_the_last_triage(docs_dir, today, due):
-    '''Every fixture section was checked on 2026-09-02. The changelog's own
-    dates (2.1.901 on 2026-09-20) no longer count: the page stopped giving
-    them on 2026-10-20 (owner, 2026-10-20).'''
+    '''The fixture's triage cursor is 2.1.900 on 2026-09-02. The changelog's
+    own dates (2.1.901 on 2026-09-20) no longer count: the page stopped
+    giving them on 2026-10-20 (owner, 2026-10-20).'''
     releases = docs.parse_changelog(DOCS['changelog.md'])
     assert check.due_changelog(fixture_state(docs_dir), releases, 7, today) == {
         'releases': 2, 'oldest': '2.1.901', 'last_triage': '2026-09-02', 'due_from': '2026-09-09', 'due': due}
 
 
-def test_the_batch_clock_is_the_earliest_triage_of_a_section_that_waits(docs_dir):
-    '''A section checked through the head waits for nothing, so its older
-    date starts no clock.'''
+def test_the_batch_clock_is_the_triage_cursors_date(docs_dir):
+    '''Each section stays checked at 2.1.900 on 2026-09-02: only the
+    cursor counts.'''
     s = fixture_state(docs_dir)
-    s['sections']['alpha.overview']['checked'] = {'release': '2.1.902', 'date': '2026-08-01'}
-    s['sections']['alpha.reference']['checked'] = {'release': '2.1.901', 'date': '2026-09-20'}
-    s['sections']['beta.overview']['checked'] = {'release': '2.1.901', 'date': '2026-09-12'}
-    s['sections']['beta.reference']['checked'] = {'release': '2.1.902', 'date': '2026-08-01'}
+    s['triaged'] = {'release': '2.1.901', 'date': '2026-09-12'}
     assert check.due_changelog(s, docs.parse_changelog(DOCS['changelog.md']), 7, date(2026, 9, 18)) == {
         'releases': 1, 'oldest': '2.1.902', 'last_triage': '2026-09-12', 'due_from': '2026-09-19', 'due': False}
 
 
-def test_nothing_untriaged_means_no_batch(docs_dir):
+def test_nothing_after_the_cursor_means_no_batch(docs_dir):
     s = fixture_state(docs_dir)
-    for sec in s['sections'].values():
-        sec['checked']['release'] = '2.1.902'
+    s['triaged'] = {'release': '2.1.902', 'date': '2026-10-04'}
     assert check.due_changelog(s, docs.parse_changelog(DOCS['changelog.md']), 7, date(2026, 12, 1)) is None
 
 
@@ -743,6 +745,21 @@ def test_a_bold_label_changelog_checks_as_the_tagged_one_does(tmp_path, docs_dir
     assert bold[0] == tagged[0]
     assert {k: bold[1][k] for k in ('latest_release', 'untriaged', 'releases', 'due', 'errors')} == {
         k: tagged[1][k] for k in ('latest_release', 'untriaged', 'releases', 'due', 'errors')}
+
+
+def test_the_changelog_line_counts_the_releases_after_the_cursor_and_never_sets_the_exit(tmp_path, docs_dir):
+    s = fixture_state(docs_dir)
+    s['triaged'] = {'release': '2.1.901', 'date': '2026-09-01'}
+    repo = fixture_repo(tmp_path / 'repo', {GUIDE_PATH: guide_text(), state.MANIFEST: MANIFEST_TOML,
+                                            state.CONFORMANCE: FIXTURE_CONFORMANCE,
+                                            state.BASELINE: state.dump_baseline(s)})
+    code, report, path = run_check(repo, tmp_path / 'cache', docs_dir, date(2026, 9, 8))
+    assert report['untriaged'] == ['2.1.902']
+    assert list(report['releases']) == ['2.1.902']
+    assert report['due']['changelog']['due'] is True
+    assert code == 0
+    assert ('changelog: 1 release(s) untriaged, oldest 2.1.902; last triage 2026-09-01; batch due from 2026-09-08, '
+            'due') in check.summary(report, path)
 
 
 def test_the_move_line_names_the_cap_date(tmp_path, docs_dir):

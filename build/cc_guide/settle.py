@@ -15,10 +15,13 @@ refuses it once a later fetch has moved latest/.
   one whose first field names a release, however it marks the label up, is
   a coverage line and leaves each release it names uncovered, and a row
   that does not parse and names no section, block or bullet sends every
-  section in the packet. It names the sections for verify, and
-  prints the rebaseline and advance commands for the rest; a group's
-  blocks wait while a section a row for one of them flagged, in any group,
-  is flagged. An owner item stops the advance below its release.
+  section in the packet. A flagged section is pending for the move, or,
+  when it is reference only, waits for its audit; nothing goes to verify
+  and no section advances. It prints the rebaseline commands, then the
+  `baseline triaged` command that moves the triage cursor and records the
+  pending sections; a group's blocks wait while a section a row for one of
+  them flagged, in any group, is flagged. An owner item stops the cursor
+  below its release.
 - verify, audit and files discard a row whose quote fails, a quote a row
   need not give included, and list it as unverified. Surviving corrections
   are listed to apply; JUDGMENT, NOT FOUND, omissions and not-covered rows
@@ -308,7 +311,10 @@ def settle_triage(p: Packet) -> Settled:
             t.row(first, line)
     omitted = t.fail_safe()
     index, order = p.index, p.ids
-    verify = sorted(t.flags, key=order.index)
+    reference_only = set(index.get('reference_only', []))
+    flagged = sorted(t.flags, key=order.index)
+    pending = [sid for sid in flagged if sid not in reference_only]
+    waiting = [sid for sid in flagged if sid in reference_only]
     held = set(index['held'])
     capped = [release for release, _ in t.owner if release is not None]
     labels = sorted(t.releases, key=version_key)
@@ -316,8 +322,6 @@ def settle_triage(p: Packet) -> Settled:
         oldest = min(capped, key=version_key)
         labels = [label for label in labels if version_key(label) < version_key(oldest)]
     target = labels[-1] if labels else None
-    advance = [sid for sid in order if sid not in t.flags and sid not in held
-               and any(sid in t.releases[label]['pending'] for label in labels)]
     # A group's blocks also wait while a section a row for one of them flagged,
     # in any group, is flagged: another group's verify packet never carries them.
     crossing = {b['group'] for b in index['blocks'] if any(s in t.flags for s in t.by_block.get(b['item'], ()))}
@@ -331,28 +335,28 @@ def settle_triage(p: Packet) -> Settled:
            f'report: {len(t.answered)} item(s) answered, {len(t.covered)} of {len(t.releases)} release(s) covered; '
            f'{t.failed} quote(s) not found; {t.unparseable} unparseable line(s); {len(omitted)} left out']
     out += [f'  {n}' for n in t.notes]
-    out += [f'UNSURE or TOUCHES {sid}: ' + '; '.join(dict.fromkeys(t.flags[sid])) for sid in verify]
+    out += [f'UNSURE or TOUCHES {sid}: ' + '; '.join(dict.fromkeys(t.flags[sid])) for sid in pending]
+    if pending:
+        out.append(f"pending for the move: {' '.join(pending)}")
+    out += [f'reference-only, waits for its audit: {sid}' for sid in waiting]
     out += [f'owner: {o}' for _, o in t.owner]
     if held:
-        out.append(f"held, never advanced here: {' '.join(sorted(held, key=order.index))}")
+        out.append(f"held by a missing page: {' '.join(sorted(held, key=order.index))}")
     steps = [command(p, 'baseline', 'rebaseline', gid, *refs, '--head', index['head'])
              for gid, refs in rebaseline.items()]
-    if advance and target:
-        steps.append(command(p, 'baseline', 'advance', *advance, '--to', target))
+    if target or pending:
+        steps.append(command(p, 'baseline', 'triaged', '--from', str(p.folder)))
     if steps:
         out.append('then, in this order (R8.8):')
         out += [f'  {s}' for s in [*steps, command(p, 'baseline', 'stamp'), command(p, 'lint'), CONFORMANCE]]
     else:
         out.append('nothing to record')
-    if verify:
-        out.append(f"verify: /cc-guide verify {' '.join(verify)}; or defer it, and those sections do not advance, "
-                   'so the next triage shows them again')
     if index.get('next_through'):
         out.append('next range, once these commands are run: '
                    + command(p, 'packets', '--triage', '--through', index['next_through']))
-    saved = {'mode': 'triage', 'advance_to': target, 'verify': verify, 'cleared': cleared,
-             'held': sorted(held, key=order.index),
-             'rows': {sid: list(dict.fromkeys(t.evidence[sid])) for sid in verify}}
+    saved = {'mode': 'triage', 'triaged_to': target, 'pending': pending, 'reference_only': waiting,
+             'cleared': cleared, 'held': sorted(held, key=order.index), 'advances': [],
+             'rows': {sid: list(dict.fromkeys(t.evidence[sid])) for sid in pending}}
     return Settled(out, not t.failed and not t.unparseable and not omitted, saved)
 
 

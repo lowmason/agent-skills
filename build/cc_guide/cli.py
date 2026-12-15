@@ -32,6 +32,7 @@ Run: uv run python build/cc_guide/cli.py <subcommand>
   baseline init [--docs DIR] [--release LABEL] [--date YYYY-MM-DD] [--force]
   baseline rebaseline GROUP [PAGE | 'PAGE › KEY' ...] [--head RELEASE]
   baseline advance ID [ID ...] --to RELEASE
+  baseline triaged --from DIR
   baseline audited GROUP [--to RELEASE]
   baseline accept ID [ID ...] (--substantive | --editorial)
   baseline add ID [ID ...]
@@ -45,7 +46,10 @@ Run: uv run python build/cc_guide/cli.py <subcommand>
       among its cited sections, after a review, and records each cited
       section's `text_hash` in baseline.json; FILE is repo-relative, as
       lint and check print it. accept --substantive keeps a new `changed`
-      above every citer's stamp (R2.4). audited records the newest cached
+      above every citer's stamp (R2.4). triaged reads a settled triage's
+      DIR/settled.json: it moves the triage cursor to its release, never
+      backwards, and adds its pending sections; no section's `checked`
+      moves. audited records the newest cached
       release, or the release --to names, which settle sets to the audit
       packet's head. add creates the entry of each section created after
       init, once the guide anchors it and manifest.toml lists it in a group.
@@ -71,13 +75,16 @@ Run: uv run python build/cc_guide/cli.py <subcommand>
       export, takes the new bytes. With --head, the release a review read
       the docs at, it refuses when the latest fetch is at another release,
       so docs fetched after the review are never baselined.
-  packets (--triage [--through RELEASE] | --verify [ID ...] [--from DIR]
-           | --audit [GROUP] | --files [FILE ...]) [--out DIR]
+  packets (--triage [--through RELEASE] [--blocks]
+           | --verify [ID ...] [--from DIR] | --audit [GROUP]
+           | --files [FILE ...]) [--out DIR]
       Write the packets /cc-guide hands its verifier (R6.11), from check
       --worktree's inputs: run check --worktree first, since packets never
-      fetch. --verify and --audit copy their groups' pages to the head
+      fetch. --triage takes the releases after the triage cursor, and with
+      --blocks each block finding whose candidates are not all reference
+      only. --verify and --audit copy their groups' pages to the head
       release's snapshot, which the verifier greps. --verify with no IDs
-      takes the sections the settled triage --from names sent on. --audit
+      takes the sections the settled triage --from names left pending. --audit
       with no group takes the next one to audit. --out
       defaults to a new directory under the cache's packets/, and is refused
       inside any checkout. Exit 0, or 2 on an error.
@@ -191,6 +198,7 @@ def parser() -> argparse.ArgumentParser:
     adv = b.add_parser('advance')
     adv.add_argument('ids', nargs='+')
     adv.add_argument('--to', required=True)
+    b.add_parser('triaged').add_argument('--from', dest='settled', type=Path, required=True, metavar='DIR')
     aud = b.add_parser('audited')
     aud.add_argument('group')
     aud.add_argument('--to', metavar='RELEASE', help='the release audited (default: the newest cached one)')
@@ -212,6 +220,7 @@ def parser() -> argparse.ArgumentParser:
     mode.add_argument('--audit', nargs='?', const='', metavar='GROUP')
     mode.add_argument('--files', nargs='*', metavar='FILE')
     k.add_argument('--through', metavar='RELEASE')
+    k.add_argument('--blocks', action='store_true')
     k.add_argument('--from', dest='settled', type=Path, metavar='DIR')
     k.add_argument('--out', type=Path)
     sub.add_parser('quotes').add_argument('--in', dest='root', type=Path, required=True)
@@ -416,6 +425,10 @@ def run_baseline(args, cache: Path, today: date) -> int:
     elif args.action == 'advance':
         labels = {r.label for r in newest_releases(cache)}
         new = baseline.advance(state, args.ids, args.to, labels, day)
+    elif args.action == 'triaged':
+        settled = packets.read_settled(args.settled / packets.SETTLED)
+        labels = {r.label for r in newest_releases(cache)}
+        new = baseline.triaged(state, settled, labels, day)
     elif args.action == 'rehash':
         new, notes = baseline.rehash(state, manifest, guide_text, partial(snapshot_text, cache))
         for line in notes:
@@ -453,15 +466,17 @@ def run_baseline(args, cache: Path, today: date) -> int:
 def run_packets(args, cache: Path, today: date, now: datetime) -> int:
     if args.through and not args.triage:
         raise SetupError('--through goes with --triage')
+    if args.blocks and not args.triage:
+        raise SetupError('--blocks goes with --triage')
     if args.settled and args.verify is None:
         raise SetupError('--from goes with --verify')
     mode = next(m for m in ('triage', 'verify', 'audit', 'files') if getattr(args, m) not in (None, False))
     world = packets.load(Source(REPO), cache, now)
     out = args.out or cache / 'packets' / f"{now.strftime('%Y%m%dT%H%M%S')}-{mode}"
     if mode == 'triage':
-        made = packets.triage(world, out, args.through)
+        made = packets.triage(world, out, args.through, blocks=args.blocks)
         if made is None:
-            print('nothing to triage: no untriaged release and no block finding')
+            print('nothing to triage: no untriaged release' + (' and no block finding' if args.blocks else ''))
             return 0
         made = [made]
     elif mode == 'verify':

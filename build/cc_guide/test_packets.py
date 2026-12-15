@@ -97,9 +97,9 @@ def test_a_triage_packet_holds_the_guide_and_every_bullet_of_each_untriaged_rele
     assert sorted(p.name for p in out.iterdir()) == ['blocks.md', 'guide.md', 'index.json', 'releases.md']
     assert (out / 'guide.md').read_text() == guide_text()
     i = index(out)
-    assert {k: i[k] for k in ('mode', 'inputs', 'head', 'newest', 'blocks', 'held', 'owner')} == {
+    assert {k: i[k] for k in ('mode', 'inputs', 'head', 'newest', 'blocks', 'held', 'owner', 'reference_only')} == {
         'mode': 'triage', 'inputs': 'the working tree', 'head': '2.1.902', 'newest': '2.1.902',
-        'blocks': [], 'held': [], 'owner': []}
+        'blocks': [], 'held': [], 'owner': [], 'reference_only': []}
     assert i['quotes'] == {'guide': ['guide.md'], 'source': ['blocks.md', 'releases.md']}
     assert i['groups'] == {'alpha': ['alpha.overview', 'alpha.reference'], 'beta': ['beta.overview', 'beta.reference']}
     assert i['releases'] == [
@@ -123,7 +123,7 @@ def test_a_triage_packet_holds_the_guide_and_every_bullet_of_each_untriaged_rele
 
 def test_a_changed_block_shows_its_text_and_a_diff_against_its_snapshot(world, tmp_path):
     latest(world, {'tools.md': DOCS['tools.md'].replace('runs alpha jobs', 'runs alpha batches')})
-    out = packets.triage(load(world), tmp_path / 'p', None)
+    out = packets.triage(load(world), tmp_path / 'p', None, blocks=True)
     # lines: blocks.md's lines that hold the block's own text, the only lines
     # its source quote may come from.
     assert index(out)['blocks'] == [{'item': 'B1', 'group': 'alpha', 'kind': 'changed', 'ref': 'tools › Tools',
@@ -144,7 +144,7 @@ def test_a_missing_block_shows_its_baselined_text_read_by_key_hash(world, tmp_pa
     its baselined text from the page's snapshot by key hash, the lookup
     check uses to name it (deferred: Carry each missing block's key hash).'''
     latest(world, {'events.md': DOCS['events.md'].replace('## Payload', '## Body')})
-    out = packets.triage(load(world), tmp_path / 'p', None)
+    out = packets.triage(load(world), tmp_path / 'p', None, blocks=True)
     payload = blocks.key_hash('Events › Payload')
     assert [(b['kind'], b['ref'], b['key_hash']) for b in index(out)['blocks']] == [
         ('missing', 'events › Events › Payload', payload),
@@ -158,7 +158,7 @@ def test_a_missing_block_shows_its_baselined_text_read_by_key_hash(world, tmp_pa
 def test_without_its_snapshot_a_missing_block_goes_by_key_hash_and_says_so(world, tmp_path):
     latest(world, {'events.md': DOCS['events.md'].replace('## Payload', '## Body')})
     (state.snapshot_docs(world[1], FIXTURE_RELEASE) / 'events.md').unlink()
-    out = packets.triage(load(world), tmp_path / 'p', None)
+    out = packets.triage(load(world), tmp_path / 'p', None, blocks=True)
     payload = blocks.key_hash('Events › Payload')
     assert index(out)['blocks'][0]['ref'] == f'events › {payload}'
     assert f'## B1 · missing · [beta] events › {payload}\n\nCandidate sections: beta.overview, beta.reference\n\n' \
@@ -174,7 +174,7 @@ def test_every_release_range_carries_the_block_findings(world, tmp_path):
     '''R8.4's split: block findings ride in the range being triaged, the
     oldest first, so they are settled there against the current docs.'''
     latest(world, {'tools.md': DOCS['tools.md'].replace('runs alpha jobs', 'runs alpha batches')})
-    early = index(packets.triage(load(world), tmp_path / 'early', '2.1.901'))
+    early = index(packets.triage(load(world), tmp_path / 'early', '2.1.901', blocks=True))
     assert (early['newest'], [b['item'] for b in early['blocks']], early['held']) == ('2.1.901', ['B1'], [])
     assert [r['label'] for r in early['releases']] == ['2.1.901']
     with pytest.raises(state.SetupError) as err:
@@ -195,36 +195,64 @@ def test_more_releases_than_a_range_name_the_first_ranges_through_and_each_range
     assert index(packets.triage(load(world), tmp_path / 'b', '2.1.902', size=1))['next_through'] is None
 
 
-def test_a_range_counts_from_the_newest_checked_release_so_a_deferral_never_repeats_it(world, tmp_path):
-    '''A section deferred in an earlier range keeps its old `checked`, so a
-    later session counts the range from the newest release any section is
-    checked through: the deferred section's earlier releases ride along
-    without counting, and the first range is never named again.'''
+def set_baseline(world, **keys):
     repo, _ = world
     s = state.parse_baseline((repo / state.BASELINE).read_text())
-    for sid in ('alpha.overview', 'alpha.reference'):
-        s['sections'][sid]['checked'] = {'release': '2.1.901', 'date': '2026-10-04'}
+    s.update(keys)
     (repo / state.BASELINE).write_text(state.dump_baseline(s))
+    return s
+
+
+def test_a_range_counts_from_the_triage_cursor_and_ignores_each_sections_checked(world, tmp_path):
+    '''Every section stays checked at 2.1.900: the cursor alone says what is
+    untriaged, so a range triaged once is never shown again.'''
+    set_baseline(world, triaged={'release': '2.1.901', 'date': '2026-10-04'})
     i = index(packets.triage(load(world), tmp_path / 'p', None, size=1))
-    assert ([r['label'] for r in i['releases']], i['newest'], i['next_through']) == (
-        ['2.1.901', '2.1.902'], '2.1.902', None)
-    assert i['releases'][0]['pending'] == ['beta.overview', 'beta.reference']
+    assert ([r['label'] for r in i['releases']], i['newest'], i['next_through']) == (['2.1.902'], '2.1.902', None)
+    assert i['releases'][0]['pending'] == ALL
+
+
+def test_triage_without_blocks_carries_releases_only(world, tmp_path):
+    latest(world, {'tools.md': DOCS['tools.md'].replace('runs alpha jobs', 'runs alpha batches')})
+    (state.latest_docs(world[1]) / 'events.md').unlink()
+    i = index(packets.triage(load(world), tmp_path / 'p', None))
+    assert (i['blocks'], i['owner'], i['held']) == ([], [], [])
+    assert [r['label'] for r in i['releases']] == ['2.1.901', '2.1.902']
+    set_baseline(world, triaged={'release': '2.1.902', 'date': '2026-10-04'})
+    assert packets.triage(load(world), tmp_path / 'q', None) is None
+    assert not (tmp_path / 'q').exists()
+    assert [b['ref'] for b in index(packets.triage(load(world), tmp_path / 'r', None, blocks=True))['blocks']] == [
+        'tools › Tools']
+
+
+# Every section but beta.reference is tracked: notes/fresh.md cites beta.overview.
+ONLY_BETA_REFERENCE = "[[check]]\nsections = ['alpha.overview', 'alpha.reference', 'alpha.extra']\n"
+
+
+def test_triage_with_blocks_drops_a_block_whose_candidates_are_all_reference_only(world, tmp_path):
+    write_tree(world[0], {state.CONFORMANCE: ONLY_BETA_REFERENCE})
+    latest(world, {'tools.md': DOCS['tools.md'].replace('runs alpha jobs', 'runs alpha batches'),
+                   'events.md': DOCS['events.md'] + '## Retry\n\nRetries reuse `BetaEvent`.\n'})
+    loaded = load(world)
+    assert loaded.reference_only == ['beta.reference']
+    assert [(f.ref(), f.candidates) for f in loaded.findings] == [
+        ('tools › Tools', ['alpha.overview']), ('events › Events › Retry', ['beta.reference'])]
+    i = index(packets.triage(loaded, tmp_path / 'p', None, blocks=True))
+    assert [(b['item'], b['ref']) for b in i['blocks']] == [('B1', 'tools › Tools')]
+    assert i['reference_only'] == ['beta.reference']
+    assert i['releases'][0]['pending'] == ALL
 
 
 def test_a_missing_page_is_an_owner_item_whose_sections_are_held(world, tmp_path):
     (state.latest_docs(world[1]) / 'events.md').unlink()
-    i = index(packets.triage(load(world), tmp_path / 'p', None))
+    i = index(packets.triage(load(world), tmp_path / 'p', None, blocks=True))
     assert (i['owner'], i['held']) == (['missing page events in group beta: drop or remap it in manifest.toml'],
                                        ['beta.overview', 'beta.reference'])
 
 
 def test_nothing_to_triage_writes_no_packet(world, tmp_path):
-    repo, _ = world
-    s = state.parse_baseline((repo / state.BASELINE).read_text())
-    for sid in s['sections'].values():
-        sid['checked'] = {'release': '2.1.902', 'date': '2026-10-04'}
-    (repo / state.BASELINE).write_text(state.dump_baseline(s))
-    assert packets.triage(load(world), tmp_path / 'p', None) is None
+    set_baseline(world, triaged={'release': '2.1.902', 'date': '2026-10-04'})
+    assert packets.triage(load(world), tmp_path / 'p', None, blocks=True) is None
     assert not (tmp_path / 'p').exists()
 
 
@@ -320,8 +348,9 @@ def test_the_snapshot_skips_a_page_the_pinned_generation_lacks_though_latest_has
 
 def test_a_verify_packet_from_a_settled_triage_carries_its_rows_and_bookkeeping(world, tmp_path):
     write_tree(tmp_path / 't', {packets.SETTLED: json.dumps(
-        {'mode': 'triage', 'advance_to': '2.1.902', 'verify': ['alpha.overview'], 'cleared': ['alpha.reference'],
-         'held': ['alpha.overview'], 'rows': {'alpha.overview': ['B1: TOUCHES']}})})
+        {'mode': 'triage', 'triaged_to': '2.1.902', 'pending': ['alpha.overview'], 'reference_only': [],
+         'cleared': ['alpha.reference'], 'held': ['alpha.overview'], 'advances': [],
+         'rows': {'alpha.overview': ['B1: TOUCHES']}})})
     made = packets.verify(load(world), tmp_path / 'v', [], tmp_path / 't' / packets.SETTLED)
     i = index(made[0])
     assert (i['sections'], i['advance_to'], i['cleared'], i['held']) == (
@@ -371,10 +400,10 @@ def test_verify_needs_section_ids_or_a_triage_that_sent_some(world, tmp_path):
     with pytest.raises(state.SetupError) as err:
         packets.verify(load(world), tmp_path / 'v', [], None)
     assert str(err.value) == '--verify needs section IDs, or --from a settled triage'
-    write_tree(tmp_path / 't', {packets.SETTLED: json.dumps({'mode': 'triage', 'verify': []})})
+    write_tree(tmp_path / 't', {packets.SETTLED: json.dumps({'mode': 'triage', 'pending': []})})
     with pytest.raises(state.SetupError) as err:
         packets.verify(load(world), tmp_path / 'v', [], tmp_path / 't' / packets.SETTLED)
-    assert str(err.value) == f"{tmp_path / 't' / packets.SETTLED}: its triage sent no section to verify"
+    assert str(err.value) == f"{tmp_path / 't' / packets.SETTLED}: its triage left no section pending"
 
 
 def test_a_packet_never_lands_inside_a_checkout(world, tmp_path):
@@ -419,6 +448,9 @@ def test_an_audit_packet_holds_every_section_its_untriaged_releases_and_its_bloc
     with pytest.raises(state.SetupError) as err:
         packets.audit(load(world), tmp_path / 'b', 'gamma')
     assert str(err.value) == 'unknown group gamma'
+    set_baseline(world, triaged={'release': '2.1.901', 'date': '2026-10-04'})
+    i = index(packets.audit(load(world), tmp_path / 'c', 'beta'))
+    assert [(r['label'], r['pending']) for r in i['releases']] == [('2.1.902', ['beta.overview', 'beta.reference'])]
 
 
 def test_a_files_packet_per_stale_file_marks_the_sections_changed_since_its_stamp(world, tmp_path):
@@ -604,7 +636,7 @@ def test_the_cli_writes_verify_audit_and_files_packets(world, monkeypatch, capsy
     assert cli.main([*base, '--audit', 'beta', '--out', str(tmp_path / 'c')], now=NOW, today=early) == 0
     assert index(tmp_path / 'c')['group'] == 'beta'
     capsys.readouterr()
-    write_tree(tmp_path / 't', {packets.SETTLED: json.dumps({'mode': 'triage', 'verify': ['beta.overview']})})
+    write_tree(tmp_path / 't', {packets.SETTLED: json.dumps({'mode': 'triage', 'pending': ['beta.overview']})})
     assert cli.main([*base, '--verify', '--from', str(tmp_path / 't'), '--out', str(tmp_path / 'w')], now=NOW) == 0
     assert capsys.readouterr()[0].split('\n')[-2] == f"wrote verify packet {tmp_path / 'w' / 'beta'}"
 
@@ -635,10 +667,12 @@ def test_verify_from_a_triage_refuses_a_section_the_triage_cleared(world, tmp_pa
     out = packets.triage(load(world), tmp_path / 'p', None)
     (out / packets.REPORT).write_text('2.1.901 | alpha.overview\n2.1.902 | none\n')
     settle.settle(out)
+    assert index(packets.verify(load(world), tmp_path / 'w', [], out / packets.SETTLED)[0])['sections'] == [
+        'alpha.overview']
     with pytest.raises(state.SetupError) as err:
         packets.verify(load(world), tmp_path / 'v', ['alpha.overview', 'alpha.reference'], out / packets.SETTLED)
-    assert str(err.value) == (f'{out / packets.SETTLED}: its triage cleared alpha.reference, which its own commands '
-                              'advance; verify without --from')
+    assert str(err.value) == (f'{out / packets.SETTLED}: its triage cleared alpha.reference, which it left out of '
+                              'the move\'s pending sections; verify without --from')
     assert not (tmp_path / 'v').exists()
 
 
@@ -699,19 +733,15 @@ def test_a_range_takes_twenty_releases_and_the_twenty_first_needs_through(world,
 
 
 def test_each_range_names_the_next_ranges_through(world, tmp_path):
-    '''m5 (final review): once a range's commands advance its sections, the
-    next triage counts from there, and each range names the next one's end.'''
-    repo, _ = world
+    '''m5 (final review): once a range's commands move the triage cursor,
+    the next triage counts from there, and each range names the next one's end.'''
     latest(world, {'changelog.md': changelog(5)})
     with pytest.raises(state.SetupError) as err:
         packets.triage(load(world), tmp_path / 'a', None, size=2)
     assert str(err.value) == ('5 untriaged releases after 2.1.900: take them in ranges of 2, the first with '
                               '--through 2.1.902, or all at once with --through 2.1.905')
     assert index(packets.triage(load(world), tmp_path / 'b', '2.1.902', size=2))['next_through'] == '2.1.904'
-    s = state.parse_baseline((repo / state.BASELINE).read_text())
-    for section in s['sections'].values():
-        section['checked'] = {'release': '2.1.902', 'date': '2026-10-04'}
-    (repo / state.BASELINE).write_text(state.dump_baseline(s))
+    set_baseline(world, triaged={'release': '2.1.902', 'date': '2026-10-04'})
     with pytest.raises(state.SetupError) as err:
         packets.triage(load(world), tmp_path / 'c', None, size=2)
     assert str(err.value) == ('3 untriaged releases after 2.1.902: take them in ranges of 2, the first with '

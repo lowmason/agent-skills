@@ -1,6 +1,6 @@
 '''`check`: fetch the docs when the changelog head moved, compare each group's
-selected blocks with the baseline, list each section's untriaged releases
-and the files citing it, and report what is due (drift spec R6). For
+selected blocks with the baseline, list the releases after the triage
+cursor and the files citing each flagged section, and report what is due (drift spec R6). For
 `--hook` (R6.10), notice.py turns the report into the session-start notice;
 packets.py builds R6.11's packets from these parts.'''
 import contextlib
@@ -283,11 +283,11 @@ def compare(manifest: Manifest, state: dict, terms: dict, docs: Docs,
     return findings, deselected
 
 
-def untriaged(state: dict, releases: list[Release]) -> dict[str, list[str]]:
-    '''R6.6: per section, the releases after its `checked`, oldest first.'''
-    return {sid: [r.label for r in reversed(releases)
-                  if version_key(r.label) > version_key(s['checked']['release'])]
-            for sid, s in state['sections'].items()}
+def untriaged(state: dict, releases: list[Release]) -> list[str]:
+    '''The releases after the triage cursor, oldest first (upkeep spec
+    section 2).'''
+    cursor = version_key(state['triaged']['release'])
+    return [r.label for r in reversed(releases) if version_key(r.label) > cursor]
 
 
 def release_notes(releases: list[Release], pending: set[str], terms: dict) -> dict:
@@ -300,18 +300,15 @@ def release_notes(releases: list[Release], pending: set[str], terms: dict) -> di
 
 
 def due_changelog(state: dict, releases: list[Release], days: int, today: date) -> dict | None:
-    '''R6.7: the batch is due once some section that a release is newer
-    than was last triaged, its `checked` date, at least `days` ago. The
-    changelog gives no release dates (owner, 2026-10-20).'''
-    newest = version_key(releases[0].label)
-    waiting = [s['checked'] for s in state['sections'].values() if version_key(s['checked']['release']) < newest]
-    if not waiting:
+    '''R6.7: the batch is due once a release is newer than the triage
+    cursor and the cursor last moved at least `days` ago. The changelog
+    gives no release dates (owner, 2026-10-20). It never sets the exit.'''
+    after = untriaged(state, releases)
+    if not after:
         return None
-    floor = min(version_key(c['release']) for c in waiting)
-    pending = [r for r in releases if version_key(r.label) > floor]
-    last = min(date.fromisoformat(c['date']) for c in waiting)
+    last = date.fromisoformat(state['triaged']['date'])
     due_from = last + timedelta(days=days)
-    return {'releases': len(pending), 'oldest': pending[-1].label, 'last_triage': last.isoformat(),
+    return {'releases': len(after), 'oldest': after[0], 'last_triage': last.isoformat(),
             'due_from': due_from.isoformat(), 'due': today >= due_from}
 
 
@@ -409,7 +406,7 @@ def check(source: Source, cache: Path, *, docs_dir: Path | None, today: date, no
             'citing': {sid: [c.path for c in cited.get(sid, [])] for sid in state['sections'] if sid in flagged},
             'llms': {'added': sorted(slugs - set(state['llms'])), 'removed': sorted(set(state['llms']) - slugs)},
             'untriaged': pending,
-            'releases': release_notes(releases, {l for ls in pending.values() for l in ls}, terms),
+            'releases': release_notes(releases, set(pending), terms),
         })
         at_move['blocks'] = len(findings)
         due['changelog'] = due_changelog(state, releases, manifest.cadence['changelog_days'], today)
