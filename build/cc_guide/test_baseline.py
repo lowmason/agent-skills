@@ -449,6 +449,13 @@ def test_a_move_keeps_a_pending_section_below_the_target_and_drops_one_at_it(doc
     assert s['pending'] == ['alpha.overview', 'beta.overview'] and s['reference']['release'] == '2.1.900'
 
 
+def test_a_move_holds_a_section_that_is_already_pending_once_and_one_already_at_the_target(docs_dir):
+    s = moving(docs_dir, pending=['alpha.overview'], checked={'beta.overview': '2.1.902'})
+    new = baseline.move(s, [], '2.1.902', LABELS, MOVE_DAY, ['alpha.overview', 'beta.overview'])
+    assert new['pending'] == ['alpha.overview', 'beta.overview']
+    assert new['sections']['beta.overview']['checked'] == s['sections']['beta.overview']['checked']
+
+
 def test_a_move_leaves_a_section_already_past_the_target_alone(docs_dir):
     s = moving(docs_dir, checked={'alpha.overview': '2.1.902'})
     new = baseline.move(s, [], '2.1.901', LABELS, MOVE_DAY, [])
