@@ -517,7 +517,23 @@ def test_an_audit_packet_holds_every_section_its_untriaged_releases_and_its_bloc
     assert str(err.value) == 'unknown group gamma'
     set_baseline(world, triaged={'release': '2.1.901', 'date': '2026-10-04'})
     i = index(packets.audit(load(world), tmp_path / 'c', 'beta'))
-    assert [(r['label'], r['pending']) for r in i['releases']] == [('2.1.902', ['beta.overview', 'beta.reference'])]
+    assert [r['label'] for r in i['releases']] == ['2.1.901', '2.1.902']
+
+
+def test_an_audit_packet_reaches_back_to_the_lowest_checked_release_of_the_group(world, tmp_path):
+    '''The cursor has moved past 2.1.902, and beta.overview was checked at 2.1.901, but the
+    reference-only beta.reference stays checked at 2.1.900: its audit still sees both releases.'''
+    s = state.parse_baseline((world[0] / state.BASELINE).read_text())
+    for sid in ('beta.overview', 'alpha.overview'):
+        s['sections'][sid]['checked'] = {'release': '2.1.901', 'date': '2026-10-04'}
+    s['sections']['beta.reference']['checked'] = {'release': '2.1.900', 'date': '2026-10-01'}
+    set_baseline(world, sections=s['sections'], triaged={'release': '2.1.902', 'date': '2026-10-04'})
+    i = index(packets.audit(load(world), tmp_path / 'a', 'beta'))
+    assert [r['label'] for r in i['releases']] == ['2.1.901', '2.1.902']
+    set_baseline(world, sections={**s['sections'], 'beta.reference': {**s['sections']['beta.reference'],
+                                                                     'checked': {'release': '2.1.902', 'date': '2026-10-04'}}})
+    i = index(packets.audit(load(world), tmp_path / 'b', 'beta'))
+    assert [r['label'] for r in i['releases']] == ['2.1.902']
 
 
 def test_a_files_packet_per_stale_file_marks_the_sections_changed_since_its_stamp(world, tmp_path):

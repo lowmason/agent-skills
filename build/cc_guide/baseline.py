@@ -299,7 +299,7 @@ def move(state: dict, reference_only: list[str], to: str, labels: set[str], day:
     `to`, or when it is named in `hold`. The move never waits for a held
     section, so the 30-day cap clears at every move. `to` is a release in the
     newest cached changelog, no older than the reference release and no newer
-    than the triage cursor. The `advances` collected so far are cleared.'''
+    than the triage cursor. The `advances` for releases up to `to` are cleared, and the newer ones stay.'''
     known(state, hold)
     if to not in labels:
         raise SetupError(f'{to} is not a release in the newest cached changelog')
@@ -320,7 +320,7 @@ def move(state: dict, reference_only: list[str], to: str, labels: set[str], day:
     new['reference'] = dict(stamp)
     new['pending'] = [sid for sid, section in new['sections'].items()
                       if sid in hold or (sid in state['pending'] and version_key(section['checked']['release']) < version_key(to))]
-    new['advances'] = []
+    new['advances'] = [a for a in state['advances'] if version_key(a['release']) > version_key(to)]
     return new
 
 

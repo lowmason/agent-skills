@@ -58,7 +58,7 @@ Weekly triage between moves reads the new releases, records the sections they to
 
 One move brings the guide and the citing files from the reference release to the target release, the changelog head unless the owner names one, and leaves one diff. Run it when `check` reports the move due, or when the owner asks. Do the steps in order, each one by its own mode's rules.
 
-1. Run `cli.py check --worktree`. Exit 2 is an error to fix first. Note the reference release, the target, the pending sections and the `ADVANCES` lines.
+1. Run `cli.py check --worktree`. Exit 2 is an error to fix first. Note the reference release, the target and the `ADVANCES` lines. Read the pending IDs from the `pending` key of `build/cc_guide/baseline.json` (read-only; never edit that file by hand).
 2. Triage up to the target as the `triage` mode does, with `cli.py packets --triage --blocks`, which adds the changed docs blocks. Take the ranges of 20 in order.
 3. Verify the pending sections as the `verify` mode does, with `cli.py packets --verify` and no IDs, which takes them. The ask-above-6 rule applies. A section the verify holds stays pending for the next move.
 4. Run the files pass on the stale files as the `files` mode does, with `cli.py packets --files`.
@@ -77,7 +77,7 @@ One move brings the guide and the citing files from the reference release to the
 
 ## audit [<group>]
 
-As verify, from `cli.py check --worktree` and then `cli.py packets --audit [<group>]`: no group means the due one, and packets refuses when none is due, while a named group is audited even then. It costs about \$2.50–5.30. Settle's commands put `baseline audited <group> --to <head>`, at the packet's head release, where verify's put advance, and `stamp`, lint and `check_conformance.py` still follow it.
+As verify, from `cli.py check --worktree` and then `cli.py packets --audit [<group>]`: no group means the next group in rotation (`check`'s `audit: next at the move:` line), and packets never refuses on a timer. It costs about \$2.50–5.30. Settle's commands put `baseline audited <group> --to <head>`, at the packet's head release, where verify's put advance, and `stamp`, lint and `check_conformance.py` still follow it.
 
 ## files [<paths>]
 

@@ -333,9 +333,10 @@ def next_audit(manifest: Manifest, state: dict) -> str:
 
 
 def guards_due(manifest: Manifest, rows: list[ProbeRow], version: str) -> list[str]:
-    '''The guard probes with no PASS row at `version`, in manifest order.'''
-    passed = {r.probe for r in rows if r.outcome == PASS and version_key(r.version) == version_key(version)}
-    return [pid for pid in manifest.guards if pid not in passed]
+    '''The guard probes whose last row at `version` is not a PASS (or that
+    have none), in manifest order. A later DIVERGES or ERROR makes it due again.'''
+    last = {r.probe: r.outcome for r in rows if version_key(r.version) == version_key(version)}
+    return [pid for pid in manifest.guards if last.get(pid) != PASS]
 
 
 def due_guards(manifest: Manifest, rows: list[ProbeRow], found: list) -> list[dict]:

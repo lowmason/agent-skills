@@ -217,6 +217,18 @@ def test_unsettled_reads_only_the_named_probes():
     assert check.unsettled(manifest, both, []) == []
 
 
+def test_a_later_diverges_or_error_row_makes_a_passed_guard_due_again():
+    manifest = MANIFEST._replace(probes={'g1': (['beta.reference'], []), 'g2': (['beta.reference'], [])},
+                                 guards=('g1', 'g2'))
+    day = date(2026, 10, 1)
+    log = [state.ProbeRow(day, '2.1.902', 'g1', 'PASS'), state.ProbeRow(day, '2.1.902', 'g1', 'DIVERGES'),
+           state.ProbeRow(day, '2.1.902', 'g2', 'ERROR'), state.ProbeRow(day, '2.1.902', 'g2', 'PASS')]
+    assert check.guards_due(manifest, log, '2.1.902') == ['g1']
+    log.append(state.ProbeRow(day, '2.1.902', 'g1', 'PASS'))
+    log.append(state.ProbeRow(day, '2.1.902', 'g2', 'DIVERGES'))
+    assert check.guards_due(manifest, log, '2.1.902') == ['g2']
+
+
 def test_guards_are_due_until_a_pass_row_at_that_version():
     manifest = MANIFEST._replace(probes={'g1': (['beta.reference'], []), 'g2': (['beta.reference'], []),
                                          'p3': (['beta.reference'], [])}, guards=('g1', 'g2'))

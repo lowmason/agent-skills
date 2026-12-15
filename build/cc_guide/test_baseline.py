@@ -463,6 +463,15 @@ def test_a_move_clears_the_advances_collected_so_far(docs_dir):
     assert len(s['advances']) == 1
 
 
+def test_a_move_keeps_the_advances_for_releases_newer_than_the_target(docs_dir):
+    s = moving(docs_dir)
+    old = {'release': '2.1.901', 'item': 'B1', 'artifact': 'skills/a/SKILL.md', 'line': 'a new key'}
+    at = dict(old, release='2.1.902', item='B2')
+    newer = dict(old, release='2.1.903', item='B3')
+    s['advances'] = [old, at, newer]
+    assert baseline.move(s, [], '2.1.902', LABELS, MOVE_DAY, [])['advances'] == [newer]
+
+
 def test_a_move_leaves_a_section_already_past_the_target_alone(docs_dir):
     s = moving(docs_dir, checked={'alpha.overview': '2.1.902'})
     new = baseline.move(s, [], '2.1.901', LABELS, MOVE_DAY, [])

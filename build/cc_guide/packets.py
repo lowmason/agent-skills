@@ -378,15 +378,18 @@ def verify(world: World, out: Path, ids: list[str], settled: Path | None) -> lis
 
 def audit(world: World, out: Path, group: str) -> Path:
     '''R8.6's packet: every section of the group, all its pages copied to the
-    head release's snapshot, every bullet of each release after the triage
-    cursor, the changelog, and the group's block findings. --out is
+    head release's snapshot, every bullet of each release after the lowest
+    `checked` release among the group's sections (a reference-only section is
+    re-verified only here), the changelog, and the group's block findings. --out is
     checked before the snapshot is written.'''
     if group not in world.manifest.groups:
         raise SetupError(f'unknown group {group}')
     sids = world.manifest.groups[group].sections
     check_out(out, world.source.repo)
     docs = group_docs(world, [group])
-    rel_entries, rel_lines = release_items(world, untriaged(world.state, world.releases), sids)
+    low = min(version_key(world.state['sections'][sid]['checked']['release']) for sid in sids)
+    labels = [r.label for r in reversed(world.releases) if version_key(r.label) > low]
+    rel_entries, rel_lines = release_items(world, labels, sids)
     entries, block_lines = block_items(world, [f for f in world.findings if f.group == group and f.kind in BLOCK_KINDS])
     lines, section_md = section_list(world, sids, {})
     index = header(world, 'audit') | {
