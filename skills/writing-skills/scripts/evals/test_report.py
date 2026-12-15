@@ -1,5 +1,6 @@
 """skills/writing-skills/scripts/evals/ tally and report tests: hand grades land in results.json, the table shows counts."""
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -122,7 +123,7 @@ def test_hand_decides_and_alt_is_reported(tmp_path):
     row = next(c for c in data['counts'] if (c['arm'], c['model']) == (ARM_B, OPUS))
     assert (row['passes'], row['alt']['strict']['passes'], row['alt']['strict']['pattern']) == (5, 0, 'FFFFF')
     assert data['alt_readings']['strict']['deciding'] is False
-    assert len(data['alt_readings']['strict']['rule_sha256']) == 64
+    assert data['alt_readings']['strict']['rule_sha256'] == hashlib.sha256(alt_rule.read_bytes()).hexdigest()
     table = report.report([data], s)
     assert '5/5 PPPPP' in table
 
@@ -169,6 +170,7 @@ def test_report_flags_a_control_that_meets_a_lift_bar(tmp_path):
     assert rows[('control', SONNET)][5] == 'missed' and rows[('treatment', SONNET)][5] == 'met'
     assert 'Fisher one-sided, treatment above control, K1 ' + SONNET in table
     assert 'All-pass rate, treatment ' + OPUS + ': 1/1' in table
+    assert 'All-pass rate, control ' + SONNET + ': 0/1' in table
     assert table.rstrip().endswith('Bars are counts. The interval is context: on 5 reps it is wide.')
 
 
