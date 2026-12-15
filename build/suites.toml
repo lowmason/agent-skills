@@ -247,6 +247,12 @@ with = ['pytest']
 notes = ['render_graphs.py tests, stdlib only. The tests that render skip when graphviz dot is not on PATH.']
 
 [[suite]]
+name = 'writing-skills-evals'
+dir = 'skills/writing-skills/scripts/evals'
+with = ['pytest']
+notes = ['Evaluation harness tests (plan 129): stub claude on PATH, no model. git required.']
+
+[[suite]]
 name = 'writing-skills-guard-run-kit'
 dir = 'specs/baseline/red-baseline-writing-skills-guard-run/kit'
 with = ['pytest']
