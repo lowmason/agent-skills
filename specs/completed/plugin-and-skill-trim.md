@@ -11,9 +11,11 @@ The layout that works in both places:
 1. The owner removes the seldom-used plugins from the claude.ai account. This is the only switch that stops them in the desktop app.
 2. `plugin-dev`, `hookify`, `skill-creator` and `claude-code-setup` come from the `claude-plugins-official` marketplace instead. They are installed at user scope and set `false` in user settings.
 3. agent-skills' `.claude/settings.json` turns those 4 on with `@claude-plugins-official` keys.
-4. The `@synced` entries in user settings are removed once the account no longer holds those plugins.
+4. The `@synced` entries in user settings are removed once the CLI's local copy of the synced list drops those plugins. On 2026-12-15 that copy was a week old and still listed all 16, so the entries stay until it refreshes.
 
-`obsidian-notes` and `obsidian-sync` are not in `claude-plugins-official`. They either stay on the account, and so load in every desktop session, or they go.
+`obsidian-notes` and `obsidian-sync` are not in `claude-plugins-official`. The owner removed them from the account with the others (2026-12-15).
+
+Outcome, 2026-12-15: the owner removed the 12 plugins from the claude.ai account. A fresh desktop session in a Group A repo then listed no plugin agents. Its skill listing still held `cowork-plugin-management`, which syncs from a different catalog (`knowledge-work-plugins`), and a `typesafe-ai` skill of unknown source.
 
 ## What loads today
 
@@ -82,6 +84,8 @@ Revised: the keys below are the `@claude-plugins-official` ones now in the file.
 ```
 
 ### 3. research-wiki (`.claude/settings.json`)
+
+Dropped 2026-12-15: the Obsidian plugins left the account, so the `enabledPlugins` part of this block no longer applies. The `skillOverrides` part still does.
 
 ```json
 {
