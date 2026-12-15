@@ -16,7 +16,7 @@ import blocks
 import check
 import docs
 import state
-from cc_fixtures import (DOCS, ENV_PAGE, GUIDE_PATH, MANIFEST_TOML, docs_dir, drift_repo,  # noqa: F401
+from cc_fixtures import (DOCS, ENV_PAGE, FIXTURE_CONFORMANCE, GUIDE_PATH, MANIFEST_TOML, docs_dir, drift_repo,  # noqa: F401
                          fixture_snapshot, fixture_state, git, guide_text, isolated_home, prime_cache, write_tree)
 
 MANIFEST = state.parse_manifest(MANIFEST_TOML)
@@ -753,6 +753,15 @@ def test_a_changed_block_or_a_lint_failure_is_due_at_once(tmp_path, docs_dir):
     guide.write_text(guide.read_text().replace('Alpha uses', 'Alpha now uses'))
     code, report, _ = run_check(repo, tmp_path / 'cache', docs_dir)
     assert (code, report['due']['lint']) == (1, 1)
+
+
+def test_a_reference_only_section_without_its_label_is_a_lint_failure_due_at_once(tmp_path, docs_dir):
+    repo = drift_repo(tmp_path / 'repo', docs_dir)
+    write_tree(repo, {state.CONFORMANCE: FIXTURE_CONFORMANCE.replace("'beta.overview', ", '')})
+    code, report, _ = run_check(repo, tmp_path / 'cache', docs_dir)
+    assert (code, report['due']['lint'], report['lint']['violations']) == (1, 1, [
+        'section beta.overview: its reference-only label does not match baseline.json; run `'
+        'uv run python build/cc_guide/cli.py baseline stamp`'])
 
 
 def test_a_label_newer_than_the_changelog_just_read_is_a_note_that_is_not_due(tmp_path, docs_dir):
