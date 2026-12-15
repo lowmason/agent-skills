@@ -6,6 +6,13 @@
       "cli_version": "2.1.345 (Claude Code)",
       "date": "2026-12-15",
       "note": "pointer micro-test: E1 and E2, both models"
+    },
+    {
+      "round": 2,
+      "suite_hash": "53c0fc8c9424ddbe4f3ab312254b47fd284f92849d13b67704006302edb2e84a",
+      "cli_version": "2.1.345 (Claude Code)",
+      "date": "2026-12-15",
+      "note": "round 2: reworded pointer, E2 rule reads-to-copy"
     }
   ]
 }
