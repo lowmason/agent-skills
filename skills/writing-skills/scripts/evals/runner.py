@@ -138,6 +138,10 @@ def run_batch(prompt: str, shape: str, model: str, budget_usd: float, numbers: l
               raw_dir: Path) -> list[Rep]:
     """Run the first number alone, then the rest together. Raw files are raw_dir/rep<N>.json."""
     raw_dir = Path(raw_dir)
+    for number in numbers:
+        raw_path = raw_dir / RAW_NAME.format(number=number)
+        if raw_path.exists():
+            raise RunnerError(f'refusing: {raw_path} exists, so no rep ran')
 
     def one(number: int) -> Rep:
         rep = run_one(prompt, shape, model, budget_usd, raw_dir / RAW_NAME.format(number=number))

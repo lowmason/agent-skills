@@ -198,3 +198,18 @@ def test_claude_version_is_the_stripped_stdout(stub_claude):
 
 def test_probe_text_is_plan_123s():
     assert (Path(runner.__file__).parent / 'probe.txt').read_bytes() == KIT_PROBE.read_bytes()
+
+
+def test_work_dir_is_empty_when_claude_starts(stub_claude, tmp_path):
+    _run(tmp_path)
+    assert (stub_claude.dump / 'work_listing').read_text() == ''
+
+
+def test_batch_refuses_an_existing_raw_file_before_any_rep_runs(stub_claude, tmp_path):
+    raw_dir = tmp_path / 'raw'
+    raw_dir.mkdir()
+    (raw_dir / 'rep3.json').write_text('earlier')
+    with pytest.raises(runner.RunnerError, match='rep3.json exists'):
+        runner.run_batch(PROMPT, 'decision', MODEL, BUDGET, [1, 2, 3, 4, 5], raw_dir)
+    assert not stub_claude.log.exists()  # no rep ran, so nothing was spent
+    assert [p.name for p in raw_dir.iterdir()] == ['rep3.json']

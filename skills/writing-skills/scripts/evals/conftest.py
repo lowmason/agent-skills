@@ -104,6 +104,7 @@ class Stub:
             f"env > '{d}/env'\n"
             f"printf '%s\\0' \"$@\" > '{d}/argv'\n"
             f"pwd -P > '{d}/cwd'\n"
+            f"ls -A > '{d}/work_listing'\n"
             f"if [ -L \"$HOME/Library/Keychains\" ]; then readlink \"$HOME/Library/Keychains\" > '{d}/keychains'; "
             f"else rm -f '{d}/keychains'; fi\n"
             f"cat > '{d}/stdin'\n"
