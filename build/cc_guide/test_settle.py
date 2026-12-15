@@ -1639,3 +1639,20 @@ def test_one_bullet_can_be_both_touches_and_advances(world, tmp_path):
     assert (saved['pending'], saved['advances']) == (['alpha.overview'], [KEPT])
     assert result.lines[1].startswith('report: 1 item(s) answered')
     assert result.clean
+
+
+def test_a_kept_advances_row_carries_its_own_bullets_release(world, tmp_path):
+    out = triage(world, tmp_path)
+    settled(out, 'ADVANCES | 2.1.901#1 | hooks/gate.sh | "Added `ALPHA_ENV`" | the gate could read it', *COVERED)
+    assert json.loads((out / packets.SETTLED).read_text())['advances'] == [
+        {'release': '2.1.901', 'item': '2.1.901#1', 'artifact': 'hooks/gate.sh', 'line': 'the gate could read it'}]
+
+
+def test_an_advances_row_on_a_block_in_the_packet_is_unverified(world, tmp_path):
+    '''A block gets no ADVANCES row, even when its quote is in its text.'''
+    latest(world, {'tools.md': DOCS['tools.md'].replace('runs alpha jobs', 'runs alpha batches')})
+    out = triage(world, tmp_path)
+    row = 'ADVANCES | B1 | hooks/gate.sh | "runs alpha batches" | why'
+    result = settled(out, 'B1 | NOISE | - | - | - | "runs alpha batches" | a wording change', row, *COVERED)
+    assert json.loads((out / packets.SETTLED).read_text())['advances'] == []
+    assert f'  ADVANCES unverified: {row}' in result.lines and not result.clean
