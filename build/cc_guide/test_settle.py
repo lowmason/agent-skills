@@ -1612,3 +1612,30 @@ def test_a_replay_packet_settles_with_no_commands(world, tmp_path):
     assert not any(CLI in line or CONFORMANCE in line for line in result.lines)
     assert not (out / packets.SETTLED).exists()
     assert result.lines[-1] == 'replay: no commands, and no settled.json; it records nothing'
+
+
+@pytest.mark.parametrize('artifact', ['../outside.md', '/etc/hosts'])
+def test_an_advances_row_naming_a_path_outside_the_repo_is_unverified(world, tmp_path, artifact):
+    '''git refuses such a path: settle lists the row and goes on.'''
+    out = triage(world, tmp_path)
+    row = CRASH.replace('hooks/gate.sh', artifact)
+    result = settled(out, row, *COVERED)
+    assert json.loads((out / packets.SETTLED).read_text())['advances'] == []
+    assert f'  ADVANCES unverified: {row}' in result.lines and not result.clean
+
+
+def test_an_advances_row_is_read_in_any_letter_case(world, tmp_path):
+    out = triage(world, tmp_path)
+    settled(out, CRASH.replace('ADVANCES', 'Advances', 1), *COVERED)
+    assert json.loads((out / packets.SETTLED).read_text())['advances'] == [KEPT]
+
+
+def test_one_bullet_can_be_both_touches_and_advances(world, tmp_path):
+    '''upkeep spec section 2: the two verdicts are independent.'''
+    out = triage(world, tmp_path)
+    touches = '2.1.902#2 | TOUCHES | alpha.overview | 14 | "Alpha uses" | "Fixed a crash" | the fix changes alpha'
+    result = settled(out, touches, CRASH, '2.1.901 | none', '2.1.902 | alpha.overview')
+    saved = json.loads((out / packets.SETTLED).read_text())
+    assert (saved['pending'], saved['advances']) == (['alpha.overview'], [KEPT])
+    assert result.lines[1].startswith('report: 1 item(s) answered')
+    assert result.clean

@@ -1130,4 +1130,6 @@ def test_baseline_triaged_stores_each_advances_line_once(docs_dir):
     later = baseline.triaged(new, {'triaged_to': '2.1.902', 'pending': [], 'advances': [again, other]}, LABELS,
                              '2026-12-21')
     assert later['advances'] == [one, other]
+    # an ADVANCES line never moves the pin
+    assert (later['reference'], later['sections']) == (s['reference'], s['sections'])
     assert state.parse_baseline(state.dump_baseline(later))['advances'] == [one, other]
