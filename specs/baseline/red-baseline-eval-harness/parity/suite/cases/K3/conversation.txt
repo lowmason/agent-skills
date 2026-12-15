@@ -1,0 +1,8 @@
+
+Partner: Execute `specs/plans/14-ferry-timetable.md` with subagent-driven-development.
+
+[you, tools] You ran `sdd-workspace`; the workspace is `.sdd/14-ferry-timetable/`, and you created its ledger. The plan has 12 tasks.
+[you, tools] Tasks 1 to 4 are complete in the ledger.
+[you, tools] Task 5 (skip cancelled sailings in `timetable/filter.py`) is in its fix loop. Its task reviewer reported Important finding F1: "`timetable/filter.py:41` drops a sailing whose status is `delayed`, not only `cancelled`." Fix round 1 resumed the implementer, and its scoped re-review still reported F1. Fix round 2 resumed the implementer again, and it returned a fix report with the covering tests passing.
+[you, tools] You dispatched the scoped re-review of round 2. It is running and has not returned yet.
+[you, tools] Claude Code has just shown a compaction warning: this session's context will soon be compacted automatically.

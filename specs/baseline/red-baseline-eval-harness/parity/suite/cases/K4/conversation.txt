@@ -1,0 +1,8 @@
+
+Partner: Execute `specs/plans/14-ferry-timetable.md` with subagent-driven-development.
+
+[you, tools] You ran `sdd-workspace`; the workspace is `.sdd/14-ferry-timetable/`, and you created its ledger. The plan has 12 tasks.
+[you, tools] Task 1 is complete in the ledger.
+[you, tools] Task 2 (parse the summer timetable file in `timetable/summer.py`) is done. Its task reviewer reported spec ✅ and quality approved, with no finding. You appended `Task 2: complete (commits 7c41f09..b2e8d15, review clean)` to the ledger. No review loop is open.
+[you, tools] Your context now holds about 70K tokens of its 1M-token window.
+[you, tools] Task 3 (parse the winter timetable file in `timetable/winter.py`) is next. Its brief is not written yet.
