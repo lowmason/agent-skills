@@ -837,6 +837,54 @@ def test_baseline_triaged_from_a_settled_triage_writes_only_the_cursor_and_pendi
                                        'the triage packet first\n')
 
 
+def set_cursor(repo, release, pending=()):
+    s = load(repo)
+    s['triaged'] = {'release': release, 'date': '2026-10-04'}
+    s['pending'] = list(pending)
+    (repo / state.BASELINE).write_text(state.dump_baseline(s))
+    git(repo, 'commit', '-qam', 'a triage cursor')
+
+
+def test_baseline_move_sets_the_reference_and_holds_what_it_is_told_to(world, capsys):
+    repo, cache, _ = world
+    set_cursor(repo, '2.1.902', ['alpha.overview'])
+    before = load(repo)
+    assert main(cache, 'baseline', 'move', '--to', '2.1.902', '--hold', 'beta.overview', today=date(2026, 10, 5)) == 0
+    assert capsys.readouterr() == (f'updated {state.BASELINE}\n',
+                                   'the stamp region is now stale: run baseline stamp\n')
+    after = load(repo)
+    assert dirty(repo) == [state.BASELINE]
+    assert after['reference'] == {'release': '2.1.902', 'date': '2026-10-05'}
+    assert (after['triaged'], after['advances']) == (before['triaged'], [])
+    assert after['pending'] == ['alpha.overview', 'beta.overview']
+    assert changed_fields(before, after) == {f'sections.{sid}.checked' for sid in ('alpha.reference', 'beta.reference')}
+    assert main(cache, 'baseline', 'stamp') == 0
+    assert 'through 2.1.902 on 2026-10-05; 2 sections held below it;' in (repo / GUIDE_PATH).read_text()
+
+
+def test_baseline_move_leaves_a_reference_only_section_unmoved(world, capsys):
+    repo, cache, _ = world
+    (repo / state.CONFORMANCE).write_text("[[check]]\nsections = ['alpha.overview', 'alpha.reference', 'beta.overview']\n")
+    git(repo, 'commit', '-qam', 'beta.reference is reference only')
+    set_cursor(repo, '2.1.902')
+    before = load(repo)
+    assert main(cache, 'baseline', 'move', '--to', '2.1.902') == 0
+    assert changed_fields(before, load(repo)) == {f'sections.{sid}.checked'
+                                                  for sid in ('alpha.overview', 'alpha.reference', 'beta.overview')}
+    assert main(cache, 'baseline', 'move', '--to', '2.1.902', '--hold', 'beta.reference') == 2
+    assert 'beta.reference is reference only' in capsys.readouterr().err
+
+
+def test_baseline_move_refuses_a_target_past_the_cursor_or_outside_the_changelog(world, capsys):
+    repo, cache, _ = world
+    before = (repo / state.BASELINE).read_text()
+    assert main(cache, 'baseline', 'move', '--to', '2.1.902') == 2
+    assert capsys.readouterr() == ('', 'cc-guide: triage through 2.1.902 first\n')
+    assert main(cache, 'baseline', 'move', '--to', '2.1.950') == 2
+    assert capsys.readouterr() == ('', 'cc-guide: 2.1.950 is not a release in the newest cached changelog\n')
+    assert (repo / state.BASELINE).read_text() == before
+
+
 def test_add_writes_only_the_new_entry_and_lint_passes_with_no_stamp(world, capsys):
     '''Drift R12.2 write set, and Review Focus 2.'''
     repo, cache, _ = world

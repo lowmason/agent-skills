@@ -36,6 +36,7 @@ BLOCKS = 'blocks.md'
 RELEASES = 'releases.md'
 SECTIONS = 'sections.md'
 COVERED = 'covered'
+NOTHING_PENDING = 'nothing pending'
 BLOCK_KINDS = ('changed', 'missing', 'new')
 RANGE = 20  # the releases after the triage cursor one triage packet takes, when more are untriaged
 BACKTICK_RUN_RE = re.compile(r'`+')
@@ -299,12 +300,19 @@ def verify(world: World, out: Path, ids: list[str], settled: Path | None) -> lis
     head release's snapshot. From a settled triage, its `triaged_to` (as
     `advance_to`), `cleared` and `held` carry over for settle's bookkeeping,
     and no IDs means the sections it left pending; a section it cleared is
-    refused, since it is not pending. `checked` names each section's checked
+    refused, since it is not pending. With no IDs and no `--from`, the
+    sections are the tracked ones pending for the move, `advance_to` is the
+    head release (the move's target), and `nothing pending` refuses when
+    there are none. Named IDs without `--from` keep `advance_to` empty, as a
+    spot check never advances a section. `checked` names each section's checked
     release, so settle never advances one backwards. --out is checked before
     the snapshot is written.'''
     triaged = read_settled(settled) if settled else {}
-    if not ids and not settled:
-        raise SetupError('--verify needs section IDs, or --from a settled triage')
+    from_pending = not ids and not settled
+    if from_pending:
+        ids = [sid for sid in world.state['pending'] if sid not in world.reference_only]
+        if not ids:
+            raise SetupError(NOTHING_PENDING)
     ids = list(ids) or triaged.get('pending', [])
     if not ids:
         raise SetupError(f'{settled}: its triage left no section pending')
@@ -328,7 +336,7 @@ def verify(world: World, out: Path, ids: list[str], settled: Path | None) -> lis
         index = header(world, 'verify') | {
             'group': gid, 'sections': sids, 'lines': lines,
             'checked': {sid: world.state['sections'][sid]['checked']['release'] for sid in sids}, 'docs': str(docs),
-            'advance_to': triaged.get('triaged_to'), 'cleared': triaged.get('cleared', []),
+            'advance_to': world.head if from_pending else triaged.get('triaged_to'), 'cleared': triaged.get('cleared', []),
             'held': [sid for sid in world.manifest.groups[gid].sections if sid in holds],
             'quotes': {'guide': [GUIDE], 'changelog': [CHANGELOG], 'docs': [str(docs)]}, 'blocks': entries,
         }

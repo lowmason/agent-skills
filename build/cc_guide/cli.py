@@ -33,6 +33,7 @@ Run: uv run python build/cc_guide/cli.py <subcommand>
   baseline rebaseline GROUP [PAGE | 'PAGE › KEY' ...] [--head RELEASE]
   baseline advance ID [ID ...] --to RELEASE
   baseline triaged --from DIR
+  baseline move --to RELEASE [--hold ID ...]
   baseline audited GROUP [--to RELEASE]
   baseline accept ID [ID ...] (--substantive | --editorial)
   baseline add ID [ID ...]
@@ -49,7 +50,11 @@ Run: uv run python build/cc_guide/cli.py <subcommand>
       above every citer's stamp (R2.4). triaged reads a settled triage's
       DIR/settled.json: it moves the triage cursor to its release, never
       backwards, and adds its pending sections; no section's `checked`
-      moves. audited records the newest cached
+      moves. move closes a move: it sets the reference release to RELEASE,
+      advances `checked` for each tracked section that is neither pending nor
+      held, and keeps the pending and held sections, so the cap clears even
+      with held sections; RELEASE must be no newer than the triage cursor.
+      audited records the newest cached
       release, or the release --to names, which settle sets to the audit
       packet's head. add creates the entry of each section created after
       init, once the guide anchors it and manifest.toml lists it in a group.
@@ -199,6 +204,9 @@ def parser() -> argparse.ArgumentParser:
     adv.add_argument('ids', nargs='+')
     adv.add_argument('--to', required=True)
     b.add_parser('triaged').add_argument('--from', dest='settled', type=Path, required=True, metavar='DIR')
+    mv = b.add_parser('move')
+    mv.add_argument('--to', required=True, metavar='RELEASE')
+    mv.add_argument('--hold', nargs='+', default=[], metavar='ID')
     aud = b.add_parser('audited')
     aud.add_argument('group')
     aud.add_argument('--to', metavar='RELEASE', help='the release audited (default: the newest cached one)')
@@ -429,6 +437,9 @@ def run_baseline(args, cache: Path, today: date) -> int:
         settled = packets.read_settled(args.settled / packets.SETTLED)
         labels = {r.label for r in newest_releases(cache)}
         new = baseline.triaged(state, settled, labels, day)
+    elif args.action == 'move':
+        labels = {r.label for r in newest_releases(cache)}
+        new = baseline.move(state, read_reference_only(tree, manifest, guide_text), args.to, labels, day, args.hold)
     elif args.action == 'rehash':
         new, notes = baseline.rehash(state, manifest, guide_text, partial(snapshot_text, cache))
         for line in notes:

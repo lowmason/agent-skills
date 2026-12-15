@@ -415,14 +415,62 @@ def test_verify_and_audit_hold_a_missing_pages_sections(world, tmp_path):
     assert [index(m)['held'] for m in made] == [[], ['beta.overview', 'beta.reference']]
 
 
-def test_verify_needs_section_ids_or_a_triage_that_sent_some(world, tmp_path):
+def test_verify_needs_pending_sections_or_a_triage_that_sent_some(world, tmp_path):
     with pytest.raises(state.SetupError) as err:
         packets.verify(load(world), tmp_path / 'v', [], None)
-    assert str(err.value) == '--verify needs section IDs, or --from a settled triage'
+    assert str(err.value) == 'nothing pending'
     write_tree(tmp_path / 't', {packets.SETTLED: json.dumps({'mode': 'triage', 'pending': []})})
     with pytest.raises(state.SetupError) as err:
         packets.verify(load(world), tmp_path / 'v', [], tmp_path / 't' / packets.SETTLED)
     assert str(err.value) == f"{tmp_path / 't' / packets.SETTLED}: its triage left no section pending"
+
+
+def set_state(world, **fields):
+    s = state.parse_baseline((world[0] / state.BASELINE).read_text())
+    s.update(fields)
+    write_tree(world[0], {state.BASELINE: state.dump_baseline(s)})
+
+
+def test_verify_with_no_ids_takes_the_pending_sections(world, tmp_path):
+    set_state(world, pending=['beta.overview', 'alpha.overview'])
+    made = packets.verify(load(world), tmp_path / 'v', [], None)
+    assert [(m.name, index(m)['sections']) for m in made] == [('alpha', ['alpha.overview']), ('beta', ['beta.overview'])]
+
+
+def test_verify_with_no_ids_leaves_a_reference_only_section_out(world, tmp_path):
+    write_tree(world[0], {state.CONFORMANCE: ONLY_BETA_REFERENCE})
+    set_state(world, pending=['beta.reference', 'alpha.overview'])
+    made = packets.verify(load(world), tmp_path / 'v', [], None)
+    assert [(m.name, index(m)['sections']) for m in made] == [('alpha', ['alpha.overview'])]
+    set_state(world, pending=['beta.reference'])
+    with pytest.raises(state.SetupError) as err:
+        packets.verify(load(world), tmp_path / 'w', [], None)
+    assert str(err.value) == 'nothing pending'
+
+
+def test_verify_without_from_advances_to_the_head_only_for_the_pending_sections(world, tmp_path):
+    set_state(world, pending=['alpha.overview'])
+    assert index(packets.verify(load(world), tmp_path / 'a', [], None)[0])['advance_to'] == '2.1.902'
+    assert index(packets.verify(load(world), tmp_path / 'b', ['beta.overview'], None)[0])['advance_to'] is None
+    write_tree(tmp_path / 't', {packets.SETTLED: json.dumps({'mode': 'triage', 'triaged_to': '2.1.901',
+                                                             'pending': ['alpha.overview']})})
+    made = packets.verify(load(world), tmp_path / 'c', [], tmp_path / 't' / packets.SETTLED)
+    assert index(made[0])['advance_to'] == '2.1.901'
+
+
+def test_audit_with_no_group_takes_the_rotation_group_without_a_timer(world, tmp_path, monkeypatch):
+    repo, cache = world
+    monkeypatch.setattr(cli, 'REPO', repo)
+    base = ['--cache', str(cache), 'packets', '--audit']
+    early = date(2026, 9, 3)  # a day after the oldest audit: no timer is due
+    assert cli.main([*base, '--out', str(tmp_path / 'a')], now=NOW, today=early) == 0
+    assert index(tmp_path / 'a')['group'] == 'alpha'
+    s = state.parse_baseline((repo / state.BASELINE).read_text())
+    for sid in ('alpha.overview', 'alpha.reference'):
+        s['sections'][sid]['audited'] = {'release': '2.1.902', 'date': '2026-10-02'}
+    write_tree(repo, {state.BASELINE: state.dump_baseline(s)})
+    assert cli.main([*base, '--out', str(tmp_path / 'b')], now=NOW, today=early) == 0
+    assert index(tmp_path / 'b')['group'] == 'beta'
 
 
 def test_a_packet_never_lands_inside_a_checkout(world, tmp_path):

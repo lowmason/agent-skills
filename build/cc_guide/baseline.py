@@ -285,6 +285,39 @@ def triaged(state: dict, settled: dict, labels: set[str], day: str) -> dict:
     return new
 
 
+def move(state: dict, reference_only: list[str], to: str, labels: set[str], day: str, hold: list[str]) -> dict:
+    '''Close a move (upkeep spec section 4, step 8): set the reference release
+    to `to`, dated `day`, and advance `checked` to it for each tracked section
+    that is not pending, not held and checked below it. A held or pending
+    section keeps its older `checked`, and stays pending while it is below
+    `to`, or when it is named in `hold`. The move never waits for a held
+    section, so the 30-day cap clears at every move. `to` is a release in the
+    newest cached changelog, no older than the reference release and no newer
+    than the triage cursor. The `advances` collected so far are cleared.'''
+    known(state, hold)
+    if to not in labels:
+        raise SetupError(f'{to} is not a release in the newest cached changelog')
+    reference = state['reference']['release']
+    if version_key(to) < version_key(reference):
+        raise SetupError(f'{to} is older than the reference release {reference}')
+    if version_key(to) > version_key(state['triaged']['release']):
+        raise SetupError(f'triage through {to} first')
+    untracked = [sid for sid in dict.fromkeys(hold) if sid in reference_only]
+    if untracked:
+        raise SetupError(f"{', '.join(untracked)} is reference only, so a move cannot hold it")
+    new = copy.deepcopy(state)
+    stamp = {'release': to, 'date': day}
+    for sid, section in new['sections'].items():
+        below = version_key(section['checked']['release']) < version_key(to)
+        if below and sid not in reference_only and sid not in state['pending'] and sid not in hold:
+            section['checked'] = dict(stamp)
+    new['reference'] = dict(stamp)
+    new['pending'] = [sid for sid, section in new['sections'].items()
+                      if sid in hold or (sid in state['pending'] and version_key(section['checked']['release']) < version_key(to))]
+    new['advances'] = []
+    return new
+
+
 def audited(state: dict, manifest: Manifest, group: str, release: str, day: str) -> dict:
     '''R7 audited: set `audited` for the group's sections to the current
     release and day, and advance their `checked` to it, never backwards.'''

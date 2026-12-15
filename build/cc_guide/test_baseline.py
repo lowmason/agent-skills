@@ -4,6 +4,7 @@ citing file (drift spec R7). The write sets on disk are test_cli.py's.'''
 import copy
 import re
 import subprocess
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -11,9 +12,11 @@ import pytest
 import baseline
 import blocks
 import cc_fixtures
+import check
 import guide
 import lint
 import state
+from docs import Release
 from cc_fixtures import (DOCS, DROPPED_MANIFEST, EXTRA_MANIFEST, FIXTURE_CHANGED, GUIDE_IDS, MANIFEST_TOML,  # noqa: F401
                          MDX_PAGE, NO_BETA_GUIDE, NO_BETA_MANIFEST, docs_dir, fixture_snapshot, fixture_state,
                          guide_text, isolated_home, with_extra, without_beta_reference, write_tree)
@@ -360,6 +363,97 @@ def test_baseline_triaged_refuses_to_move_the_cursor_backwards(docs_dir):
     with pytest.raises(state.SetupError) as err:
         baseline.triaged(s, {'triaged_to': '2.1.902', 'pending': ['beta.zzz']}, LABELS, '2026-12-21')
     assert str(err.value) == 'unknown section IDs: beta.zzz'
+
+
+def moving(docs_dir, *, reference='2.1.900', triaged='2.1.902', pending=(), checked=None):
+    '''The fixture state at a triage cursor, with these sections pending and
+    these sections' checked releases (section ID -> release).'''
+    s = fixture_state(docs_dir)
+    s['reference'] = {'release': reference, 'date': '2026-12-10'}
+    s['triaged'] = {'release': triaged, 'date': '2026-12-20'}
+    s['pending'] = list(pending)
+    for sid, release in (checked or {}).items():
+        s['sections'][sid]['checked'] = {'release': release, 'date': '2026-12-10'}
+    return s
+
+
+MOVE_DAY = '2027-01-09'
+BETA_REFERENCE = ['beta.reference']
+
+
+def test_a_move_sets_the_reference_and_advances_tracked_sections(docs_dir):
+    s = moving(docs_dir)
+    new = baseline.move(s, BETA_REFERENCE, '2.1.902', LABELS, MOVE_DAY, [])
+    assert new['reference'] == {'release': '2.1.902', 'date': MOVE_DAY}
+    for sid in ('alpha.overview', 'alpha.reference', 'beta.overview'):
+        assert new['sections'][sid]['checked'] == {'release': '2.1.902', 'date': MOVE_DAY}
+    assert new['sections']['beta.reference']['checked'] == s['sections']['beta.reference']['checked']
+    assert (new['pending'], new['advances'], new['triaged']) == ([], [], s['triaged'])
+
+
+def test_a_move_with_a_held_section_clears_the_cap(docs_dir):
+    new = baseline.move(moving(docs_dir, pending=['alpha.overview']), [], '2.1.902', LABELS, MOVE_DAY, [])
+    assert new['pending'] == ['alpha.overview']
+    assert '1 section held below it' in guide.render_stamp(new, guide.held_sections(new, []))
+    newer = [Release(label, []) for label in ('2.1.903', '2.1.902')]
+    assert check.due_move(new, newer, 30, date(2027, 1, 10))['due'] is False
+    assert check.due_move(new, newer, 30, date(2027, 2, 8))['due'] is True
+
+
+def test_a_move_past_the_cursor_is_refused(docs_dir):
+    with pytest.raises(state.SetupError, match='triage through 2.1.902 first'):
+        baseline.move(moving(docs_dir, triaged='2.1.901'), [], '2.1.902', LABELS, MOVE_DAY, [])
+
+
+def test_a_move_refuses_a_release_the_changelog_lacks_and_one_below_the_reference(docs_dir):
+    s = moving(docs_dir, reference='2.1.901', triaged='2.1.950')
+    with pytest.raises(state.SetupError, match='2.1.950 is not a release in the newest cached changelog'):
+        baseline.move(s, [], '2.1.950', LABELS, MOVE_DAY, [])
+    with pytest.raises(state.SetupError, match='2.1.900 is older than the reference release 2.1.901'):
+        baseline.move(s, [], '2.1.900', LABELS, MOVE_DAY, [])
+
+
+def test_a_move_to_the_reference_release_dates_the_move_and_keeps_the_release(docs_dir):
+    new = baseline.move(moving(docs_dir, reference='2.1.901', checked={'alpha.overview': '2.1.901'}), [], '2.1.901',
+                        LABELS, MOVE_DAY, [])
+    assert new['reference'] == {'release': '2.1.901', 'date': MOVE_DAY}
+    assert new['sections']['alpha.overview']['checked'] == {'release': '2.1.901', 'date': '2026-12-10'}  # already there
+    assert new['sections']['alpha.reference']['checked'] == {'release': '2.1.901', 'date': MOVE_DAY}
+
+
+def test_a_move_holds_every_hold_id_and_advances_the_rest(docs_dir):
+    s = moving(docs_dir)
+    new = baseline.move(s, [], '2.1.902', LABELS, MOVE_DAY, ['beta.overview', 'alpha.reference', 'beta.overview'])
+    assert new['pending'] == ['alpha.reference', 'beta.overview']  # section order
+    for sid in ('alpha.reference', 'beta.overview'):
+        assert new['sections'][sid]['checked'] == s['sections'][sid]['checked']
+    for sid in ('alpha.overview', 'beta.reference'):
+        assert new['sections'][sid]['checked'] == {'release': '2.1.902', 'date': MOVE_DAY}
+    assert guide.held_sections(new, []) == ['alpha.reference', 'beta.overview']
+
+
+def test_a_move_refuses_a_hold_id_that_is_unknown_or_reference_only(docs_dir):
+    s = moving(docs_dir)
+    with pytest.raises(state.SetupError, match='unknown section IDs: beta.zzz'):
+        baseline.move(s, [], '2.1.902', LABELS, MOVE_DAY, ['beta.zzz'])
+    with pytest.raises(state.SetupError, match='beta.reference is reference only'):
+        baseline.move(s, BETA_REFERENCE, '2.1.902', LABELS, MOVE_DAY, ['beta.reference'])
+
+
+def test_a_move_keeps_a_pending_section_below_the_target_and_drops_one_at_it(docs_dir):
+    s = moving(docs_dir, pending=['alpha.overview', 'beta.overview'], checked={'beta.overview': '2.1.902'})
+    new = baseline.move(s, [], '2.1.902', LABELS, MOVE_DAY, [])
+    assert new['pending'] == ['alpha.overview']
+    assert new['sections']['alpha.overview']['checked'] == s['sections']['alpha.overview']['checked']
+    assert new['sections']['beta.overview']['checked'] == s['sections']['beta.overview']['checked']
+    assert s['pending'] == ['alpha.overview', 'beta.overview'] and s['reference']['release'] == '2.1.900'
+
+
+def test_a_move_leaves_a_section_already_past_the_target_alone(docs_dir):
+    s = moving(docs_dir, checked={'alpha.overview': '2.1.902'})
+    new = baseline.move(s, [], '2.1.901', LABELS, MOVE_DAY, [])
+    assert new['sections']['alpha.overview']['checked'] == s['sections']['alpha.overview']['checked']
+    assert new['sections']['beta.overview']['checked']['release'] == '2.1.901'
 
 
 def test_audited_sets_audited_and_checked_for_the_groups_sections(docs_dir):
