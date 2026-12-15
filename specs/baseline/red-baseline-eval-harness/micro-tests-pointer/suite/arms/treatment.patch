@@ -1,0 +1,16 @@
+diff --git a/skills/writing-skills/references/micro-tests.md b/skills/writing-skills/references/micro-tests.md
+index a9e4b96..ac6505c 100644
+--- a/skills/writing-skills/references/micro-tests.md
++++ b/skills/writing-skills/references/micro-tests.md
+@@ -54,5 +54,9 @@ the next batch's worst case would pass the cap. Record each batch's cost as you
+ 
+ ## In agent-skills
+ 
+-The newest committed kit under `specs/baseline/*/kit/` holds the exact runner flags, the isolation
+-probe and the scrub.
++Run a decision-only micro-test on the harness in `scripts/evals/`. Declare the suite in a
++`suite.toml` under `specs/baseline/<topic>/suite/`, then run
++`uv run <this-skill-dir>/scripts/evals/cli.py probe <suite-dir>` before any scored rep. The harness
++holds the runner flags, the isolation probe and the scrub, and it enforces the rules above:
++`run` refuses before registration, and it stops at the spend cap. A tool-on, trigger or Codex
++test still needs its own kit: copy the newest committed kit under `specs/baseline/*/kit/`.

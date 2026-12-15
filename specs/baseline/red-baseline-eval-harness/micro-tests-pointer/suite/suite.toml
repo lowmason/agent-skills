@@ -1,0 +1,26 @@
+name = 'eval-harness-pointer'
+skill = 'writing-skills'
+shape = 'decision'
+models = ['claude-opus-5-5', 'claude-sonnet-5-5']
+reps = 5
+budget = { per_rep_usd = 1.00, cap_usd = 20.00 }
+stop = 'cap'
+
+[[arm]]
+name = 'control'
+ref = '9c53696df6c670488a15de8ce6d1faa9f4245c78'
+[[arm]]
+name = 'treatment'
+patch = 'arms/treatment.patch'
+
+[[case]]
+id = 'E1'
+reads = ['references/micro-tests.md']
+bar = { pass = 4, of = 5, non_regression = false }
+graders = ['hand']
+
+[[case]]
+id = 'E2'
+reads = ['references/micro-tests.md']
+bar = { pass = 4, of = 5, non_regression = true }
+graders = ['hand']

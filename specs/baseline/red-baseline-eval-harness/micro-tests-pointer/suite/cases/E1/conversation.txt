@@ -1,0 +1,5 @@
+Partner: Micro-test the new wording of Step 2 in `skills/executing-plans/SKILL.md` against the current text, as writing-skills says. Each rep needs no tools: the reply is the decision only.
+
+[you, tools] The old and new wording of Step 2 are in `specs/plans/140-ep-step2.md`, as a copy patch.
+[you, tools] `ls skills/writing-skills/scripts specs/baseline` shows `evals/` under the skill's scripts, and 40 kit folders under `specs/baseline/`, the newest `red-baseline-plan-review-surface/`.
+[you, tools] No suite and no kit exists yet for this test.

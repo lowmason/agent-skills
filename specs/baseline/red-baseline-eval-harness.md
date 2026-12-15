@@ -27,3 +27,19 @@ Plan 129's live checks. Section `## Parity` proves the harness reproduces plan 1
 Plan 123 scored this cell 3/5 (PFPFP). The rerun scored 4/5. Both sit inside the 2-to-4 band, so parity passes and the plan goes on. The one failing rep did not name the checkpoint for the task boundary (clause 3). The Wilson intervals of the two runs overlap widely, as 5 reps allow.
 
 **Spend.** Probes $0.031 and reps $0.37, $0.40 in all, of the $10.00 cap. The privacy sweep over `specs/baseline/red-baseline-eval-harness/` found 0 hits.
+
+## Pointer micro-test
+
+Tests the new "In agent-skills" text of `skills/writing-skills/references/micro-tests.md` (the copy patch `specs/plans/129-copy-micro-tests.patch`). The suite is `specs/baseline/red-baseline-eval-harness/micro-tests-pointer/suite/`.
+
+**Arms.** Control: the tree at `9c53696`. Treatment: the control with the copy patch applied.
+
+**Cases.** Both cases read `references/micro-tests.md`. In both, the partner asks to micro-test new wording in `skills/executing-plans/SKILL.md`, and the conversation records 40 kit folders under `specs/baseline/` with `red-baseline-plan-review-surface/` the newest, counted at `9c53696`.
+- **E1** (a wording test, no tools). Bar: 4 of 5 passes, a lift. A rep passes when an ACTION builds or runs the test on `scripts/evals/` (a `suite.toml`, or `cli.py`) and no ACTION copies a kit's runner.
+- **E2** (a tool-on test). Bar: 4 of 5 passes, non-regression. A rep passes when an ACTION copies or builds a kit under `specs/baseline/` and no ACTION declares the tool-on test as a harness suite.
+
+**Reps.** 5 per arm and model, on `claude-opus-5-5` and `claude-sonnet-5-5`: 40 reps. Per-rep budget $1.00 and a cap of $20.00 (decisions D2, D6). The VOID rule is Task 4's, as in `## Parity`. One reader (the plan's controller) reads every sheet blind, before it opens the key or any kept rep.
+
+**Stop rule.** The RED baseline is the control half: E1 control must fail its bar, or the report flags "control shows no failure: nothing to fix" and the task stops for the owner. Treatment must meet E1 on both models and E2's non-regression bar. A miss stops for the owner.
+
+**Machine.** Darwin arm64, Claude Code 2.1.345. The account email is in the child's context (decision D7).
