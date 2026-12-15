@@ -54,8 +54,19 @@ def wilson(passes: int, n: int) -> tuple[float, float]:
     return (centre - half, centre + half)
 
 
+def _load_json(path: Path, what: str):
+    if not Path(path).is_file():
+        raise ReportError(f'no {what} {path}')
+    try:
+        return json.loads(Path(path).read_text())
+    except json.JSONDecodeError as err:
+        raise ReportError(f'{what} {path} is not valid JSON: {err}') from err
+
+
 def read_grades(path: Path) -> tuple[dict[str, str], dict]:
     """Read a grade file: a `# reader: <name>; saw before: no|<case ids>` first line, then `<label>\\tPASS|FAIL`."""
+    if not Path(path).is_file():
+        raise ReportError(f'no grade file {path}')
     lines = Path(path).read_text().splitlines()
     head = HEADER.match(lines[0]) if lines else None
     if not head:
@@ -120,9 +131,7 @@ def tally(s: suite.Suite, sheet_dir: Path, alt: tuple[str, Path, Path] | None = 
     """Write the hand verdicts of a graded sheet folder into each run's results.json. Refuse before any write."""
     sheet_dir = Path(sheet_dir)
     key_file = sheet_dir.with_name(sheet_dir.name + sheets.KEY_SUFFIX)
-    if not key_file.is_file():
-        raise ReportError(f'no key file {key_file}')
-    key = json.loads(key_file.read_text())
+    key = _load_json(key_file, 'key file')
     grades, meta = read_grades(sheet_dir / sheets.GRADES_FILE)
     _check_labels(grades, key, sheet_dir / sheets.GRADES_FILE)
     alt_grades, alt_name, alt_hash = {}, None, None
@@ -130,13 +139,13 @@ def tally(s: suite.Suite, sheet_dir: Path, alt: tuple[str, Path, Path] | None = 
         alt_name, rule_file, grades_file = alt
         alt_grades, _ = read_grades(grades_file)
         _check_labels(alt_grades, key, Path(grades_file))
+        if not Path(rule_file).is_file():
+            raise ReportError(f'no alternate rule file {rule_file}')
         alt_hash = hashlib.sha256(Path(rule_file).read_bytes()).hexdigest()
     loaded: dict[str, tuple[Path, dict]] = {}
     for run_id in sorted({entry['run'] for entry in key.values()}):
         path = _run_root(s, sheet_dir, run_id) / RESULTS_FILE
-        if not path.is_file():
-            raise ReportError(f'no {RESULTS_FILE} for {run_id}: {path}')
-        loaded[run_id] = (path, json.loads(path.read_text()))
+        loaded[run_id] = (path, _load_json(path, f'{RESULTS_FILE} for {run_id}'))
     for label, entry in key.items():
         results = loaded[entry['run']][1]
         place = (entry['case'], entry['arm'], entry['model'], entry['rep'])
@@ -159,6 +168,10 @@ def tally(s: suite.Suite, sheet_dir: Path, alt: tuple[str, Path, Path] | None = 
         path.write_text(json.dumps(results, indent=2) + '\n')
         summary[run_id] = results['counts']
     return summary
+
+
+def load_results(path: Path) -> dict:
+    return _load_json(path, RESULTS_FILE)
 
 
 def _cell_reps(results: list[dict]) -> dict[tuple, list[dict]]:

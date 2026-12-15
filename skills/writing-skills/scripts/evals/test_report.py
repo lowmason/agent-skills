@@ -228,3 +228,50 @@ def test_cli_tally_refusals_exit_2_with_one_line(tmp_path, capsys):
     assert cli.main(['tally', str(s.dir), '--sheets', str(out), '--alt-name', 'x']) == 2
     assert (root / 'results.json').read_text() == before
     assert cli.main(['report', str(s.dir), '--run', str(tmp_path / 'nowhere')]) == 2
+
+
+def test_saw_before_another_case_keeps_this_case_blind(tmp_path):
+    s, root, out, key = _sheet(tmp_path)
+    _write_grades(out / sheets.GRADES_FILE, key, _all_pass, '# reader: ann; saw before: K9')
+    report.tally(s, out)
+    data = _results(root)
+    graded = [r for r in data['reps'] if r['verdict']]
+    assert graded and all(r['blind'] is True for r in graded)
+    assert 'Not blind' not in report.report([data], s)
+
+
+def _tally_refused(tmp_path, capsys, break_it):
+    s, root, out, key = _sheet(tmp_path)
+    _write_grades(out / sheets.GRADES_FILE, key, _all_pass)
+    alt_grades, alt_rule = tmp_path / 'alt.tsv', tmp_path / 'alt-rule.txt'
+    _write_grades(alt_grades, key, _all_pass)
+    alt_rule.write_text('A stricter reading.\n')
+    break_it(root, out, alt_grades, alt_rule)
+    before = (root / 'results.json').read_bytes()
+    argv = ['tally', str(s.dir), '--sheets', str(out), '--alt-name', 'x', '--alt-rule', str(alt_rule),
+            '--alt-grades', str(alt_grades)]
+    assert cli.main(argv) == 2
+    assert len(capsys.readouterr().err.strip().splitlines()) == 1
+    assert (root / 'results.json').read_bytes() == before
+
+
+def _key_file(out):
+    return out.with_name(out.name + sheets.KEY_SUFFIX)
+
+
+@pytest.mark.parametrize('break_it', [
+    lambda root, out, ag, ar: ag.unlink(),
+    lambda root, out, ag, ar: ar.unlink(),
+    lambda root, out, ag, ar: (out / sheets.GRADES_FILE).unlink(),
+    lambda root, out, ag, ar: _key_file(out).write_text('{not json'),
+    lambda root, out, ag, ar: (root / 'results.json').write_text('{not json'),
+], ids=['alt-grades', 'alt-rule', 'grades', 'key', 'results'])
+def test_cli_tally_refuses_missing_or_malformed_files(tmp_path, capsys, break_it):
+    _tally_refused(tmp_path, capsys, break_it)
+
+
+def test_cli_report_refuses_a_malformed_results_file(tmp_path, capsys):
+    s, root, out, key = _sheet(tmp_path)
+    (root / 'results.json').write_text('{not json')
+    assert cli.main(['report', str(s.dir), '--run', str(root)]) == 2
+    assert len(capsys.readouterr().err.strip().splitlines()) == 1

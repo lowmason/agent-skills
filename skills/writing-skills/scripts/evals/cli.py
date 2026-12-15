@@ -346,9 +346,7 @@ def cmd_report(s: suite.Suite, args) -> int:
     results = []
     for run in args.run:
         path = Path(run).resolve() / RESULTS_FILE
-        if not path.is_file():
-            raise CliError(f'no {RESULTS_FILE} in {run}')
-        results.append(json.loads(path.read_text()))
+        results.append(report.load_results(path))
     print(report.report(results, s), end='')
     return EXIT_OK
 
