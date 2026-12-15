@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""skills/writing-skills/scripts/evals/ command line: probe, pilot, register, run and read.
+"""skills/writing-skills/scripts/evals/ command line: probe, pilot, register, run, read and sheets.
 
 Usage: cli.py <command> <suite-dir> [options]. Exit 0 when the command did its work, 2 on a refusal
 (one line on stderr).
@@ -11,7 +11,8 @@ It wires the modules beside it:
 - runner.py runs isolated `claude -p` reps (probe.txt is its isolation probe prompt);
 - scrub.py gives each kept rep its VOID reasons and scrubs it;
 - register.py appends and checks the registration records;
-- ledger.py holds the spend ledger and the scratch root.
+- ledger.py holds the spend ledger and the scratch root;
+- graders/sheets.py writes the blind sheets and their key.
 
 Raw output goes under the scratch root only. `run` writes kept reps and results.json under
 <suite-dir>/../runs/round<r>/<run-id>/; the harness never commits.
@@ -32,6 +33,7 @@ import register
 import runner
 import scrub
 import suite
+from graders import sheets
 from ledger import Ledger, SpendCap, scratch_root
 
 EXIT_OK = 0
@@ -41,6 +43,8 @@ RUNS_DIR = 'runs'
 RESULTS_FILE = 'results.json'
 REP_FILE = re.compile(r'^rep(\d+)\.json$')
 RUN_ID = re.compile(r'^run(\d+)$')
+ROUND_DIR = re.compile(r'^round\d+$')
+SHEETS_DIR = 'sheets'
 ACTION = re.compile(r'^\s*ACTION:\s*(\S*)')
 COST_KEY = 'total_cost_usd'
 NO_AIDS = 'none'
@@ -54,7 +58,7 @@ class CliError(Exception):
 
 
 REFUSALS = (CliError, suite.SuiteError, arms.ArmError, prompts.PromptError, register.RegisterError,
-            runner.RunnerError, SpendCap, scrub.PrivacyLeak)
+            runner.RunnerError, SpendCap, scrub.PrivacyLeak, sheets.SheetError)
 
 
 def _repo_root(suite_dir: Path) -> Path:
@@ -273,8 +277,33 @@ def cmd_read(s: suite.Suite, args) -> int:
     return EXIT_OK
 
 
+def _round_of(s: suite.Suite, run_dirs: list[Path]) -> str:
+    path = s.dir / register.REGISTRATION_FILE
+    records = json.loads(path.read_text())['records'] if path.exists() else []
+    if records:
+        return f'round{records[-1]["round"]}'
+    for root in run_dirs:
+        if ROUND_DIR.match(root.parent.name):
+            return root.parent.name
+    raise CliError('no registration record and no round directory in the run path')
+
+
+def cmd_sheets(s: suite.Suite, args) -> int:
+    run_dirs = [Path(r).resolve() for r in args.run]
+    for root in run_dirs:
+        if not root.is_dir():
+            raise CliError(f'no run directory {root}')
+    cases = _pick(args.case, tuple(c.id for c in s.cases), 'case') if args.case else None
+    arm_names = _pick(args.arm, tuple(a.name for a in s.arms), 'arm') if args.arm else None
+    models = _pick(args.model, s.models, 'model') if args.model else None
+    out = scratch_root() / s.name / SHEETS_DIR / f'{_round_of(s, run_dirs)}-s{args.seed}'
+    sheets.build(s, run_dirs, args.seed, out, cases, arm_names, models)
+    print(out)
+    return EXIT_OK
+
+
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog='cli.py', description='Eval harness: probe, pilot, register, run, read.')
+    parser = argparse.ArgumentParser(prog='cli.py', description='Eval harness: probe, pilot, register, run, read, sheets.')
     sub = parser.add_subparsers(dest='command', required=True)
     probe = sub.add_parser('probe', help='run the isolation probe once on each model')
     probe.set_defaults(func=cmd_probe)
@@ -297,7 +326,14 @@ def _parser() -> argparse.ArgumentParser:
     read = sub.add_parser('read', help='print the kept reps of one run for hand reading')
     read.add_argument('--run', required=True)
     read.set_defaults(func=cmd_read)
-    for command in (probe, pilot, reg, run, read):
+    sheet = sub.add_parser('sheets', help='write blind sheets and a key from kept runs')
+    sheet.add_argument('--run', action='append', required=True)
+    sheet.add_argument('--seed', type=int, required=True)
+    sheet.add_argument('--case', action='append')
+    sheet.add_argument('--arm', action='append')
+    sheet.add_argument('--model', action='append')
+    sheet.set_defaults(func=cmd_sheets)
+    for command in (probe, pilot, reg, run, read, sheet):
         command.add_argument('suite_dir', type=Path)
     return parser
 
