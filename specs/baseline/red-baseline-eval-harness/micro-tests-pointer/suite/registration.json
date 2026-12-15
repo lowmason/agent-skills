@@ -1,0 +1,11 @@
+{
+  "records": [
+    {
+      "round": 1,
+      "suite_hash": "e456f13f84dbea2f0acb6a29e213dc0523a7604b11bd5664d26b5695d14524f6",
+      "cli_version": "2.1.345 (Claude Code)",
+      "date": "2026-12-15",
+      "note": "pointer micro-test: E1 and E2, both models"
+    }
+  ]
+}
