@@ -15,3 +15,5 @@ Plan 129's live checks. Section `## Parity` proves the harness reproduces plan 1
 **Stop rule:** plan 123 scored this cell 3 of 5. A result of 2, 3 or 4 of 5 passes parity and the plan goes on. A result of 0, 1 or 5 of 5 stops for the owner.
 
 **Machine:** Darwin arm64, Claude Code 2.1.345.
+
+**Probe (2026-12-15).** Line 7 of the isolation probe passes when it shows at most the account email (owner ruling D7). The child logs in through the Keychains link, so its context holds the account email. A child with no link fails every rep with `api_error` and 0 tokens. Opus read lines 1 to 6 NO and line 7 YES for the email only. Sonnet read all seven NO. Probe cost $0.031. No kept file holds the email, since the scrub replaces it with a token.

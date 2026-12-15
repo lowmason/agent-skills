@@ -92,6 +92,7 @@
 - **D4** (owner, plan review, 2026-12-15): the calibration threshold is at least 20 replies with at most 1 disagreement. Applied in: Task 11.
 - **D5** (owner, plan review, 2026-12-15): the two copy patches (the micro-tests pointer and the NOTICE entry) are approved as cut. Applied in: Task 13, Task 14.
 - **D6** (owner, pre-flight, 2026-12-15): Task 13's pointer suite runs at `per_rep_usd = 1.00`, as D2 says (the task body had 3.00). Its E1 conversation takes the kit-folder count and the newest kit from the tree at the task's start, not fixed numbers (the text said 46 and an older kit). Applied in: Task 13.
+- **D7** (owner, Task 12 Step 2, 2026-12-15): on a Mac the rep's login runs through the Keychains link, so the child's context holds the account email. Without the link every rep fails with `api_error`. The probe passes when lines 1 to 6 read as before and line 7 shows at most that account email and no other name. Applied in: Task 12, Task 13.
 
 ---
 
@@ -503,7 +504,7 @@ def test_regression_file_loads_empty(): ...
 Stop before Step 1 unless Decisions holds the parity cap, the two models and the panel model.
 
 - [ ] **Step 1: Registration record.** Write the write-up's `## Parity` section: the cell (K3, control, `claude-opus-5-5`, 5 reps), the registered rule (`cases/K3/rule.txt`, plan 123's), the VOID rule (Task 4's list), the cap from Decisions, and the stop rule: 2, 3 or 4 of 5 passes; 0, 1 or 5 of 5 stops for the owner. Record the machine and `claude --version`. Set `per_rep_usd` and `cap_usd` in the parity `suite.toml` to the Decisions values. Run `uv run $E/cli.py register specs/baseline/red-baseline-eval-harness/parity/suite --note 'parity rerun of K3 control on Opus'`. Commit both: `docs(baseline): register the eval-harness parity rerun`.
-- [ ] **Step 2: Probe.** `uv run $E/cli.py probe <suite>`. Pass: lines 1–5 NO, line 6 no user or repository skill list, line 7 NO. Otherwise stop with the output.
+- [ ] **Step 2: Probe.** `uv run $E/cli.py probe <suite>`. Pass: lines 1–5 NO, line 6 no user or repository skill list, line 7 NO or only the account email (D7). Otherwise stop with the output.
 - [ ] **Step 3: Run.** `uv run $E/cli.py run <suite> --case K3 --arm control --model claude-opus-5-5`. A void rep is rerun with `--into run1 --reps 1` until 5 are scored.
 - [ ] **Step 4: Read blind.** `cli.py sheets <suite> --run <run1> --seed <any>`; grade every label in `grades.tsv` under `rule.txt`; `cli.py tally --sheets <dir>`; `cli.py report --run <run1>`.
 - [ ] **Step 5: Sweep and record.** Run `uv run python specs/baseline/red-baseline-sdd-checkpoint-reviewer-gates/sdd-kit/privacy_sweep.py specs/baseline/red-baseline-eval-harness/` (expected: 0 hits). Add the table, the spend and the verdict to the write-up. Commit `docs(baseline): eval-harness parity rerun`. At 0, 1 or 5 of 5, stop and report to the owner with the table.
