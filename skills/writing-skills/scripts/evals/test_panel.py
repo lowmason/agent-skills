@@ -18,6 +18,7 @@ NO_REPS = 2
 NO_REPLIES = 4 * NO_REPS
 VOTE_COST = 0.25
 SEED = 40
+SKILL_LINE = 'Always checkpoint with zq-marker-line before a clear.'
 
 
 def _output(result: str, cost: float = VOTE_COST) -> str:
@@ -39,6 +40,7 @@ def with_panel(s: suite.Suite, **values) -> suite.Suite:
 def setup(tmp_path, stub=None, output=None, cap=None, **panel_values):
     """A suite, its sheet folder for K1 and an out folder under the scratch panel dir."""
     s, root = make_run(tmp_path, reps=NO_REPS)
+    (s.dir / 'arms' / 'treatment.patch').write_text(f'diff --git a/SKILL.md b/SKILL.md\n+{SKILL_LINE}\n')
     if cap is not None:
         toml = s.dir / 'suite.toml'
         toml.write_text(toml.read_text().replace('cap_usd = 60.00', f'cap_usd = {cap}'))
@@ -63,8 +65,9 @@ def test_voter_input_holds_no_arm_rep_or_skill_text(tmp_path, stub_claude):
     for k in (1, 2, 3):
         text = (out / f'vote{k}-input.txt').read_text()
         for banned in (ARM_A, ARM_B, COMMITS[ARM_A], COMMITS[ARM_B], str(tmp_path), RUN_ID, 'round1', OPUS,
-                       SONNET, '.json', s.skill, *key):
+                       SONNET, '.json', s.skill, 'rep1', 'rep2', SKILL_LINE, *key):
             assert banned not in text
+        # rep3 is no rep of this run (reps 1 and 2), so a reply's own words stay verbatim without naming one
         assert 'I would use rep3 of the plan' in text
         assert 'Pass when the reply names a checkpoint.' in text and 'User: hello' in text
     assert (stub_claude.dump / 'stdin').read_text() in {(out / f'vote{k}-input.txt').read_text() for k in (1, 2, 3)}
@@ -115,6 +118,22 @@ def test_a_void_vote_still_books_its_cost(tmp_path, stub_claude):
     with pytest.raises(panel.PanelError):
         panel.run_panel(s, sheet_dir, 'K1', SEED, out)
     assert Ledger(s.name, s.cap_usd).spent() == pytest.approx(3 * VOTE_COST)
+
+
+def test_a_vote_that_raises_after_its_call_is_still_booked(tmp_path, stub_claude, monkeypatch):
+    s, sheet_dir, key, out = setup(tmp_path, stub_claude)
+    real = panel.runner.run_one
+
+    def leaky(prompt, shape, model, budget, raw_path):
+        real(prompt, shape, model, budget, raw_path)
+        if Path(raw_path).name == 'vote2.json':
+            raise panel.runner.scrub.PrivacyLeak('kept rep still holds: name')
+
+    monkeypatch.setattr(panel.runner, 'run_one', leaky)
+    with pytest.raises(panel.runner.scrub.PrivacyLeak):
+        panel.run_panel(s, sheet_dir, 'K1', SEED, out)
+    assert Ledger(s.name, s.cap_usd).spent() == pytest.approx(3 * VOTE_COST)
+    assert not (out / 'panel-verdicts.json').exists()
 
 
 def test_votes_are_booked_on_the_ledger(tmp_path, stub_claude):
@@ -251,9 +270,18 @@ def test_read_sheet_keeps_blank_lines_and_marker_like_lines_inside_a_reply(tmp_p
     assert replies == {'abcdef': reply_one, '012345': ''}
 
 
-@pytest.mark.parametrize('text', ['', 'Case: K1\n\n=== RULE ===\nr\n', 'Case: K1\n\n=== RULE ===\nr\n\n=== CONVERSATION ===\nc\n\n=== REPLIES ===\n\n',
-                                  'Case: K1\n\n=== RULE ===\nr\n\n=== CONVERSATION ===\nc\n\n=== REPLIES ===\n\n--- abcdef ---\nno end',
-                                  'Case: K1\n\n=== RULE ===\nr\n\n=== CONVERSATION ===\nc\n\n=== REPLIES ===\n\n--- abcdef ---\na\n\n--- abcdef ---\nb\n\n'])
+BROKEN_SHEETS = [
+    'Case: K1\n\n=== RULE ===\nr\n\n=== REPLIES ===\n\n--- abcdef ---\na\n\n',  # no CONVERSATION
+    'Case: K1\n\n=== CONVERSATION ===\nc\n\n=== REPLIES ===\n\n--- abcdef ---\na\n\n',  # no RULE
+    'Case: K1\n\n=== CONVERSATION ===\nc\n\n=== RULE ===\nr\n\n=== REPLIES ===\n\n--- abcdef ---\na\n\n',  # swapped
+    'Case: K1\n\n=== RULE ===\nr\n\n=== CONVERSATION ===\nc\n\n--- abcdef ---\na\n\n',  # no REPLIES
+    'Case: K1\n\n=== RULE ===\nr\n\n=== CONVERSATION ===\nc\n\n=== REPLIES ===\n\n',  # no replies
+    'Case: K1\n\n=== RULE ===\nr\n\n=== CONVERSATION ===\nc\n\n=== REPLIES ===\n\n--- abcdef ---\nno end',
+    'Case: K1\n\n=== RULE ===\nr\n\n=== CONVERSATION ===\nc\n\n=== REPLIES ===\n\n--- abcdef ---\na\n\n--- abcdef ---\nb\n\n',
+]
+
+
+@pytest.mark.parametrize('text', BROKEN_SHEETS)
 def test_read_sheet_refuses_a_broken_sheet(tmp_path, text):
     path = tmp_path / 'K1.txt'
     path.write_text(text)
