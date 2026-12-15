@@ -756,6 +756,13 @@ def test_the_move_line_names_the_cap_date(tmp_path, docs_dir):
     assert 'move: 2 release(s) past the reference release 2.1.900; cap due from 2026-09-09' in early
 
 
+@pytest.mark.parametrize('today, code', [(date(2026, 9, 11), 0), (date(2026, 9, 12), 1)])
+def test_the_cap_is_the_manifests_move_days_not_the_changelog_days(tmp_path, docs_dir, today, code):
+    repo = drift_repo(tmp_path / 'repo', docs_dir)
+    write_tree(repo, {state.MANIFEST: MANIFEST_TOML.replace('move_days = 7', 'move_days = 10')})
+    assert run_check(repo, tmp_path / 'cache', docs_dir, today)[0] == code
+
+
 def test_changed_blocks_alone_exit_zero_and_wait_for_the_move(tmp_path, docs_dir):
     '''Stale citations alone exit 0 too: the citer test below pins that.'''
     repo = drift_repo(tmp_path / 'repo', docs_dir)
@@ -780,7 +787,17 @@ def test_a_committed_guard_diverges_exits_one(tmp_path, docs_dir):
                       state.PROBES: probe_log(('2026-10-01', '2.1.902', 'p1', 'DIVERGES'))})
     code, report, path = run_check(repo, tmp_path / 'cache', docs_dir)
     assert (code, report['due']['unsettled_guards']) == (1, [{'probe': 'p1', 'why': 'DIVERGES with no later PASS'}])
+    assert report['at_move']['probes'] == []  # a guard never waits for the move
     assert 'unsettled guard probes: p1 (DIVERGES with no later PASS)' in check.summary(report, path)
+
+
+def test_a_guard_that_passed_after_diverging_exits_zero(tmp_path, docs_dir):
+    repo = drift_repo(tmp_path / 'repo', docs_dir)
+    write_tree(repo, {state.MANIFEST: GUARD_MANIFEST,
+                      state.PROBES: probe_log(('2026-10-01', '2.1.902', 'p1', 'DIVERGES'),
+                                              ('2026-10-02', '2.1.902', 'p1', 'PASS'))})
+    code, report, _ = run_check(repo, tmp_path / 'cache', docs_dir)
+    assert (code, report['due']['unsettled_guards']) == (0, [])
 
 
 def test_a_non_guard_diverges_waits_for_the_move(tmp_path, docs_dir):

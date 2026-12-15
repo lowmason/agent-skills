@@ -244,10 +244,18 @@ def test_probes_with_no_option_run_the_guards_due_for_the_binary(repo, tmp_path,
     fake = FakeRuns({'stop': STOP_PASS}, side={'stop': stop_log('false', 'true', 'true')})
     assert run(repo, tmp_path, claude, fake)[0] == 0
     assert [inv.name for inv, _, _ in fake.ran] == ['stop']
-    # A PASS at another version leaves the guard due; a PASS at this one settles both.
-    assert run(repo, tmp_path, claude, FakeRuns({}), version='2.1.903', only=['agent-tools']) is not None
-    write_tree(repo, {state.PROBES: (repo / state.PROBES).read_text() + '| 2026-10-20 | 2.1.902 | ~/c | stop-continuation | PASS | ok | |\n'})
+    # The guard's own PASS at this version settles it too.
+    log = (repo / state.PROBES).read_text()
+    write_tree(repo, {state.PROBES: log + '| 2026-10-20 | 2.1.902 | ~/c | stop-continuation | PASS | ok | |\n'})
     assert run(repo, tmp_path, claude, FakeRuns({})) == (0, ['probes: none due'])
+
+
+def test_a_pass_at_another_version_does_not_settle_a_guard_for_this_binary(repo, tmp_path, claude):
+    write_tree(repo, {state.MANIFEST: MANIFEST_TOML + GUARDED,
+                      state.PROBES: probes.LOG_TEXT + '| 2026-10-19 | 2.1.902 | ~/c | stop-continuation | PASS | ok | |\n'})
+    fake = FakeRuns({'stop': STOP_PASS}, side={'stop': stop_log('false', 'true', 'true')})
+    assert run(repo, tmp_path, claude, fake, version='2.1.901', allow_old=True)[0] == 0
+    assert [inv.name for inv, _, _ in fake.ran] == ['stop']
 
 
 def test_probes_move_runs_the_non_guard_probes(repo, tmp_path, claude):
