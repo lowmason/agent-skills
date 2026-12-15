@@ -356,10 +356,9 @@ def cmd_tally(s: suite.Suite, args) -> int:
 
 
 def cmd_report(s: suite.Suite, args) -> int:
-    results = []
-    for run in args.run:
-        path = Path(run).resolve() / RESULTS_FILE
-        results.append(report.load_results(path))
+    run_dirs = [Path(run).resolve() for run in args.run]
+    results = [report.load_results(root / RESULTS_FILE) for root in run_dirs]
+    _round_of(run_dirs)
     print(report.report(results, s), end='')
     return EXIT_OK
 

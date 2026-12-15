@@ -286,3 +286,16 @@ def test_non_regression_needs_a_complete_control_cell(tmp_path):
     rows = {(r[1], r[2]): r for r in _rows(report.report([data], s))}
     assert rows[('treatment', OPUS)][5] == 'incomplete'
 
+
+
+def test_report_refuses_runs_from_different_rounds(tmp_path, capsys):
+    s, root = make_run(tmp_path)
+    other = tmp_path / 'runs' / 'round2' / 'run8'
+    shutil.copytree(root, other)
+    data = json.loads((other / 'results.json').read_text())
+    data['stamp'].update({'round': 2, 'run_id': 'run8'})
+    (other / 'results.json').write_text(json.dumps(data))
+    assert cli.main(['report', str(s.dir), '--run', str(root), '--run', str(other)]) == 2
+    err = capsys.readouterr().err.strip().splitlines()
+    assert len(err) == 1 and 'more than one round' in err[0]
+    assert cli.main(['report', str(s.dir), '--run', str(root)]) == 0
