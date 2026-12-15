@@ -1049,3 +1049,17 @@ def test_a_guard_due_on_a_new_binary_is_reported_and_never_changes_the_exit(tmp_
     code, report, path = seen
     assert (code, report['due']['guards']) == (0, [{'version': '2.1.345', 'path': '/new/claude', 'probes': ['p1']}])
     assert 'guards: p1 due on 2.1.345 at /new/claude' in check.summary(report, path)
+
+
+TWO_GUARDS_MANIFEST = MANIFEST_TOML + "\n[[probe]]\nid = 'p1'\nsections = ['beta.reference']\nguard = true\n" \
+                                      "\n[[probe]]\nid = 'p3'\nsections = ['beta.reference']\nguard = true\n"
+
+
+def test_the_summary_names_each_due_probe_and_each_binary(tmp_path, docs_dir):
+    repo = drift_repo(tmp_path / 'repo', docs_dir)
+    write_tree(repo, {state.MANIFEST: TWO_GUARDS_MANIFEST})
+    found = [candidate('2.1.344', '/a/claude'), candidate('2.1.345', '/b/claude')]
+    _, report, path = check.check(state.Source(repo), tmp_path / 'cache', docs_dir=docs_dir, today=date(2026, 9, 5),
+                                  now=NOW, fetch=None, binaries=lambda: found)
+    assert ('guards: p1, p3 due on 2.1.344 at /a/claude; p1, p3 due on 2.1.345 at /b/claude'
+            in check.summary(report, path))

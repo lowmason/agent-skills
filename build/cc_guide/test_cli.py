@@ -1611,3 +1611,20 @@ def test_baseline_upgrade_takes_only_the_integer_3(world, capsys, literal):
     assert main(cache, 'baseline', 'upgrade') == 2
     assert capsys.readouterr().err.startswith('cc-guide: baseline upgrade: ')
     assert (repo / state.BASELINE).read_text() == text
+
+
+def test_check_passes_the_real_finder_the_path_and_the_home_and_prints_the_guards_line(world, monkeypatch, capsys):
+    repo, cache, docs = world
+    asked = []
+
+    def finder(path_env, home):
+        asked.append((path_env, home))
+        return [probes.Candidate(Path('/new/claude'), Path('/new/claude'), '2.1.345', 'PATH')]
+    monkeypatch.setattr(probes, 'newest_binaries', finder)
+    path_env = os.environ['PATH'] + os.pathsep + '/some/bin'
+    monkeypatch.setenv('PATH', path_env)
+    assert cli.main(['--cache', str(cache), 'check', '--docs', str(docs)], today=date(2026, 9, 5),
+                    now=HOOK_NOW, version_text={}.get) == 0
+    assert asked == [(path_env, Path.home())]
+    # the fixture manifest has no guard probe, so the binary owes none
+    assert 'guards: none due' in capsys.readouterr().out.splitlines()
