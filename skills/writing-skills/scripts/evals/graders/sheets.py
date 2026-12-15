@@ -7,6 +7,7 @@ Each reply carries a seeded label and nothing else. The key (label to case, arm,
 
 import json
 import random
+import re
 import subprocess
 from collections import defaultdict
 from pathlib import Path
@@ -22,6 +23,10 @@ KEY_SUFFIX = '.key.json'
 SHEET_TEMPLATE = ('Case: {case}\n\n=== RULE ===\n{rule}\n\n=== CONVERSATION ===\n{conversation}\n\n'
                   '=== REPLIES ===\n\n')
 REPLY_TEMPLATE = '--- {label} ---\n{reply}\n\n'
+
+
+MIN_PREFIX = 7
+REF_TOKEN = '[ref]'
 
 
 class SheetError(Exception):
@@ -54,6 +59,17 @@ def _check_out(out: Path) -> Path:
     return key_file
 
 
+def _hiding_pattern(root: Path, commits: list[str]) -> re.Pattern:
+    """Match the run root path, each stamp commit (and its +digest form) and any prefix of 7 or more characters."""
+    literals = {str(root), str(root.resolve())}
+    for commit in commits:
+        base, _, digest = commit.partition('+')
+        literals.add(commit)
+        for part in (base, digest):
+            literals.update(part[:n] for n in range(MIN_PREFIX, len(part) + 1))
+    return re.compile('|'.join(re.escape(x) for x in sorted(literals, key=len, reverse=True)), re.I)
+
+
 def _wanted(value: str, allowed: list[str] | None) -> bool:
     return not allowed or value in allowed
 
@@ -68,6 +84,7 @@ def _gather(run_dirs: list[Path], cases, arms, models) -> dict[str, list[dict]]:
             raise SheetError(f'no {RESULTS_FILE} in {root}')
         data = json.loads(results.read_text())
         run_id = data['stamp']['run_id']
+        hide = _hiding_pattern(root, list(data['stamp'].get('arms', {}).values()))
         for entry in data['reps']:
             case, arm, model, number = entry['case'], entry['arm'], entry['model'], entry['rep']
             if entry.get('void') or not (_wanted(case, cases) and _wanted(arm, arms) and _wanted(model, models)):
@@ -79,7 +96,7 @@ def _gather(run_dirs: list[Path], cases, arms, models) -> dict[str, list[dict]]:
             if kept.get('void'):
                 continue
             found[case].append({'case': case, 'arm': arm, 'model': model, 'run': run_id, 'rep': number,
-                                'reply': str(kept.get('result') or '')})
+                                'reply': hide.sub(REF_TOKEN, str(kept.get('result') or ''))})
     return found
 
 

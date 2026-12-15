@@ -277,15 +277,21 @@ def cmd_read(s: suite.Suite, args) -> int:
     return EXIT_OK
 
 
-def _round_of(s: suite.Suite, run_dirs: list[Path]) -> str:
-    path = s.dir / register.REGISTRATION_FILE
-    records = json.loads(path.read_text())['records'] if path.exists() else []
-    if records:
-        return f'round{records[-1]["round"]}'
+def _round_of(run_dirs: list[Path]) -> str:
+    """The round the given runs belong to: their stamp's round, else their round<r> parent. One round only."""
+    rounds = set()
     for root in run_dirs:
-        if ROUND_DIR.match(root.parent.name):
-            return root.parent.name
-    raise CliError('no registration record and no round directory in the run path')
+        results = root / RESULTS_FILE
+        stamped = json.loads(results.read_text()).get('stamp', {}).get('round') if results.is_file() else None
+        if stamped is not None:
+            rounds.add(f'round{stamped}')
+        elif ROUND_DIR.match(root.parent.name):
+            rounds.add(root.parent.name)
+        else:
+            raise CliError(f'cannot tell the round of {root}')
+    if len(rounds) != 1:
+        raise CliError(f'the runs span more than one round: {", ".join(sorted(rounds))}')
+    return rounds.pop()
 
 
 def cmd_sheets(s: suite.Suite, args) -> int:
@@ -296,7 +302,7 @@ def cmd_sheets(s: suite.Suite, args) -> int:
     cases = _pick(args.case, tuple(c.id for c in s.cases), 'case') if args.case else None
     arm_names = _pick(args.arm, tuple(a.name for a in s.arms), 'arm') if args.arm else None
     models = _pick(args.model, s.models, 'model') if args.model else None
-    out = scratch_root() / s.name / SHEETS_DIR / f'{_round_of(s, run_dirs)}-s{args.seed}'
+    out = scratch_root() / s.name / SHEETS_DIR / f'{_round_of(run_dirs)}-s{args.seed}'
     sheets.build(s, run_dirs, args.seed, out, cases, arm_names, models)
     print(out)
     return EXIT_OK

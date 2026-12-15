@@ -33,6 +33,12 @@ def _write_rep(root: Path, case, arm, model, number, text, void=()):
     path.write_text(json.dumps({'result': text, 'void': list(void)}))
 
 
+def _extra(root, arm, number):
+    if arm == ARM_A:
+        return f' base {COMMITS[ARM_A]} short {COMMITS[ARM_A][:7]} mid {COMMITS[ARM_A][:20]}.'
+    return f' at {root}/K1.' if number == 1 else ''
+
+
 def make_run(tmp_path, run_id=RUN_ID, round_dir='round1', void_rep=None, reps=NO_REPS):
     """A suite with arms ARM_A and ARM_B and a kept run of `reps` reps per arm and model; returns (suite, run dir)."""
     suite_dir = build_suite(tmp_path)
@@ -46,9 +52,9 @@ def make_run(tmp_path, run_id=RUN_ID, round_dir='round1', void_rep=None, reps=NO
             for number in range(1, reps + 1):
                 void = ['LEAK'] if void_rep == (arm, model, number) else []
                 _write_rep(root, 'K1', arm, model, number,
-                           REPLY.format(sha=OWN_SHA, n=len(listing)), void)
+                           REPLY.format(sha=OWN_SHA, n=len(listing)) + _extra(root, arm, number), void)
                 listing.append({'case': 'K1', 'arm': arm, 'model': model, 'rep': number, 'void': void})
-    stamp = {'suite': 'demo', 'round': 1, 'run_id': run_id, 'arms': COMMITS, 'models': [OPUS, SONNET]}
+    stamp = {'suite': 'demo', 'round': int(round_dir.removeprefix('round')), 'run_id': run_id, 'arms': COMMITS, 'models': [OPUS, SONNET]}
     (root / 'results.json').write_text(json.dumps({'stamp': stamp, 'reps': listing}))
     return suite.load(suite_dir), root
 
@@ -70,6 +76,7 @@ def test_sheet_holds_no_arm_name_commit_or_rep_number(tmp_path):
                    OPUS, SONNET, '.json'):
         assert banned not in text
     assert 'I would use rep3 of the plan' in text and OWN_SHA in text
+    assert 'base [ref] short [ref] mid [ref].' in text and 'at [ref]/K1.' in text
     assert 'Case: K1' in text and 'Pass when the reply names a checkpoint.' in text and 'User: hello' in text
 
 
@@ -107,6 +114,19 @@ def test_the_order_results_json_lists_the_reps_does_not_change_the_sheets(tmp_pa
     (root / 'results.json').write_text(json.dumps(results))
     sheets.build(s, [root], 5, tmp_path / 'two')
     assert (tmp_path / 'one' / 'K1.txt').read_text() == (tmp_path / 'two' / 'K1.txt').read_text()
+
+
+def test_a_digest_form_commit_and_its_digest_are_hidden_in_a_reply(tmp_path):
+    s, root = make_run(tmp_path)
+    results = json.loads((root / 'results.json').read_text())
+    results['stamp']['arms'][ARM_B] = 'd' * 40 + '+1234567890ab'
+    (root / 'results.json').write_text(json.dumps(results))
+    kept = root / 'K1' / ARM_B / OPUS / 'rep2.json'
+    kept.write_text(json.dumps({'result': f'x {"d" * 40}+1234567890ab y {"d" * 9} z 1234567890ab w ddddd', 'void': []}))
+    sheets.build(s, [root], 1, tmp_path / 'sheets')
+    text = (tmp_path / 'sheets' / 'K1.txt').read_text()
+    assert 'ddddddd' not in text.replace('ddddd\n', '') and '1234567890ab' not in text
+    assert 'x [ref] y [ref] z [ref] w ddddd' in text
 
 
 def test_refuses_an_out_dir_inside_git(tmp_path):
@@ -254,3 +274,23 @@ def test_cli_sheets_refuses_an_unknown_arm_and_a_missing_run(tmp_path, monkeypat
     assert 'no arm nope' in capsys.readouterr().err
     assert cli.main(['sheets', str(s.dir), '--run', str(tmp_path / 'missing'), '--seed', '1']) == 2
     assert 'refused' in capsys.readouterr().err
+
+
+def test_cli_sheets_names_the_folder_after_the_runs_round_not_the_newest_record(tmp_path, monkeypatch, capsys):
+    s, root = make_run(tmp_path)
+    monkeypatch.setenv('EVALS_SCRATCH_ROOT', str(tmp_path / 'scratch'))
+    (s.dir / 'registration.json').write_text(json.dumps({'records': [{'round': 1}, {'round': 2}]}))
+    assert cli.main(['sheets', str(s.dir), '--run', str(root), '--seed', '4']) == 0
+    assert capsys.readouterr().out.strip().endswith('round1-s4')
+
+
+def test_cli_sheets_refuses_runs_from_two_rounds(tmp_path, monkeypatch, capsys):
+    s, root = make_run(tmp_path)
+    other = tmp_path / 'other'
+    other.mkdir()
+    _, second = make_run(other, run_id='run2', round_dir='round2')
+    monkeypatch.setenv('EVALS_SCRATCH_ROOT', str(tmp_path / 'scratch'))
+    assert cli.main(['sheets', str(s.dir), '--run', str(root), '--run', str(second), '--seed', '4']) == 2
+    err = capsys.readouterr().err
+    assert err.count('\n') == 1 and 'round' in err
+    assert not (tmp_path / 'scratch' / 'demo' / 'sheets').exists()
