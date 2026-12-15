@@ -338,6 +338,19 @@ def guards_due(manifest: Manifest, rows: list[ProbeRow], version: str) -> list[s
     return [pid for pid in manifest.guards if pid not in passed]
 
 
+def due_guards(manifest: Manifest, rows: list[ProbeRow], found: list) -> list[dict]:
+    '''One entry per version among the binaries `found` (probes.Candidate)
+    that has a guard probe due, with the first path seen at that version.'''
+    out: dict[str, dict] = {}
+    for binary in found:
+        if binary.version is None or binary.version in out:
+            continue
+        due = guards_due(manifest, rows, binary.version)
+        if due:
+            out[binary.version] = {'version': binary.version, 'path': str(binary.path), 'probes': due}
+    return list(out.values())
+
+
 def unsettled(manifest: Manifest, rows: list[ProbeRow], ids) -> list[dict]:
     '''R10.5: each probe in `ids` whose last DIVERGES or ERROR has no later
     PASS, since ERROR is never a pass. A probe with no row is not unsettled.'''
@@ -360,7 +373,7 @@ def sha256(text: str) -> str:
 
 
 def check(source: Source, cache: Path, *, docs_dir: Path | None, today: date, now: datetime,
-          fetch: Fetch) -> tuple[int, dict, Path]:
+          fetch: Fetch, binaries: Callable[[], list] = lambda: []) -> tuple[int, dict, Path]:
     '''Run R6 against one set of inputs: (exit code, report, report path).
     Exit 0 when nothing is due, 1 when something is, 2 on an error. Writes
     only under the cache, never inside the repo (R6.10).'''
@@ -390,7 +403,7 @@ def check(source: Source, cache: Path, *, docs_dir: Path | None, today: date, no
     report['stale'] = stale_by_section(citations, state)
     guards = unsettled(manifest, rows, manifest.guards)
     others = unsettled(manifest, rows, [p for p in manifest.probes if p not in manifest.guards])
-    due = {'lint': len(violations), 'unsettled_guards': guards}
+    due = {'lint': len(violations), 'unsettled_guards': guards, 'guards': due_guards(manifest, rows, binaries())}
     at_move = {'audit': next_audit(manifest, state), 'probes': others}
     if docs is not None:
         errors += docs.errors
@@ -463,6 +476,9 @@ def summary(report: dict, path: Path) -> list[str]:
     probes = report['at_move']['probes']
     lines.append('probes at the move: none unsettled' if not probes else
                  'probes at the move: ' + '; '.join(f"{p['probe']} ({p['why']})" for p in probes))
+    lines.append('guards: none due' if not due['guards'] else
+                 'guards: ' + '; '.join(f"{', '.join(g['probes'])} due on {g['version']} at {g['path']}"
+                                        for g in due['guards']))
     if due['unsettled_guards']:
         lines.append('unsettled guard probes: ' + '; '.join(f"{p['probe']} ({p['why']})"
                                                          for p in due['unsettled_guards']))

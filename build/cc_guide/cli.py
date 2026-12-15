@@ -305,7 +305,8 @@ def run_check(args, cache: Path, today: date, now: datetime, fetch, version_text
     if args.run is not None and not args.hook:
         raise SetupError('--run goes with --hook')
     source = Source(REPO, None if args.worktree else args.ref)
-    code, report, path = check(source, cache, docs_dir=args.docs, today=today, now=now, fetch=fetch)
+    code, report, path = check(source, cache, docs_dir=args.docs, today=today, now=now, fetch=fetch,
+                                binaries=lambda: probes.newest_binaries(os.environ.get('PATH', ''), Path.home()))
     guides = cli_versions.statuses(source, version_text)
     if args.hook:
         notice.after_check(cache, code, report, now, today, args.run, [g.part() for g in guides if g.behind])

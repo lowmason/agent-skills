@@ -15,6 +15,7 @@ import pytest
 import blocks
 import check
 import docs
+import probes
 import state
 from cc_fixtures import (DOCS, ENV_PAGE, FIXTURE_CONFORMANCE, GUIDE_PATH, MANIFEST_TOML, docs_dir, drift_repo,  # noqa: F401
                          fixture_repo, fixture_snapshot, fixture_state, git, guide_text, isolated_home, prime_cache,
@@ -894,7 +895,7 @@ def test_a_failed_fetch_still_names_the_next_audit(tmp_path, docs_dir):
     code, report, path = run_check(repo, tmp_path / 'cache', today=date(2026, 10, 4),
                                    fetch=serving(docs_dir, fail={MANIFEST.sources['changelog']}))
     assert (code, report['at_move']['audit']) == (2, 'alpha')
-    assert set(report['due']) == {'lint', 'unsettled_guards'}
+    assert set(report['due']) == {'lint', 'unsettled_guards', 'guards'}
     assert 'audit: next at the move: alpha' in check.summary(report, path)
 
 
@@ -992,3 +993,59 @@ def test_check_reads_citations_at_its_inputs_and_lints_them(tmp_path, docs_dir):
     code, report, _ = check.check(state.Source(repo, 'main'), tmp_path / 'cache', docs_dir=docs_dir,
                                   today=date(2026, 9, 5), now=NOW, fetch=None)
     assert (code, report['lint']['violations'], report['stale']) == (0, [], {'alpha.overview': ['hooks/old.sh']})
+
+
+def candidate(version, path='/bin/claude', where='PATH'):
+    return probes.Candidate(pathlib.Path(path), pathlib.Path(path), version, where)
+
+
+GUARDS_PARSED = MANIFEST._replace(probes={'g1': (['beta.reference'], []), 'g2': (['beta.reference'], [])},
+                                    guards=('g1', 'g2'))
+
+
+def test_a_version_with_a_guard_pass_row_is_not_due():
+    rows = [state.ProbeRow(date(2026, 10, 1), '2.1.345', 'g1', 'PASS'),
+            state.ProbeRow(date(2026, 10, 1), '2.1.345', 'g2', 'PASS')]
+    assert check.due_guards(GUARDS_PARSED, rows, [candidate('2.1.345')]) == []
+    assert check.due_guards(GUARDS_PARSED, rows, [candidate('2.1.346', '/new/claude')]) == [
+        {'version': '2.1.346', 'path': '/new/claude', 'probes': ['g1', 'g2']}]
+
+
+def test_a_diverges_row_keeps_the_guards_due_on_that_version():
+    rows = [state.ProbeRow(date(2026, 10, 1), '2.1.345', 'g1', 'PASS'),
+            state.ProbeRow(date(2026, 10, 1), '2.1.345', 'g2', 'DIVERGES')]
+    assert check.due_guards(GUARDS_PARSED, rows, [candidate('2.1.345')]) == [
+        {'version': '2.1.345', 'path': '/bin/claude', 'probes': ['g2']}]
+
+
+def test_two_binaries_at_one_version_give_one_entry():
+    found = [candidate('2.1.345', '/a/claude'), candidate('2.1.345', '/b/claude', 'Desktop')]
+    assert check.due_guards(GUARDS_PARSED, [], found) == [
+        {'version': '2.1.345', 'path': '/a/claude', 'probes': ['g1', 'g2']}]
+
+
+def test_two_binaries_at_two_versions_give_two_entries():
+    found = [candidate('2.1.344', '/a/claude'), candidate('2.1.345', '/b/claude')]
+    assert [e['version'] for e in check.due_guards(GUARDS_PARSED, [], found)] == ['2.1.344', '2.1.345']
+
+
+def test_a_candidate_with_no_version_is_skipped():
+    assert check.due_guards(GUARDS_PARSED, [], [candidate(None)]) == []
+
+
+def test_no_binary_found_means_no_guard_due(tmp_path, docs_dir):
+    repo = drift_repo(tmp_path / 'repo', docs_dir)
+    code, report, path = check.check(state.Source(repo), tmp_path / 'cache', docs_dir=docs_dir,
+                                     today=date(2026, 9, 5), now=NOW, fetch=None, binaries=lambda: [])
+    assert (code, report['due']['guards'], report['errors']) == (0, [], [])
+    assert 'guards: none due' in check.summary(report, path)
+
+
+def test_a_guard_due_on_a_new_binary_is_reported_and_never_changes_the_exit(tmp_path, docs_dir):
+    repo = drift_repo(tmp_path / 'repo', docs_dir)
+    write_tree(repo, {state.MANIFEST: GUARD_MANIFEST})
+    seen = check.check(state.Source(repo), tmp_path / 'cache', docs_dir=docs_dir, today=date(2026, 9, 5),
+                       now=NOW, fetch=None, binaries=lambda: [candidate('2.1.345', '/new/claude')])
+    code, report, path = seen
+    assert (code, report['due']['guards']) == (0, [{'version': '2.1.345', 'path': '/new/claude', 'probes': ['p1']}])
+    assert 'guards: p1 due on 2.1.345 at /new/claude' in check.summary(report, path)

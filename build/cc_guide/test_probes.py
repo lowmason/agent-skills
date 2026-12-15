@@ -1511,3 +1511,71 @@ def test_save_fixtures_scrubs_a_raw_private_value_from_a_text_side_file(tmp_path
     write_tree(run_dir, {'stop.jsonl': stream(init(), RESULT), 'stop.log': f'false\n{home}\ntrue\n'})
     probes.save_fixtures(run_dir, 'stop-continuation', dest)
     assert (dest / 'stop-continuation.log').read_text() == 'false\n<private>\ntrue\n'
+
+
+def bundle_at(home, version, name='abc'):
+    return executable(home / probes.DESKTOP_BUNDLES / version / name / 'claude.app' / 'Contents' / 'MacOS' / 'claude',
+                      '#!/bin/sh\n')
+
+
+def counting(versions):
+    calls = []
+
+    def version_of(path):
+        calls.append(path)
+        if path not in versions:
+            raise state.SetupError('no version')
+        return versions[path]
+    return version_of, calls
+
+
+def test_newest_binaries_takes_the_path_claude_and_the_newest_bundle(tmp_path, isolated_home):
+    first = executable(tmp_path / 'bin1' / 'claude', '#!/bin/sh\n')
+    second = executable(tmp_path / 'bin2' / 'claude', '#!/bin/sh\n')
+    old = bundle_at(isolated_home, '2.1.335')
+    new = bundle_at(isolated_home, '2.1.345')
+    version_of, calls = counting({first: '2.1.340', second: '2.1.341', old: '2.1.335', new: '2.1.345'})
+    path_env = os.pathsep.join([str(first.parent), str(second.parent)])
+    found = probes.newest_binaries(path_env, isolated_home, version_of)
+    assert [(c.path, c.version, c.where) for c in found] == [(first, '2.1.340', 'PATH'),
+                                                             (new, '2.1.345', probes.DESKTOP_NOTE)]
+    assert calls == [first, new]  # the second PATH claude and the older bundle are never run
+
+
+def test_the_newest_bundle_is_by_version_not_by_name(tmp_path, isolated_home):
+    low = bundle_at(isolated_home, '2.1.99')
+    high = bundle_at(isolated_home, '2.1.345')
+    version_of, _ = counting({low: '2.1.99', high: '2.1.345'})
+    found = probes.newest_binaries('', isolated_home, version_of)
+    assert [c.path for c in found] == [high]
+
+
+def test_two_bundles_in_the_newest_version_folder_give_one_candidate(tmp_path, isolated_home):
+    one = bundle_at(isolated_home, '2.1.345', 'aaa')
+    two = bundle_at(isolated_home, '2.1.345', 'bbb')
+    version_of, calls = counting({one: '2.1.345', two: '2.1.345'})
+    assert len(probes.newest_binaries('', isolated_home, version_of)) == 1
+    assert len(calls) == 1
+
+
+def test_a_folder_that_is_not_a_version_is_not_the_newest_bundle(tmp_path, isolated_home):
+    odd = bundle_at(isolated_home, 'latest')
+    real = bundle_at(isolated_home, '2.1.335')
+    version_of, _ = counting({odd: '9.9.9', real: '2.1.335'})
+    assert [c.path for c in probes.newest_binaries('', isolated_home, version_of)] == [real]
+
+
+def test_a_binary_whose_version_is_unknown_is_dropped(tmp_path, isolated_home):
+    first = executable(tmp_path / 'bin1' / 'claude', '#!/bin/sh\n')
+    new = bundle_at(isolated_home, '2.1.345')
+    version_of, _ = counting({new: '2.1.345'})
+    found = probes.newest_binaries(str(first.parent), isolated_home, version_of)
+    assert [c.path for c in found] == [new]
+
+
+def test_no_claude_anywhere_gives_no_binary(tmp_path, isolated_home):
+    version_of, calls = counting({})
+    assert probes.newest_binaries(os.pathsep.join(['', str(tmp_path / 'none')]), isolated_home, version_of) == []
+    (isolated_home / probes.DESKTOP_BUNDLES).mkdir(parents=True)  # a bundle dir with no version folders
+    assert probes.newest_binaries('', isolated_home, version_of) == []
+    assert calls == []

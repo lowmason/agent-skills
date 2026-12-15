@@ -30,7 +30,7 @@ from typing import Callable, NamedTuple, Sequence
 import probe_checks
 import probe_worktrees
 from check import guards_due
-from docs import version_key
+from docs import LABEL_RE, version_key
 from probe_checks import Verdict
 from probe_process import (GIT_ROUTING, PROBE_TIMEOUT, Execute, Invocation, Probe, Read, claude_args,
                            environ_without, execute, inherited_env, inherited_remaps, term_as_exit)
@@ -841,6 +841,31 @@ def binaries(path_env: str, home: Path, version_of: Callable[[Path], str] = bina
     for exe in sorted((home / DESKTOP_BUNDLES).glob(DESKTOP_GLOB)):
         found.append(Candidate(exe, exe.resolve(), version(exe), DESKTOP_NOTE))
     return found
+
+
+def newest_binaries(path_env: str, home: Path, version_of: Callable[[Path], str] = binary_version) -> list[Candidate]:
+    '''The binaries a check takes: the first executable `claude` on PATH, and
+    the Desktop bundle in the highest version folder (older bundles on disk
+    are ignored). Only those two run `--version`, and one whose version is
+    unknown is dropped.'''
+    def version(path: Path) -> str | None:
+        try:
+            return version_of(path)
+        except SetupError:
+            return None
+    chosen: list[tuple[Path, str]] = []
+    for folder in dict.fromkeys(filter(None, path_env.split(os.pathsep))):
+        exe = Path(folder) / 'claude'
+        if exe.is_file() and os.access(exe, os.X_OK):
+            chosen.append((exe, 'PATH'))
+            break
+    root = home / DESKTOP_BUNDLES
+    bundles = {exe: exe.relative_to(root).parts[0] for exe in sorted(root.glob(DESKTOP_GLOB))}
+    labelled = {exe: folder for exe, folder in bundles.items() if LABEL_RE.fullmatch(folder)}
+    if labelled:
+        chosen.append((max(labelled, key=lambda exe: version_key(labelled[exe])), DESKTOP_NOTE))
+    found = [Candidate(exe, exe.resolve(), version(exe), where) for exe, where in chosen]
+    return [c for c in found if c.version is not None]
 
 
 def describe(c: Candidate) -> str:
