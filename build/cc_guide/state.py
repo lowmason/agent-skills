@@ -16,6 +16,7 @@ from docs import page_file, version_key
 from guide import ID_RE, TEXT_HASH_RE, section_terms, sections
 
 MANIFEST = 'build/cc_guide/manifest.toml'
+CONFORMANCE = 'build/cc_guide/conformance.toml'
 BASELINE = 'build/cc_guide/baseline.json'
 PROBES = 'build/cc_guide/PROBES.md'
 # baseline.json's layout number (R2.3): 1 was text block keys, 2 hashed keys.
