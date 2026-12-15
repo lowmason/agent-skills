@@ -1,0 +1,224 @@
+"""skills/writing-skills/scripts/evals/ tally and report tests: hand grades land in results.json, the table shows counts."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+import cli
+import report
+import suite
+from conftest import build_suite
+from graders import sheets
+from test_sheets import ARM_A, ARM_B, OPUS, SONNET, make_run
+
+REPS = 5
+SHEET_NAME = 'round1-s1'
+
+
+def _sheet(tmp_path, void_rep=None):
+    s, root = make_run(tmp_path, reps=REPS, void_rep=void_rep)
+    out = tmp_path / 'sheets' / SHEET_NAME
+    key = sheets.build(s, [root], 1, out)
+    return s, root, out, key
+
+
+def _write_grades(path: Path, key: dict, decide, header='# reader: ann; saw before: no'):
+    lines = [header] + [f'{label}\t{decide(entry)}' for label, entry in key.items()]
+    path.write_text('\n'.join(lines) + '\n')
+
+
+def _all_pass(entry):
+    return 'PASS'
+
+
+def _results(root: Path) -> dict:
+    return json.loads((root / 'results.json').read_text())
+
+
+def _cell(results: dict, arm, model):
+    return [r for r in results['reps'] if r['arm'] == arm and r['model'] == model]
+
+
+def test_wilson_and_fisher_match_plan_106():
+    assert round(report.fisher_one_sided(20, 25, 13, 25), 3) == 0.036
+    assert tuple(round(x, 2) for x in report.wilson(13, 25)) == (0.33, 0.70)
+    assert tuple(round(x, 2) for x in report.wilson(3, 5)) == (0.23, 0.88)
+
+
+def test_tally_writes_verdicts_blind_and_counts(tmp_path):
+    s, root, out, key = _sheet(tmp_path)
+    _write_grades(out / sheets.GRADES_FILE, key, lambda e: 'FAIL' if e['rep'] == 2 else 'PASS')
+    summary = report.tally(s, out)
+    data = _results(root)
+    cell = _cell(data, ARM_A, OPUS)
+    assert [r['verdict'] for r in cell if r['rep'] <= REPS] == ['P', 'F', 'P', 'P', 'P']
+    assert all(r['blind'] is True for r in cell if r['rep'] <= REPS)
+    row = next(c for c in data['counts'] if (c['arm'], c['model']) == (ARM_A, OPUS))
+    assert (row['passes'], row['n'], row['pattern']) == (4, 5, 'PFPPP')
+    assert summary['run7'] == data['counts']
+
+
+def test_tally_refuses_bad_grades(tmp_path):
+    s, root, out, key = _sheet(tmp_path)
+    before = (root / 'results.json').read_text()
+    grades = out / sheets.GRADES_FILE
+    labels = list(key)
+    good = [f'{label}\tPASS' for label in labels]
+    head = '# reader: ann; saw before: no'
+    bad = {
+        'missing header': '\n'.join(good) + '\n',
+        'not pass or fail': '\n'.join([head, f'{labels[0]}\tMAYBE', *good[1:]]) + '\n',
+        'repeated label': '\n'.join([head, *good, good[0]]) + '\n',
+        'unknown label': '\n'.join([head, *good, 'ffffff\tPASS']) + '\n',
+    }
+    for name, text in bad.items():
+        grades.write_text(text)
+        with pytest.raises(report.ReportError):
+            report.tally(s, out)
+        assert (root / 'results.json').read_text() == before, name
+
+
+def test_tally_refuses_an_ungraded_sheet(tmp_path):
+    s, root, out, key = _sheet(tmp_path)
+    before = (root / 'results.json').read_text()
+    lines = ['# reader: ann; saw before: no'] + [f'{label}\tPASS' for label in list(key)[1:]]
+    (out / sheets.GRADES_FILE).write_text('\n'.join(lines) + '\n')
+    with pytest.raises(report.ReportError, match='ungraded'):
+        report.tally(s, out)
+    assert (root / 'results.json').read_text() == before
+
+
+def test_tally_skips_void_reps_and_refuses_a_key_pointing_at_one(tmp_path):
+    s, root, out, key = _sheet(tmp_path, void_rep=(ARM_A, OPUS, 2))
+    _write_grades(out / sheets.GRADES_FILE, key, _all_pass)
+    report.tally(s, out)
+    cell = _cell(_results(root), ARM_A, OPUS)
+    voided = next(r for r in cell if r['rep'] == 2)
+    assert voided.get('verdict') is None and 'blind' not in voided
+    # the sheet skipped the void rep, so a key that names it is stale and is refused
+    data = _results(root)
+    victim = next(r for r in data['reps'] if r['rep'] == 2 and r['arm'] == ARM_A and r['model'] == OPUS)
+    key_file = out.with_name(out.name + sheets.KEY_SUFFIX)
+    stale = json.loads(key_file.read_text())
+    stale['abcdef'] = {'case': 'K1', 'arm': ARM_A, 'model': OPUS, 'run': 'run7', 'rep': victim['rep']}
+    key_file.write_text(json.dumps(stale))
+    _write_grades(out / sheets.GRADES_FILE, stale, _all_pass)
+    with pytest.raises(report.ReportError, match='void'):
+        report.tally(s, out)
+
+
+def test_hand_decides_and_alt_is_reported(tmp_path):
+    s, root, out, key = _sheet(tmp_path)
+    _write_grades(out / sheets.GRADES_FILE, key, _all_pass)
+    alt_grades = tmp_path / 'alt.tsv'
+    _write_grades(alt_grades, key, lambda e: 'FAIL' if e['arm'] == ARM_B else 'PASS', '# reader: bo; saw before: no')
+    alt_rule = tmp_path / 'alt-rule.txt'
+    alt_rule.write_text('A stricter reading.\n')
+    report.tally(s, out, ('strict', alt_rule, alt_grades))
+    data = _results(root)
+    treated = _cell(data, ARM_B, OPUS)[0]
+    assert treated['verdict'] == 'P' and treated['alt'] == {'strict': 'F'}
+    row = next(c for c in data['counts'] if (c['arm'], c['model']) == (ARM_B, OPUS))
+    assert (row['passes'], row['alt']['strict']['passes'], row['alt']['strict']['pattern']) == (5, 0, 'FFFFF')
+    assert data['alt_readings']['strict']['deciding'] is False
+    assert len(data['alt_readings']['strict']['rule_sha256']) == 64
+    table = report.report([data], s)
+    assert '5/5 PPPPP' in table
+
+
+def test_saw_before_marks_not_blind(tmp_path):
+    s, root, out, key = _sheet(tmp_path)
+    _write_grades(out / sheets.GRADES_FILE, key, _all_pass, '# reader: ann; saw before: K1, K9')
+    report.tally(s, out)
+    data = _results(root)
+    graded = [r for r in data['reps'] if r['verdict']]
+    assert graded and all(r['blind'] is False for r in graded)
+    table = report.report([data], s)
+    assert 'Not blind' in table and f'K1 {ARM_A} {OPUS}' in table
+
+
+def _suite_with_bar(tmp_path, non_regression):
+    suite_dir = build_suite(tmp_path)
+    toml = suite_dir / 'suite.toml'
+    toml.write_text(toml.read_text().replace('non_regression = false', f'non_regression = {str(non_regression).lower()}'))
+    return suite.load(suite_dir)
+
+
+def _result(cells: dict) -> dict:
+    """cells: {(arm, model): 'PFPFP'} -> a results dict with one scored rep per letter."""
+    reps = []
+    for (arm, model), pattern in cells.items():
+        for number, letter in enumerate(pattern, start=1):
+            reps.append({'case': 'K1', 'arm': arm, 'model': model, 'rep': number, 'void': [], 'cost_usd': 0.5,
+                         'tokens': {}, 'verdict': letter, 'blind': True})
+    return {'stamp': {}, 'reps': reps}
+
+
+def _rows(table: str) -> list[list[str]]:
+    return [[c.strip() for c in line.strip('|').split('|')] for line in table.splitlines() if line.startswith('| K')]
+
+
+def test_report_flags_a_control_that_meets_a_lift_bar(tmp_path):
+    s = _suite_with_bar(tmp_path, False)
+    table = report.report([_result({('control', OPUS): 'PPPPP', ('treatment', OPUS): 'PPPPP',
+                                    ('control', SONNET): 'FFPFF', ('treatment', SONNET): 'PPPPP'})], s)
+    assert f'K1 {OPUS}: control shows no failure: nothing to fix.' in table
+    assert f'K1 {SONNET}: control shows no failure' not in table
+    rows = {(r[1], r[2]): r for r in _rows(table)}
+    assert rows[('control', SONNET)][5] == 'missed' and rows[('treatment', SONNET)][5] == 'met'
+    assert 'Fisher one-sided, treatment above control, K1 ' + SONNET in table
+    assert 'All-pass rate, treatment ' + OPUS + ': 1/1' in table
+    assert table.rstrip().endswith('Bars are counts. The interval is context: on 5 reps it is wide.')
+
+
+def test_non_regression_bar_verdicts(tmp_path):
+    s = _suite_with_bar(tmp_path, True)
+    table = report.report([_result({('control', OPUS): 'PPFPF', ('treatment', OPUS): 'PPPPP',
+                                    ('control', SONNET): 'PPPPP', ('treatment', SONNET): 'PPPPF'})], s)
+    rows = {(r[1], r[2]): r for r in _rows(table)}
+    assert rows[('control', OPUS)][5] == 'recorded only'
+    assert rows[('treatment', OPUS)][5] == 'does not bind (control missed)'
+    assert rows[('treatment', SONNET)][5] == 'met'
+    assert 'nothing to fix' not in table
+
+
+def test_report_marks_an_incomplete_cell_and_counts_void_and_cost(tmp_path):
+    s = _suite_with_bar(tmp_path, False)
+    data = _result({('control', OPUS): 'PPPP', ('treatment', OPUS): 'PPPPP'})
+    data['reps'].append({'case': 'K1', 'arm': 'control', 'model': OPUS, 'rep': 9, 'void': ['LEAK'],
+                         'cost_usd': 0.25, 'tokens': {}, 'verdict': None})
+    rows = {(r[1], r[2]): r for r in _rows(report.report([data], s))}
+    control = rows[('control', OPUS)]
+    assert control[5] == 'incomplete' and control[7] == '$2.25' and control[8] == '1'
+    assert control[3] == '4/4 PPPP' and control[4] == '4 of 5'
+
+
+def test_report_row_for_plan_123_k3(tmp_path):
+    s = _suite_with_bar(tmp_path, True)
+    table = report.report([_result({('control', OPUS): 'PFPFP', ('treatment', OPUS): 'PPPPP'})], s)
+    row = next(r for r in _rows(table) if (r[1], r[2]) == ('control', OPUS))
+    assert row[3] == '3/5 PFPFP' and row[6] == '[0.23, 0.88]'
+
+
+def _cli_setup(tmp_path):
+    s, root, out, key = _sheet(tmp_path)
+    _write_grades(out / sheets.GRADES_FILE, key, _all_pass)
+    return s, root, out
+
+
+def test_cli_tally_and_report_commands(tmp_path, capsys):
+    s, root, out = _cli_setup(tmp_path)
+    assert cli.main(['tally', str(s.dir), '--sheets', str(out)]) == 0
+    assert f'run7 K1/{ARM_A}/{OPUS}: 5/5 PPPPP' in capsys.readouterr().out
+    assert cli.main(['report', str(s.dir), '--run', str(root)]) == 0
+    assert report.COLUMNS in capsys.readouterr().out
+
+
+def test_cli_tally_refusals_exit_2_with_one_line(tmp_path, capsys):
+    s, root, out = _cli_setup(tmp_path)
+    (out / sheets.GRADES_FILE).write_text('# reader: ann; saw before: no\n')
+    assert cli.main(['tally', str(s.dir), '--sheets', str(out)]) == 2
+    assert len(capsys.readouterr().err.strip().splitlines()) == 1
+    assert cli.main(['tally', str(s.dir), '--sheets', str(out), '--alt-name', 'x']) == 2
+    assert cli.main(['report', str(s.dir), '--run', str(tmp_path / 'nowhere')]) == 2

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""skills/writing-skills/scripts/evals/ command line: probe, pilot, register, run, read, sheets and panel.
+"""skills/writing-skills/scripts/evals/ command line: probe, pilot, register, run, read, sheets, panel, tally and report.
 
 Usage: cli.py <command> <suite-dir> [options]. Exit 0 when the command did its work, 2 on a refusal
 (one line on stderr).
@@ -13,7 +13,8 @@ It wires the modules beside it:
 - register.py appends and checks the registration records;
 - ledger.py holds the spend ledger and the scratch root;
 - graders/sheets.py writes the blind sheets and their key;
-- graders/panel.py runs the blind panel on one case's sheet (graders/panel_header.txt is its voter header).
+- graders/panel.py runs the blind panel on one case's sheet (graders/panel_header.txt is its voter header);
+- report.py tallies hand grades into results.json and prints the score table.
 
 Raw output goes under the scratch root only. `run` writes kept reps and results.json under
 <suite-dir>/../runs/round<r>/<run-id>/; the harness never commits.
@@ -31,6 +32,7 @@ from pathlib import Path
 import arms
 import prompts
 import register
+import report
 import runner
 import scrub
 import suite
@@ -60,7 +62,7 @@ class CliError(Exception):
 
 
 REFUSALS = (CliError, suite.SuiteError, arms.ArmError, prompts.PromptError, register.RegisterError,
-            runner.RunnerError, SpendCap, scrub.PrivacyLeak, sheets.SheetError, panel.PanelError)
+            runner.RunnerError, SpendCap, scrub.PrivacyLeak, sheets.SheetError, panel.PanelError, report.ReportError)
 
 
 def _repo_root(suite_dir: Path) -> Path:
@@ -326,8 +328,33 @@ def cmd_panel(s: suite.Suite, args) -> int:
     return EXIT_OK
 
 
+def cmd_tally(s: suite.Suite, args) -> int:
+    sheet_dir = Path(args.sheets).resolve()
+    if not sheet_dir.is_dir():
+        raise CliError(f'no sheet folder {sheet_dir}')
+    given = (args.alt_name, args.alt_rule, args.alt_grades)
+    if any(given) and not all(given):
+        raise CliError('--alt-name, --alt-rule and --alt-grades go together')
+    alt = (args.alt_name, Path(args.alt_rule), Path(args.alt_grades)) if all(given) else None
+    for run_id, counts in report.tally(s, sheet_dir, alt).items():
+        for row in counts:
+            print(f'{run_id} {row["case"]}/{row["arm"]}/{row["model"]}: {row["passes"]}/{row["n"]} {row["pattern"]}')
+    return EXIT_OK
+
+
+def cmd_report(s: suite.Suite, args) -> int:
+    results = []
+    for run in args.run:
+        path = Path(run).resolve() / RESULTS_FILE
+        if not path.is_file():
+            raise CliError(f'no {RESULTS_FILE} in {run}')
+        results.append(json.loads(path.read_text()))
+    print(report.report(results, s), end='')
+    return EXIT_OK
+
+
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog='cli.py', description='Eval harness: probe, pilot, register, run, read, sheets, panel.')
+    parser = argparse.ArgumentParser(prog='cli.py', description='Eval harness: probe, pilot, register, run, read, sheets, panel, tally, report.')
     sub = parser.add_subparsers(dest='command', required=True)
     probe = sub.add_parser('probe', help='run the isolation probe once on each model')
     probe.set_defaults(func=cmd_probe)
@@ -362,7 +389,16 @@ def _parser() -> argparse.ArgumentParser:
     vote.add_argument('--case', required=True)
     vote.add_argument('--seed', type=int, required=True)
     vote.set_defaults(func=cmd_panel)
-    for command in (probe, pilot, reg, run, read, sheet, vote):
+    count = sub.add_parser('tally', help='write the hand verdicts of a graded sheet folder into results.json')
+    count.add_argument('--sheets', type=Path, required=True)
+    count.add_argument('--alt-name')
+    count.add_argument('--alt-rule')
+    count.add_argument('--alt-grades')
+    count.set_defaults(func=cmd_tally)
+    table = sub.add_parser('report', help='print the score table of one or more runs')
+    table.add_argument('--run', action='append', required=True)
+    table.set_defaults(func=cmd_report)
+    for command in (probe, pilot, reg, run, read, sheet, vote, count, table):
         command.add_argument('suite_dir', type=Path)
     return parser
 
