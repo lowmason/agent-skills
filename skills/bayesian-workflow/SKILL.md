@@ -27,7 +27,7 @@ metadata:
 
 Every Bayesian analysis follows this sequence. Do not skip steps -- especially model criticism.
 
-1. **Formulate** — Define the generative story. What underlying process, that we're precisely trying to model, created the data? Start from a known template and plan to iterate — most models are throwaway steps toward a useful one (Gelman et al. 2026, §2.1).
+1. **Formulate** — Define the generative story. What underlying process, that we're precisely trying to model, created the data? Start from a known template and plan to iterate — most models are throwaway steps toward a useful one (Gelman et al. 2026, §2.1; full citations in [references/publications.md](references/publications.md)).
 2. **Specify priors** — See [references/priors.md](references/priors.md)
 3. **Implement in NumPyro** — Write the model as a Python function with `numpyro.sample` / `numpyro.plate` / `numpyro.deterministic`. Prefer the latest NumPyro. Use `numpyro.plate` for batch dimensions and pass `coords`/`dims` to ArviZ at conversion time.
 4. **Run prior predictive checks** — `numpyro.infer.Predictive(model, num_samples=500)(key, *args)`. Verify priors produce plausible data ranges before fitting. See [references/visualize.md](references/visualize.md)
@@ -144,7 +144,10 @@ samplers, chain counts, and run sizes for exploration and the final run.
 ## Common model families
 
 For each problem type's data model, typical priors and reference file, read
-[references/model-families.md](references/model-families.md).
+[references/model-families.md](references/model-families.md). For time-series or
+state-space models, also read [references/state-space.md](references/state-space.md).
+For Gaussian processes, read
+[references/gaussian-processes.md](references/gaussian-processes.md).
 
 ## Utility scripts
 
