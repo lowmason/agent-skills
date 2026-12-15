@@ -1,0 +1,258 @@
+diff --git a/.claude/skills/cc-guide/SKILL.md b/.claude/skills/cc-guide/SKILL.md
+index cd84e14..31d99d6 100644
+--- a/.claude/skills/cc-guide/SKILL.md
++++ b/.claude/skills/cc-guide/SKILL.md
+@@ -2,18 +2,19 @@
+ name: cc-guide
+ description: >
+   Use when acting on what this repo's Claude Code drift check reports about
+-  specs/guides/claude-code-customization-guide.md: "triage the changelog",
+-  "verify these guide sections", "audit a group", "review the stale citations",
+-  "run the probes", or a check summary that names releases untriaged, changed
+-  docs blocks, an audit due, probes due or stale citing files.
+-argument-hint: 'triage | verify <ids> | audit [<group>] | files [<paths>] | probes'
++  specs/guides/claude-code-customization-guide.md: "move the reference
++  release", "triage the changelog", "verify these guide sections", "audit a
++  group", "review the stale citations", "run the probes", or a check summary
++  that names a move due, releases untriaged, ADVANCES waiting or guard probes
++  due.
++argument-hint: 'move [<release>] | triage | verify <ids> | audit [<group>] | files [<paths>] | probes'
+ disable-model-invocation: true
+ # cc-guide: skills.frontmatter skills.arguments subagents.isolation @2.1.332
+ ---
+ 
+ # /cc-guide
+ 
+-Acts on what `check` reports for `specs/guides/claude-code-customization-guide.md`, the guide. Each mode but `probes` builds packets, dispatches the `cc-guide-verifier` agent on them, and settles every report with a script before anything is applied. The design is `specs/completed/claude-code-drift-automation-spec.md`, R8, and R10 for `probes`; `references/formats.md` holds the packet layout and the report formats.
++Acts on what `check` reports for `specs/guides/claude-code-customization-guide.md`, the guide. The guide describes one Claude Code release, the reference release; `move` brings it up to a newer one and holds all the heavy work (the upkeep design is `specs/claude-code-upkeep-model.md`). Each mode but `probes` builds packets, dispatches the `cc-guide-verifier` agent on them, and settles every report with a script before anything is applied. The design is `specs/completed/claude-code-drift-automation-spec.md`, R8, and R10 for `probes`; `references/formats.md` holds the packet layout and the report formats.
+ 
+ `cli.py` below stands for `uv run python build/cc_guide/cli.py`, run from the repo root.
+ 
+@@ -30,7 +31,7 @@ Acts on what `check` reports for `specs/guides/claude-code-customization-guide.m
+ 
+ ## Pick the mode
+ 
+-The typed words arrive on the ARGUMENTS line: `triage`, `verify <ids>`, `audit [<group>]`, `files [<paths>]` or `probes`. With none, run `cli.py check --worktree` and offer the mode its due items call for.
++The typed words arrive on the ARGUMENTS line: `move [<release>]`, `triage`, `verify <ids>`, `audit [<group>]`, `files [<paths>]` or `probes`. With none, run `cli.py check --worktree` and offer the mode its due items call for: `move` when the move is due, `triage` when triage is due, `probes` when guard probes are due. Between moves, run `verify` and `files` only for the sections and files of a guard probe's DIVERGES row.
+ 
+ ## Dispatch, save, settle
+ 
+@@ -43,12 +44,29 @@ Every mode handles each packet the same way:
+ 
+ ## triage
+ 
++Weekly triage between moves reads the new releases, records the sections they touch as pending for the move, and collects `ADVANCES` lines. It verifies nothing.
++
+ 1. Run `cli.py check --worktree`. Exit 2 is an error to fix first.
+-2. Run `cli.py packets --triage`. "nothing to triage" ends the mode. Above 20 untriaged releases after the newest checked one, it refuses and names the `--through` of the first range of 20: build that one.
++2. Run `cli.py packets --triage`. "nothing to triage" ends the mode. Above 20 releases after the triage cursor, it refuses and names the `--through` of the first range of 20: build that one.
+ 3. Dispatch one verifier, about \$0.05–0.20, then save and settle.
+-4. Settle's `verify:` line names the sections a TOUCHES or UNSURE row sent on. Verify them now with `cli.py packets --verify --from <triage packet directory>`, which takes those sections, or tell the owner they are deferred: they do not advance, so the next triage shows them again. When the TOUCHES or UNSURE rows for one block name sections of two groups (`build/cc_guide/manifest.toml` lists each group's sections), its own group's settle checks only that group (spec R8.4 step 6): verify both groups in this run, settle the other group's packet first, and if that section ends held or deferred, leave the block's ref out of its own group's `rebaseline`, keeping its `--head`, with the rest of its page if `rebaseline` then refuses the page. If that leaves no ref, skip the command: `rebaseline` with no refs takes the whole group.
+-5. Settle's `owner:` lines go to the owner. Its advance stops below the oldest release one names.
+-6. A ranged triage's settle ends with `next range`. Once its commands have run and its verify is done or deferred, build that range the same way.
++4. Run settle's commands. They end with `baseline triaged --from <triage packet directory>`, which moves the triage cursor, adds each tracked section a TOUCHES or UNSURE row named to the pending list, and stores the surviving `ADVANCES` rows. A reference-only section that a row named is listed and waits for its group's audit.
++5. Settle's `owner:` lines go to the owner. The cursor stops below the oldest release one names.
++6. A ranged triage's settle ends with `next range`. Once its commands have run, build that range the same way.
++7. Report the new `ADVANCES` lines to the owner, one line each. They never edit a file.
++
++## move [<release>]
++
++One move brings the guide and the citing files from the reference release to the target release, the changelog head unless the owner names one, and leaves one diff. Run it when `check` reports the move due, or when the owner asks. Do the steps in order, each one by its own mode's rules.
++
++1. Run `cli.py check --worktree`. Exit 2 is an error to fix first. Note the reference release, the target, the pending sections and the `ADVANCES` lines.
++2. Triage up to the target as the `triage` mode does, with `cli.py packets --triage --blocks`, which adds the changed docs blocks. Take the ranges of 20 in order.
++3. Verify the pending sections as the `verify` mode does, with `cli.py packets --verify` and no IDs, which takes them. The ask-above-6 rule applies. A section the verify holds stays pending for the next move.
++4. Run the files pass on the stale files as the `files` mode does, with `cli.py packets --files`.
++5. Audit the next group in rotation as the `audit` mode does, with `cli.py packets --audit`.
++6. Run the other probes as the `probes` mode does, with `cli.py probes --claude <path> --move` on the binary the owner names.
++7. Run `codex --version`. When its major.minor is newer than the `cli-stamp` line of `specs/guides/codex-customization-guide.md`, refresh that guide by hand against the Codex docs and changelog, in this worktree, and update its stamp line with its header. This step has no packets, verifier or settle. Edit no other guide: the agy guide is frozen.
++8. List every `ADVANCES` line that `check` reports, one line each, for the owner's decision. Edit no file for them.
++9. Run `cli.py baseline move --to <target>`, with `--hold <ids>` for a section you leave for the owner, then `cli.py baseline stamp`, `cli.py lint` and `check_conformance.py`. It sets the reference release to the target even when sections are held: the stamp line names them, and they stay pending.
+ 
+ ## verify <ids>
+ 
+@@ -73,11 +91,11 @@ Live probes check behaviour the guide states before the docs change (spec R10).
+ 
+ 1. Run `cli.py binaries` and ask the owner which binary to probe. `probes` takes no default, since with several versions installed a default would probe the wrong one (spec Decision 15).
+ 2. Check the checkout that the installed agents and guard come from. `guard-liveness` and `agent-model-pins` load user settings, so they run the files under `~/.claude/`, which link into the shared checkout and not into this worktree. Run `readlink ~/.claude/agents/explore.md`; the checkout is the folder that holds the `agents/` directory its path names, not `agents/` itself. Then run `git -C <that checkout> branch --show-current` and `git -C <that checkout> status --short -- agents hooks`. If the branch is not `main` or the status prints anything, stop and ask the owner: a row would describe other agents than the ones on `main`.
+-3. Take the count from the `probes:` line of `cli.py check --worktree`: one entry for each due probe. `--only <ids>` names others, and then the count is the ids named. `--force` runs every `[[probe]]` in `build/cc_guide/manifest.toml`, and then the count is all of them. State the count and its cost before the run: a live probe costs about \$0.05–0.30. Then run `cli.py probes --claude <path>`, which runs the due probes. A binary older than the newest cached changelog release is refused; pass `--allow-old` only on the owner's word, and each row records it. Exit 1 means at least one probe DIVERGED or ERRORed; read the rows. Exit 2 is a setup error to fix first.
++3. Take the count from the `guards:` line of `cli.py check --worktree`: the guard probes due for the binary. `--move` runs the other probes, and only the `move` mode passes it. `--only <ids>` names others, and then the count is the ids named. `--force` runs every `[[probe]]` in `build/cc_guide/manifest.toml`, and then the count is all of them. State the count and its cost before the run: a live probe costs about \$0.05–0.30. Then run `cli.py probes --claude <path>`, which runs the guard probes that have no PASS row for that binary's version. A binary older than the newest cached changelog release is refused; pass `--allow-old` only on the owner's word, and each row records it. Exit 1 means at least one probe DIVERGED or ERRORed; read the rows. Exit 2 is a setup error to fix first.
+ 4. Each probe appends one row to `build/cc_guide/PROBES.md`, uncommitted, and keeps its raw output under `~/.cache/agent-skills/cc-guide/probes/`. `agent-model-pins` also leaves its session under `~/.claude/projects/`, since it reads effort from the transcripts. That output holds home paths and session ids: copy nothing from it into the repo. The row's Flags cell holds `--allow-old` when used, then the name of each `ANTHROPIC_DEFAULT_OPUS_MODEL`, `_SONNET_MODEL`, `_HAIKU_MODEL` and `_FABLE_MODEL` remap that the shell had set, never its value. Read an `agent-model-pins` DIVERGES against those names before you treat it as drift: a remap that points an alias outside its model family fails correct pins.
+-5. A DIVERGES row is handled like a TOUCHES row: the probe's `[[probe]]` entry in `build/cc_guide/manifest.toml` names its sections and files. Run the `verify <ids>` mode on those sections and the `files [<paths>]` mode on those files. An ERROR row says nothing about the behaviour: read its raw output, then report it to the owner. DIVERGES and ERROR stay due until a later PASS.
++5. A DIVERGES row is handled like a TOUCHES row: the probe's `[[probe]]` entry in `build/cc_guide/manifest.toml` names its sections and files. Run the `verify <ids>` mode on those sections and the `files [<paths>]` mode on those files. For a guard probe, do it now, between moves: it is a safety behavior. An ERROR row says nothing about the behaviour: read its raw output, then report it to the owner. DIVERGES and ERROR stay due until a later PASS.
+ 
+ ## After any mode
+ 
+ - Outside `probes`, a correction that resolves a conformance gap removes its `[[exception]]` from `build/cc_guide/conformance.toml`, or narrows its `artifacts`, in the same change; `check_conformance.py` must pass.
+-- Report to the owner: the working-tree diff, split into fact corrections and owner's-call items; what settle held or left unverified; any `rebaseline` that refused because a later fetch moved the docs; the B and C items; and, outside `probes`, lint's `STALE` lines for each section whose `changed` moved.
++- Report to the owner: the working-tree diff, split into fact corrections and owner's-call items; what settle held or left unverified; any `rebaseline` that refused because a later fetch moved the docs; the B and C items; the `ADVANCES` lines; and, outside `probes`, lint's `STALE` lines for each section whose `changed` moved.
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 096ee9a..474e629 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -97,16 +97,19 @@ bash build/skill_scan.sh
+ 
+ # Claude Code guide drift detector (build/cc_guide/): suite cc_guide; lint, run before committing a change to the guide, to
+ # build/cc_guide/ or to a file carrying a citation (its STALE lines never fail it); check, which fetches the docs and
+-# reports what is due (exit 1 = due; reads main unless --worktree); /cc-guide acts on what it reports; a SessionStart
++# reports the distance to the reference release, the 30-day move cap, triage due, ADVANCES waiting and guard probes due
++# (exit 1 = a lint violation, a passed cap or a guard probe DIVERGES or ERROR with no later PASS; reads main unless
++# --worktree); /cc-guide acts on what it reports, and /cc-guide move runs the heavy work once a month at most; a SessionStart
+ # hook (build/cc_guide/notice.sh) runs check --hook once the last good check is a day old; the terminal shows its notice, and Claude gets it as context in the CLI and Desktop;
+-# .github/workflows/cc-guide-drift.yml runs check --worktree weekly as an advisory job that fails when something is due;
+-# check also compares the Codex and agy guides' cli-stamp lines with the installed CLIs (build/cc_guide/cli_versions.py); the notice
+-# names a guide whose CLI has a newer major.minor, and a guide refresh updates its stamp line with its header
++# .github/workflows/cc-guide-drift.yml runs check --worktree weekly as an advisory job that fails on the same exit 1;
++# check also compares the Codex guide's cli-stamp line with the installed CLI (build/cc_guide/cli_versions.py) and only
++# reports it; a move refreshes that guide; the agy guide is frozen at 1.5.7 and no longer checked
+ uv run python build/cc_guide/cli.py lint
+ uv run python build/cc_guide/cli.py check
+ 
+-# Live probes (spec R10): binaries lists the claude binaries installed; probes runs the due probes against the one named
+-# (about $0.05-0.30 each), appends rows to build/cc_guide/PROBES.md and commits nothing; /cc-guide probes drives both
++# Live probes (spec R10): binaries lists the claude binaries installed; probes runs the guard probes due for the binary
++# named, or with --move the other probes, at a move (about $0.05-0.30 each), appends rows to build/cc_guide/PROBES.md and
++# commits nothing; /cc-guide probes and /cc-guide move drive both
+ uv run python build/cc_guide/cli.py binaries
+ uv run python build/cc_guide/cli.py probes --claude <path>
+ 
+diff --git a/README.md b/README.md
+index 707d37c..89a147d 100644
+--- a/README.md
++++ b/README.md
+@@ -232,12 +232,13 @@ are in [`build/`](build/), and [`build/CLAUDE.md`](build/CLAUDE.md) gives the de
+ 
+ | What can go stale | Mechanism | When it runs |
+ |---|---|---|
+-| Claude Code facts in skills, agents, hooks, rules and settings | `build/cc_guide/`, the drift detector for the Claude Code guide | each session start (at most daily), weekly on GitHub, and on demand |
+-| The Codex and Antigravity guides | a `cli-stamp` version line in each guide, compared with the installed CLI | with each drift check |
++| Claude Code facts in skills, agents, hooks, rules and settings | `build/cc_guide/`, the drift detector for the Claude Code guide, pinned to a reference release | cheap reports at each session start (at most daily) and weekly on GitHub; the heavy work at a move, at most every 30 days |
++| The Codex guide | a `cli-stamp` version line, compared with the installed Codex CLI | reported with each drift check, refreshed at a move |
++| The Antigravity (`agy`) guide | none: frozen at its 1.5.7 stamp and not maintained. Nobody verifies the generated Gemini adapters in `runtimes/` against current `agy` | never |
+ | Pinned Python and package versions in examples and tests | `build/versions.py` and `build/versions.toml` | weekly on GitHub, and a commit lint |
+ | Code examples in skill text | `build/check_snippets.py` and `build/check_jax_examples.py` | a commit lint (parse only), and on demand (API checks and runs) |
+ | PML book citations in `recommend-probabilistic-model` | `build/verify_citations.py` (Gate A) and a human read of each cited section (Gate B) | on demand |
+-| Adapted superpowers skills | a versioned drift assessment in [`specs/findings/`](specs/findings/) | by hand, when upstream releases |
++| Adapted superpowers skills | a versioned drift assessment in [`specs/findings/`](specs/findings/) | by hand, when a planning skill shows a problem in real work or upstream ships a minor or major release |
+ | Security of the skill text and scripts | `build/skill_scan.sh` (Cisco AI Defense `skill-scanner`, static analyzers only) | weekly on GitHub, and on demand |
+ 
+ ### The Claude Code guide and its drift detector
+@@ -249,11 +250,21 @@ sections that [`build/cc_guide/conformance.toml`](build/cc_guide/conformance.tom
+ Claude Code fact carries a citation comment, such as the `<!-- cc-guide: … -->` line at the top of
+ this README. The comment names the guide sections that the file relies on.
+ 
++The guide describes one Claude Code release, the **reference release**, named in its stamp line.
++The heavy upkeep work happens at a **move**, which brings the guide and the citing files up to a newer
++release and then sets the reference release to it. A move is due 30 days after the last one, and you
++can move sooner at any time. Between moves only cheap reports run, plus the two **guard probes**
++(`guard-liveness` and `worktree-isolation`), which check safety behavior on each new binary. A guide
++section that no file, conformance entry or probe names is **reference-only**: the guide labels it,
++and its drift waits for its group's audit.
++
+ The detector in [`build/cc_guide/`](build/cc_guide/) finds four kinds of drift:
+ 
+ - **Changed docs.** `cli.py check` fetches the Claude Code docs into a cache outside the repo. It
+   compares each cited docs block with the hash in `baseline.json`.
+ - **Untriaged releases.** It lists the Claude Code releases that nobody has triaged against the guide.
++  A weekly triage reads them. It records the sections a release touches as pending for the move, and
++  it lists `ADVANCES` lines: release items that a skill, agent or hook here could use.
+ - **Stale citations.** `cli.py lint` reports `STALE` for a file that was reviewed before a cited
+   section last changed.
+ - **Due probes.** A probe is a short live `claude -p` run that checks a behavior the guide states.
+@@ -263,9 +274,12 @@ You hear about drift in three ways:
+ 
+ 1. A `SessionStart` hook (`build/cc_guide/notice.sh`, wired in `.claude/settings.json`) runs the
+    check once the last good check is a day old. It shows a one-line notice in the terminal. In the
+-   Desktop app, Claude gets the line as context and quotes it in its first reply.
++   Desktop app, Claude gets the line as context and quotes it in its first reply. The notice gives
++   the releases past the reference release, the date the cap falls due, the `ADVANCES` lines waiting
++   and any guard probes due on a new binary.
+ 2. [`.github/workflows/cc-guide-drift.yml`](.github/workflows/cc-guide-drift.yml) runs the check
+-   every week. The job fails when something is due, so GitHub sends a failed-run notice.
++   every week. The job fails only when the cap has passed, a guard probe diverged or failed, or the
++   check itself fails, so GitHub sends a failed-run notice.
+ 3. You can run the check yourself:
+ 
+ ```bash
+@@ -273,7 +287,9 @@ uv run python build/cc_guide/cli.py check
+ ```
+ 
+ To act on a report, run the project skill `/cc-guide` (in `.claude/skills/cc-guide/`) in a
+-worktree. Its modes are `triage`, `verify`, `audit`, `files` and `probes`. Each mode except `probes`
++worktree. Its modes are `move`, `triage`, `verify`, `audit`, `files` and `probes`. `move` runs the
++whole move in order: triage, verify, the files pass, one group's audit, the other probes, the Codex
++guide refresh, the `ADVANCES` list, and last the new reference release. Each mode except `probes`
+ sends the `cc-guide-verifier` agent to compare guide text with the docs. A script then re-checks the
+ agent's quotes before any correction is applied. `/cc-guide` commits nothing. You review the diff.
+ 
+diff --git a/build/CLAUDE.md b/build/CLAUDE.md
+index a5d744e..797cff5 100644
+--- a/build/CLAUDE.md
++++ b/build/CLAUDE.md
+@@ -108,14 +108,22 @@ the same change.
+ 
+ `cc_guide/` holds two tools for `specs/guides/claude-code-customization-guide.md`.
+ `conformance.toml` is the register `check_conformance.py` reads. The rest is
+-the drift detector (`specs/completed/claude-code-drift-automation-spec.md`): `manifest.toml`
++the drift detector (`specs/completed/claude-code-drift-automation-spec.md`,
++as `specs/claude-code-upkeep-model.md` amends it): `manifest.toml`
+ is the owner's configuration, `baseline.json` its state, written only by
+-`cli.py baseline`, and `cli.py --help` lists the subcommands. `check` fetches
++`cli.py baseline`, and `cli.py --help` lists the subcommands. The state holds
++the reference release (the release the guide's stamp line states, with the
++date of the last move), the triage cursor, the sections pending for the
++move and the `ADVANCES` lines waiting. Heavy work runs only inside a move,
++`/cc-guide move`, which `baseline move` closes; a section that no file,
++`[[check]]`, `[[exception]]` or `[[probe]]` names is reference-only, and its
++drift waits for its group's audit. `check` fetches
+ the docs into `~/.cache/agent-skills/cc-guide/`, never into the repo, and
+ reads `main`'s commit unless given `--ref` or `--worktree`. After reviewing
+ what it reports, record the review in this order: `baseline accept`,
+-`baseline rebaseline`, `baseline advance`, `baseline audited` for an audited
+-group, then `baseline stamp`; then run `cli.py lint` and
++`baseline rebaseline`, `baseline triaged` for a triage, `baseline advance`,
++`baseline audited` for an audited group, `baseline move` to close a move,
++then `baseline stamp`; then run `cli.py lint` and
+ `check_conformance.py`. A listed `rebaseline` refuses while an unlisted
+ baselined block on the same page has also changed or gone: list it too, or
+ rebaseline the whole page. `settle` prints each `rebaseline` with `--head`
+@@ -159,25 +167,30 @@ from `--settings`), so a `claude -p` run that loads this repo's project
+ settings should run `show` and `refresh` too.
+ `../.github/workflows/cc-guide-drift.yml` runs `check --worktree` weekly on
+ GitHub as an advisory job, so the owner hears of drift on any OS and in any
+-client: the job fails when anything is due, and GitHub sends its failed-run
+-notice. A runner's detached checkout has no local `main`, hence `--worktree`.
++client: the job fails only when the 30-day move cap has passed, when a
++guard probe's committed DIVERGES or ERROR row has no later PASS, on a lint
++violation or on an error, and GitHub sends its failed-run notice. Routine
++drift waits for the next move and never fails it. A runner's detached checkout has no local `main`, hence `--worktree`.
+ The step summary holds the report's unindented lines, and the job log the
+ whole report.
+-`cli_versions.py` compares the Codex and agy guides with the CLIs installed
+-here (owner design, 2026-11-12). Each guide has a
++`cli_versions.py` compares the Codex guide with the Codex CLI installed
++here (owner design, 2026-11-12). The agy guide is frozen at its 1.5.7
++stamp (upkeep spec, section 7), so `check` no longer reads it. The guide has a
+ `<!-- cli-stamp: <cli> <X.Y.Z> -->` line above its header. The line names
+ the newest release the guide covers. After the drift check, `check` prints
+-one line per guide, and `check --hook` adds a part to the notice for each
+-guide whose installed CLI has a newer major.minor. Neither changes the exit.
++one line for it. It never changes the exit and adds nothing to the notice:
++the move refreshes the guide when the CLI has a newer major.minor.
+ The stamp is read from `main` like the rest of `check`. A CLI runs only when
+ its guide has a stamp. A missing stamp, a CLI not on PATH and a failed
+ `--version` call are skips. The notice leaves them out, and the manual
+-report names them. A session started with launchd's bare PATH skips both
+-CLIs. A refresh of either guide updates its stamp line with its header, and
++report names them. A session started with launchd's bare PATH skips the
++CLI. A refresh of the guide updates its stamp line with its header, and
+ `test_cli_versions.py` checks that the two agree.
+ 
+ `cli.py probes --claude <path>` runs the live probes that `manifest.toml`
+-registers (spec R10) and commits nothing for you. A probe is a short
++registers (spec R10) and commits nothing for you. With no option it runs the
++guard probes (`guard = true` in `manifest.toml`) that have no PASS row for
++that binary's version; `--move` runs the other probes, at a move. A probe is a short
+ `claude -p` run that checks behaviour the guide states. Each probe runs from
+ its own scratch directory under the system temp directory.
+ `cli.py binaries` lists the binaries to choose from. A probe keeps its raw
