@@ -86,7 +86,11 @@
 
 ## Decisions
 
-None.
+- **D1** (owner, plan review, 2026-12-15): approved the plan with every open item at its default ("Yes"). Applied in: all tasks.
+- **D2** (owner, plan review, 2026-12-15): spend caps of $10.00 for the parity rerun and $20.00 for the pointer micro-test, at a per-rep budget of $1.00. Applied in: Task 12, Task 13.
+- **D3** (owner, plan review, 2026-12-15): reps run on `claude-opus-5-5` and `claude-sonnet-5-5`, and the panel votes three times on `claude-opus-5-5` at $1.00 a vote. Applied in: Task 3, Task 9, Task 13.
+- **D4** (owner, plan review, 2026-12-15): the calibration threshold is at least 20 replies with at most 1 disagreement. Applied in: Task 11.
+- **D5** (owner, plan review, 2026-12-15): the two copy patches (the micro-tests pointer and the NOTICE entry) are approved as cut. Applied in: Task 13, Task 14.
 
 ---
 
