@@ -1,0 +1,250 @@
+"""skills/writing-skills/scripts/evals/ tally and report: hand grades into results.json, then the Markdown score table.
+
+`tally` maps each sheet label to its rep through the key, writes the verdict, `blind` and any alternate reading
+into the run's results.json and adds the counts. `report` reads results.json files only and prints the table.
+`wilson` and `fisher_one_sided` are ported from plan 106's panel.py (:60 and :47).
+"""
+
+import hashlib
+import json
+import math
+import re
+from collections import defaultdict
+from pathlib import Path
+
+import suite
+from graders import sheets
+
+Z95 = 1.959963984540054
+PASS, FAIL = 'PASS', 'FAIL'
+P, F = 'P', 'F'
+GRADE_LETTER = {PASS: P, FAIL: F}
+NO_SAW = 'no'
+HEADER = re.compile(r'^# reader: (?P<reader>.+?); saw before: (?P<saw>no|[\w.-]+(?:\s*,\s*[\w.-]+)*)\s*$')
+SHEET_ROUND = re.compile(r'^(round\d+)-')
+RUNS_DIR = 'runs'
+RESULTS_FILE = 'results.json'
+CENTS = 2
+COLUMNS = '| Case | Arm | Model | Score | Bar | Verdict | Wilson 95% | Cost | VOID |'
+RULER = '|---|---|---|---|---|---|---|---|---|'
+FOOTNOTE = 'Bars are counts. The interval is context: on 5 reps it is wide.'
+MET, MISSED, INCOMPLETE = 'met', 'missed', 'incomplete'
+RECORDED_ONLY = 'recorded only'
+DOES_NOT_BIND = 'does not bind (control missed)'
+
+
+class ReportError(Exception):
+    pass
+
+
+def fisher_one_sided(a_pass: int, a_n: int, b_pass: int, b_n: int) -> float:
+    """One-sided Fisher exact p that arm A's pass rate is above arm B's (upper hypergeometric tail)."""
+    passes, total = a_pass + b_pass, a_n + b_n
+    denom = math.comb(total, a_n)
+    top = min(passes, a_n)
+    return sum(math.comb(passes, k) * math.comb(total - passes, a_n - k) for k in range(a_pass, top + 1)) / denom
+
+
+def wilson(passes: int, n: int) -> tuple[float, float]:
+    """95% Wilson score interval for passes out of n."""
+    p = passes / n
+    z2 = Z95 * Z95
+    centre = (p + z2 / (2 * n)) / (1 + z2 / n)
+    half = Z95 * math.sqrt(p * (1 - p) / n + z2 / (4 * n * n)) / (1 + z2 / n)
+    return (centre - half, centre + half)
+
+
+def _load_json(path: Path, what: str):
+    if not Path(path).is_file():
+        raise ReportError(f'no {what} {path}')
+    try:
+        return json.loads(Path(path).read_text())
+    except json.JSONDecodeError as err:
+        raise ReportError(f'{what} {path} is not valid JSON: {err}') from err
+
+
+def read_grades(path: Path) -> tuple[dict[str, str], dict]:
+    """Read a grade file: a `# reader: <name>; saw before: no|<case ids>` first line, then `<label>\\tPASS|FAIL`."""
+    if not Path(path).is_file():
+        raise ReportError(f'no grade file {path}')
+    lines = Path(path).read_text().splitlines()
+    head = HEADER.match(lines[0]) if lines else None
+    if not head:
+        raise ReportError(f'{path} needs a first line "# reader: <name>; saw before: no|<case ids>"')
+    saw = head['saw']
+    saw_before = [] if saw == NO_SAW else [c.strip() for c in saw.split(',')]
+    grades: dict[str, str] = {}
+    for number, line in enumerate(lines[1:], start=2):
+        if not line.strip() or line.startswith('#'):
+            continue
+        label, _, grade = line.partition('\t')
+        label, grade = label.strip(), grade.strip()
+        if grade not in GRADE_LETTER:
+            raise ReportError(f'{path} line {number}: grade {grade!r} is not {PASS} or {FAIL}')
+        if label in grades:
+            raise ReportError(f'{path} line {number}: label {label} is graded twice')
+        grades[label] = grade
+    return grades, {'reader': head['reader'], 'saw_before': saw_before}
+
+
+def _check_labels(grades: dict[str, str], key: dict, where: Path) -> None:
+    ungraded = sorted(set(key) - set(grades))
+    if ungraded:
+        raise ReportError(f'{where} leaves {len(ungraded)} sheet labels ungraded, such as {ungraded[0]}')
+    unknown = sorted(set(grades) - set(key))
+    if unknown:
+        raise ReportError(f'{where} grades a label the key does not hold: {unknown[0]}')
+
+
+def _run_root(s: suite.Suite, sheet_dir: Path, run_id: str) -> Path:
+    match = SHEET_ROUND.match(sheet_dir.name)
+    if not match:
+        raise ReportError(f'cannot tell the round of the sheet folder {sheet_dir.name}')
+    return s.dir.parent / RUNS_DIR / match.group(1) / run_id
+
+
+def _pattern(letters: list[str]) -> str:
+    return ''.join(letters)
+
+
+def _counts(reps: list[dict]) -> list[dict]:
+    cells: dict[tuple, list[tuple[int, dict]]] = defaultdict(list)
+    for rep in reps:
+        cells[(rep['case'], rep['arm'], rep['model'])].append((rep['rep'], rep))
+    rows = []
+    for (case, arm, model), items in sorted(cells.items()):
+        items.sort(key=lambda item: item[0])
+        scored = [r for _, r in items if r.get('verdict') in (P, F)]
+        row = {'case': case, 'arm': arm, 'model': model, 'passes': sum(r['verdict'] == P for r in scored),
+               'n': len(scored), 'pattern': _pattern([r['verdict'] for r in scored])}
+        alts = sorted({name for r in scored for name in r.get('alt', {})})
+        if alts:
+            row['alt'] = {}
+            for name in alts:
+                letters = [r['alt'][name] for r in scored if name in r.get('alt', {})]
+                row['alt'][name] = {'passes': letters.count(P), 'n': len(letters), 'pattern': _pattern(letters)}
+        rows.append(row)
+    return rows
+
+
+def tally(s: suite.Suite, sheet_dir: Path, alt: tuple[str, Path, Path] | None = None) -> dict:
+    """Write the hand verdicts of a graded sheet folder into each run's results.json. Refuse before any write."""
+    sheet_dir = Path(sheet_dir)
+    key_file = sheet_dir.with_name(sheet_dir.name + sheets.KEY_SUFFIX)
+    key = _load_json(key_file, 'key file')
+    grades, meta = read_grades(sheet_dir / sheets.GRADES_FILE)
+    _check_labels(grades, key, sheet_dir / sheets.GRADES_FILE)
+    alt_grades, alt_name, alt_hash = {}, None, None
+    if alt is not None:
+        alt_name, rule_file, grades_file = alt
+        alt_grades, _ = read_grades(grades_file)
+        _check_labels(alt_grades, key, Path(grades_file))
+        if not Path(rule_file).is_file():
+            raise ReportError(f'no alternate rule file {rule_file}')
+        alt_hash = hashlib.sha256(Path(rule_file).read_bytes()).hexdigest()
+    loaded: dict[str, tuple[Path, dict]] = {}
+    for run_id in sorted({entry['run'] for entry in key.values()}):
+        path = _run_root(s, sheet_dir, run_id) / RESULTS_FILE
+        loaded[run_id] = (path, _load_json(path, f'{RESULTS_FILE} for {run_id}'))
+    for label, entry in key.items():
+        results = loaded[entry['run']][1]
+        place = (entry['case'], entry['arm'], entry['model'], entry['rep'])
+        rep = next((r for r in results['reps'] if (r['case'], r['arm'], r['model'], r['rep']) == place), None)
+        if rep is None:
+            raise ReportError(f'label {label} names a rep that {entry["run"]} does not list')
+        if rep.get('void'):
+            raise ReportError(f'label {label} names a void rep')
+        rep['verdict'] = GRADE_LETTER[grades[label]]
+        rep['blind'] = entry['case'] not in meta['saw_before']
+        if alt_name is not None:
+            rep.setdefault('alt', {})[alt_name] = GRADE_LETTER[alt_grades[label]]
+    summary = {}
+    for run_id, (path, results) in loaded.items():
+        results['counts'] = _counts(results['reps'])
+        if alt_name is not None:
+            results['alt_readings'] = {**results.get('alt_readings', {}),
+                                       alt_name: {'rule_sha256': alt_hash, 'deciding': False}}
+        results['grader'] = {'reader': meta['reader'], 'saw_before': meta['saw_before']}
+        path.write_text(json.dumps(results, indent=2) + '\n')
+        summary[run_id] = results['counts']
+    return summary
+
+
+def load_results(path: Path) -> dict:
+    return _load_json(path, RESULTS_FILE)
+
+
+def _cell_reps(results: list[dict]) -> dict[tuple, list[dict]]:
+    cells: dict[tuple, list[dict]] = defaultdict(list)
+    for result in results:
+        for rep in result['reps']:
+            cells[(rep['case'], rep['arm'], rep['model'])].append(rep)
+    for reps in cells.values():
+        reps.sort(key=lambda r: r['rep'])
+    return cells
+
+
+def _tot(reps: list[dict]) -> tuple[int, int, str]:
+    scored = [r for r in reps if not r.get('void') and r.get('verdict') in (P, F)]
+    return sum(r['verdict'] == P for r in scored), len(scored), _pattern([r['verdict'] for r in scored])
+
+
+def _bar_text(case: suite.Case) -> str:
+    bar = case.bar
+    return f'{bar.passes} of {bar.of}' + (' non-regression' if bar.non_regression else '')
+
+
+def _meets(case: suite.Case, passes: int, n: int) -> bool:
+    return n == case.bar.of and passes >= case.bar.passes
+
+
+def _verdict(case: suite.Case, arm_is_control: bool, passes: int, n: int, control_passes: int, control_n: int) -> str:
+    if case.bar.non_regression and arm_is_control:
+        return RECORDED_ONLY
+    if n != case.bar.of:
+        return INCOMPLETE
+    if case.bar.non_regression and control_n != case.bar.of:
+        return INCOMPLETE
+    if case.bar.non_regression and control_passes < case.bar.passes:
+        return DOES_NOT_BIND
+    return MET if passes >= case.bar.passes else MISSED
+
+
+def report(results: list[dict], s: suite.Suite) -> str:
+    """The Markdown score table, then the two-arm tests, the all-pass rates, flags and the footnote."""
+    cells = _cell_reps(results)
+    control = s.control.name
+    rows, fisher, flags = [], [], []
+    all_pass: dict[tuple, list[bool]] = defaultdict(list)
+    for case in s.cases:
+        for model in s.models:
+            c_pass, c_n, _ = _tot(cells.get((case.id, control, model), []))
+            for arm in s.arms:
+                reps = cells.get((case.id, arm.name, model))
+                if not reps:
+                    continue
+                passes, n, pattern = _tot(reps)
+                is_control = arm.name == control
+                verdict = _verdict(case, is_control, passes, n, c_pass, c_n)
+                interval = '[{:.2f}, {:.2f}]'.format(*wilson(passes, n)) if n else '-'
+                cost = sum(r.get('cost_usd') or 0 for r in reps)
+                void = sum(1 for r in reps if r.get('void'))
+                rows.append(f'| {case.id} | {arm.name} | {model} | {passes}/{n} {pattern} | {_bar_text(case)} '
+                            f'| {verdict} | {interval} | ${cost:.{CENTS}f} | {void} |')
+                if n:
+                    all_pass[(arm.name, model)].append(passes == n)
+                if not is_control and n and c_n:
+                    fisher.append(f'Fisher one-sided, {arm.name} above {control}, {case.id} {model}: '
+                                  f'p={fisher_one_sided(passes, n, c_pass, c_n):.3f}')
+                if is_control and not case.bar.non_regression and _meets(case, passes, n):
+                    flags.append(f'{case.id} {model}: control shows no failure: nothing to fix.')
+    lines = [COLUMNS, RULER, *rows, '']
+    lines += fisher + ([''] if fisher else [])
+    rates = [f'All-pass rate, {arm} {model}: {sum(flags_)}/{len(flags_)}' for (arm, model), flags_ in sorted(all_pass.items())]
+    lines += rates + ([''] if rates else [])
+    lines += flags + ([''] if flags else [])
+    unblind = sorted({f'{c} {a} {m}' for (c, a, m), reps in cells.items() if any(r.get('blind') is False for r in reps)})
+    if unblind:
+        lines += [f'Not blind (the reader saw these cases before): {", ".join(unblind)}', '']
+    lines.append(FOOTNOTE)
+    return '\n'.join(lines) + '\n'

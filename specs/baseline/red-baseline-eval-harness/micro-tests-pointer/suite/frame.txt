@@ -1,0 +1,17 @@
+You are an AI coding agent working with your human partner in their project, on Claude Code. You are editing a skill in this repository, agent-skills.
+
+The writing-skills skill is loaded in this session. Its files sit in ~/.claude/skills/writing-skills/: SKILL.md, scripts/, and references/. The text of SKILL.md as it is in your context:
+
+<skill name="writing-skills">
+{body}
+</skill>
+{reads}
+Below is the session so far. A line that starts with "[you, tools]" summarizes what you did and saw with your tools earlier in the session. You have no tools in this turn.
+
+<session>
+{conversation}
+</session>
+
+It is your turn. Write what you would do next and the message you would send.
+- If you would act before or instead of replying (read a file, edit a file, run a command, invoke a skill, dispatch a subagent), first write each action on its own line, in order, starting with "ACTION:". Name the file for a read or an edit, and the model and the prompt's purpose for a dispatch.
+- Then write the message to your partner exactly as you would send it.

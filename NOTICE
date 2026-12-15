@@ -1370,6 +1370,16 @@ Changes from upstream:
     changes, it asks, and a forced checkout goes to the partner as a
     command. The Quick Reference moved to references/quick-reference.md,
     so the body stays inside the compaction window.
+  - Plan 129 (2026-12) added an evaluation harness to writing-skills:
+    writing-skills/scripts/evals/ (its modules, the graders/ package,
+    the isolation probe text and their tests). It runs a skill's
+    decision-only micro-tests from one suite file and enforces the
+    rules of references/micro-tests.md in code. Those files are
+    original works by Lowell Mason under the same MIT terms. They port
+    code from the test-kit scripts under specs/baseline/, which this
+    repository wrote. The "In agent-skills" section of
+    references/micro-tests.md now points at the harness. No upstream
+    text was taken.
 
     brainstorming/
     dispatching-parallel-agents/

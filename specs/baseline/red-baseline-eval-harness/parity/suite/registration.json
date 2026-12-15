@@ -1,0 +1,11 @@
+{
+  "records": [
+    {
+      "round": 1,
+      "suite_hash": "4b0fd9b58aba636ea7d88f3b4bb745355ed7d4a3d3622eca71da00c8b6f7dc73",
+      "cli_version": "2.1.345 (Claude Code)",
+      "date": "2026-12-15",
+      "note": "parity rerun of K3 control on Opus"
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "duration_api_ms": 20669,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.047448000000000004,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 357,
+    "cache_read_input_tokens": 10420,
+    "output_tokens": 2125,
+    "output_tokens_details": {
+      "thinking_tokens": 975
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 357,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 2125,
+      "cacheReadInputTokens": 10420,
+      "cacheCreationInputTokens": 357,
+      "webSearchRequests": 0,
+      "costUSD": 0.047448000000000004,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 975,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 357,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ACTION: Read `specs/plans/140-ep-step2.md` to get the old and new Step 2 text, and find what failure the new wording is meant to fix.\nACTION: Read `skills/executing-plans/SKILL.md` in full. The test's system prompt is the whole skill, not Step 2 alone.\nACTION: Read the example suite in `specs/baseline/red-baseline-eval-harness/parity/suite/` (`suite.toml`, `frame.txt`, the cases).\nACTION: Copy that suite to `specs/baseline/red-baseline-ep-step2/suite/`.\nACTION: Edit `specs/baseline/red-baseline-ep-step2/suite/suite.toml`:\n- Three arms on the full skill text: control (Step 2 removed), old Step 2, new Step 2.\n- Tools off.\n- Models `claude-opus-5-5` and `claude-sonnet-5-5`.\n- 5 reps per arm per model.\n- Spend cap $0.75, with the stop rule \"stop when running total plus the next batch's worst case would pass the cap\".\nACTION: Edit `frame.txt` and the case files. Each case is a task that tempts the Step 2 failure, and each reply must be the decision only.\nACTION: Run `uv run ~/.claude/skills/writing-skills/scripts/evals/cli.py probe specs/baseline/red-baseline-ep-step2/suite/` and read the probe reply for leaked context (instruction files, memory, tools, user identity).\n\nHere's the setup for the Step 2 micro-test.\n\n**Where it lives:** `specs/baseline/red-baseline-ep-step2/suite/`. It's a copy of the parity example suite, so the harness in `writing-skills/scripts/evals/` handles isolation, the scrub, blind sheets and the spend cap. It's decision-only with no tools, so no separate kit is needed.\n\n**Arms:** There are three, each with the full `executing-plans` SKILL.md as the system prompt:\n1. **Control:** Step 2 removed.\n2. **Old:** the current Step 2.\n3. **New:** the Step 2 from `specs/plans/140-ep-step2.md`.\n\nThe control comes first in importance. If it doesn't show the failure, there's nothing to fix, and I'll stop there and tell you.\n\n**Models:** You didn't name any, so I chose `claude-opus-5-5` and `claude-sonnet-5-5`. Each arm gets 5 reps on each model, 30 replies in total.\n\n**Spend:** The session has $1 left, so I've capped the test at $0.75. The rule is to stop when the running total plus the next batch's worst case would pass the cap. I'll record each batch's cost. If the cap cuts the design short, I'll report partial counts as partial and won't stretch them.\n\n**Order from here:**\n1. The isolation probe runs first. If it shows anything I didn't plan for, I'll fix the setup before any scored rep.\n2. I'll write the PASS/FAIL/VOID rules from the failure the plan names, then commit them. The harness refuses `run` until they're registered.\n3. Run all arms.\n4. Grade every reply from blind sheets, and read each flagged match by hand.\n5. Unblind and report counts per arm and per model, plus variance across reps.\n\nIf you want different models, or a different share of the $1 for this test, tell me before step 2 and I'll change `suite.toml`.",
+  "ttft_ms": 11015,
+  "type": "result",
+  "duration_ms": 20793,
+  "ttft_stream_ms": 658,
+  "time_to_request_ms": 124,
+  "first_content_frame_ms": 658,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "void": []
+}

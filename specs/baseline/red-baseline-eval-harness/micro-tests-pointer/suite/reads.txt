@@ -1,0 +1,4 @@
+Earlier in this session you read these files with your Read tool. Their text as it is in your context:
+<file path="~/.claude/skills/writing-skills/{path}">
+{text}
+</file>

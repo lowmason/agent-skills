@@ -5071,6 +5071,11 @@
    "subagents.frontmatter": "sha256:aa8449f54fac046103fa842471f04994dfa2b784e127f35bff7d7d8b897a3c0d",
    "subagents.isolation": "sha256:601e7d5cdc6bbb2e259eb810e1085544ba22bbca10b1db90e612779d58bf409e",
    "subagents.models": "sha256:fde45a05e386f80aa08994d8b970b2faa124b583e346e5f4f9fc8aa009239b91"
+  },
+  "skills/writing-skills/scripts/evals/runner.py": {
+   "lean.mcp": "sha256:da93a735a7187b37344fdce0a562dd4a6338f8b55a0a3074523cfdfb4045226b",
+   "rules.auto-memory": "sha256:d186d59e9a6ca7c8fe691839e7f04f25a889874b37f143567af23bd1a8f85b36",
+   "rules.settings": "sha256:2b359725dc0c3fd7de8fbf9ba06c173a9e7e3ab8e92da42829e87c719452c867"
   }
  }
 }

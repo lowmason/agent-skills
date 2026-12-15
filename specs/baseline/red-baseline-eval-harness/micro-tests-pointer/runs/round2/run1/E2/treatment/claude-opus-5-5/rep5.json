@@ -1,0 +1,88 @@
+{
+  "duration_api_ms": 16047,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.037738400000000005,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 358,
+    "cache_read_input_tokens": 10432,
+    "output_tokens": 1639,
+    "output_tokens_details": {
+      "thinking_tokens": 575
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 358,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1639,
+      "cacheReadInputTokens": 10432,
+      "cacheCreationInputTokens": 358,
+      "webSearchRequests": 0,
+      "costUSD": 0.037738400000000005,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 575,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 358,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ACTION: Run `ls -d specs/baseline/*/kit/` and `git log -1 --format=%cI -- <each kit>` to find the newest *committed* kit. The newest baseline folder, `red-baseline-plan-review-surface/`, may not have a `kit/`.\nACTION: Read that kit's README, its runner script and its scoring script, to see how it isolates a tool-on rep, sets up a fixture repo, scrubs replies and makes blind sheets.\nACTION: Read `specs/plans/140-ep-step2.md` for the exact old and new Step 2 text.\nACTION: Read `skills/executing-plans/SKILL.md` to see the full context each arm will load.\n\nMessage to partner:\n\n---\n\nThis test can't run on the `scripts/evals/` harness. That harness only runs decision-only tests. Your reps need tools and a fixture repo, and they're graded by the files they leave. So, as micro-tests.md says, I'll copy the newest committed kit under `specs/baseline/*/kit/` into `specs/baseline/red-baseline-ep-step2/kit/` and adapt it. Here's the design I plan to register before any scored rep:\n\n**Arms (3):**\n- **Control:** `executing-plans` with Step 2's guidance removed.\n- **Old:** the current Step 2.\n- **New:** the Step 2 from the patch in `140-ep-step2.md`.\n\nEach arm loads the full SKILL.md, not Step 2 alone. If the control doesn't show the failure, there's nothing to fix and I'll stop there.\n\n**Models:** `claude-opus-5-5` and `claude-sonnet-5-5`, with the same rep count on each. You didn't name models, so I picked these two. Tell me if `executing-plans` runs on others, e.g. Haiku 5.5.\n\n**Reps:** 5 per arm per model, which makes 30 reps in total.\n\n**Isolation:**\n- Each rep runs in a fresh temp copy of the fixture repo, outside every repository.\n- User settings, instruction files and memory are off.\n- Each rep gets only the tools the task needs.\n- The fixture holds nothing from `specs/` (no plan, no kit, no records). A rep that reaches any of those is VOID.\n- Before any scored rep, I'll run one pilot probe rep to confirm the isolation holds.\n\n**Scoring:**\n- I'll write PASS, FAIL and VOID rules as checks on the files each rep leaves, and commit them locally before reading any reply.\n- I'll grade from blind sheets with no arm, path or order showing, and read every flagged match by hand.\n- If a reply shows a reading the rules didn't foresee, I keep the registered verdict and report the counts under both readings.\n\n**Spend:** I need a cap from you before I run anything. 30 tool-on reps plus a probe could easily go past the $1 I have in this session. My stop rule: stop when the running total plus the next batch's worst case would pass the cap. I'll log each batch's cost.\n\nOnce I've read the kit and the patch, I'll send you the drafted pass rule for Step 2 to check before I commit it. Please send the cap, and tell me if the model pair is wrong.",
+  "ttft_ms": 6588,
+  "type": "result",
+  "duration_ms": 16149,
+  "ttft_stream_ms": 618,
+  "time_to_request_ms": 101,
+  "first_content_frame_ms": 618,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "void": []
+}

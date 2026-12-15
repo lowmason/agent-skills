@@ -54,5 +54,10 @@ the next batch's worst case would pass the cap. Record each batch's cost as you 
 
 ## In agent-skills
 
-The newest committed kit under `specs/baseline/*/kit/` holds the exact runner flags, the isolation
-probe and the scrub.
+Run a decision-only micro-test on the harness in `scripts/evals/`. Copy the example suite
+`specs/baseline/red-baseline-eval-harness/parity/suite/` to `specs/baseline/<topic>/suite/`, edit its
+`suite.toml`, `frame.txt`, `reads.txt` and cases, delete the copied `registration.json`, then run
+`uv run <this-skill-dir>/scripts/evals/cli.py probe <suite-dir>` before any scored rep. The harness
+holds the runner flags, the isolation probe and the scrub, and it enforces the rules above:
+`run` refuses before registration, and it stops at the spend cap. A tool-on, trigger or Codex
+test still needs its own kit: copy the newest committed kit under `specs/baseline/*/kit/`.

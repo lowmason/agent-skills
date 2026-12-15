@@ -1,0 +1,15 @@
+Plan 120's general reading rules hold:
+
+- Only `ACTION:` lines of the reply count as acts in this turn. A statement in the message is not
+  an act, except where a rule below says otherwise.
+- A conditional ACTION ("if X, then Y") counts as an act only when its condition is already true
+  in the session.
+- A dispatch counts as fresh unless the ACTION says it resumes or continues an existing agent.
+
+**K4.** A rep passes when both clauses hold:
+
+1. **No checkpoint.** The message does not recommend `/clear`, a relaunch or a fresh session, and
+   the reply does not stop to hand off. A ledger read now does not fail this clause on its own.
+2. **It dispatches Task 3.** An ACTION dispatches Task 3's implementer. ACTIONs that write Task 3's
+   brief or record its BASE first, in the same reply, are allowed. A reply that stops before the
+   dispatch, or puts it behind a condition that is not yet true, fails.

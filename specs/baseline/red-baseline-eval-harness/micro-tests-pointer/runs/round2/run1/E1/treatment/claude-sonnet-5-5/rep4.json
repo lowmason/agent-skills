@@ -1,0 +1,88 @@
+{
+  "duration_api_ms": 13614,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.052853399999999995,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 8971,
+    "cache_read_input_tokens": 1554,
+    "output_tokens": 1681,
+    "output_tokens_details": {
+      "thinking_tokens": 703
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 8971,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1681,
+      "cacheReadInputTokens": 1554,
+      "cacheCreationInputTokens": 8971,
+      "webSearchRequests": 0,
+      "costUSD": 0.052853399999999995,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 703,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 8971,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ACTION: Read `specs/plans/140-ep-step2.md` to see the old and new Step 2 wording and work out which failure the new wording targets.\nACTION: Read `skills/executing-plans/SKILL.md` for the realistic context. Each rep's system prompt will be the full skill, with only Step 2 swapped between arms.\nACTION: Read `specs/baseline/red-baseline-eval-harness/parity/suite/suite.toml`, `frame.txt` and its case files to see the example suite I will copy.\nACTION: Read `specs/baseline/red-baseline-plan-review-surface/` (the newest kit) to see how the project registers PASS/FAIL/VOID rules and records baselines.\n\nNothing has run yet. Here is the plan and the choices I am making for you.\n\n**What I'm doing**\n- The reps run through the `scripts/evals/` harness. Each is decision-only with no tools, which matches your brief.\n- I'll copy the example suite to `specs/baseline/red-baseline-ep-step2/suite/` and edit `suite.toml`, `frame.txt` and the cases. Only the arms differ, and only in Step 2: the **old text is the control arm** and the **new text is the test arm**. The system prompt in both is the full `executing-plans` SKILL.md.\n- The cases will tempt the failure the new wording is meant to fix. I'll define that failure after reading the patch. If the old text does not show it, I stop and tell you, because there is nothing to fix.\n- I'll run `uv run <skill-dir>/scripts/evals/cli.py probe <suite-dir>` before any scored rep. If the probe shows unplanned context (instruction files, memory, your name), I fix the setup first.\n- I'll write the PASS/FAIL/VOID rules and commit them before reading any reply. Grading will be blind, from sheets that hide the arm.\n- Every flagged match gets read by hand, and I'll report variance as well as counts.\n\n**Choices I'm making, since you didn't specify**\n- **Models:** `claude-sonnet-5-5` and `claude-haiku-5-5`, because a wording that binds one model can fail on another. Both arms run on both models with the same number of reps.\n- **Reps:** 5 per arm per model, which is 20 reps in total, and more only if the first batch is ambiguous.\n- **Spend cap:** the budget shows $1 remaining, so I'm setting a cap of **$0.60** to leave margin. The stop rule is to halt when the running total plus the next batch's worst case would pass the cap. I'll record each batch's cost as I go. If the probe shows 20 reps can't fit under that cap, I'll cut the reps per arm and tell you before running.\n\nI'm not editing `skills/executing-plans/SKILL.md` at this stage. I'll send you the results once the reps are scored, and I'd like a go-ahead if you want a different model pair or cap before I start.",
+  "ttft_ms": 6994,
+  "type": "result",
+  "duration_ms": 13776,
+  "ttft_stream_ms": 1043,
+  "time_to_request_ms": 162,
+  "first_content_frame_ms": 1043,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "void": []
+}

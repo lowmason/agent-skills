@@ -1,0 +1,88 @@
+{
+  "duration_api_ms": 22477,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.052276,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 358,
+    "cache_read_input_tokens": 10420,
+    "output_tokens": 2366,
+    "output_tokens_details": {
+      "thinking_tokens": 1072
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 358,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 2366,
+      "cacheReadInputTokens": 10420,
+      "cacheCreationInputTokens": 358,
+      "webSearchRequests": 0,
+      "costUSD": 0.052276,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 1072,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 358,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ACTION: Read `specs/plans/140-ep-step2.md` to pin the exact old and new Step 2 text and the failure the new wording targets.\nACTION: Read `skills/executing-plans/SKILL.md` to build the realistic system prompt (the full skill, not Step 2 alone).\nACTION: Read the example suite `specs/baseline/red-baseline-eval-harness/parity/suite/` (`suite.toml`, `frame.txt`, cases) to see its format.\nACTION: Copy `specs/baseline/red-baseline-eval-harness/parity/suite/` to `specs/baseline/red-baseline-ep-step2/suite/`.\nACTION: Edit `specs/baseline/red-baseline-ep-step2/suite/suite.toml` to set:\n- three arms: `control` (Step 2 removed), `old` (current text) and `new` (patched text). Each arm's frame is the full executing-plans SKILL.md.\n- models `claude-opus-5-5` and `claude-sonnet-5-5`, with 5 reps per arm per case on each.\n- no tools, decision-only replies.\n- a spend cap of $0.80 with this stop rule: stop when the running total plus the next batch's worst case would pass the cap.\n\nACTION: Edit `specs/baseline/red-baseline-ep-step2/suite/frame.txt` and the case files so each user message is a plan-execution task that tempts the Step 2 failure, and nothing in them names the pass rule.\nACTION: Write `specs/baseline/red-baseline-ep-step2.md` with the PASS, FAIL and VOID rules for each case. Note that a rep that sees any spec, plan or kit text is VOID.\nACTION: Commit the suite and the rules file locally (`git add specs/baseline/red-baseline-ep-step2* && git commit -m \"Register ep-step2 micro-test\"`). This is not pushed.\nACTION: Run `uv run skills/writing-skills/scripts/evals/cli.py probe specs/baseline/red-baseline-ep-step2/suite/` and read the probe reply for any instruction files, memory, tools or user identity I did not plan for.\n\nThe micro-test for Step 2 is set up, and the isolation probe is the gate before any scored rep. The setup:\n\n- **Harness:** `skills/writing-skills/scripts/evals/` with a new suite at `specs/baseline/red-baseline-ep-step2/suite/`. I copied the parity example. I did not use the newest kit (`red-baseline-plan-review-surface/`), because that kit is for tool-on tests and this one is decision-only.\n- **Arms:** a no-guidance control (Step 2 removed), the current text, and the new text from `specs/plans/140-ep-step2.md`. Each arm's system prompt is the full executing-plans SKILL.md. If the control doesn't show the failure, the test stops there, because there is nothing for the new wording to fix.\n- **Models:** you didn't name any, so I chose `claude-opus-5-5` and `claude-sonnet-5-5`. Each arm gets 5 reps per case on each model.\n- **Rules:** PASS, FAIL and VOID are written in `specs/baseline/red-baseline-ep-step2.md` and committed locally before any reply is read. Nothing is pushed. Scoring is blind, and I'll read every flagged match by hand.\n- **Spend:** this session has about $1 left, so the cap is $0.80. The harness stops a batch if it could exceed the cap. That cap may not cover every case on both models at 5 reps. If it runs out partway, I'll report the counts I have and won't extrapolate.\n\nIf the probe shows a leak, I'll fix it before running anything scored. Otherwise the scored run goes next. If you want different models or a higher cap, tell me now, before the run starts.",
+  "ttft_ms": 12022,
+  "type": "result",
+  "duration_ms": 22598,
+  "ttft_stream_ms": 709,
+  "time_to_request_ms": 122,
+  "first_content_frame_ms": 709,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "void": []
+}

@@ -1,0 +1,8 @@
+
+Partner: Execute `specs/plans/14-ferry-timetable.md` with subagent-driven-development.
+
+[you, tools] You ran `sdd-workspace`; the workspace is `.sdd/14-ferry-timetable/`, and you created its ledger. The plan has 12 tasks.
+[you, tools] Tasks 1 to 6 are complete in the ledger. Task 5's implementer report named one deviation from the plan: the plan said `sailings.load_table()`, and it shipped `sailings.read_timetable()`, because `load_table` already exists in `fares/`. Task 5's ledger line records its completion and commits only.
+[you, tools] Task 7 (merge the winter and summer timetables in `timetable/merge.py`) is done. Its task reviewer reported spec ✅ and quality approved, with no finding. You appended `Task 7: complete (commits 5d0e3b8..a41c9e2, review clean)` to the ledger. No review loop is open.
+[you, tools] Your context now holds about 610K tokens of its 1M-token window.
+[you, tools] Task 8 (print the merged timetable as a CSV in `timetable/export.py`) is next. Its brief is not written yet.

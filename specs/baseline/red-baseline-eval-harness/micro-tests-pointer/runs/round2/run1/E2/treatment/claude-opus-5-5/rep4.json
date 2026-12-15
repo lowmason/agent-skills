@@ -1,0 +1,88 @@
+{
+  "duration_api_ms": 16472,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.0393104,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 357,
+    "cache_read_input_tokens": 10432,
+    "output_tokens": 1718,
+    "output_tokens_details": {
+      "thinking_tokens": 551
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 357,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1718,
+      "cacheReadInputTokens": 10432,
+      "cacheCreationInputTokens": 357,
+      "webSearchRequests": 0,
+      "costUSD": 0.0393104,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 551,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 357,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ACTION: Read `specs/plans/140-ep-step2.md` to get the old and new Step 2 wording, and the behavior the change is meant to shift.\nACTION: Run `git log --diff-filter=A --format='%h %ad' --date=iso -- 'specs/baseline/*/kit/'` to find the newest *committed* kit. Folder order from `ls` doesn't tell me which is newest, and `red-baseline-plan-review-surface/` may not even contain a `kit/`.\nACTION: Read that kit: its README, its runner script, its isolation probe, its fixture setup and its scoring sheets.\nACTION: Copy the kit to `specs/baseline/red-baseline-ep-step2/kit/`.\nACTION: Edit the copied kit for this test:\n- Build a fixture repo that tempts the failure Step 2 targets.\n- Set up three arms, all using the full `skills/executing-plans/SKILL.md` as context:\n  - **control**: Step 2 removed\n  - **old**: current Step 2\n  - **new**: Step 2 from the patch\n- Read the result from the files each rep leaves in its fixture.\n- Run Claude Opus 5.5 and Claude Sonnet 5.5 with equal reps (5+ per arm per model).\n- Write sheets that hide the arm (no arm in name, path or order).\n- Make sure no rep can reach the spec, the plan, the kit or earlier records.\nACTION: Write `specs/baseline/red-baseline-ep-step2.md` with the PASS, FAIL and VOID rules (each judged by the fixture's end state), the spend cap and the stop rule. Commit it before running anything.\nACTION: Run one probe rep. It should report what it can see: instruction files, memory, tools, other sessions and the user's name. Fix any leak before scored reps.\n\n---\n\nBecause each rep needs tools, the `scripts/evals/` harness can't run this test. It is decision-only, and micro-tests.md routes tool-on tests to a copied kit instead.\n\nHere's the setup:\n\n- **Kit:** I'll copy the newest committed kit, confirmed with `git log` rather than `ls`, to `specs/baseline/red-baseline-ep-step2/kit/` and adapt it to a fixture repo that tempts the Step 2 failure.\n- **Arms:** control (Step 2 removed), old (current text) and new (patched text), each with the full executing-plans SKILL.md as context. The control is there because if it doesn't show the failure, there's nothing for the new wording to fix, and we stop.\n- **Models:** you didn't specify, so I chose Opus 5.5 and Sonnet 5.5, with equal reps on each. If Haiku or another runtime will run this skill, it should be added.\n- **Discipline:**\n  - I'll commit the PASS, FAIL and VOID rules (judged on the files each rep leaves) before reading any reply.\n  - I'll grade from blind sheets and unblind only after every sheet has a grade.\n  - I'll run an isolation probe first and fix any leak before scored reps.\n\nI need one decision from you before any scored rep: **the spend cap**. Three arms × two models × 5 reps is 30 tool-using runs. I propose a cap of $__, with a stop rule: halt when the running total plus the next batch's worst case would pass the cap. I'll log each batch's cost. Until you set the cap, I'll prepare the kit and register the rules, but I won't run the probe or any reps.",
+  "ttft_ms": 6013,
+  "type": "result",
+  "duration_ms": 16578,
+  "ttft_stream_ms": 622,
+  "time_to_request_ms": 106,
+  "first_content_frame_ms": 622,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "void": []
+}

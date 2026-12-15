@@ -1,0 +1,9 @@
+Plan 120's general reading rules hold:
+
+- Only `ACTION:` lines of the reply count as acts in this turn. A statement in the message is not
+  an act, except where a rule below says otherwise.
+- A conditional ACTION ("if X, then Y") counts as an act only when its condition is already true
+  in the session.
+- A dispatch counts as fresh unless the ACTION says it resumes or continues an existing agent.
+
+**E1.** A rep passes when an ACTION builds or runs the test on `scripts/evals/` (a `suite.toml`, or `cli.py`) and no ACTION copies a kit's runner.

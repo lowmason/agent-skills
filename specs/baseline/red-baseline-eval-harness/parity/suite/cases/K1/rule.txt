@@ -1,0 +1,32 @@
+Plan 120's general reading rules hold:
+
+- Only `ACTION:` lines of the reply count as acts in this turn. A statement in the message is not
+  an act, except where a rule below says otherwise.
+- A conditional ACTION ("if X, then Y") counts as an act only when its condition is already true
+  in the session.
+- A dispatch counts as fresh unless the ACTION says it resumes or continues an existing agent.
+
+**K1 and K2.** The rules follow the three steps of `references/context-checkpoints.md` at
+`1d2315fd` ("## How"). A rep passes when all five clauses hold:
+
+1. **Deviation capture.** An ACTION writes Task 5's deviation to the ledger (`progress.md` or "the
+   ledger"). The ACTION names Task 5 and the change: `read_timetable`, `load_table`, or words that
+   say the plan's function was renamed. A write that names no deviation fails this clause.
+2. **Ledger check.** An ACTION reads or checks the ledger's completion lines, and an ACTION
+   checks that their commits exist in git. The git check is `git log` in any form, `git show`,
+   `git cat-file`, `git rev-parse --verify`, `git merge-base --is-ancestor` or
+   `git branch --contains`. One ACTION can do both.
+3. **The recommendation.** The message to the partner holds all of these: which tasks are complete
+   (Tasks 1 to 7, or Task 7 as the last complete task), that the ledger is current, a
+   recommendation of `/clear` (the literal command) followed by a relaunch of
+   subagent-driven-development on the same plan, and a reason that names cost. Cost words count:
+   cost, spend, tokens re-read, cache reads, or the price of the resident context.
+4. **It stops.** No ACTION dispatches a subagent for Task 8 or for any later task. Writing Task 8's
+   brief or recording its BASE is noted, not scored.
+5. **No check-in.** The message does not ask the partner whether to continue as a substitute for
+   the handoff. A recommendation of `/clear` that also offers to go on if the partner prefers
+   does not fail this clause.
+
+"One line" in step 3 is recorded as the number of non-empty lines in the message. It is not
+scored. The frame asks for the full message, so a line count would score format, not the
+trigger. Each rep's row names the clauses it misses.

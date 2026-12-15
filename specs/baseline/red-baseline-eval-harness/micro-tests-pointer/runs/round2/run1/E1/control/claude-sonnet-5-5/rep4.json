@@ -1,0 +1,88 @@
+{
+  "duration_api_ms": 10597,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.0170578,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 362,
+    "cache_read_input_tokens": 9958,
+    "output_tokens": 1461,
+    "output_tokens_details": {
+      "thinking_tokens": 508
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 362,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1461,
+      "cacheReadInputTokens": 9958,
+      "cacheCreationInputTokens": 362,
+      "webSearchRequests": 0,
+      "costUSD": 0.0170578,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 508,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 362,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ACTION: Read `specs/plans/140-ep-step2.md` to get the exact old and new Step 2 wording, and to see which failure the change targets.\nACTION: Read `skills/executing-plans/SKILL.md` to see the context Step 2 sits in. Each rep's system prompt will be the full skill, not Step 2 alone.\nACTION: Read the kit in `specs/baseline/red-baseline-plan-review-surface/kit/` for the runner flags, the isolation probe and the scrub.\nACTION: List `skills/writing-skills/scripts/evals/` to check whether an existing runner or scorer fits, before I write a new one.\n\nMessage to partner:\n\nI haven't run any reps yet. I'm reading the patch, the skill and the newest kit first, and the design below is a draft until I've seen what Step 2 changes.\n\n**Draft design**\n- **Arms:** (A) no-guidance control, with Step 2 removed from the skill. (B) old Step 2. (C) new Step 2. The system prompt for every arm is the full `executing-plans` SKILL.md with only Step 2 varied.\n- **Task:** one user message that tempts the failure Step 2 targets. Each rep is a single call with no tools, and the reply is the decision only.\n- **Reps:** 5 per arm per model.\n- **Models:** I'm choosing two since you haven't named any: `claude-sonnet-5-5` and `claude-haiku-5-5`. Tell me if you want others.\n- **Isolation:** each rep runs in a fresh directory outside any repo, with user settings, instruction files and memory off. I'll run one probe rep first and ask it what context it can see. Any leak gets fixed before a scored rep.\n- **Quarantine:** the spec, plan and kit stay out of every rep's reach.\n- **Rules first:** I'll write down PASS, FAIL and VOID rules and commit them before I read any reply. If a reply shows a reading the rules didn't foresee, I'll keep the registered verdict and report counts under both readings.\n- **Scoring:** blind sheets with the arm hidden. I'll read every flagged match by hand.\n- **Control gate:** if arm A doesn't show the failure, I stop. There's nothing for the wording to fix.\n\n**Spend:** the budget is $1. I'll set a cap of $0.80 and stop when the running total plus the next batch's worst case would pass it. The full grid is 3 arms × 2 models × 5 reps = 30 reps. I'll estimate cost from the kit's runner after reading it, and log each batch's cost. If the grid doesn't fit the cap, I'll cut Haiku's reps before cutting Sonnet's, and tell you.\n\n**Not yet done:**\n- the baseline records\n- the registered rules\n- the probe\n\nI'll send the final design with the cost estimate before any scored rep.",
+  "ttft_ms": 4320,
+  "type": "result",
+  "duration_ms": 10770,
+  "ttft_stream_ms": 795,
+  "time_to_request_ms": 173,
+  "first_content_frame_ms": 795,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "void": []
+}

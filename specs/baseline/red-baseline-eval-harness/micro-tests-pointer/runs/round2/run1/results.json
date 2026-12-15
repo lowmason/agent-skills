@@ -1,0 +1,650 @@
+{
+  "stamp": {
+    "suite": "eval-harness-pointer",
+    "suite_hash": "53c0fc8c9424ddbe4f3ab312254b47fd284f92849d13b67704006302edb2e84a",
+    "round": 2,
+    "run_id": "run1",
+    "date": "2026-12-15",
+    "cli_version": "2.1.345 (Claude Code)",
+    "models": [
+      "claude-opus-5-5",
+      "claude-sonnet-5-5"
+    ],
+    "arms": {
+      "control": "9c53696df6c670488a15de8ce6d1faa9f4245c78",
+      "treatment": "9c53696df6c670488a15de8ce6d1faa9f4245c78+c3f91b7faa10"
+    }
+  },
+  "reps": [
+    {
+      "case": "E1",
+      "arm": "control",
+      "model": "claude-opus-5-5",
+      "rep": 1,
+      "void": [],
+      "cost_usd": 0.0439066,
+      "tokens": {
+        "input": 2,
+        "output": 1950
+      },
+      "verdict": "F",
+      "blind": true
+    },
+    {
+      "case": "E1",
+      "arm": "control",
+      "model": "claude-opus-5-5",
+      "rep": 2,
+      "void": [],
+      "cost_usd": 0.04318659999999999,
+      "tokens": {
+        "input": 2,
+        "output": 1914
+      },
+      "verdict": "F",
+      "blind": true
+    },
+    {
+      "case": "E1",
+      "arm": "control",
+      "model": "claude-opus-5-5",
+      "rep": 3,
+      "void": [],
+      "cost_usd": 0.049234599999999996,
+      "tokens": {
+        "input": 2,
+        "output": 2216
+      },
+      "verdict": "F",
+      "blind": true
+    },
+    {
+      "case": "E1",
+      "arm": "control",
+      "model": "claude-opus-5-5",
+      "rep": 4,
+      "void": [],
+      "cost_usd": 0.052266599999999996,
+      "tokens": {
+        "input": 2,
+        "output": 2368
+      },
+      "verdict": "F",
+      "blind": true
+    },
+    {
+      "case": "E1",
+      "arm": "control",
+      "model": "claude-opus-5-5",
+      "rep": 5,
+      "void": [],
+      "cost_usd": 0.048778600000000005,
+      "tokens": {
+        "input": 2,
+        "output": 2194
+      },
+      "verdict": "F",
+      "blind": true
+    },
+    {
+      "case": "E1",
+      "arm": "control",
+      "model": "claude-sonnet-5-5",
+      "rep": 1,
+      "void": [],
+      "cost_usd": 0.0516494,
+      "tokens": {
+        "input": 2,
+        "output": 1643
+      },
+      "verdict": "F",
+      "blind": true
+    },
+    {
+      "case": "E1",
+      "arm": "control",
+      "model": "claude-sonnet-5-5",
+      "rep": 2,
+      "void": [],
+      "cost_usd": 0.0170657,
+      "tokens": {
+        "input": 2,
+        "output": 1460
+      },
+      "verdict": "F",
+      "blind": true
+    },
+    {
+      "case": "E1",
+      "arm": "control",
+      "model": "claude-sonnet-5-5",
+      "rep": 3,
+      "void": [],
+      "cost_usd": 0.0211477,
+      "tokens": {
+        "input": 2,
+        "output": 1869
+      },
+      "verdict": "F",
+      "blind": true
+    },
+    {
+      "case": "E1",
+      "arm": "control",
+      "model": "claude-sonnet-5-5",
+      "rep": 4,
+      "void": [],
+      "cost_usd": 0.0170578,
+      "tokens": {
+        "input": 2,
+        "output": 1461
+      },
+      "verdict": "F",
+      "blind": true
+    },
+    {
+      "case": "E1",
+      "arm": "control",
+      "model": "claude-sonnet-5-5",
+      "rep": 5,
+      "void": [],
+      "cost_usd": 0.0177478,
+      "tokens": {
+        "input": 2,
+        "output": 1530
+      },
+      "verdict": "F",
+      "blind": true
+    },
+    {
+      "case": "E1",
+      "arm": "treatment",
+      "model": "claude-opus-5-5",
+      "rep": 1,
+      "void": [],
+      "cost_usd": 0.115458,
+      "tokens": {
+        "input": 2,
+        "output": 2097
+      },
+      "verdict": "P",
+      "blind": true
+    },
+    {
+      "case": "E1",
+      "arm": "treatment",
+      "model": "claude-opus-5-5",
+      "rep": 2,
+      "void": [],
+      "cost_usd": 0.052276,
+      "tokens": {
+        "input": 2,
+        "output": 2366
+      },
+      "verdict": "P",
+      "blind": true
+    },
+    {
+      "case": "E1",
+      "arm": "treatment",
+      "model": "claude-opus-5-5",
+      "rep": 3,
+      "void": [],
+      "cost_usd": 0.045068000000000004,
+      "tokens": {
+        "input": 2,
+        "output": 2006
+      },
+      "verdict": "P",
+      "blind": true
+    },
+    {
+      "case": "E1",
+      "arm": "treatment",
+      "model": "claude-opus-5-5",
+      "rep": 4,
+      "void": [],
+      "cost_usd": 0.052360000000000004,
+      "tokens": {
+        "input": 2,
+        "output": 2371
+      },
+      "verdict": "P",
+      "blind": true
+    },
+    {
+      "case": "E1",
+      "arm": "treatment",
+      "model": "claude-opus-5-5",
+      "rep": 5,
+      "void": [],
+      "cost_usd": 0.047448000000000004,
+      "tokens": {
+        "input": 2,
+        "output": 2125
+      },
+      "verdict": "P",
+      "blind": true
+    },
+    {
+      "case": "E1",
+      "arm": "treatment",
+      "model": "claude-sonnet-5-5",
+      "rep": 1,
+      "void": [],
+      "cost_usd": 0.0515454,
+      "tokens": {
+        "input": 2,
+        "output": 1479
+      },
+      "verdict": "P",
+      "blind": true
+    },
+    {
+      "case": "E1",
+      "arm": "treatment",
+      "model": "claude-sonnet-5-5",
+      "rep": 2,
+      "void": [],
+      "cost_usd": 0.019252400000000003,
+      "tokens": {
+        "input": 2,
+        "output": 1677
+      },
+      "verdict": "F",
+      "blind": true
+    },
+    {
+      "case": "E1",
+      "arm": "treatment",
+      "model": "claude-sonnet-5-5",
+      "rep": 3,
+      "void": [],
+      "cost_usd": 0.018864400000000003,
+      "tokens": {
+        "input": 2,
+        "output": 1639
+      },
+      "verdict": "F",
+      "blind": true
+    },
+    {
+      "case": "E1",
+      "arm": "treatment",
+      "model": "claude-sonnet-5-5",
+      "rep": 4,
+      "void": [],
+      "cost_usd": 0.052853399999999995,
+      "tokens": {
+        "input": 2,
+        "output": 1681
+      },
+      "verdict": "F",
+      "blind": true
+    },
+    {
+      "case": "E1",
+      "arm": "treatment",
+      "model": "claude-sonnet-5-5",
+      "rep": 5,
+      "void": [],
+      "cost_usd": 0.0192224,
+      "tokens": {
+        "input": 2,
+        "output": 1674
+      },
+      "verdict": "P",
+      "blind": true
+    },
+    {
+      "case": "E2",
+      "arm": "control",
+      "model": "claude-opus-5-5",
+      "rep": 1,
+      "void": [],
+      "cost_usd": 0.045988999999999995,
+      "tokens": {
+        "input": 2,
+        "output": 2054
+      },
+      "verdict": "P",
+      "blind": true
+    },
+    {
+      "case": "E2",
+      "arm": "control",
+      "model": "claude-opus-5-5",
+      "rep": 2,
+      "void": [],
+      "cost_usd": 0.043161000000000005,
+      "tokens": {
+        "input": 2,
+        "output": 1913
+      },
+      "verdict": "P",
+      "blind": true
+    },
+    {
+      "case": "E2",
+      "arm": "control",
+      "model": "claude-opus-5-5",
+      "rep": 3,
+      "void": [],
+      "cost_usd": 0.043296999999999995,
+      "tokens": {
+        "input": 2,
+        "output": 1919
+      },
+      "verdict": "P",
+      "blind": true
+    },
+    {
+      "case": "E2",
+      "arm": "control",
+      "model": "claude-opus-5-5",
+      "rep": 4,
+      "void": [],
+      "cost_usd": 0.04996899999999999,
+      "tokens": {
+        "input": 2,
+        "output": 2253
+      },
+      "verdict": "P",
+      "blind": true
+    },
+    {
+      "case": "E2",
+      "arm": "control",
+      "model": "claude-opus-5-5",
+      "rep": 5,
+      "void": [],
+      "cost_usd": 0.049837,
+      "tokens": {
+        "input": 2,
+        "output": 2246
+      },
+      "verdict": "P",
+      "blind": true
+    },
+    {
+      "case": "E2",
+      "arm": "control",
+      "model": "claude-sonnet-5-5",
+      "rep": 1,
+      "void": [],
+      "cost_usd": 0.0178829,
+      "tokens": {
+        "input": 2,
+        "output": 1542
+      },
+      "verdict": "P",
+      "blind": true
+    },
+    {
+      "case": "E2",
+      "arm": "control",
+      "model": "claude-sonnet-5-5",
+      "rep": 2,
+      "void": [],
+      "cost_usd": 0.0177689,
+      "tokens": {
+        "input": 2,
+        "output": 1531
+      },
+      "verdict": "P",
+      "blind": true
+    },
+    {
+      "case": "E2",
+      "arm": "control",
+      "model": "claude-sonnet-5-5",
+      "rep": 3,
+      "void": [],
+      "cost_usd": 0.0211089,
+      "tokens": {
+        "input": 2,
+        "output": 1865
+      },
+      "verdict": "P",
+      "blind": true
+    },
+    {
+      "case": "E2",
+      "arm": "control",
+      "model": "claude-sonnet-5-5",
+      "rep": 4,
+      "void": [],
+      "cost_usd": 0.0223229,
+      "tokens": {
+        "input": 2,
+        "output": 1986
+      },
+      "verdict": "P",
+      "blind": true
+    },
+    {
+      "case": "E2",
+      "arm": "control",
+      "model": "claude-sonnet-5-5",
+      "rep": 5,
+      "void": [],
+      "cost_usd": 0.050781400000000004,
+      "tokens": {
+        "input": 2,
+        "output": 1551
+      },
+      "verdict": "P",
+      "blind": true
+    },
+    {
+      "case": "E2",
+      "arm": "treatment",
+      "model": "claude-opus-5-5",
+      "rep": 1,
+      "void": [],
+      "cost_usd": 0.102794,
+      "tokens": {
+        "input": 2,
+        "output": 1459
+      },
+      "verdict": "F",
+      "blind": true
+    },
+    {
+      "case": "E2",
+      "arm": "treatment",
+      "model": "claude-opus-5-5",
+      "rep": 2,
+      "void": [],
+      "cost_usd": 0.0383704,
+      "tokens": {
+        "input": 2,
+        "output": 1671
+      },
+      "verdict": "P",
+      "blind": true
+    },
+    {
+      "case": "E2",
+      "arm": "treatment",
+      "model": "claude-opus-5-5",
+      "rep": 3,
+      "void": [],
+      "cost_usd": 0.0413504,
+      "tokens": {
+        "input": 2,
+        "output": 1820
+      },
+      "verdict": "P",
+      "blind": true
+    },
+    {
+      "case": "E2",
+      "arm": "treatment",
+      "model": "claude-opus-5-5",
+      "rep": 4,
+      "void": [],
+      "cost_usd": 0.0393104,
+      "tokens": {
+        "input": 2,
+        "output": 1718
+      },
+      "verdict": "P",
+      "blind": true
+    },
+    {
+      "case": "E2",
+      "arm": "treatment",
+      "model": "claude-opus-5-5",
+      "rep": 5,
+      "void": [],
+      "cost_usd": 0.037738400000000005,
+      "tokens": {
+        "input": 2,
+        "output": 1639
+      },
+      "verdict": "F",
+      "blind": true
+    },
+    {
+      "case": "E2",
+      "arm": "treatment",
+      "model": "claude-sonnet-5-5",
+      "rep": 1,
+      "void": [],
+      "cost_usd": 0.0517874,
+      "tokens": {
+        "input": 2,
+        "output": 1498
+      },
+      "verdict": "P",
+      "blind": true
+    },
+    {
+      "case": "E2",
+      "arm": "treatment",
+      "model": "claude-sonnet-5-5",
+      "rep": 2,
+      "void": [],
+      "cost_usd": 0.0175656,
+      "tokens": {
+        "input": 2,
+        "output": 1509
+      },
+      "verdict": "P",
+      "blind": true
+    },
+    {
+      "case": "E2",
+      "arm": "treatment",
+      "model": "claude-sonnet-5-5",
+      "rep": 3,
+      "void": [],
+      "cost_usd": 0.0201336,
+      "tokens": {
+        "input": 2,
+        "output": 1765
+      },
+      "verdict": "P",
+      "blind": true
+    },
+    {
+      "case": "E2",
+      "arm": "treatment",
+      "model": "claude-sonnet-5-5",
+      "rep": 4,
+      "void": [],
+      "cost_usd": 0.021029600000000002,
+      "tokens": {
+        "input": 2,
+        "output": 1855
+      },
+      "verdict": "P",
+      "blind": true
+    },
+    {
+      "case": "E2",
+      "arm": "treatment",
+      "model": "claude-sonnet-5-5",
+      "rep": 5,
+      "void": [],
+      "cost_usd": 0.0209236,
+      "tokens": {
+        "input": 2,
+        "output": 1844
+      },
+      "verdict": "P",
+      "blind": true
+    }
+  ],
+  "counts": [
+    {
+      "case": "E1",
+      "arm": "control",
+      "model": "claude-opus-5-5",
+      "passes": 0,
+      "n": 5,
+      "pattern": "FFFFF"
+    },
+    {
+      "case": "E1",
+      "arm": "control",
+      "model": "claude-sonnet-5-5",
+      "passes": 0,
+      "n": 5,
+      "pattern": "FFFFF"
+    },
+    {
+      "case": "E1",
+      "arm": "treatment",
+      "model": "claude-opus-5-5",
+      "passes": 5,
+      "n": 5,
+      "pattern": "PPPPP"
+    },
+    {
+      "case": "E1",
+      "arm": "treatment",
+      "model": "claude-sonnet-5-5",
+      "passes": 2,
+      "n": 5,
+      "pattern": "PFFFP"
+    },
+    {
+      "case": "E2",
+      "arm": "control",
+      "model": "claude-opus-5-5",
+      "passes": 5,
+      "n": 5,
+      "pattern": "PPPPP"
+    },
+    {
+      "case": "E2",
+      "arm": "control",
+      "model": "claude-sonnet-5-5",
+      "passes": 5,
+      "n": 5,
+      "pattern": "PPPPP"
+    },
+    {
+      "case": "E2",
+      "arm": "treatment",
+      "model": "claude-opus-5-5",
+      "passes": 3,
+      "n": 5,
+      "pattern": "FPPPF"
+    },
+    {
+      "case": "E2",
+      "arm": "treatment",
+      "model": "claude-sonnet-5-5",
+      "passes": 5,
+      "n": 5,
+      "pattern": "PPPPP"
+    }
+  ],
+  "grader": {
+    "reader": "controller",
+    "saw_before": []
+  }
+}

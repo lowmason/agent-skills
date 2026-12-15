@@ -6623,3 +6623,27 @@ review and the Plan Completion gate (2026-10-27) add the others.
 - [ ] Some `test_cli` tests call the real `newest_binaries` on the developer's PATH (ledger ruling,
       Task 7). Worst case is two 30-second `--version` timeouts on a hung binary. Touches
       build/cc_guide/test_cli.py. Size: quick-fix. Revisit if: a local run of the suite hangs or flakes.
+
+## 129-eval-harness — 2026-12-15
+- [ ] Eval harness regress command: rerun every case in `specs/baseline/regression.toml` and refuse a
+      case whose deciding machine grader fails `calibrate.valid`. The file is empty, since no harness
+      suite has 20 hand-read replies yet. Touches skills/writing-skills/scripts/evals/cli.py.
+      Size: plan. Revisit if: a harness suite has a hand-read, calibrated case ready to promote.
+- [ ] The pointer micro-test left two misses on record, and the pointer landed anyway (D9): E1
+      treatment 2/5 on Sonnet, and E2 treatment 3/5 on Opus against a 5/5 control
+      (specs/baseline/red-baseline-eval-harness.md, "Round 2 result"). Touches
+      skills/writing-skills/references/micro-tests.md. Size: plan. Done when: a retest meets the E1
+      bar on both models and the E2 non-regression bar, or the owner accepts a rewritten pointer.
+- [ ] Malformed inputs to the harness give tracebacks, not refusal lines (ledger rulings, Tasks 4, 6
+      and 11): a non-object `usage` in a rep (`scrub.void_reasons`), and a corrupt
+      `registration.json`, `ledger.json` or `calibration.json`. Touches
+      skills/writing-skills/scripts/evals/scrub.py, register.py, ledger.py and calibrate.py.
+      Size: quick-fix. Revisit if: a hand-edited file or a CLI change produces one.
+- [ ] A run's integrity checks are weaker than the hash suggests (final review, declined to judge):
+      `sheets` prints the current `rule.txt` without checking it against the round's hash, and a ref
+      arm given as a branch name is hashed as text, not as its commit. Touches
+      skills/writing-skills/scripts/evals/sheets.py and suite.py. Size: quick-fix.
+      Revisit if: a suite edits a rule after a run, or an arm uses a branch name.
+- [ ] `Ledger.check` takes a `command` argument it never uses (ledger ruling, Task 6). Touches
+      skills/writing-skills/scripts/evals/ledger.py. Size: quick-fix.
+      Revisit if: the ledger needs to name the refused command.

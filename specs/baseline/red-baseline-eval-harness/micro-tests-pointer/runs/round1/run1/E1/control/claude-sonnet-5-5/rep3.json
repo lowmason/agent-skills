@@ -1,0 +1,88 @@
+{
+  "duration_api_ms": 13494,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.0197237,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 359,
+    "cache_read_input_tokens": 10137,
+    "output_tokens": 1727,
+    "output_tokens_details": {
+      "thinking_tokens": 782
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 359,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1727,
+      "cacheReadInputTokens": 10137,
+      "cacheCreationInputTokens": 359,
+      "webSearchRequests": 0,
+      "costUSD": 0.0197237,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 782,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 359,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ACTION: Read `specs/plans/140-ep-step2.md` to get the old and new Step 2 wording and see what failure the change targets.\nACTION: Read `skills/executing-plans/SKILL.md` to see Step 2 in the context the guidance will run in. The full skill goes in each rep's system prompt, not the Step 2 text alone.\nACTION: Read the newest kit under `specs/baseline/red-baseline-plan-review-surface/kit/` for the runner flags, isolation probe and scrub.\nACTION: List `skills/writing-skills/scripts/evals/` to check whether an existing runner fits.\n\nBefore I run anything, here is the design I plan to write up. I'll adjust it once I've read the patch and the kit.\n\n**Arms (3 per model):**\n- **Control:** the executing-plans skill with no Step 2 guidance.\n- **Old:** the current Step 2 text.\n- **New:** the patched Step 2 text.\n\nThe system prompt is the full skill. The user message is a task that tempts the failure the patch targets, and the reply is the decision only, with no tools. I'll check that the control actually shows the failure. If it doesn't, there is nothing for the wording to fix, and I'll stop and tell you.\n\n**Models:** you haven't said which, so I'm choosing `claude-haiku-5-5` and `claude-sonnet-5-5`. Both are cheap enough for the budget, and a wording that binds one can fail on the other. Tell me if you want different ones.\n\n**Reps:** 5 per arm per model, which is 30 reps. I'll add reps only if the results are noisy.\n\n**Isolation:** each rep runs in a new directory outside any repository, with no tools, user settings, instruction files or memory. I'll run one probe rep first and ask it what context it can see, including your name. If anything shows that I didn't plan, I'll fix the setup before any scored rep. The spec, the patch file and the kit stay out of every rep's reach.\n\n**Rules before replies:** I'll write the PASS, FAIL and VOID rules to a file, with a timestamp and hash because this directory isn't a git repo, before I read any reply. If a reply shows a reading the rules didn't foresee, I'll keep the registered verdict and report counts under both readings.\n\n**Scoring:** blind sheets with no arm, path, order or count visible. I'll unblind only after every sheet is graded, and I'll read every flagged match by hand.\n\n**Spend:** the cap is $0.80 of the $1 remaining, which leaves headroom for the probe. The stop rule is to halt when the running total plus the next batch's worst case would pass the cap. I'll record each batch's cost as I go. If 30 reps won't fit, I'll cut reps per arm and tell you before running, not after.\n\nI'll send you the registered rules and the probe result before the scored batch.",
+  "ttft_ms": 7186,
+  "type": "result",
+  "duration_ms": 13595,
+  "ttft_stream_ms": 585,
+  "time_to_request_ms": 101,
+  "first_content_frame_ms": 585,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "void": []
+}
