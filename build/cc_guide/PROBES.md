@@ -38,3 +38,4 @@ output under `~/.cache/agent-skills/cc-guide/probes/`.
 | 2026-12-10 | 2.1.345 | ~/.local/bin/claude | explore-override | PASS | Explore override read CLAUDE.md and got no git-status snapshot in 3 of 3 reps; the control got both |  |
 | 2026-12-10 | 2.1.345 | ~/.local/bin/claude | async-teardown | PASS | the async SessionStart hook got TERM first at teardown and was gone within 5 s |  |
 | 2026-12-10 | 2.1.345 | ~/.local/bin/claude | worktree-isolation | DIVERGES | isolation: git_subshell was not refused |  |
+| 2026-12-15 | 2.1.345 | ~/.local/bin/claude | worktree-isolation | PASS | git -C into the main checkout was refused, and a $(...) ran in the worktree whether or not it named git; ExitWorktree keep left a --worktree launch and its lock; it was a no-op in a plain-git worktree; a failed fetch left the unpushed commit out, and no remote kept it | --allow-old |
