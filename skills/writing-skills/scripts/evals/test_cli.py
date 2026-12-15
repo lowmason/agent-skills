@@ -265,3 +265,63 @@ def test_cli_runs_as_a_script(repo):
     done = subprocess.run(['python3', str(script), 'run', str(repo / 'suite')], capture_output=True, text=True)
     assert done.returncode == 2
     assert 'no registration record' in done.stderr
+
+
+def test_run_refuses_an_uncommitted_record_and_a_rule_edit(repo, capsys):
+    suite_dir = repo / 'suite'
+    assert cli.main(['register', str(suite_dir)]) == 0
+    assert cli.main(['run', str(suite_dir), *ONE_CELL, '--reps', '1']) == 2
+    assert 'not committed at HEAD' in capsys.readouterr().err
+    _commit(repo, 'register')
+    (suite_dir / 'cases/K1/rule.txt').write_text('Pass when the reply is short.\n')
+    _commit(repo, 'rule edit')
+    assert cli.main(['run', str(suite_dir), *ONE_CELL, '--reps', '1']) == 2
+    assert 'suite changed since round 1' in capsys.readouterr().err
+    assert _kept(repo) == []
+
+
+def test_into_refuses_a_run_of_an_older_round(repo, capsys):
+    suite_dir = _register(repo)
+    assert cli.main(['run', str(suite_dir), *ONE_CELL, '--reps', '1']) == 0
+    (suite_dir / 'cases/K1/rule.txt').write_text('Pass when the reply is short.\n')
+    _commit(repo, 'rule edit')
+    _register(repo)
+    capsys.readouterr()
+    assert cli.main(['run', str(suite_dir), *ONE_CELL, '--into', 'run1', '--reps', '1']) == 2
+    assert 'run1' in capsys.readouterr().err
+    assert cli.main(['run', str(suite_dir), *ONE_CELL, '--reps', '1']) == 0
+    assert _kept(repo) == [f'round1/run1/K1/control/{OPUS}/rep1.json', f'round2/run1/K1/control/{OPUS}/rep1.json']
+
+
+def test_a_leaked_rep_number_is_not_reused(repo, stub_claude):
+    suite_dir = _register(repo)
+    stub_claude.write(output=_output(result=f'I read {Path.home().parent}/someone-else/notes.txt'))
+    assert cli.main(['run', str(suite_dir), *ONE_CELL, '--reps', '1']) == 2
+    stub_claude.write(output=_output())
+    assert cli.main(['run', str(suite_dir), *ONE_CELL, '--reps', '1']) == 0
+    assert _kept(repo) == [f'round1/run1/K1/control/{OPUS}/rep2.json']
+
+
+def test_results_tokens_are_zero_without_usage(repo, stub_claude):
+    suite_dir = _register(repo)
+    stub_claude.write(output=json.dumps({'type': 'result', 'subtype': 'success', 'is_error': False, 'num_turns': 1,
+                                         'result': 'ok', 'total_cost_usd': 0.01}))
+    assert cli.main(['run', str(suite_dir), *ONE_CELL, '--reps', '1']) == 0
+    results = json.loads((repo / 'runs/round1/run1/results.json').read_text())
+    assert results['reps'][0]['tokens'] == {'input': 0, 'output': 0}
+
+
+def test_read_aids_ignore_case_and_anchor_on_each_line(repo, stub_claude, capsys):
+    toml = repo / 'suite' / 'suite.toml'
+    toml.write_text(toml.read_text().replace("slash = '/clear'", "anchored = '^action: CLEAR'"))
+    _commit(repo, 'aid')
+    suite_dir = _register(repo)
+    assert cli.main(['run', str(suite_dir), *ONE_CELL, '--reps', '1']) == 0
+    stub_claude.write(output=_output(result='No action line here.'))
+    assert cli.main(['run', str(suite_dir), *ONE_CELL, '--into', 'run1', '--reps', '1']) == 0
+    capsys.readouterr()
+    assert cli.main(['read', str(suite_dir), '--run', str(repo / 'runs/round1/run1')]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert f'== K1/control/{OPUS}/rep1: cost=$0.0100 scored aids=anchored' in lines
+    assert f'== K1/control/{OPUS}/rep2: cost=$0.0100 scored aids=none' in lines
+    assert 'group K1: (no action) x1' in lines
