@@ -14,7 +14,7 @@ FRAME_FILE = 'frame.txt'
 READS_FILE = 'reads.txt'
 CONVERSATION_FILE = 'conversation.txt'
 RULE_FILE = 'rule.txt'
-HASH_EXCLUDED = ('registration.json', 'calibration.json')
+HASH_EXCLUDED = ('registration.json', 'calibration.json', '.DS_Store')
 HAND = 'hand'
 PANEL = 'panel'
 SCRIPT_PREFIX = 'script:'
@@ -214,8 +214,6 @@ def suite_hash(suite_dir: Path) -> str:
     lines = []
     for path in suite_dir.rglob('*'):
         if not path.is_file():
-            continue
-        if any(part.startswith('.') for part in path.relative_to(suite_dir).parts):
             continue
         if path.name in HASH_EXCLUDED:
             continue

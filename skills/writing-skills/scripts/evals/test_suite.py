@@ -202,13 +202,17 @@ def test_hash_ignores_nested_calibration_and_sees_new_and_renamed_files(tmp_path
     assert suite.suite_hash(d) != added
 
 
-def test_hash_ignores_dot_files_and_dot_directories_but_sees_other_edits(tmp_path, make_suite):
+def test_hash_skips_only_ds_store_and_sees_hidden_files(tmp_path, make_suite):
     d = make_suite(tmp_path)
     h = suite.suite_hash(d)
     (d / '.DS_Store').write_bytes(b'junk')
     (d / 'cases/K1/.DS_Store').write_bytes(b'junk')
-    (d / '.cache').mkdir()
-    (d / '.cache/note.txt').write_text('x')
     assert suite.suite_hash(d) == h
+    (d / '.frame.txt').write_text('x')
+    hidden_file = suite.suite_hash(d)
+    assert hidden_file != h
+    (d / '.hidden').mkdir()
+    (d / '.hidden/note.txt').write_text('x')
+    assert suite.suite_hash(d) != hidden_file
     (d / 'extra.txt').write_text('x')
-    assert suite.suite_hash(d) != h
+    assert suite.suite_hash(d) != hidden_file
