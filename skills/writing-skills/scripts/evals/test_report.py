@@ -222,5 +222,9 @@ def test_cli_tally_refusals_exit_2_with_one_line(tmp_path, capsys):
     (out / sheets.GRADES_FILE).write_text('# reader: ann; saw before: no\n')
     assert cli.main(['tally', str(s.dir), '--sheets', str(out)]) == 2
     assert len(capsys.readouterr().err.strip().splitlines()) == 1
+    key = json.loads(out.with_name(out.name + sheets.KEY_SUFFIX).read_text())
+    _write_grades(out / sheets.GRADES_FILE, key, _all_pass)
+    before = (root / 'results.json').read_text()
     assert cli.main(['tally', str(s.dir), '--sheets', str(out), '--alt-name', 'x']) == 2
+    assert (root / 'results.json').read_text() == before
     assert cli.main(['report', str(s.dir), '--run', str(tmp_path / 'nowhere')]) == 2
