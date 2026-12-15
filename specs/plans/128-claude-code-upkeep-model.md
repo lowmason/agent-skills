@@ -10,6 +10,8 @@
 
 **Spec:** `specs/claude-code-upkeep-model.md`
 
+**Approved:** by the owner at plan review (2026-12-14), as written, with the 14 open-item defaults and both copy patches.
+
 ## Outline
 
 1. The guide states one reference release, and the sections that nothing depends on are labeled reference only  (Tasks 1-3)
