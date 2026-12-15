@@ -294,3 +294,13 @@ def test_cli_sheets_refuses_runs_from_two_rounds(tmp_path, monkeypatch, capsys):
     err = capsys.readouterr().err
     assert err.count('\n') == 1 and 'round' in err
     assert not (tmp_path / 'scratch' / 'demo' / 'sheets').exists()
+
+
+def test_cli_sheets_takes_the_round_from_the_stamp_before_the_dir_name(tmp_path, monkeypatch, capsys):
+    s, root = make_run(tmp_path, round_dir='round1')
+    results = json.loads((root / 'results.json').read_text())
+    results['stamp']['round'] = 2
+    (root / 'results.json').write_text(json.dumps(results))
+    monkeypatch.setenv('EVALS_SCRATCH_ROOT', str(tmp_path / 'scratch'))
+    assert cli.main(['sheets', str(s.dir), '--run', str(root), '--seed', '4']) == 0
+    assert capsys.readouterr().out.strip().endswith('round2-s4')
