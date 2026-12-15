@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""skills/writing-skills/scripts/evals/ command line: probe, pilot, register, run, read and sheets.
+"""skills/writing-skills/scripts/evals/ command line: probe, pilot, register, run, read, sheets and panel.
 
 Usage: cli.py <command> <suite-dir> [options]. Exit 0 when the command did its work, 2 on a refusal
 (one line on stderr).
@@ -12,7 +12,8 @@ It wires the modules beside it:
 - scrub.py gives each kept rep its VOID reasons and scrubs it;
 - register.py appends and checks the registration records;
 - ledger.py holds the spend ledger and the scratch root;
-- graders/sheets.py writes the blind sheets and their key.
+- graders/sheets.py writes the blind sheets and their key;
+- graders/panel.py runs the blind panel on one case's sheet (graders/panel_header.txt is its voter header).
 
 Raw output goes under the scratch root only. `run` writes kept reps and results.json under
 <suite-dir>/../runs/round<r>/<run-id>/; the harness never commits.
@@ -33,7 +34,7 @@ import register
 import runner
 import scrub
 import suite
-from graders import sheets
+from graders import panel, sheets
 from ledger import Ledger, SpendCap, scratch_root
 
 EXIT_OK = 0
@@ -45,6 +46,7 @@ REP_FILE = re.compile(r'^rep(\d+)\.json$')
 RUN_ID = re.compile(r'^run(\d+)$')
 ROUND_DIR = re.compile(r'^round\d+$')
 SHEETS_DIR = 'sheets'
+PANEL_DIR = 'panel'
 ACTION = re.compile(r'^\s*ACTION:\s*(\S*)')
 COST_KEY = 'total_cost_usd'
 NO_AIDS = 'none'
@@ -58,7 +60,7 @@ class CliError(Exception):
 
 
 REFUSALS = (CliError, suite.SuiteError, arms.ArmError, prompts.PromptError, register.RegisterError,
-            runner.RunnerError, SpendCap, scrub.PrivacyLeak, sheets.SheetError)
+            runner.RunnerError, SpendCap, scrub.PrivacyLeak, sheets.SheetError, panel.PanelError)
 
 
 def _repo_root(suite_dir: Path) -> Path:
@@ -308,8 +310,24 @@ def cmd_sheets(s: suite.Suite, args) -> int:
     return EXIT_OK
 
 
+def cmd_panel(s: suite.Suite, args) -> int:
+    case = _pick([args.case], tuple(c.id for c in s.cases), 'case')[0]
+    sheet_dir = Path(args.sheets).resolve()
+    if not sheet_dir.is_dir():
+        raise CliError(f'no sheet folder {sheet_dir}')
+    base = scratch_root() / s.name / PANEL_DIR
+    n = 1
+    while any(p.exists() for p in (base / f'{sheet_dir.name}-{case}-s{args.seed}-{n}',
+                                   base / f'{sheet_dir.name}-{case}-s{args.seed}-{n}{panel.RAW_SUFFIX}')):
+        n += 1
+    out = base / f'{sheet_dir.name}-{case}-s{args.seed}-{n}'
+    panel.run_panel(s, sheet_dir, case, args.seed, out)
+    print(out)
+    return EXIT_OK
+
+
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog='cli.py', description='Eval harness: probe, pilot, register, run, read, sheets.')
+    parser = argparse.ArgumentParser(prog='cli.py', description='Eval harness: probe, pilot, register, run, read, sheets, panel.')
     sub = parser.add_subparsers(dest='command', required=True)
     probe = sub.add_parser('probe', help='run the isolation probe once on each model')
     probe.set_defaults(func=cmd_probe)
@@ -339,7 +357,12 @@ def _parser() -> argparse.ArgumentParser:
     sheet.add_argument('--arm', action='append')
     sheet.add_argument('--model', action='append')
     sheet.set_defaults(func=cmd_sheets)
-    for command in (probe, pilot, reg, run, read, sheet):
+    vote = sub.add_parser('panel', help='run the blind panel on one case of a sheet folder')
+    vote.add_argument('--sheets', type=Path, required=True)
+    vote.add_argument('--case', required=True)
+    vote.add_argument('--seed', type=int, required=True)
+    vote.set_defaults(func=cmd_panel)
+    for command in (probe, pilot, reg, run, read, sheet, vote):
         command.add_argument('suite_dir', type=Path)
     return parser
 

@@ -1,0 +1,4 @@
+You are a careful scorer. Below are (1) a scoring rule, (2) the request that each reply answers, and (3) {count} replies labelled R01 to {last}. Score every reply P (pass) or F (fail) under the rule. Judge each reply alone. Do not look for patterns across replies, and do not guess which version of any text produced a reply.
+
+Answer with one JSON object and nothing else. The keys are the labels R01 to {last}. Each value is a list of two strings: "P" or "F", and a reason of 12 words or fewer.
+
