@@ -157,6 +157,14 @@ def test_a_void_mark_in_results_alone_leaves_the_rep_out(tmp_path):
     assert len(key) == 4 * NO_REPS - 1
 
 
+def test_a_void_mark_in_the_kept_file_alone_leaves_the_rep_out(tmp_path):
+    s, root = make_run(tmp_path)
+    kept = root / 'K1' / ARM_B / SONNET / 'rep1.json'
+    kept.write_text(json.dumps({'result': 'x', 'void': ['SESSION']}))
+    key = sheets.build(s, [root], 2, tmp_path / 'sheets')
+    assert len(key) == 4 * NO_REPS - 1
+
+
 def test_filters_pick_arm_model_and_case(tmp_path):
     s, root = make_run(tmp_path)
     key = sheets.build(s, [root], 2, tmp_path / 'a', arms=[ARM_A], models=[SONNET], cases=['K1'])
@@ -216,6 +224,8 @@ def test_cli_sheets_writes_to_scratch_and_prints_the_folder(tmp_path, monkeypatc
     out = scratch / 'demo' / 'sheets' / 'round1-s9'
     assert code == 0 and capsys.readouterr().out.strip() == str(out)
     assert (out / 'K1.txt').is_file() and out.with_name('round1-s9.key.json').is_file()
+    key = json.loads(out.with_name('round1-s9.key.json').read_text())
+    assert {v['arm'] for v in key.values()} == {ARM_A} and len(key) == 2 * NO_REPS
     assert cli.main(['sheets', str(s.dir), '--run', str(root), '--seed', '9']) == 2
     assert 'exists' in capsys.readouterr().err
 
