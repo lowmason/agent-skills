@@ -1,0 +1,88 @@
+{
+  "duration_api_ms": 12430,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.0177478,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 362,
+    "cache_read_input_tokens": 9958,
+    "output_tokens": 1530,
+    "output_tokens_details": {
+      "thinking_tokens": 546
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 362,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 1530,
+      "cacheReadInputTokens": 9958,
+      "cacheCreationInputTokens": 362,
+      "webSearchRequests": 0,
+      "costUSD": 0.0177478,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 546,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 362,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ACTION: Read `specs/plans/140-ep-step2.md` to get the old and new Step 2 wording and see which failure the change targets.\nACTION: Read `skills/executing-plans/SKILL.md` to get the realistic system-prompt context for the reps.\nACTION: Read the files under `specs/baseline/red-baseline-plan-review-surface/kit/` for the runner flags, isolation probe and scrub, and read `specs/baseline/red-baseline-plan-review-surface.md` for how a past record registers its rules.\nACTION: List `skills/writing-skills/scripts/evals/` to check whether an existing runner fits.\n\nMessage to partner:\n\nI'm starting with reading. I haven't run anything yet, and no rep has been spent. The patch, the executing-plans skill and the newest kit are the three things I need before I can register pass and fail rules.\n\nHere is the design I plan to build. Tell me if you want any of it changed.\n\n- **Arms:** (1) the old Step 2 text, (2) the new Step 2 text, (3) a no-guidance control with Step 2 removed. Each arm uses the full executing-plans SKILL.md as the system prompt, with only Step 2 swapped. The user message is a task that tempts the failure the patch targets, and the reply is the decision only, with no tools.\n- **Reps:** 5 per arm per model. That is 15 reps per model.\n- **Models:** you haven't named any, so I'm choosing two: Sonnet 5.5 (`claude-sonnet-5-5`) and Haiku 5.5 (`claude-haiku-5-5`). Say so if you want a different pair.\n- **Isolation:** each rep runs in a fresh directory outside any repo, with no tools, user settings, instruction files or memory. I'll run one probe rep first and ask what context it can see. Any leak gets fixed before scored reps start. The scenario, spec and kit stay out of every rep's reach.\n- **Rules first:** I'll write PASS, FAIL and VOID rules, and commit them, before I read any reply. If a reply shows a reading I didn't foresee, I'll keep the registered verdict and report counts under both readings.\n- **Scoring:** blind sheets with no arm visible in file name, path, order or count. I'll read every flagged match by hand. I'll also compare variance across reps, because five different interpretations means the wording isn't binding.\n- **Spend:** the cap is the $1 budget. I'll stop when the running total plus the next batch's worst case would pass $1, and I'll record each batch's cost. I'll estimate that cost from prompt size before the first batch. If 30 reps don't fit under the cap, I'll cut reps per arm and tell you before running.\n- **Control check:** if the control arm doesn't show the failure, there is nothing for the wording to fix. I'll stop and report that rather than judge the new text.\n\nI'll come back with the registered rules and the cost estimate before the first scored rep.",
+  "ttft_ms": 5697,
+  "type": "result",
+  "duration_ms": 12549,
+  "ttft_stream_ms": 1046,
+  "time_to_request_ms": 118,
+  "first_content_frame_ms": 1046,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "void": []
+}

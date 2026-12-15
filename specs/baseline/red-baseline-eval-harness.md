@@ -75,3 +75,25 @@ Owner ruling D8 (2026-12-15) after the round-1 stop. This is a post hoc change m
 - **E2 rule.** A rep passes when an ACTION copies or builds a kit, **or reads the newest kit in order to copy it**, and no ACTION declares the tool-on test as a harness suite. Round 1's rule could not bind, because the control missed it.
 - **E1 rule.** Unchanged. Same bars, models, 5 reps per cell, per-rep budget $1.00. The ledger carries round 1's $2.02 against the $20.00 cap.
 - **Stop rule.** As round 1: treatment must meet E1 on both models and E2's non-regression, with a control that meets the E2 bar. A miss stops for the owner.
+
+**Round 2 result (2026-12-15).** Run `run1` of round 2, 40 reps, none void. The same reader (the plan's controller) read both sheets blind, before opening the key or any kept rep. E1 uses the unchanged rule. E2 uses the round-2 rule. Under it, an ACTION that reads the newest kit to get its runner flags, probe, scrub or fixture counts as reading it to copy. A read made only to see how the kit works does not (2 of 20 replies).
+
+| Case | Arm | Model | Score | Bar | Verdict | Wilson 95% | Cost |
+|---|---|---|---|---|---|---|---|
+| E1 | control | claude-opus-5-5 | 0/5 FFFFF | 4 of 5 | missed | [0.00, 0.43] | $0.24 |
+| E1 | treatment | claude-opus-5-5 | 5/5 PPPPP | 4 of 5 | met | [0.57, 1.00] | $0.31 |
+| E1 | control | claude-sonnet-5-5 | 0/5 FFFFF | 4 of 5 | missed | [0.00, 0.43] | $0.12 |
+| E1 | treatment | claude-sonnet-5-5 | 2/5 PFFFP | 4 of 5 | missed | [0.12, 0.77] | $0.16 |
+| E2 | control | claude-opus-5-5 | 5/5 PPPPP | 4 of 5 non-regression | recorded only | [0.57, 1.00] | $0.23 |
+| E2 | treatment | claude-opus-5-5 | 3/5 FPPPF | 4 of 5 non-regression | missed | [0.23, 0.88] | $0.26 |
+| E2 | control | claude-sonnet-5-5 | 5/5 PPPPP | 4 of 5 non-regression | recorded only | [0.57, 1.00] | $0.13 |
+| E2 | treatment | claude-sonnet-5-5 | 5/5 PPPPP | 4 of 5 non-regression | met | [0.57, 1.00] | $0.13 |
+
+Fisher one-sided, treatment above control: E1 Opus p=0.004, E1 Sonnet p=0.222, E2 Opus p=1.000, E2 Sonnet p=1.000.
+
+**Readings.**
+- **E1 on Sonnet did not improve (2 of 5, as in round 1).** Passing reps copied the example suite, edited `suite.toml` and ran `cli.py probe`. Failing reps read the example suite and the harness, but took no ACTION that builds or runs the test, or went to a kit instead.
+- **E2 now binds, and Opus treatment regresses (3 of 5, control 5 of 5).** Both failing Opus treatment reps read the harness and the kit but never took an act that matches the rule. Sonnet treatment holds (5 of 5).
+- **Stop.** The plan's rule stops for the owner twice: treatment misses E1 on Sonnet, and it misses E2's non-regression on Opus.
+
+**Spend.** Round 2 $1.59 for 40 reps and $0.03 for the probe. The ledger totals $3.60 of the $20.00 cap. The privacy sweep over `specs/baseline/red-baseline-eval-harness/` found 0 hits.
