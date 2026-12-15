@@ -597,13 +597,13 @@ def test_the_cli_writes_verify_audit_and_files_packets(world, monkeypatch, capsy
     assert index(tmp_path / 'a')['group'] == 'alpha'  # the due group, oldest audited in manifest order
     assert cli.main([*base, '--files', '--from', str(tmp_path)], now=NOW) == 2
     assert capsys.readouterr() == ('', 'cc-guide: --from goes with --verify\n')
-    # Due from 2026-10-02, 30 days after the fixture's audits: before then,
-    # only a named group is audited.
+    # An audit has no clock: bare --audit takes the next group on any date; a named group is audited as named.
     early = date(2026, 9, 30)
-    assert cli.main([*base, '--audit', '--out', str(tmp_path / 'b')], now=NOW, today=early) == 2
-    assert capsys.readouterr() == ('', 'cc-guide: no audit is due before 2026-10-02: name a group to audit one '
-                                       'anyway\n')
-    assert cli.main([*base, '--audit', 'beta', '--out', str(tmp_path / 'b')], now=NOW, today=early) == 0
+    assert cli.main([*base, '--audit', '--out', str(tmp_path / 'b')], now=NOW, today=early) == 0
+    assert index(tmp_path / 'b')['group'] == 'alpha'
+    assert cli.main([*base, '--audit', 'beta', '--out', str(tmp_path / 'c')], now=NOW, today=early) == 0
+    assert index(tmp_path / 'c')['group'] == 'beta'
+    capsys.readouterr()
     write_tree(tmp_path / 't', {packets.SETTLED: json.dumps({'mode': 'triage', 'verify': ['beta.overview']})})
     assert cli.main([*base, '--verify', '--from', str(tmp_path / 't'), '--out', str(tmp_path / 'w')], now=NOW) == 0
     assert capsys.readouterr()[0].split('\n')[-2] == f"wrote verify packet {tmp_path / 'w' / 'beta'}"

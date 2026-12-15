@@ -29,7 +29,7 @@ from typing import Callable, NamedTuple, Sequence
 
 import probe_checks
 import probe_worktrees
-from check import due_probes
+from check import guards_due
 from docs import version_key
 from probe_checks import Verdict
 from probe_process import (GIT_ROUTING, PROBE_TIMEOUT, Execute, Invocation, Probe, Read, claude_args,
@@ -771,11 +771,13 @@ def locked(folder: Path):
         os.close(fd)
 
 
-def run(repo: Path, cache: Path, claude: Path, *, only: list[str] | None, force: bool, allow_old: bool,
+def run(repo: Path, cache: Path, claude: Path, *, only: list[str] | None, force: bool, move: bool, allow_old: bool,
         newest: str, today: date, now: datetime, execute: Execute = execute,
         version_of: Callable[[Path], str] = binary_version) -> tuple[int, list[str]]:
     '''R10.6: run the chosen probes and append a row for each; (exit code,
-    lines to print). Exit 0 when every probe passed or none was due, 1 when
+    lines to print). With no option, the guard probes with no PASS row at the
+    binary's version; --move, every non-guard probe; --force, every probe;
+    --only, those named. Exit 0 when every probe passed or none was due, 1 when
     any DIVERGES or is ERROR. A setup problem raises SetupError (exit 2):
     an unknown probe, an unusable binary, or one older than `newest`, the
     newest cached changelog release, without --allow-old (R10.3).'''
@@ -799,7 +801,8 @@ def run(repo: Path, cache: Path, claude: Path, *, only: list[str] | None, force:
         raise SetupError(f'--claude {claude} is {version}, older than the newest changelog release {newest}: '
                          'pass --allow-old to run it anyway, and each row records the flag (R10.3)')
     chosen = only or (list(manifest.probes) if force else
-                      [d['probe'] for d in due_probes(manifest, rows, newest, manifest.cadence['probe_days'], today)])
+                      [p for p in manifest.probes if p not in manifest.guards] if move else
+                      guards_due(manifest, rows, version))
     if not chosen:
         return 0, ['probes: none due']
     lines, outcomes = [f'probes: {version} at {shown_path(claude)}'], []

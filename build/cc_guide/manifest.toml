@@ -21,10 +21,12 @@ changelog = 'https://code.claude.com/docs/en/changelog.md'
 platform_base = 'https://platform.claude.com/docs/en/'
 
 [cadence]
-# A weekly changelog batch, weekly probes, and one group's full audit a month.
+# A weekly changelog batch, and the move: a check reports a move due 30 days
+# after the last one, once a release is newer than the reference release. Probes
+# and audits have no clock; they run at the move, and a binary new to the machine
+# runs the guard probes.
 changelog_days = 7
-probe_days = 7
-audit_days = 30
+move_days = 30
 
 # The six groups are the 2026-10-03 refresh's six verifier scopes, recovered
 # from its verifier prompts (R2.5). Their `all` and `terms` marks are the
@@ -124,6 +126,8 @@ reason = 'Parsed release by release (R6.6), never hashed as blocks.'
 
 [[probe]]
 id = 'guard-liveness'
+# A guard probe (guard = true) runs for each new binary and fails a check while it diverges.
+guard = true
 # The sections hooks/readonly-agent-guard.py cites (owner, plan 58 decision D1, 2026-10-20).
 sections = ['hooks.events', 'hooks.exit-codes', 'hooks.patterns']
 files = ['hooks/readonly-agent-guard.py', 'hooks/README.md']
@@ -171,6 +175,7 @@ files = ['build/cc_guide/notice.sh']
 
 [[probe]]
 id = 'worktree-isolation'
+guard = true
 # The four probe-backed facts of the guide's worktree-isolation section: git aimed at the main checkout is refused
 # and a $(...) runs in the worktree, git or not; ExitWorktree keep exits a --worktree launch and its lock;
 # ExitWorktree is a no-op in a plain-git worktree; a failed fetch with no origin/HEAD leaves unpushed commits out, and

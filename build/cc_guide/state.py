@@ -33,7 +33,7 @@ CITE_SHAPED_ERE = '^[[:blank:]]*(#|<!--)[[:blank:]]*cc-guide:'
 SKILL_MD_RE = re.compile(r'(?:\.claude/)?skills/[^/]+/SKILL\.md')
 MARKS = ('all', 'terms')
 SOURCE_KEYS = ('docs_base', 'llms', 'changelog', 'platform_base')
-CADENCE_KEYS = ('changelog_days', 'probe_days', 'audit_days')
+CADENCE_KEYS = ('changelog_days', 'move_days')
 TABLES = ('guide', 'sources', 'cadence', 'groups', 'sections', 'exclusion', 'probe')
 GROUP_RE = re.compile(r'[a-z0-9-]+')
 DATE_RE = re.compile(r'\d{4}-\d{2}-\d{2}')
@@ -167,6 +167,7 @@ class Manifest(NamedTuple):
     terms: dict[str, tuple[list[str], list[str]]]  # section -> (extra, exclude)
     exclusions: list[tuple[str, str]]  # (page pattern, reason)
     probes: dict[str, tuple[list[str], list[str]]]  # probe -> (sections, files)
+    guards: tuple[str, ...] = ()  # the probe IDs whose entry sets guard = true
 
     def pages(self) -> list[str]:
         return mapped_pages(self.groups)
@@ -217,6 +218,7 @@ def _header(raw: dict, problems: list[str]) -> tuple[str | None, dict[str, str],
     if cadence is not None:
         problems += [f'[cadence] {k} must be a positive integer' for k in CADENCE_KEYS
                      if not _positive(cadence.get(k))]
+        problems += [f'[cadence] unknown key {k!r}' for k in sorted(set(cadence) - set(CADENCE_KEYS))]
     return path, dict(sources or {}), dict(cadence or {})
 
 
@@ -296,9 +298,12 @@ def _exclusions(raw: dict, mapped: list[str], problems: list[str]) -> list[tuple
     return exclusions
 
 
-def _probes(raw: dict, owner: dict[str, str], problems: list[str]) -> dict[str, tuple[list[str], list[str]]]:
-    '''[[probe]]: each registered probe's sections and files (R10.1).'''
+def _probes(raw: dict, owner: dict[str, str], problems: list[str]
+            ) -> tuple[dict[str, tuple[list[str], list[str]]], tuple[str, ...]]:
+    '''[[probe]]: each registered probe's sections and files (R10.1), and the
+    IDs of those that set guard = true.'''
     probes: dict[str, tuple[list[str], list[str]]] = {}
+    guards: list[str] = []
     for p in _tables(raw, 'probe', problems):
         pid, secs, files = p.get('id'), p.get('sections'), p.get('files', [])
         if not (isinstance(pid, str) and pid) or pid in probes:
@@ -307,8 +312,13 @@ def _probes(raw: dict, owner: dict[str, str], problems: list[str]) -> dict[str, 
         if not _strings(secs) or not secs or any(s not in owner for s in secs) or not _strings(files):
             problems.append(f'[[probe]] {pid}: sections must name grouped sections; files is a list')
             continue
+        if not isinstance(p.get('guard', False), bool):
+            problems.append(f'[[probe]] {pid}: guard must be true or false')
+            continue
         probes[pid] = (secs, files)
-    return probes
+        if p.get('guard'):
+            guards.append(pid)
+    return probes, tuple(guards)
 
 
 def parse_manifest(text: str) -> Manifest:
@@ -323,10 +333,10 @@ def parse_manifest(text: str) -> Manifest:
     groups, owner = _groups(raw, problems)
     terms = _terms(raw, owner, problems)
     exclusions = _exclusions(raw, mapped_pages(groups), problems)
-    probes = _probes(raw, owner, problems)
+    probes, guards = _probes(raw, owner, problems)
     if problems:
         raise SetupError('\n'.join(f'{MANIFEST}: {p}' for p in problems))
-    return Manifest(guide_path, sources, cadence, groups, terms, exclusions, probes)
+    return Manifest(guide_path, sources, cadence, groups, terms, exclusions, probes, guards)
 
 
 def is_iso_date(value) -> bool:

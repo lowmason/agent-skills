@@ -96,8 +96,8 @@ def no_alias_remaps(monkeypatch):
         monkeypatch.delenv(name, raising=False)
 
 
-def run(repo, tmp_path, claude, fake, *, only=None, force=False, allow_old=False, version='2.1.902'):
-    return probes.run(repo, tmp_path / 'cache', claude, only=only, force=force, allow_old=allow_old,
+def run(repo, tmp_path, claude, fake, *, only=None, force=False, move=False, allow_old=False, version='2.1.902'):
+    return probes.run(repo, tmp_path / 'cache', claude, only=only, force=force, move=move, allow_old=allow_old,
                       newest='2.1.902', today=TODAY, now=NOW, execute=fake, version_of=lambda path: version)
 
 
@@ -224,18 +224,37 @@ def test_an_empty_alias_remap_remaps_nothing_and_is_not_named(repo, tmp_path, cl
     assert last_row(repo).endswith(f'{TOOLS_ROW_TAIL} ANTHROPIC_DEFAULT_OPUS_MODEL |')
 
 
-def test_only_force_and_the_due_rules_choose_the_probes(repo, tmp_path, claude):
-    write_tree(repo, {state.PROBES: probes.LOG_TEXT + '| 2026-10-19 | 2.1.902 | ~/c | agent-tools | PASS | ok | |\n'})
-    fake = FakeRuns({'stop': STOP_PASS}, side={'stop': stop_log('false', 'true', 'true')})
-    assert run(repo, tmp_path, claude, fake)[0] == 0
-    assert [inv.name for inv, _, _ in fake.ran] == ['stop']
+GUARDED = REGISTRY.replace("id = 'stop-continuation'\n", "id = 'stop-continuation'\nguard = true\n")
+
+
+def test_only_and_force_choose_the_probes(repo, tmp_path, claude):
     fake = FakeRuns(TOOLS_PASS)
     run(repo, tmp_path, claude, fake, only=['agent-tools', 'agent-tools'])
     assert [inv.name for inv, _, _ in fake.ran] == ['probe-with-bash', 'probe-without-bash']
-    assert run(repo, tmp_path, claude, FakeRuns({}), only=None) == (0, ['probes: none due'])
     with pytest.raises(state.SetupError) as err:
         run(repo, tmp_path, claude, FakeRuns({}), only=['agent-tool'])
     assert str(err.value) == '--only agent-tool: not a registered probe'
+
+
+def test_probes_with_no_option_run_the_guards_due_for_the_binary(repo, tmp_path, claude):
+    write_tree(repo, {state.MANIFEST: MANIFEST_TOML + GUARDED.replace("id = 'agent-tools'\n",
+                                                                       "id = 'agent-tools'\nguard = true\n")})
+    log = probes.LOG_TEXT + '| 2026-10-19 | 2.1.902 | ~/c | agent-tools | PASS | ok | |\n'
+    write_tree(repo, {state.PROBES: log})
+    fake = FakeRuns({'stop': STOP_PASS}, side={'stop': stop_log('false', 'true', 'true')})
+    assert run(repo, tmp_path, claude, fake)[0] == 0
+    assert [inv.name for inv, _, _ in fake.ran] == ['stop']
+    # A PASS at another version leaves the guard due; a PASS at this one settles both.
+    assert run(repo, tmp_path, claude, FakeRuns({}), version='2.1.903', only=['agent-tools']) is not None
+    write_tree(repo, {state.PROBES: (repo / state.PROBES).read_text() + '| 2026-10-20 | 2.1.902 | ~/c | stop-continuation | PASS | ok | |\n'})
+    assert run(repo, tmp_path, claude, FakeRuns({})) == (0, ['probes: none due'])
+
+
+def test_probes_move_runs_the_non_guard_probes(repo, tmp_path, claude):
+    write_tree(repo, {state.MANIFEST: MANIFEST_TOML + GUARDED})
+    fake = FakeRuns(TOOLS_PASS)
+    assert run(repo, tmp_path, claude, fake, move=True)[0] == 0
+    assert [inv.name for inv, _, _ in fake.ran] == ['probe-with-bash', 'probe-without-bash']
 
 
 def test_a_registered_probe_with_no_runner_or_an_unusable_binary_is_a_setup_error(repo, tmp_path, claude):

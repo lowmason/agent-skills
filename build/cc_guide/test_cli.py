@@ -796,7 +796,9 @@ def test_bookkeeping_alone_brings_check_to_exit_zero(world):
     assert main(cache, 'baseline', 'audited', 'alpha', today=today) == 0
     assert main(cache, 'baseline', 'stamp', today=today) == 0
     assert main(cache, 'lint', today=today) == 0
-    assert main(cache, *check_args, today=today) == 0
+    # The bookkeeping leaves no block finding, but the reference release still trails: a move is due until it moves.
+    assert main(cache, *check_args, today=today) == 1
+    assert main(cache, *check_args, today=date(2026, 9, 8)) == 0
     assert main(cache, 'check', '--docs', str(folder), today=today) == 1
 
 
@@ -857,7 +859,7 @@ def test_a_section_created_after_init_reaches_check_exit_zero(world, capsys):
     check_args = ('check', '--worktree', '--docs', str(folder))
     assert main(cache, 'baseline', 'add', 'alpha.extra') == 0
     capsys.readouterr()
-    assert main(cache, *check_args) == 1
+    assert main(cache, *check_args) == 0  # a new block waits for the move
     assert ('  [alpha] new env-vars › Environment variables › `PIPE_ENV` (candidates: alpha.extra)'
             in capsys.readouterr().out.splitlines())
     assert main(cache, 'baseline', 'rebaseline', 'alpha') == 0
@@ -1114,12 +1116,12 @@ def test_a_section_removed_from_the_guide_leaves_its_blocks_deselected_until_reb
     capsys.readouterr()
     assert main(cache, 'lint') == 0
     assert main(cache, *check_args) == 0
-    assert ('blocks: 0 changed, 0 missing, 0 new, 0 missing pages; 1 deselected (informational)'
+    assert ('blocks: 0 changed, 0 missing, 0 new, 0 missing pages; 1 deselected (informational) (for the move)'
             in capsys.readouterr().out.splitlines())
     assert main(cache, 'baseline', 'rebaseline', 'beta') == 0
     capsys.readouterr()
     assert main(cache, *check_args) == 0
-    assert ('blocks: 0 changed, 0 missing, 0 new, 0 missing pages; 0 deselected (informational)'
+    assert ('blocks: 0 changed, 0 missing, 0 new, 0 missing pages; 0 deselected (informational) (for the move)'
             in capsys.readouterr().out.splitlines())
     assert main(cache, 'lint') == 0
 
@@ -1390,15 +1392,16 @@ def test_probes_passes_the_newest_cached_release_and_its_flags(world, monkeypatc
     assert main(cache, 'probes', '--claude', 'bin/claude', '--only', 'agent-tools', '--allow-old') == 1
     assert (seen['root'], seen['cache'], seen['claude'], seen['newest']) == (
         repo, cache, Path.cwd() / 'bin' / 'claude', '2.1.902')
-    assert (seen['only'], seen['force'], seen['allow_old']) == (['agent-tools'], False, True)
+    assert (seen['only'], seen['force'], seen['move'], seen['allow_old']) == (['agent-tools'], False, False, True)
     assert capsys.readouterr().out == 'agent-tools: ERROR: no init event\n'
 
 
 @pytest.mark.parametrize('argv, error', [
     (['probes'], 'the following arguments are required: --claude'),
     (['probes', '--claude', 'c', '--only', 'a', '--force'], 'argument --force: not allowed with argument --only'),
-], ids=['no-claude', 'only-and-force'])
-def test_probes_needs_claude_and_takes_only_or_force_not_both(world, argv, error, capsys):
+    (['probes', '--claude', 'c', '--move', '--force'], 'argument --force: not allowed with argument --move'),
+], ids=['no-claude', 'only-and-force', 'move-and-force'])
+def test_probes_needs_claude_and_takes_one_of_only_force_or_move(world, argv, error, capsys):
     '''argparse names the missing or clashing option. A parser without the
     subcommand says `invalid choice: 'probes'` instead, so each case also
     fails before the subcommand exists.'''
@@ -1406,6 +1409,13 @@ def test_probes_needs_claude_and_takes_only_or_force_not_both(world, argv, error
         main(world[1], *argv)
     assert exit_.value.code == 2
     assert error in capsys.readouterr().err
+
+
+def test_probes_move_is_passed_through(world, monkeypatch):
+    seen = {}
+    monkeypatch.setattr(probes, 'run', lambda root, cache_dir, claude, **given: seen.update(given) or (0, []))
+    assert main(world[1], 'probes', '--claude', 'c', '--move') == 0
+    assert (seen['move'], seen['force'], seen['only']) == (True, False, None)
 
 
 def test_probes_expands_a_tilde_in_claude(world, isolated_home, monkeypatch):

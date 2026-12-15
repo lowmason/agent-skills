@@ -186,42 +186,61 @@ def rows(*specs):
     return [state.ProbeRow(date.fromisoformat(d), v, 'p1', o) for d, v, o in specs]
 
 
-@pytest.mark.parametrize('history, today, why', [
-    ([], date(2026, 10, 4), 'never run'),
-    ([('2026-10-01', '2.1.902', 'PASS')], date(2026, 10, 4), None),
-    ([('2026-09-20', '2.1.901', 'PASS')], date(2026, 9, 26), None),
-    ([('2026-09-20', '2.1.901', 'PASS')], date(2026, 9, 27), 'last run 2026-09-20 at 2.1.901'),
-    ([('2026-09-20', '2.1.902', 'PASS')], date(2026, 12, 1), None),
-    ([('2026-10-01', '2.1.902', 'DIVERGES')], date(2026, 10, 1), 'DIVERGES with no later PASS'),
-    ([('2026-10-01', '2.1.902', 'DIVERGES'), ('2026-10-02', '2.1.902', 'ERROR')], date(2026, 10, 2),
-     'DIVERGES with no later PASS'),
-    ([('2026-10-01', '2.1.902', 'DIVERGES'), ('2026-10-02', '2.1.902', 'PASS')], date(2026, 10, 2), None),
-    # R10.5: ERROR is never a pass, so it stays due until a later PASS (the probe registry's gaps, part a).
-    ([('2026-10-01', '2.1.902', 'ERROR')], date(2026, 10, 1), 'ERROR with no later PASS'),
-    ([('2026-10-01', '2.1.902', 'PASS'), ('2026-10-02', '2.1.902', 'ERROR')], date(2026, 10, 2),
-     'ERROR with no later PASS'),
-    ([('2026-10-01', '2.1.902', 'ERROR'), ('2026-10-02', '2.1.902', 'PASS')], date(2026, 10, 2), None),
+@pytest.mark.parametrize('history, why', [
+    ([], None),
+    ([('2026-10-01', '2.1.902', 'PASS')], None),
+    ([('2026-10-01', '2.1.902', 'DIVERGES')], 'DIVERGES with no later PASS'),
+    ([('2026-10-01', '2.1.902', 'DIVERGES'), ('2026-10-02', '2.1.902', 'ERROR')], 'DIVERGES with no later PASS'),
+    ([('2026-10-01', '2.1.902', 'DIVERGES'), ('2026-10-02', '2.1.902', 'PASS')], None),
+    # R10.5: ERROR is never a pass, so it stays unsettled until a later PASS (the probe registry's gaps, part a).
+    ([('2026-10-01', '2.1.902', 'ERROR')], 'ERROR with no later PASS'),
+    ([('2026-10-01', '2.1.902', 'PASS'), ('2026-10-02', '2.1.902', 'ERROR')], 'ERROR with no later PASS'),
+    ([('2026-10-01', '2.1.902', 'ERROR'), ('2026-10-02', '2.1.902', 'PASS')], None),
 ])
-def test_probe_due_rules(history, today, why):
+def test_a_probe_is_unsettled_by_a_diverges_or_an_error_with_no_later_pass(history, why):
     manifest = MANIFEST._replace(probes={'p1': (['beta.reference'], [])})
-    due = check.due_probes(manifest, rows(*history), '2.1.902', 7, today)
-    assert due == ([] if why is None else [{'probe': 'p1', 'why': why}])
+    got = check.unsettled(manifest, rows(*history), ['p1'])
+    assert got == ([] if why is None else [{'probe': 'p1', 'why': why}])
 
 
-def test_an_empty_registry_has_no_probe_due():
-    assert check.due_probes(MANIFEST, [], '2.1.902', 7, date(2027, 1, 1)) == []
+def test_unsettled_reads_only_the_named_probes():
+    manifest = MANIFEST._replace(probes={'p1': (['beta.reference'], []), 'p2': (['beta.reference'], [])})
+    both = rows(('2026-10-01', '2.1.902', 'DIVERGES')) + [state.ProbeRow(date(2026, 10, 1), '2.1.902', 'p2', 'ERROR')]
+    assert check.unsettled(manifest, both, ['p2']) == [{'probe': 'p2', 'why': 'ERROR with no later PASS'}]
+    assert check.unsettled(manifest, both, []) == []
 
 
-def test_the_audit_clock_is_shared_and_targets_the_oldest_group(docs_dir):
+def test_guards_are_due_until_a_pass_row_at_that_version():
+    manifest = MANIFEST._replace(probes={'g1': (['beta.reference'], []), 'g2': (['beta.reference'], []),
+                                         'p3': (['beta.reference'], [])}, guards=('g1', 'g2'))
+    log = [state.ProbeRow(date(2026, 10, 1), '2.1.902', 'g1', 'PASS'),
+           state.ProbeRow(date(2026, 10, 1), '2.1.902', 'g2', 'DIVERGES'),
+           state.ProbeRow(date(2026, 10, 1), '2.1.901', 'g1', 'PASS')]
+    assert check.guards_due(manifest, log, '2.1.902') == ['g2']
+    assert check.guards_due(manifest, log, '2.1.903') == ['g1', 'g2']
+    assert check.guards_due(MANIFEST, log, '2.1.903') == []
+
+
+def test_the_next_audit_targets_the_group_with_the_oldest_audit(docs_dir):
     s = fixture_state(docs_dir)
-    assert check.due_audit(MANIFEST, s, 30, date(2026, 10, 1)) == {
-        'group': 'alpha', 'last_audit': '2026-09-02', 'due_from': '2026-10-02', 'due': False}
-    assert check.due_audit(MANIFEST, s, 30, date(2026, 10, 2)) == {
-        'group': 'alpha', 'last_audit': '2026-09-02', 'due_from': '2026-10-02', 'due': True}
+    assert check.next_audit(MANIFEST, s) == 'alpha'
     for sid in ('alpha.overview', 'alpha.reference'):
         s['sections'][sid]['audited'] = {'release': '2.1.902', 'date': '2026-10-02'}
-    assert check.due_audit(MANIFEST, s, 30, date(2026, 10, 3)) == {
-        'group': 'beta', 'last_audit': '2026-10-02', 'due_from': '2026-11-01', 'due': False}
+    assert check.next_audit(MANIFEST, s) == 'beta'
+
+
+def releases(*labels):
+    return [docs.Release(label, []) for label in labels]
+
+
+def test_a_move_is_due_only_after_the_cap_and_with_a_newer_release():
+    s = {'reference': {'release': '2.1.900', 'date': '2026-12-10'}}
+    rel = releases('2.1.902', '2.1.901', '2.1.900')
+    assert check.due_move(s, rel, 30, date(2027, 1, 8))['due'] is False
+    assert check.due_move(s, rel, 30, date(2027, 1, 9)) == {
+        'reference': '2.1.900', 'ahead': 2, 'due_from': '2027-01-09', 'due': True}
+    assert check.due_move(s, releases('2.1.900'), 30, date(2027, 3, 1)) == {
+        'reference': '2.1.900', 'ahead': 0, 'due_from': '2027-01-09', 'due': False}
 
 
 def test_http_get_retries_once_and_reports_any_other_failure(monkeypatch):
@@ -699,7 +718,7 @@ def run_check(repo, cache, folder=None, today=date(2026, 9, 5), fetch=None):
 
 
 @pytest.mark.parametrize('today, code', [(date(2026, 9, 8), 0), (date(2026, 9, 9), 1)])
-def test_exit_zero_when_nothing_is_due_and_one_when_something_is(tmp_path, docs_dir, today, code):
+def test_exit_zero_before_the_cap_and_one_once_a_move_is_due(tmp_path, docs_dir, today, code):
     repo = drift_repo(tmp_path / 'repo', docs_dir)
     assert run_check(repo, tmp_path / 'cache', docs_dir, today)[0] == code
 
@@ -725,29 +744,60 @@ def test_a_bold_label_changelog_checks_as_the_tagged_one_does(tmp_path, docs_dir
         k: tagged[1][k] for k in ('latest_release', 'untriaged', 'releases', 'due', 'errors')}
 
 
-@pytest.mark.parametrize('manifest, today, audit, probes', [
-    # The audit clock came due on 2026-10-02. A 60-day changelog cadence keeps
-    # the batch, last triaged 2026-09-02, from coming due until 2026-11-01.
-    (MANIFEST_TOML.replace('changelog_days = 7', 'changelog_days = 60'), date(2026, 10, 4), True, []),
-    # A registered probe with no row is due at once (R6.7); on 2026-09-05
-    # nothing else is.
-    (MANIFEST_TOML + "\n[[probe]]\nid = 'p1'\nsections = ['beta.reference']\n", date(2026, 9, 5), False,
-     [{'probe': 'p1', 'why': 'never run'}]),
-], ids=['audit', 'probe'])
-def test_a_due_audit_or_a_due_probe_alone_exits_one(tmp_path, docs_dir, manifest, today, audit, probes):
-    '''With every other term clear, the one due term alone must make check exit 1.'''
+def test_the_move_line_names_the_cap_date(tmp_path, docs_dir):
     repo = drift_repo(tmp_path / 'repo', docs_dir)
-    write_tree(repo, {state.MANIFEST: manifest})
-    code, report, _ = run_check(repo, tmp_path / 'cache', docs_dir, today)
-    due = report['due']
-    assert (code, due['lint'], due['blocks'], due['changelog']['due'], due['audit']['due'], due['probes']) == (
-        1, 0, 0, False, audit, probes)
+    code, report, path = run_check(repo, tmp_path / 'cache', docs_dir, date(2026, 9, 9))
+    assert (code, report['due']['move']) == (1, {'reference': '2.1.900', 'ahead': 2, 'due_from': '2026-09-09',
+                                                  'due': True})
+    lines = check.summary(report, path)
+    assert 'move: 2 release(s) past the reference release 2.1.900; cap due from 2026-09-09, due' in lines
+    assert 'audit: next at the move: alpha' in lines
+    early = check.summary(run_check(repo, tmp_path / 'cache', docs_dir)[1], path)
+    assert 'move: 2 release(s) past the reference release 2.1.900; cap due from 2026-09-09' in early
 
 
-def test_a_changed_block_or_a_lint_failure_is_due_at_once(tmp_path, docs_dir):
+def test_changed_blocks_alone_exit_zero_and_wait_for_the_move(tmp_path, docs_dir):
+    '''Stale citations alone exit 0 too: the citer test below pins that.'''
     repo = drift_repo(tmp_path / 'repo', docs_dir)
     write_tree(docs_dir, {'events.md': DOCS['events.md'].replace('fires on beta', 'fires on gamma')})
-    assert run_check(repo, tmp_path / 'cache', docs_dir)[0] == 1
+    code, report, path = run_check(repo, tmp_path / 'cache', docs_dir)
+    assert (code, report['due']['move']['due'], report['at_move']['blocks']) == (0, False, 1)
+    assert 'blocks: 0 changed' not in '\n'.join(check.summary(report, path))
+
+
+GUARD_MANIFEST = MANIFEST_TOML + "\n[[probe]]\nid = 'p1'\nsections = ['beta.reference']\nguard = true\n" \
+                                 "\n[[probe]]\nid = 'p2'\nsections = ['beta.reference']\n"
+
+
+def probe_log(*specs):
+    head = '| Date | Version | Binary | Probe | Outcome | Finding | Flags |\n|---|---|---|---|---|---|---|\n'
+    return head + ''.join(f'| {d} | {v} | ~/c | {p} | {o} | x | |\n' for d, v, p, o in specs)
+
+
+def test_a_committed_guard_diverges_exits_one(tmp_path, docs_dir):
+    repo = drift_repo(tmp_path / 'repo', docs_dir)
+    write_tree(repo, {state.MANIFEST: GUARD_MANIFEST,
+                      state.PROBES: probe_log(('2026-10-01', '2.1.902', 'p1', 'DIVERGES'))})
+    code, report, path = run_check(repo, tmp_path / 'cache', docs_dir)
+    assert (code, report['due']['unsettled_guards']) == (1, [{'probe': 'p1', 'why': 'DIVERGES with no later PASS'}])
+    assert 'unsettled guard probes: p1 (DIVERGES with no later PASS)' in check.summary(report, path)
+
+
+def test_a_non_guard_diverges_waits_for_the_move(tmp_path, docs_dir):
+    repo = drift_repo(tmp_path / 'repo', docs_dir)
+    write_tree(repo, {state.MANIFEST: GUARD_MANIFEST,
+                      state.PROBES: probe_log(('2026-10-01', '2.1.902', 'p2', 'DIVERGES'),
+                                              ('2026-10-01', '2.1.902', 'p1', 'PASS'))})
+    code, report, path = run_check(repo, tmp_path / 'cache', docs_dir)
+    assert (code, report['due']['unsettled_guards'], report['at_move']['probes']) == (
+        0, [], [{'probe': 'p2', 'why': 'DIVERGES with no later PASS'}])
+    assert 'probes at the move: p2 (DIVERGES with no later PASS)' in check.summary(report, path)
+
+
+def test_a_lint_failure_is_due_at_once(tmp_path, docs_dir):
+    repo = drift_repo(tmp_path / 'repo', docs_dir)
+    write_tree(docs_dir, {'events.md': DOCS['events.md'].replace('fires on beta', 'fires on gamma')})
+    assert run_check(repo, tmp_path / 'cache', docs_dir)[0] == 0  # a changed block waits for the move
     write_tree(docs_dir, DOCS)
     guide = repo / GUIDE_PATH
     guide.write_text(guide.read_text().replace('Alpha uses', 'Alpha now uses'))
@@ -796,16 +846,16 @@ def test_a_network_failure_exits_two_and_is_reported(tmp_path, docs_dir):
     assert json.loads(path.read_text())['exit'] == 2
 
 
-def test_a_failed_fetch_still_runs_the_audit_due_rule(tmp_path, docs_dir):
-    '''R6.3: the due rules always run. The audit clock needs only the
-    baseline, so a failed changelog fetch still reports the audit beside its
-    exit 2, and the summary prints it.'''
+def test_a_failed_fetch_still_names_the_next_audit(tmp_path, docs_dir):
+    '''R6.3: the due rules always run. The next audit needs only the
+    baseline, so a failed changelog fetch still reports it beside its exit 2,
+    and the summary prints it. The move needs the changelog, so it is absent.'''
     repo = drift_repo(tmp_path / 'repo', docs_dir)
     code, report, path = run_check(repo, tmp_path / 'cache', today=date(2026, 10, 4),
                                    fetch=serving(docs_dir, fail={MANIFEST.sources['changelog']}))
-    assert (code, report['due']['audit']['due'], report['due']['audit']['group']) == (2, True, 'alpha')
-    assert set(report['due']) == {'lint', 'audit'}
-    assert 'audit: alpha due from 2026-10-02, due' in check.summary(report, path)
+    assert (code, report['at_move']['audit']) == (2, 'alpha')
+    assert set(report['due']) == {'lint', 'unsettled_guards'}
+    assert 'audit: next at the move: alpha' in check.summary(report, path)
 
 
 def test_a_failed_page_fetch_exits_two_without_comparing_that_page(tmp_path, docs_dir):
@@ -833,7 +883,8 @@ def test_the_report_is_keyed_by_the_baseline_hash_and_check_writes_only_its_cach
     baseline_sha = report['hashes']['baseline']
     assert path == cache / 'reports' / f'{baseline_sha[:12]}.json'
     assert set(report) == {'generated_at', 'inputs', 'docs', 'hashes', 'lint', 'stale', 'latest_release', 'findings',
-                           'deselected', 'citing', 'llms', 'untriaged', 'releases', 'due', 'errors', 'exit'}
+                           'deselected', 'citing', 'llms', 'untriaged', 'releases', 'due', 'at_move', 'errors',
+                           'exit'}
     assert git(repo, 'status', '--porcelain') == ''
     assert written() == [f'reports/{baseline_sha[:12]}.json']
     run_check(repo, cache, fetch=serving(docs_dir))
@@ -882,7 +933,7 @@ def test_the_report_lists_each_candidate_sections_citers_and_the_stale_backlog(t
     write_tree(docs_dir, {'events.md': DOCS['events.md'].replace('fires on beta', 'fires on gamma')})
     code, report, path = run_check(repo, tmp_path / 'cache', docs_dir)
     assert [(f['kind'], f['candidates']) for f in report['findings']['beta']] == [('changed', ['beta.reference'])]
-    assert (code, report['citing']) == (1, {'beta.reference': ['CLAUDE.md', 'agents/beta.md']})
+    assert (code, report['citing']) == (0, {'beta.reference': ['CLAUDE.md', 'agents/beta.md']})
     lines = check.summary(report, path)
     assert lines[2:4] == ['stale citations: 1 file(s) under 1 section(s), informational',
                           '  alpha.overview: hooks/old.sh']

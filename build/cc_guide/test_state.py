@@ -34,8 +34,8 @@ def test_the_fixture_manifest_parses_in_manifest_order():
                                            {'events': 'all', 'env-vars': 'terms', 'platform:pricing': 'terms'})
     assert m.pages() == ['tools', 'env-vars', 'events', 'platform:pricing']
     assert m.group_of()['alpha.reference'] == 'alpha'
-    assert m.cadence == {'changelog_days': 7, 'probe_days': 7, 'audit_days': 30}
-    assert (m.terms, m.probes) == ({}, {})
+    assert m.cadence == {'changelog_days': 7, 'move_days': 7}
+    assert (m.terms, m.probes, m.guards) == ({}, {}, ())
     assert m.exclusions == [('whats-new/*', 'Duplicates the changelog.')]
 
 
@@ -741,3 +741,23 @@ def test_a_snapshot_names_each_baselined_block_and_gives_its_text(docs_dir):
     assert state.block_namer(s, 'beta', state.no_snapshot)('events', payload) == payload
     assert state.baselined_text(s, 'beta', state.no_snapshot)('events', payload) is None
     assert state.baselined_text(s, 'beta', fixture_snapshot)('events', '0' * 16) is None
+
+
+PROBE_TABLES = "\n[[probe]]\nid = 'p1'\nsections = ['beta.reference']\nguard = true\n" \
+               "\n[[probe]]\nid = 'p2'\nsections = ['beta.reference']\n"
+
+
+def test_the_guard_flag_marks_the_guard_probes():
+    m = state.parse_manifest(MANIFEST_TOML + PROBE_TABLES)
+    assert (list(m.probes), m.guards) == (['p1', 'p2'], ('p1',))
+
+
+def test_a_non_boolean_guard_is_a_manifest_problem():
+    with pytest.raises(state.SetupError, match=r"\[\[probe\]\] p1: guard must be true or false"):
+        state.parse_manifest(MANIFEST_TOML + PROBE_TABLES.replace('guard = true', "guard = 'yes'"))
+
+
+@pytest.mark.parametrize('retired', ['probe_days = 7', 'audit_days = 30'])
+def test_a_manifest_with_a_retired_cadence_key_is_refused(retired):
+    with pytest.raises(state.SetupError, match=r"\[cadence\] unknown key '" + retired.split(' ')[0] + "'"):
+        state.parse_manifest(MANIFEST_TOML.replace('move_days = 7', 'move_days = 7\n' + retired))

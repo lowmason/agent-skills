@@ -78,7 +78,7 @@ Run: uv run python build/cc_guide/cli.py <subcommand>
       fetch. --verify and --audit copy their groups' pages to the head
       release's snapshot, which the verifier greps. --verify with no IDs
       takes the sections the settled triage --from names sent on. --audit
-      with no group takes the due one, and refuses when none is due. --out
+      with no group takes the next one to audit. --out
       defaults to a new directory under the cache's packets/, and is refused
       inside any checkout. Exit 0, or 2 on an error.
   quotes --in DIR
@@ -95,9 +95,10 @@ Run: uv run python build/cc_guide/cli.py <subcommand>
       triage's DIR/settled.json. Exit 0 when every row parsed and every quote
       was found, with nothing discarded or left out; 1 otherwise; 2 on an
       error.
-  probes --claude PATH [--only ID [ID ...] | --force] [--allow-old]
-      Run the registered probes that are due (R6.7), or those --only names, or
-      every one with --force, against the binary PATH names, and append one
+  probes --claude PATH [--only ID [ID ...] | --force | --move] [--allow-old]
+      Run the guard probes with no PASS row at the binary's version, or those
+      --only names, or every probe with --force, or every non-guard probe with
+      --move (the move's run), against the binary PATH names, and append one
       row each to build/cc_guide/PROBES.md, uncommitted (R10). Each probe runs
       from a fresh temporary directory outside every repo and keeps its raw
       output under the cache's probes/. A binary older than the newest cached
@@ -136,7 +137,7 @@ import cli_versions
 import notice
 import packets
 import probes
-from check import check, due_audit, http_get, releases_of, summary
+from check import check, http_get, next_audit, releases_of, summary
 from docs import page_file
 from guide import CITE_SHAPED_RE, by_section, file_citation, held_sections, read_citations, render_stamp
 from lint import lint, stale_lines
@@ -222,6 +223,7 @@ def parser() -> argparse.ArgumentParser:
     which = pr.add_mutually_exclusive_group()
     which.add_argument('--only', nargs='+', metavar='ID')
     which.add_argument('--force', action='store_true')
+    which.add_argument('--move', action='store_true')
     pr.add_argument('--allow-old', action='store_true')
     sub.add_parser('binaries')
     return p
@@ -465,12 +467,7 @@ def run_packets(args, cache: Path, today: date, now: datetime) -> int:
     elif mode == 'verify':
         made = packets.verify(world, out, args.verify, args.settled and args.settled / packets.SETTLED)
     elif mode == 'audit':
-        group = args.audit
-        if not group:
-            due = due_audit(world.manifest, world.state, world.manifest.cadence['audit_days'], today)
-            if not due['due']:
-                raise SetupError(f"no audit is due before {due['due_from']}: name a group to audit one anyway")
-            group = due['group']
+        group = args.audit or next_audit(world.manifest, world.state)
         made = [packets.audit(world, out, group)]
     else:
         made = packets.files(world, out, [repo_path(name) for name in args.files])
@@ -495,7 +492,8 @@ def run_settle(args) -> int:
 
 def run_probes(args, cache: Path, today: date, now: datetime) -> int:
     code, lines = probes.run(REPO, cache, args.claude.expanduser().absolute(), only=args.only, force=args.force,
-                             allow_old=args.allow_old, newest=newest_releases(cache)[0].label, today=today, now=now)
+                             move=args.move, allow_old=args.allow_old, newest=newest_releases(cache)[0].label,
+                             today=today, now=now)
     print('\n'.join(lines))
     return code
 
