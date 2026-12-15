@@ -298,6 +298,26 @@ def test_a_bullets_owner_item_caps_the_cursor_below_its_release(world, tmp_path)
     assert json.loads((out / packets.SETTLED).read_text())['triaged_to'] == '2.1.901'
 
 
+def test_an_owner_item_stops_the_cursor_below_its_release(world, tmp_path):
+    out = triage(world, tmp_path)
+    settled(out, '2.1.902#2 | broken', '2.1.901 | none', '2.1.902 | none')
+    assert json.loads((out / packets.SETTLED).read_text())['triaged_to'] == '2.1.901'
+
+
+def test_owner_items_at_two_releases_stop_the_cursor_below_the_oldest(world, tmp_path):
+    '''2.1.903 has no coverage line and hits no terms, an owner item at
+    2.1.903; the broken 2.1.902#2 row is one at 2.1.902. The older one caps.'''
+    latest(world, {'changelog.md': DOCS['changelog.md'].replace(
+        '<Update label="2.1.902"', '<Update label="2.1.903" description="October 3, 2026">\n'
+        '  * Fixed a typo\n</Update>\n\n<Update label="2.1.902"')})
+    out = triage(world, tmp_path)
+    result = settled(out, '2.1.902#2 | broken', '2.1.901 | none', '2.1.902 | none')
+    assert [line for line in result.lines if line.startswith('owner:')] == [
+        "owner: 2.1.902#2: its row does not parse, and its bullet hits no section's terms",
+        "owner: 2.1.903: no coverage line, and its bullets hit no section's terms"]
+    assert json.loads((out / packets.SETTLED).read_text())['triaged_to'] == '2.1.901'
+
+
 def test_a_source_quote_counts_only_within_its_own_item(world, tmp_path):
     '''The packet's own scaffolding and another item's text are no source
     for an item: a NOISE row quoting them becomes UNSURE.'''
