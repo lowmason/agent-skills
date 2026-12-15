@@ -10,6 +10,7 @@ import pytest
 
 import baseline
 import blocks
+import cc_fixtures
 import guide
 import lint
 import state
@@ -56,8 +57,55 @@ def test_a_new_changed_exceeds_every_citer_stamp(newest, citers, expected):
 
 def test_init_writes_the_format_first_and_an_empty_cited_map_last(docs_dir):
     s = fixture_state(docs_dir)
-    assert list(s) == ['format', 'sections', 'groups', 'llms', 'cited']
-    assert (s['format'], s['cited']) == (3, {})
+    assert list(s) == ['format', 'reference', 'triaged', 'pending', 'advances', 'sections', 'groups', 'llms', 'cited']
+    assert (s['format'], s['cited']) == (4, {})
+
+
+def test_init_sets_the_reference_and_the_cursor_at_the_init_release(docs_dir):
+    s = fixture_state(docs_dir)
+    stamp = {'release': cc_fixtures.FIXTURE_RELEASE, 'date': cc_fixtures.FIXTURE_DAY}
+    assert (s['reference'], s['triaged'], s['pending'], s['advances']) == (stamp, stamp, [], [])
+
+
+def format3(checked):
+    '''A format-3 baseline whose sections carry these checked stamps, as (release, date).'''
+    stamp = {'release': '2.1.1', 'date': '2026-01-01'}
+    return {'format': 3,
+            'sections': {sid: {'checked': {'release': r, 'date': d}, 'changed': r, 'audited': stamp,
+                               'text_hash': 'sha256:' + '0' * 64} for sid, (r, d) in checked.items()},
+            'groups': {'g': {'blocks': {}, 'snapshot': {}}}, 'llms': ['tools'], 'cited': {}}
+
+
+def test_upgrade_keeps_the_reference_at_the_lowest_checked_release():
+    raw = format3({'a.x': ('2.1.345', '2026-12-10'), 'a.y': ('2.1.346', '2026-12-12')})
+    new = baseline.upgrade(raw)
+    assert new['format'] == 4
+    assert new['reference'] == {'release': '2.1.345', 'date': '2026-12-10'}
+    assert new['triaged'] == {'release': '2.1.346', 'date': '2026-12-12'}
+    assert new['pending'] == ['a.x'] and new['advances'] == []
+    assert list(new)[:5] == ['format', 'reference', 'triaged', 'pending', 'advances']
+    assert list(new)[5:] == ['sections', 'groups', 'llms', 'cited']
+    assert raw['format'] == 3 and 'pending' not in raw
+
+
+def test_upgrade_orders_checked_stamps_by_release_then_date():
+    raw = format3({'a.x': ('2.1.345', '2026-12-11'), 'a.y': ('2.1.345', '2026-12-10'), 'a.z': ('2.1.1000', '2026-12-01'),
+                   'a.w': ('2.1.345.1', '2026-12-09')})
+    new = baseline.upgrade(raw)
+    assert new['reference'] == {'release': '2.1.345', 'date': '2026-12-10'}
+    assert new['triaged'] == {'release': '2.1.1000', 'date': '2026-12-01'}
+    assert new['pending'] == ['a.x', 'a.y', 'a.w']
+
+
+def test_upgrade_of_a_uniform_baseline_has_nothing_pending():
+    new = baseline.upgrade(format3({'a.x': ('2.1.345', '2026-12-10'), 'a.y': ('2.1.345', '2026-12-10')}))
+    assert new['reference'] == new['triaged'] and new['pending'] == []
+
+
+def test_upgrade_keeps_the_sections_groups_llms_and_cited_untouched():
+    raw = format3({'a.x': ('2.1.345', '2026-12-10')})
+    new = baseline.upgrade(raw)
+    assert all(new[k] == raw[k] for k in ('sections', 'groups', 'llms', 'cited'))
 
 
 def test_derive_changed_aligns_by_parent_and_heading():

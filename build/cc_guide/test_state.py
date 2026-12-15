@@ -19,7 +19,8 @@ SECTION = {'checked': STAMP, 'changed': '2.1.900', 'audited': STAMP, 'text_hash'
 
 
 def baseline_text(**changes):
-    raw = {'format': 3, 'sections': {'alpha.overview': dict(SECTION)},
+    raw = {'format': 4, 'reference': STAMP, 'triaged': STAMP, 'pending': [], 'advances': [],
+           'sections': {'alpha.overview': dict(SECTION)},
            'groups': {'alpha': {'blocks': {'tools': {'1' * 16: '0' * 16}}, 'snapshot': {'tools': '2.1.900'}}},
            'llms': ['tools'], 'cited': {}}
     raw.update(changes)
@@ -172,7 +173,7 @@ def test_a_hash_must_be_the_whole_string(changes, problem):
     assert str(err.value) == f'{state.BASELINE}: {problem}'
 
 
-@pytest.mark.parametrize('value', [None, 2, 4, '3'])
+@pytest.mark.parametrize('value', [None, 2, 5, '4'])
 def test_baseline_must_carry_this_codes_format(value):
     raw = json.loads(baseline_text())
     if value is None:
@@ -181,26 +182,67 @@ def test_baseline_must_carry_this_codes_format(value):
         raw['format'] = value
     with pytest.raises(state.SetupError) as err:
         state.parse_baseline(json.dumps(raw))
-    assert str(err.value) == f'{state.BASELINE}: format {value!r} is not 3, the format this code reads'
+    assert str(err.value) == f'{state.BASELINE}: format {value!r} is not 4, the format this code reads'
 
 
 @pytest.mark.parametrize('drop', [None, 'cited'])
 def test_a_later_layout_gets_the_format_message_not_the_key_set_one(drop):
     '''A file of a later format may also carry other keys. The format check
     runs first, so the reader is told both formats and not the key set.'''
-    raw = {**json.loads(baseline_text()), 'format': 4, 'extra': 1}
+    raw = {**json.loads(baseline_text()), 'format': 5, 'extra': 1}
     if drop:
         del raw[drop]
     with pytest.raises(state.SetupError) as err:
         state.parse_baseline(json.dumps(raw))
-    assert str(err.value) == f'{state.BASELINE}: format 4 is not 3, the format this code reads'
+    assert str(err.value) == f'{state.BASELINE}: format 5 is not 4, the format this code reads'
 
 
-def test_baseline_holds_exactly_its_five_keys():
+def test_a_format_3_baseline_names_the_upgrade():
+    with pytest.raises(state.SetupError, match='format 3 is not 4') as err:
+        state.parse_baseline(json.dumps({'format': 3}))
+    assert 'cli.py baseline upgrade' in str(err.value)
+
+
+def test_pending_must_name_known_sections():
+    with pytest.raises(state.SetupError, match='pending'):
+        state.parse_baseline(baseline_text(pending=['no.such']))
+    assert state.parse_baseline(baseline_text(pending=['alpha.overview']))['pending'] == ['alpha.overview']
+
+
+@pytest.mark.parametrize('key', ['reference', 'triaged'])
+@pytest.mark.parametrize('bad', [None, {'release': '2.1.x', 'date': '2026-09-02'}, {'release': '2.1.900'},
+                                 {'release': '2.1.900', 'date': '20260902'}])
+def test_reference_and_triaged_are_release_date_stamps(key, bad):
+    with pytest.raises(state.SetupError) as err:
+        state.parse_baseline(baseline_text(**{key: bad}))
+    assert str(err.value) == f'{state.BASELINE}: {key} must be a release and date stamp'
+
+
+@pytest.mark.parametrize('pending', ['alpha.overview', [1], ['alpha.overview', 'alpha.overview']])
+def test_pending_is_a_list_of_distinct_ids(pending):
+    with pytest.raises(state.SetupError, match='pending'):
+        state.parse_baseline(baseline_text(pending=pending))
+
+
+ADVANCE = {'release': '2.1.901', 'item': 'x', 'artifact': 'a.md', 'line': '3'}
+
+
+def test_advances_are_dicts_of_four_strings():
+    assert state.parse_baseline(baseline_text(advances=[ADVANCE]))['advances'] == [ADVANCE]
+    for bad in ('x', [1], [{**ADVANCE, 'extra': 'x'}], [{**ADVANCE, 'line': 3}], [{**ADVANCE, 'release': '2.1.x'}],
+                [{'release': '2.1.901'}]):
+        with pytest.raises(state.SetupError) as err:
+            state.parse_baseline(baseline_text(advances=bad))
+        assert str(err.value) == (f'{state.BASELINE}: advances must be a list of'
+                                  ' {release, item, artifact, line} strings')
+
+
+def test_baseline_holds_exactly_its_nine_keys():
     raw = {**json.loads(baseline_text()), 'extra': 1}
     with pytest.raises(state.SetupError) as err:
         state.parse_baseline(json.dumps(raw))
-    assert str(err.value) == f'{state.BASELINE}: holds exactly format, sections, groups, llms and cited'
+    assert str(err.value) == (f'{state.BASELINE}: holds exactly format, reference, triaged, pending, advances,'
+                                       ' sections, groups, llms and cited')
 
 
 @pytest.mark.parametrize('cited', [[], {'a.md': []}, {'a.md': {'x.one': 'abc'}}])
@@ -212,7 +254,7 @@ def test_cited_maps_each_file_to_section_hashes(cited):
 
 
 def test_dump_baseline_keeps_insertion_order_and_utf8():
-    raw = {'format': 3, 'sections': {}, 'groups': {'g': {'blocks': {'p': {'T › b': '1' * 16, 'T › a': '2' * 16}},
+    raw = {'format': 4, 'sections': {}, 'groups': {'g': {'blocks': {'p': {'T › b': '1' * 16, 'T › a': '2' * 16}},
                                                          'snapshot': {}}}, 'llms': [], 'cited': {}}
     text = state.dump_baseline(raw)
     assert text.index('T › b') < text.index('T › a')

@@ -19,8 +19,12 @@ MANIFEST = 'build/cc_guide/manifest.toml'
 CONFORMANCE = 'build/cc_guide/conformance.toml'
 BASELINE = 'build/cc_guide/baseline.json'
 PROBES = 'build/cc_guide/PROBES.md'
-# baseline.json's layout number (R2.3): 1 was text block keys, 2 hashed keys.
-FORMAT = 3
+# baseline.json's layout number (R2.3): 1 was text block keys, 2 hashed keys, 3 had
+# no reference release, and 4 adds the reference, the triage cursor, pending and advances.
+FORMAT = 4
+UPGRADABLE_FORMAT = 3
+BASELINE_KEYS = ('format', 'reference', 'triaged', 'pending', 'advances', 'sections', 'groups', 'llms', 'cited')
+ADVANCE_KEYS = ('release', 'item', 'artifact', 'line')
 # R4.2's excluded trees, which the citation scan never reads.
 UNCITED = ('specs', 'runtimes', 'review')
 # guide.CITE_SHAPED_RE, spelled for `git grep -E`.
@@ -360,10 +364,24 @@ def parse_baseline(text: str) -> dict:
         raise SetupError(f'{BASELINE}: not valid JSON ({exc})') from None
     problems: list[str] = []
     if isinstance(raw, dict) and (type(raw.get('format')) is not int or raw['format'] != FORMAT):
-        raise SetupError(f'{BASELINE}: format {raw.get("format")!r} is not {FORMAT}, the format this code reads')
-    if (not isinstance(raw, dict) or set(raw) != {'format', 'sections', 'groups', 'llms', 'cited'}
+        hint = '; run `uv run python build/cc_guide/cli.py baseline upgrade`' if raw.get('format') == UPGRADABLE_FORMAT else ''
+        raise SetupError(f'{BASELINE}: format {raw.get("format")!r} is not {FORMAT}, the format this code reads{hint}')
+    if (not isinstance(raw, dict) or set(raw) != set(BASELINE_KEYS)
             or not isinstance(raw['sections'], dict) or not isinstance(raw['groups'], dict)):
-        raise SetupError(f'{BASELINE}: holds exactly format, sections, groups, llms and cited')
+        raise SetupError(f'{BASELINE}: holds exactly format, reference, triaged, pending, advances,'
+                         ' sections, groups, llms and cited')
+    for key in ('reference', 'triaged'):
+        if not _stamp(raw[key]):
+            problems.append(f'{key} must be a release and date stamp')
+    pending = raw['pending']
+    if not (isinstance(pending, list) and all(isinstance(sid, str) and sid in raw['sections'] for sid in pending)
+            and len(set(pending)) == len(pending)):
+        problems.append('pending must be a list of distinct section IDs that sections holds')
+    advances = raw['advances']
+    if not (isinstance(advances, list)
+            and all(isinstance(a, dict) and set(a) == set(ADVANCE_KEYS) and all(isinstance(v, str) for v in a.values())
+                    and is_label(a['release']) for a in advances)):
+        problems.append('advances must be a list of {release, item, artifact, line} strings')
     if not raw['sections']:
         problems.append('sections must hold at least one section')
     for sid, s in raw['sections'].items():

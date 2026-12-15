@@ -83,7 +83,9 @@ def init(manifest: Manifest, guide_text: str, docs: Path, release: str, day: str
     check_ids(manifest, guide_text)
     terms = group_terms(manifest, guide_text)
     llms = docs / 'llms.txt'
-    state: dict = {'format': FORMAT, 'sections': {}, 'groups': {},
+    stamp = {'release': release, 'date': day}
+    state: dict = {'format': FORMAT, 'reference': dict(stamp), 'triaged': dict(stamp), 'pending': [], 'advances': [],
+                   'sections': {}, 'groups': {},
                    'llms': sorted(parse_llms(read_utf8(llms))) if llms.is_file() else [], 'cited': {}}
     for s in sections(guide_text):
         state['sections'][s.id] = {'checked': {'release': release, 'date': day},
@@ -100,6 +102,19 @@ def init(manifest: Manifest, guide_text: str, docs: Path, release: str, day: str
                 snapshot[page] = release
         state['groups'][gid] = {'blocks': blocks, 'snapshot': snapshot}
     return state
+
+
+def upgrade(raw: dict) -> dict:
+    '''A format-3 baseline as format 4 (upkeep spec section 1): the reference
+    release is the lowest `checked` stamp and the triage cursor the highest,
+    in checked_order. A section checked below the cursor is pending for the
+    move, in section order. A new dict; `raw` stays as it was.'''
+    stamps = {sid: s['checked'] for sid, s in raw['sections'].items()}
+    low, high = min(stamps.values(), key=checked_order), max(stamps.values(), key=checked_order)
+    head = {'format': FORMAT, 'reference': dict(low), 'triaged': dict(high),
+            'pending': [sid for sid, stamp in stamps.items() if version_key(stamp['release']) < version_key(high['release'])],
+            'advances': []}
+    return {**head, **{k: copy.deepcopy(v) for k, v in raw.items() if k != 'format'}}
 
 
 def known(state: dict, ids) -> None:

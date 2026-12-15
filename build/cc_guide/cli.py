@@ -39,6 +39,7 @@ Run: uv run python build/cc_guide/cli.py <subcommand>
   baseline stamp
   baseline cite FILE [FILE ...]
   baseline rehash
+  baseline upgrade
       The only writer of baseline.json, the guide's stamp region and citation
       stamps (R7). cite stamps each file's citation at the highest `changed`
       among its cited sections, after a review, and records each cited
@@ -121,6 +122,7 @@ missing page needs a manifest.toml edit first: rebaseline keeps its entries.
 release's date.
 '''
 import argparse
+import json
 import os
 import subprocess
 import sys
@@ -140,8 +142,8 @@ from guide import CITE_SHAPED_RE, by_section, file_citation, read_citations, ren
 from lint import lint, stale_lines
 from quotes import check_rows
 from settle import settle
-from state import (BASELINE, BOOTSTRAP_DATE, BOOTSTRAP_RELEASE, MANIFEST, SetupError, Source, citing_files,
-                   copy_to_snapshot, default_cache, dump_baseline, is_iso_date, is_label, latest_dir,
+from state import (BASELINE, BOOTSTRAP_DATE, BOOTSTRAP_RELEASE, MANIFEST, UPGRADABLE_FORMAT, SetupError, Source,
+                   citing_files, copy_to_snapshot, default_cache, dump_baseline, is_iso_date, is_label, latest_dir,
                    newest_changelog, parse_baseline, parse_manifest, read_fetch_at, read_utf8, snapshot_docs,
                    snapshot_text, writable_snapshot)
 
@@ -200,6 +202,7 @@ def parser() -> argparse.ArgumentParser:
     b.add_parser('stamp')
     b.add_parser('cite').add_argument('files', nargs='+')
     b.add_parser('rehash')
+    b.add_parser('upgrade')
     k = sub.add_parser('packets')
     mode = k.add_mutually_exclusive_group(required=True)
     mode.add_argument('--triage', action='store_true')
@@ -315,6 +318,19 @@ def review_stamps(tree: Source, guide: str, action: str) -> dict[str, list[str]]
     return {sid: [c.stamp for c in cs] for sid, cs in by_section(citations).items()}
 
 
+def read_old_baseline(text: str) -> dict:
+    '''baseline.json as raw JSON for `baseline upgrade`, which only a format-3
+    file passes. Anything else is a SetupError and the file stays as it is.'''
+    try:
+        raw = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise SetupError(f'baseline upgrade: {BASELINE} is not valid JSON ({exc})') from None
+    found = raw.get('format') if isinstance(raw, dict) else None
+    if found != UPGRADABLE_FORMAT or type(found) is not int:
+        raise SetupError(f'baseline upgrade: {BASELINE} is format {found}, not {UPGRADABLE_FORMAT}')
+    return raw
+
+
 def run_baseline(args, cache: Path, today: date) -> int:
     tree = Source(REPO)
     manifest = parse_manifest(tree.require(MANIFEST))
@@ -341,6 +357,13 @@ def run_baseline(args, cache: Path, today: date) -> int:
         state = baseline.init(manifest, guide_text, docs, args.release, args.date, changed)
         baseline_path.write_text(dump_baseline(state), encoding='utf-8')
         print(f'wrote {BASELINE} from {docs}; next: baseline stamp')
+        return 0
+    if args.action == 'upgrade':
+        old = read_old_baseline(tree.require(BASELINE))
+        new = baseline.upgrade(old)
+        baseline_path.write_text(dump_baseline(new), encoding='utf-8')
+        print(f"reference {new['reference']['release']} {new['reference']['date']};"
+              f" triaged {new['triaged']['release']} {new['triaged']['date']}; pending {len(new['pending'])}")
         return 0
     state = parse_baseline(tree.require(BASELINE))
     if args.action == 'stamp':

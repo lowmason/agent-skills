@@ -1455,3 +1455,48 @@ def test_the_registry_names_exactly_the_probes_that_probes_py_runs():
     registered on either side alone fails here, before a live run finds it.'''
     manifest = state.parse_manifest((cli.REPO / state.MANIFEST).read_text(encoding='utf-8'))
     assert sorted(manifest.probes) == sorted(probes.PROBE_RUNS)
+
+
+def format3_text(repo):
+    '''The world repo's baseline, written back as a format-3 file: its sections as they were, the cursor keys gone.'''
+    raw = load(repo)
+    for key in ('reference', 'triaged', 'pending', 'advances'):
+        del raw[key]
+    raw['format'] = 3
+    raw['sections']['beta.reference']['checked'] = {'release': '2.1.903', 'date': '2026-09-04'}
+    return json.dumps(raw, indent=1, ensure_ascii=False) + '\n'
+
+
+def test_baseline_upgrade_writes_format_4_and_prints_the_cursor(world, capsys):
+    repo, cache, _ = world
+    (repo / state.BASELINE).write_text(format3_text(repo))
+    assert main(cache, 'baseline', 'upgrade') == 0
+    written = load(repo)
+    assert list(written)[:5] == ['format', 'reference', 'triaged', 'pending', 'advances']
+    assert (written['format'], written['pending']) == (4, ['alpha.overview', 'alpha.reference', 'beta.overview'])
+    assert written['reference']['release'] == '2.1.900' and written['triaged']['release'] == '2.1.903'
+    assert state.parse_baseline((repo / state.BASELINE).read_text()) == written
+    ref, tri = written['reference'], written['triaged']
+    assert capsys.readouterr() == (f"reference {ref['release']} {ref['date']}; triaged {tri['release']} {tri['date']};"
+                                   f' pending {len(written["pending"])}\n', '')
+
+
+@pytest.mark.parametrize('fmt', [4, 5])
+def test_baseline_upgrade_refuses_any_format_but_3(world, capsys, fmt):
+    repo, cache, _ = world
+    raw = load(repo)
+    raw['format'] = fmt
+    text = json.dumps(raw, indent=1) + '\n'
+    (repo / state.BASELINE).write_text(text)
+    assert main(cache, 'baseline', 'upgrade') == 2
+    assert capsys.readouterr() == ('', f'cc-guide: baseline upgrade: {state.BASELINE} is format {fmt}, not 3\n')
+    assert (repo / state.BASELINE).read_text() == text
+
+
+def test_baseline_upgrade_refuses_a_baseline_that_is_not_json_or_an_object(world, capsys):
+    repo, cache, _ = world
+    for text in ('{', '[]'):
+        (repo / state.BASELINE).write_text(text)
+        assert main(cache, 'baseline', 'upgrade') == 2
+        assert capsys.readouterr().err.startswith('cc-guide: ')
+        assert (repo / state.BASELINE).read_text() == text
