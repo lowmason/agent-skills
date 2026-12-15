@@ -213,3 +213,19 @@ def test_batch_refuses_an_existing_raw_file_before_any_rep_runs(stub_claude, tmp
         runner.run_batch(PROMPT, 'decision', MODEL, BUDGET, [1, 2, 3, 4, 5], raw_dir)
     assert not stub_claude.log.exists()  # no rep ran, so nothing was spent
     assert [p.name for p in raw_dir.iterdir()] == ['rep3.json']
+
+
+@pytest.mark.parametrize('broken, finished', [(1, []), (3, [1, 2, 4])])
+def test_batch_error_carries_the_reps_that_finished(stub_claude, tmp_path, monkeypatch, broken, finished):
+    real = runner.run_one
+
+    def flaky(prompt, shape, model, budget_usd, raw_path):
+        rep = real(prompt, shape, model, budget_usd, raw_path)
+        if Path(raw_path).name == f'rep{broken}.json':
+            raise runner.RunnerError(f'rep {broken} broke')
+        return rep
+
+    monkeypatch.setattr(runner, 'run_one', flaky)
+    with pytest.raises(runner.RunnerError, match=f'rep {broken} broke') as info:
+        runner.run_batch(PROMPT, 'decision', MODEL, BUDGET, [1, 2, 3, 4], tmp_path / 'raw')
+    assert [rep.number for rep in info.value.finished] == finished

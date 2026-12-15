@@ -8,6 +8,7 @@ import pytest
 
 import cli
 import runner
+import scrub
 from conftest import build_suite
 
 GIT = ('git', '-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false')
@@ -325,3 +326,28 @@ def test_read_aids_ignore_case_and_anchor_on_each_line(repo, stub_claude, capsys
     assert f'== K1/control/{OPUS}/rep1: cost=$0.0100 scored aids=anchored' in lines
     assert f'== K1/control/{OPUS}/rep2: cost=$0.0100 scored aids=none' in lines
     assert 'group K1: (no action) x1' in lines
+
+
+def test_a_leak_in_one_pooled_rep_keeps_the_others(repo, tmp_path, monkeypatch, capsys):
+    suite_dir = _register(repo)
+    real = runner.run_one
+
+    def leaky(prompt, shape, model, budget_usd, raw_path):
+        rep = real(prompt, shape, model, budget_usd, raw_path)
+        if Path(raw_path).name == 'rep4.json':
+            raise scrub.PrivacyLeak('kept rep still holds: home')
+        return rep
+
+    monkeypatch.setattr(runner, 'run_one', leaky)
+    assert cli.main(['run', str(suite_dir), *ONE_CELL, '--reps', '4']) == 2
+    captured = capsys.readouterr()
+    assert len(captured.err.strip().splitlines()) == 1 and 'home' in captured.err
+    assert _kept(repo) == [f'round1/run1/K1/control/{OPUS}/rep{n}.json' for n in (1, 2, 3)]
+    assert f'K1/control/{OPUS}/rep3 exit=0 cost=$0.0100 scored' in captured.out.splitlines()
+    results = json.loads((repo / 'runs/round1/run1/results.json').read_text())
+    assert [r['rep'] for r in results['reps']] == [1, 2, 3]
+    entries = _ledger(tmp_path)
+    assert len(entries) == 1 and entries[0]['cost_usd'] == pytest.approx(0.04)
+    monkeypatch.setattr(runner, 'run_one', real)
+    assert cli.main(['run', str(suite_dir), *ONE_CELL, '--into', 'run1', '--reps', '1']) == 0
+    assert _kept(repo)[-1] == f'round1/run1/K1/control/{OPUS}/rep5.json'

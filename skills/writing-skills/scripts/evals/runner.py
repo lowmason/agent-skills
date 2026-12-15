@@ -136,7 +136,11 @@ def run_one(prompt: str, shape: str, model: str, budget_usd: float, raw_path: Pa
 
 def run_batch(prompt: str, shape: str, model: str, budget_usd: float, numbers: list[int],
               raw_dir: Path) -> list[Rep]:
-    """Run the first number alone, then the rest together. Raw files are raw_dir/rep<N>.json."""
+    """Run the first number alone, then the rest together. Raw files are raw_dir/rep<N>.json.
+
+    When a rep raises, every other rep of the batch still finishes; the first error is raised with
+    `finished`, the list of the reps that finished, in number order.
+    """
     raw_dir = Path(raw_dir)
     for number in numbers:
         raw_path = raw_dir / RAW_NAME.format(number=number)
@@ -149,12 +153,25 @@ def run_batch(prompt: str, shape: str, model: str, budget_usd: float, numbers: l
 
     if not numbers:
         return []
-    first = one(numbers[0])
+    try:
+        finished = [one(numbers[0])]
+    except Exception as err:
+        err.finished = []
+        raise
     rest = numbers[1:]
     if not rest:
-        return [first]
+        return finished
+    error = None
     with ThreadPoolExecutor(max_workers=len(rest)) as pool:
-        return [first, *pool.map(one, rest)]
+        for future in [pool.submit(one, number) for number in rest]:
+            try:
+                finished.append(future.result())
+            except Exception as err:
+                error = error or err
+    if error is not None:
+        error.finished = finished
+        raise error
+    return finished
 
 
 def claude_version() -> str:

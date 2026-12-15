@@ -219,12 +219,25 @@ def cmd_run(s: suite.Suite, args) -> int:
         raw_dir = scratch_root() / s.name / round_name / run_id / cell
         numbers = _next_numbers([kept_dir, raw_dir], reps_each)
         prompt = prompts.build(s, case, texts[arm.name])
-        for rep in _batch(book, command, s, prompt, model, numbers, raw_dir):
-            kept_dir.mkdir(parents=True, exist_ok=True)
-            (kept_dir / f'rep{rep.number}.json').write_text(json.dumps(rep.kept, indent=2, ensure_ascii=False) + '\n')
-            print(f'{cell}/rep{rep.number} exit={rep.exit_status} cost=${rep.cost_usd:.4f} {_verdict(rep.void)}')
+        try:
+            reps = _batch(book, command, s, prompt, model, numbers, raw_dir)
+        except Exception as err:
+            # A rep that raised (a PrivacyLeak, say) gets no kept file; its batch-mates that finished do.
+            finished = getattr(err, 'finished', [])
+            if finished:
+                _keep_reps(kept_dir, cell, finished)
+                _write_results(run_root, stamp)
+            raise
+        _keep_reps(kept_dir, cell, reps)
         _write_results(run_root, stamp)
     return EXIT_OK
+
+
+def _keep_reps(kept_dir: Path, cell: str, reps: list[runner.Rep]) -> None:
+    for rep in reps:
+        kept_dir.mkdir(parents=True, exist_ok=True)
+        (kept_dir / f'rep{rep.number}.json').write_text(json.dumps(rep.kept, indent=2, ensure_ascii=False) + '\n')
+        print(f'{cell}/rep{rep.number} exit={rep.exit_status} cost=${rep.cost_usd:.4f} {_verdict(rep.void)}')
 
 
 def _actions(reply: str) -> list[str]:
