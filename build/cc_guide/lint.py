@@ -5,8 +5,8 @@ import re
 
 from blocks import CELL_SPLIT_RE, fence_spans, fenced_lines, is_table_start
 from docs import version_key
-from guide import (NO_STAMP, Citation, anchor_problems, file_citation, render_stamp, sections, stamp_bounds,
-                   stamp_content, text_hash)
+from guide import (LABEL_RE, NO_STAMP, Citation, anchor_problems, file_citation, held_sections, reference_label,
+                   render_stamp, sections, stamp_bounds, stamp_content, text_hash)
 from state import Manifest
 
 CLI = 'uv run python build/cc_guide/cli.py'
@@ -65,16 +65,34 @@ def hash_problems(guide_text: str, state: dict) -> list[str]:
     return out
 
 
-def stamp_problems(guide_text: str, state: dict) -> list[str]:
+def reference_label_problems(guide_text: str, state: dict, reference_only: list[str]) -> list[str]:
+    '''One violation for each section whose reference-only label differs from
+    the one baseline.json and the computed tiers call for: a missing, stale or
+    misplaced label, and a label on a section that is not reference only.'''
+    lines = guide_text.split('\n')
+    out = []
+    for s in sections(guide_text):
+        if not s.id or s.id not in state['sections']:
+            continue
+        # Section.line is the 1-based heading line, so s.line is the anchor's index and s.line + 1 the label's.
+        found = lines[s.line + 1] if s.line + 1 < len(lines) and LABEL_RE.match(lines[s.line + 1]) else None
+        wanted = reference_label(state['sections'][s.id]['checked']) if s.id in reference_only else None
+        if found != wanted:
+            out.append(f'section {s.id}: its reference-only label does not match baseline.json; run `{CLI} baseline stamp`')
+    return out
+
+
+def stamp_problems(guide_text: str, state: dict, reference_only: list[str]) -> list[str]:
     '''The stamp region sits before the first section and matches
-    baseline.json (R1.2, R5).'''
+    baseline.json (R1.2, R5), and each section's reference-only label matches
+    baseline.json and the computed tiers.'''
     bounds = stamp_bounds(guide_text)
     if bounds is None:
         return [f'guide: {NO_STAMP}']
     first = min((s.line for s in sections(guide_text)), default=None)
     if first is not None and bounds[1] + 1 >= first:
         return ['guide: the stamp region must sit before the first section']
-    if stamp_content(guide_text) != render_stamp(state['sections']):
+    if stamp_content(guide_text) != render_stamp(state, held_sections(state, reference_only)):
         return [f'guide: the stamp region does not match baseline.json; run `{CLI} baseline stamp`']
     return []
 
@@ -197,9 +215,10 @@ def stale_by_section(citations: list[Citation], state: dict) -> dict[str, list[s
     return {sid: by[sid] for sid in state['sections'] if sid in by}
 
 
-def lint(guide_text: str, manifest: Manifest, state: dict, labels: set[str] | None,
+def lint(guide_text: str, manifest: Manifest, state: dict, reference_only: list[str], labels: set[str] | None,
          files: dict[str, str]) -> tuple[list[str], list[str]]:
-    '''R5: (violations, notes). `labels` are the newest changelog's release
+    '''R5: (violations, notes). `reference_only` are the computed reference-only
+    sections (tiers.read_reference_only). `labels` are the newest changelog's release
     labels, None when there is no changelog to read, which skips the label
     check with a note; a three-part label newer than the newest of them is a
     note too (label_notes). The caller parses the changelog, so a malformed
@@ -208,7 +227,8 @@ def lint(guide_text: str, manifest: Manifest, state: dict, labels: set[str] | No
     them (stale_lines) or report them (stale_by_section).'''
     lines = guide_text.split('\n')
     violations = (anchor_problems(guide_text) + id_set_problems(guide_text, manifest, state)
-                  + hash_problems(guide_text, state) + stamp_problems(guide_text, state)
+                  + hash_problems(guide_text, state) + stamp_problems(guide_text, state, reference_only)
+                  + reference_label_problems(guide_text, state, reference_only)
                   + (label_problems(lines, labels) if labels is not None else [])
                   + table_problems(lines) + json_problems(lines) + citation_problems(guide_text, files))
     return violations, [NO_CHANGELOG] if labels is None else label_notes(lines, labels)

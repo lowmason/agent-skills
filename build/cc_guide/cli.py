@@ -138,8 +138,9 @@ import packets
 import probes
 from check import check, due_audit, http_get, releases_of, summary
 from docs import page_file
-from guide import CITE_SHAPED_RE, by_section, file_citation, read_citations, render_stamp
+from guide import CITE_SHAPED_RE, by_section, file_citation, held_sections, read_citations, render_stamp
 from lint import lint, stale_lines
+from tiers import read_reference_only
 from quotes import check_rows
 from settle import settle
 from state import (BASELINE, BOOTSTRAP_DATE, BOOTSTRAP_RELEASE, MANIFEST, UPGRADABLE_FORMAT, SetupError, Source,
@@ -266,7 +267,8 @@ def run_lint(args, cache: Path) -> int:
     state = parse_baseline(source.require(BASELINE))
     releases = cached_releases(cache)
     files = citing_files(source, manifest.guide)
-    violations, notes = lint(source.require(manifest.guide), manifest, state,
+    guide_text = source.require(manifest.guide)
+    violations, notes = lint(guide_text, manifest, state, read_reference_only(source, manifest, guide_text),
                              None if releases is None else {r.label for r in releases}, files)
     for line in violations:
         print(line)
@@ -331,6 +333,13 @@ def read_old_baseline(text: str) -> dict:
     return raw
 
 
+def stamp_view(state: dict, reference_only: list[str]) -> tuple:
+    '''What `baseline stamp` writes from a state: the stamp sentence and each
+    reference-only section's `checked` stamp, which its label names.'''
+    return (render_stamp(state, held_sections(state, reference_only)),
+            {sid: state['sections'][sid]['checked'] for sid in reference_only if sid in state['sections']})
+
+
 def run_baseline(args, cache: Path, today: date) -> int:
     tree = Source(REPO)
     manifest = parse_manifest(tree.require(MANIFEST))
@@ -367,7 +376,8 @@ def run_baseline(args, cache: Path, today: date) -> int:
         return 0
     state = parse_baseline(tree.require(BASELINE))
     if args.action == 'stamp':
-        guide_path.write_text(baseline.stamp(guide_text, state), encoding='utf-8')
+        guide_path.write_text(baseline.stamp(guide_text, state, read_reference_only(tree, manifest, guide_text)),
+                              encoding='utf-8')
         print(f'regenerated the stamp region in {manifest.guide}')
         return 0
     if args.action == 'cite':
@@ -431,7 +441,8 @@ def run_baseline(args, cache: Path, today: date) -> int:
         for line in notes:
             print(f'note: {line}', file=sys.stderr)
     baseline_path.write_text(dump_baseline(new), encoding='utf-8')
-    if render_stamp(new['sections']) != render_stamp(state['sections']):
+    reference_only = read_reference_only(tree, manifest, guide_text)
+    if stamp_view(new, reference_only) != stamp_view(state, reference_only):
         print('the stamp region is now stale: run baseline stamp', file=sys.stderr)
     print(f'updated {BASELINE}')
     return 0

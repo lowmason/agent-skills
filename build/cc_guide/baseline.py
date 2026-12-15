@@ -7,8 +7,8 @@ from pathlib import Path
 
 from blocks import SEP, block_hash, cut_page, key_hash, key_names, page_blocks, select
 from docs import is_platform, page_file, parse_llms, version_key
-from guide import (NO_STAMP, anchor_problems, audited_order, checked_order, file_citation, render_stamp, sections,
-                   stamp_bounds, text_hash, with_stamp)
+from guide import (NO_STAMP, anchor_problems, audited_order, checked_order, file_citation, held_sections,
+                   reference_label, render_stamp, sections, stamp_bounds, text_hash, with_labels, with_stamp)
 from state import FORMAT, Manifest, SetupError, Snapshot, block_namer, group_terms, no_snapshot, read_utf8
 
 # R11.1: the July guide (verified at 2.1.219) and the refresh (at 2.1.288),
@@ -422,11 +422,15 @@ def rehash(state: dict, manifest: Manifest, guide_text: str, snapshot: Snapshot)
     return new, notes
 
 
-def stamp(guide_text: str, state: dict) -> str:
-    '''R7 stamp: the guide with its stamp region regenerated (R1.2).'''
+def stamp(guide_text: str, state: dict, reference_only: list[str]) -> str:
+    '''R7 stamp: the guide with its stamp region regenerated (R1.2) and each
+    reference-only section's label written from its `checked` stamp.'''
     if stamp_bounds(guide_text) is None:
         raise SetupError(f'guide: {NO_STAMP}')
-    return with_stamp(guide_text, render_stamp(state['sections']))
+    labels = {sid: reference_label(state['sections'][sid]['checked'])
+              for sid in reference_only if sid in state['sections']}
+    stamped = with_stamp(guide_text, render_stamp(state, held_sections(state, reference_only)))
+    return with_labels(stamped, labels)
 
 
 def cite(path: str, text: str, state: dict) -> tuple[str, str]:

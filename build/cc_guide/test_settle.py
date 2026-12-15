@@ -14,7 +14,7 @@ import packets
 import report_grammar
 import settle
 import state
-from cc_fixtures import (DOCS, FIXTURE_RELEASE, GUIDE_PATH, MANIFEST_TOML, docs_dir, fixture_repo,  # noqa: F401
+from cc_fixtures import (DOCS, FIXTURE_CONFORMANCE, FIXTURE_RELEASE, GUIDE_PATH, MANIFEST_TOML, docs_dir, fixture_repo,  # noqa: F401
                          fixture_state, git, guide_text, isolated_home, prime_cache, write_tree)
 from lint import CLI
 
@@ -32,6 +32,7 @@ def world(tmp_path, docs_dir, isolated_home, monkeypatch):
     with, and a cache at the default path under the isolated HOME, so
     settle's commands name no --cache (CX-1).'''
     repo = fixture_repo(tmp_path / 'repo', {GUIDE_PATH: guide_text(), state.MANIFEST: MANIFEST_TOML,
+                                            state.CONFORMANCE: FIXTURE_CONFORMANCE,
                                             state.BASELINE: state.dump_baseline(fixture_state(docs_dir)),
                                             'hooks/gate.sh': CITER})
     monkeypatch.setattr(settle, 'REPO', repo)

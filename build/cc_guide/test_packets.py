@@ -13,7 +13,7 @@ import packets
 import settle
 import state
 import test_check
-from cc_fixtures import (DOCS, FIXTURE_RELEASE, GUIDE_PATH, MANIFEST_TOML, docs_dir, fixture_repo,  # noqa: F401
+from cc_fixtures import (DOCS, FIXTURE_CONFORMANCE, FIXTURE_RELEASE, GUIDE_PATH, MANIFEST_TOML, docs_dir, fixture_repo,  # noqa: F401
                          fixture_state, git, guide_text, isolated_home, prime_cache, write_tree)
 
 NOW = datetime(2026, 10, 4, 12, 0, tzinfo=timezone.utc)
@@ -29,6 +29,7 @@ def world(tmp_path, docs_dir):
     '''A committed fixture repo with two citing files, and a cache holding
     the baseline's 2.1.900 snapshot and a latest fetch at 2.1.902.'''
     repo = fixture_repo(tmp_path / 'repo', {GUIDE_PATH: guide_text(), state.MANIFEST: MANIFEST_TOML,
+                                            state.CONFORMANCE: FIXTURE_CONFORMANCE,
                                             state.BASELINE: state.dump_baseline(fixture_state(docs_dir)), **CITERS})
     cache = tmp_path / 'cache'
     write_tree(state.snapshot_docs(cache, FIXTURE_RELEASE), DOCS)

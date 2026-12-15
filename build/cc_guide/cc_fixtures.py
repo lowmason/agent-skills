@@ -571,11 +571,16 @@ def fixture_snapshot(page: str, release: str) -> str | None:
 GUIDE_PATH = 'specs/guides/claude-code-customization-guide.md'
 
 
+# A conformance register that names every fixture section, so none is reference only.
+FIXTURE_CONFORMANCE = f'[[check]]\nsections = {[*GUIDE_IDS, EXTRA_ID]!r}\n'
+
+
 def drift_repo(root, folder):
     '''A committed fixture repo: the guide, manifest.toml, and the baseline
     init builds over `folder`.'''
     import state
     return fixture_repo(root, {GUIDE_PATH: guide_text(), state.MANIFEST: MANIFEST_TOML,
+                               state.CONFORMANCE: FIXTURE_CONFORMANCE,
                                state.BASELINE: state.dump_baseline(fixture_state(folder))})
 
 

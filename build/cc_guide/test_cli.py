@@ -19,7 +19,7 @@ import notice
 import probes
 import state
 import test_check
-from cc_fixtures import (DOCS, DROPPED_MANIFEST, EXTRA_MANIFEST, GUIDE_IDS, GUIDE_PATH, MANIFEST_TOML,  # noqa: F401
+from cc_fixtures import (DOCS, DROPPED_MANIFEST, EXTRA_MANIFEST, FIXTURE_CONFORMANCE, GUIDE_IDS, GUIDE_PATH, MANIFEST_TOML,  # noqa: F401
                          MARKDOWN_PAGE, MDX_PAGE, NO_BETA_GUIDE, NO_BETA_MANIFEST, docs_dir, drift_repo,
                          fixture_repo, git, guide_text, isolated_home, prime_cache, with_extra,
                          without_beta_reference, write_tree)
@@ -146,7 +146,7 @@ def test_help_says_what_drop_removes_and_that_stamp_follows_it(capsys):
 
 def test_check_reads_main_unless_told_otherwise(tmp_path, docs_dir, monkeypatch, capsys):
     repo = fixture_repo(tmp_path / 'repo', {GUIDE_PATH: guide_text()})
-    write_tree(repo, {state.MANIFEST: MANIFEST_TOML,
+    write_tree(repo, {state.MANIFEST: MANIFEST_TOML, state.CONFORMANCE: FIXTURE_CONFORMANCE,
                       state.BASELINE: state.dump_baseline(baseline.init(
                           state.parse_manifest(MANIFEST_TOML), guide_text(), docs_dir, '2.1.900', '2026-09-02',
                           {i: '2.1.900' for i in GUIDE_IDS}))})
@@ -358,7 +358,7 @@ def history_repo(tmp_path, monkeypatch):
     write_tree(repo, {baseline.OLD_GUIDE_PATH: old})
     git(repo, 'commit', '-qam', 'refresh')
     refresh = git(repo, 'rev-parse', 'HEAD').strip()
-    write_tree(repo, {GUIDE_PATH: guide_text(), state.MANIFEST: MANIFEST_TOML})
+    write_tree(repo, {GUIDE_PATH: guide_text(), state.MANIFEST: MANIFEST_TOML, state.CONFORMANCE: FIXTURE_CONFORMANCE})
     git(repo, 'add', '-A')
     git(repo, 'commit', '-qm', 'the anchored guide and its manifest')
     anchored = git(repo, 'rev-parse', 'HEAD').strip()
@@ -392,7 +392,8 @@ def test_init_takes_a_heading_edit_and_a_section_created_after_the_bootstrap(tmp
     takes --release.'''
     repo = history_repo(tmp_path, monkeypatch)
     edited = guide_text().replace('### Reference ⚠\n<!-- cc: beta.reference', '### Beta reference\n<!-- cc: beta.reference')
-    write_tree(repo, {GUIDE_PATH: with_extra(edited), state.MANIFEST: EXTRA_MANIFEST})
+    write_tree(repo, {GUIDE_PATH: with_extra(edited), state.MANIFEST: EXTRA_MANIFEST,
+                      state.CONFORMANCE: FIXTURE_CONFORMANCE})
     assert main(tmp_path / 'cache', 'baseline', 'init', '--docs', str(docs_dir), '--release', '2.1.900',
                 '--date', '2026-09-02') == 0
     written = load(repo)['sections']
@@ -456,16 +457,16 @@ def changed_fields(old, new):
     return out | ({'llms'} if old['llms'] != new['llms'] else set())
 
 
-def test_advance_writes_only_the_named_sections_checked_and_says_when_the_stamp_is_stale(world, capsys):
+def test_advance_writes_only_the_named_sections_checked_and_leaves_the_stamp(world, capsys):
     repo, cache, _ = world
     before = load(repo)
     assert main(cache, 'baseline', 'advance', 'beta.overview', '--to', '2.1.902') == 0
     assert dirty(repo) == [state.BASELINE]
     assert changed_fields(before, load(repo)) == {'sections.beta.overview.checked'}
-    assert capsys.readouterr() == (f'updated {state.BASELINE}\n', '')  # the oldest checked is unchanged
+    assert capsys.readouterr() == (f'updated {state.BASELINE}\n', '')
     assert main(cache, 'baseline', 'advance', *GUIDE_IDS, '--to', '2.1.902') == 0
-    assert capsys.readouterr() == (f'updated {state.BASELINE}\n',
-                                   'the stamp region is now stale: run baseline stamp\n')
+    # the stamp states the reference release, so advancing every section's checked leaves it as it was
+    assert capsys.readouterr() == (f'updated {state.BASELINE}\n', '')
 
 
 def test_audited_writes_only_the_groups_audited_and_checked(world, capsys):
@@ -581,15 +582,16 @@ def test_rebaseline_names_a_gone_block_from_the_cached_snapshot(world, capsys):
 
 def test_stamp_writes_only_the_guides_stamp_region(world):
     repo, cache, _ = world
-    main(cache, 'baseline', 'advance', *GUIDE_IDS, '--to', '2.1.902', today=date(2026, 10, 4))
-    git(repo, 'commit', '-qam', 'advance')
+    for group in ('alpha', 'beta'):
+        main(cache, 'baseline', 'audited', group, today=date(2026, 10, 4))
+    git(repo, 'commit', '-qam', 'audit')
     assert main(cache, 'baseline', 'stamp') == 0
     assert dirty(repo) == [GUIDE_PATH]
     diff = [l for l in git(repo, 'diff', '-U0').splitlines() if l[:1] in '+-' and l[:3] not in ('+++', '---')]
     assert diff == ['-> Checked against the Claude Code docs and changelog through 2.1.900 on 2026-09-02; '
                     'oldest full re-verification 2026-09-02, at 2.1.900.',
-                    '+> Checked against the Claude Code docs and changelog through 2.1.902 on 2026-10-04; '
-                    'oldest full re-verification 2026-09-02, at 2.1.900.']
+                    '+> Checked against the Claude Code docs and changelog through 2.1.900 on 2026-09-02; '
+                    'oldest full re-verification 2026-10-04, at 2.1.902.']
 
 
 def test_rehash_reads_the_cached_snapshots_and_writes_only_the_baseline(world, capsys):
@@ -855,6 +857,7 @@ def test_add_takes_several_ids_and_needs_at_least_one(world, capsys):
     guide.write_text(with_extra(guide.read_text()) + '\n## 3. Gamma\n<!-- cc: gamma.overview -->\n\nGamma.\n')
     (repo / state.MANIFEST).write_text(EXTRA_MANIFEST.replace(
         '[[exclusion]]', "[groups.gamma]\nsections = ['gamma.overview']\nterms = ['env-vars']\n\n[[exclusion]]"))
+    (repo / state.CONFORMANCE).write_text(FIXTURE_CONFORMANCE.replace("'alpha.extra'", "'alpha.extra', 'gamma.overview'"))
     git(repo, 'commit', '-qam', 'two sections created after init')
     assert main(cache, 'baseline', 'add', 'gamma.overview', 'alpha.extra') == 0
     assert capsys.readouterr() == (f'updated {state.BASELINE}\n', '')
@@ -953,10 +956,14 @@ def test_add_leaves_the_guide_alone_even_when_its_stamp_region_is_stale(world, c
 
 def test_drop_writes_only_the_baseline_and_a_moved_oldest_needs_stamp(world, capsys):
     '''Drift R12.2 write set, and Review Focus 4: beta.reference alone holds
-    the oldest checked, so dropping it moves the stamp.'''
+    the oldest audit, so dropping it moves the stamp.'''
     repo, cache, _ = world
-    assert main(cache, 'baseline', 'advance', 'alpha.overview', 'alpha.reference', 'beta.overview',
-                '--to', '2.1.902') == 0
+    older = load(repo)
+    older['sections']['beta.reference']['audited'] = {'release': '2.1.900', 'date': '2026-08-01'}
+    (repo / state.BASELINE).write_text(state.dump_baseline(older))
+    assert main(cache, 'baseline', 'stamp') == 0
+    assert main(cache, 'lint') == 0
+    git(repo, 'commit', '-qam', 'an older audit on beta.reference')
     guide = repo / GUIDE_PATH
     guide.write_text(without_beta_reference(guide.read_text()))
     (repo / state.MANIFEST).write_text(DROPPED_MANIFEST)

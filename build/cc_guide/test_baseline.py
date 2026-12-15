@@ -364,7 +364,7 @@ def test_add_copies_the_groups_oldest_checked_and_audited_in_the_stamps_order(do
     assert {i: v for i, v in new['sections'].items() if i != 'alpha.extra'} == before['sections']
     assert {k: new[k] for k in ('format', 'groups', 'llms', 'cited')} == {k: before[k] for k in ('format', 'groups', 'llms', 'cited')}
     assert s == before
-    assert guide.render_stamp(new['sections']) == guide.render_stamp(before['sections'])
+    assert guide.render_stamp(new, []) == guide.render_stamp(before, [])
 
 
 def test_add_in_a_new_group_copies_the_files_oldest_and_stays_above_a_citer(docs_dir):
@@ -935,10 +935,23 @@ def test_rehash_refuses_a_hash_neither_parse_gives_and_a_missing_snapshot(docs_d
 
 
 def test_stamp_regenerates_only_the_region(docs_dir):
-    s = baseline.advance(fixture_state(docs_dir), GUIDE_IDS, '2.1.902', {'2.1.902'}, '2026-10-04')
-    stamped = baseline.stamp(guide_text(), s)
-    assert guide.stamp_content(stamped) == guide.render_stamp(s['sections'])
-    assert stamped == guide_text(guide.render_stamp(s['sections']))
+    s = fixture_state(docs_dir)
+    s['reference'] = {'release': '2.1.901', 'date': '2026-09-20'}
+    stamped = baseline.stamp(guide_text(), s, [])
+    held = guide.held_sections(s, [])
+    assert held == GUIDE_IDS
+    assert guide.stamp_content(stamped) == guide.render_stamp(s, held)
+    assert stamped == guide_text(guide.render_stamp(s, held))
+
+
+def test_stamp_writes_the_labels_of_the_reference_only_sections_and_no_others(docs_dir):
+    s = fixture_state(docs_dir)
+    stamped = baseline.stamp(guide_text(), s, ['beta.overview'])
+    label = guide.reference_label(s['sections']['beta.overview']['checked'])
+    assert stamped == guide.with_labels(guide_text(), {'beta.overview': label})
+    assert label in stamped and stamped.count('Reference only') == 1
+    assert baseline.stamp(stamped, s, ['beta.overview']) == stamped
+    assert baseline.stamp(stamped, s, []) == guide_text()
 
 
 def test_cite_stamps_the_highest_changed_and_changes_nothing_else(docs_dir):

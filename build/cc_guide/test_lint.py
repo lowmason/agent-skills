@@ -14,8 +14,8 @@ LABELS = {r.label for r in docs.parse_changelog(CHANGELOG_TEXT)}
 CLI = 'uv run python build/cc_guide/cli.py'
 
 
-def run(text, s, labels=LABELS, manifest=MANIFEST, files=None):
-    return lint.lint(text, manifest, s, labels, files or {})
+def run(text, s, labels=LABELS, manifest=MANIFEST, files=None, reference_only=()):
+    return lint.lint(text, manifest, s, list(reference_only), labels, files or {})
 
 
 def synced(text, s):
@@ -100,7 +100,8 @@ def test_a_rewrap_is_not_a_text_change(docs_dir):
 
 
 def test_a_stale_stamp_names_the_stamp_command(docs_dir):
-    s = baseline.advance(fixture_state(docs_dir), GUIDE_IDS, '2.1.902', {'2.1.902'}, '2026-10-04')
+    s = fixture_state(docs_dir)
+    s['reference'] = {'release': '2.1.901', 'date': '2026-09-20'}
     violations, _ = run(guide_text(), s)
     assert violations == [f'guide: the stamp region does not match baseline.json; run `{CLI} baseline stamp`']
 
@@ -110,7 +111,7 @@ def test_the_stamp_region_must_exist_and_precede_the_first_section(docs_dir):
     missing = guide_text().replace(guide.STAMP_CLOSE + '\n', '')
     assert run(missing, s)[0] == [
         f'guide: needs one stamp region, a {guide.STAMP_OPEN} line then a {guide.STAMP_CLOSE} line']
-    region = '\n'.join([guide.STAMP_OPEN, guide.render_stamp(s['sections']), guide.STAMP_CLOSE, ''])
+    region = '\n'.join([guide.STAMP_OPEN, guide.render_stamp(s, []), guide.STAMP_CLOSE, ''])
     late = guide_text().replace(region, '') + region
     assert run(late, synced(late, s))[0] == ['guide: the stamp region must sit before the first section']
 
@@ -242,3 +243,29 @@ def test_a_recorded_hash_that_differs_is_stale_even_at_an_equal_stamp(docs_dir):
     assert lint.stale_citations([cite], s) == []
     s['cited'] = {}
     assert lint.stale_citations([cite], s) == []
+
+
+def labeled(text, ids, s):
+    return guide.with_labels(text, {sid: guide.reference_label(s['sections'][sid]['checked']) for sid in ids})
+
+
+def test_lint_flags_a_missing_label_on_a_reference_only_section(docs_dir):
+    violations, _ = run(guide_text(), fixture_state(docs_dir), reference_only=['beta.overview'])
+    assert violations == [f'section beta.overview: its reference-only label does not match baseline.json; '
+                          f'run `{CLI} baseline stamp`']
+
+
+def test_a_matching_label_passes_and_leaves_the_hash_alone(docs_dir):
+    s = fixture_state(docs_dir)
+    assert run(labeled(guide_text(), ['beta.overview'], s), s, reference_only=['beta.overview']) == ([], [])
+
+
+def test_lint_flags_a_label_on_a_tracked_section_and_a_label_with_a_stale_date(docs_dir):
+    s = fixture_state(docs_dir)
+    text = labeled(guide_text(), ['beta.overview'], s)
+    violations, _ = run(text, s)
+    assert violations == [f'section beta.overview: its reference-only label does not match baseline.json; '
+                          f'run `{CLI} baseline stamp`']
+    s['sections']['beta.overview']['checked'] = {'release': '2.1.900', 'date': '2026-09-03'}
+    violations, _ = run(text, s, reference_only=['beta.overview'])
+    assert len(violations) == 1 and 'beta.overview: its reference-only label' in violations[0]

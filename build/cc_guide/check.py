@@ -24,6 +24,7 @@ from blocks import SEP, block_hash, candidates, key_hash, key_names, page_blocks
 from docs import CHANGELOG, LLMS, Release, is_platform, page_file, page_url, parse_changelog, parse_llms, version_key
 from guide import by_section, read_citations
 from lint import lint, stale_by_section
+from tiers import read_reference_only
 from state import (BASELINE, DIVERGES, ERROR, GENERATION_PREFIX, LATEST, MANIFEST, PASS, PROBES, Manifest, ProbeRow,
                    SetupError, Snapshot, Source, block_namer, citing_files, fetch_record_in, group_terms, latest_dir,
                    no_snapshot, parse_baseline, parse_manifest, parse_probes, read_fetch_at, read_utf8, snapshot_text)
@@ -379,7 +380,8 @@ def check(source: Source, cache: Path, *, docs_dir: Path | None, today: date, no
                     'docs': docs.origin if docs else None,
                     'hashes': {'manifest': sha256(manifest_text), 'baseline': sha256(baseline_text),
                                'guide': sha256(guide_text)}}
-    violations, notes = lint(guide_text, manifest, state, {r.label for r in releases} if releases else None, files)
+    violations, notes = lint(guide_text, manifest, state, read_reference_only(source, manifest, guide_text),
+                             {r.label for r in releases} if releases else None, files)
     report['lint'] = {'violations': violations, 'notes': notes}
     report['stale'] = stale_by_section(citations, state)
     due = {'lint': len(violations)}
