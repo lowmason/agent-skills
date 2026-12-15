@@ -268,3 +268,8 @@ def test_git_reads_global_config_of_home(tmp_path, monkeypatch):
     (tmp_path / '.gitconfig').write_text('[user]\n\tname = Pat Example\n')
     assert scrub._git('user.name') == 'Pat Example'
     assert scrub._git('user.email') == ''
+
+
+def test_leak_on_a_void_rep_raises(fake_home):
+    with pytest.raises(scrub.PrivacyLeak):
+        scrub.keep(_bent(result='/hx/other/x', num_turns=2), RUN, PAIRS)
