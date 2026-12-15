@@ -1500,3 +1500,13 @@ def test_baseline_upgrade_refuses_a_baseline_that_is_not_json_or_an_object(world
         assert main(cache, 'baseline', 'upgrade') == 2
         assert capsys.readouterr().err.startswith('cc-guide: ')
         assert (repo / state.BASELINE).read_text() == text
+
+
+@pytest.mark.parametrize('literal', ['3.0', 'true', '"3"', 'null'])
+def test_baseline_upgrade_takes_only_the_integer_3(world, capsys, literal):
+    repo, cache, _ = world
+    text = '{"format": %s}\n' % literal
+    (repo / state.BASELINE).write_text(text)
+    assert main(cache, 'baseline', 'upgrade') == 2
+    assert capsys.readouterr().err.startswith('cc-guide: baseline upgrade: ')
+    assert (repo / state.BASELINE).read_text() == text

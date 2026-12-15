@@ -102,6 +102,16 @@ def test_upgrade_of_a_uniform_baseline_has_nothing_pending():
     assert new['reference'] == new['triaged'] and new['pending'] == []
 
 
+def test_upgrade_shares_no_structure_with_its_input():
+    raw = format3({'a.x': ('2.1.345', '2026-12-10'), 'a.y': ('2.1.346', '2026-12-12')})
+    before = copy.deepcopy(raw)
+    new = baseline.upgrade(raw)
+    new['sections']['a.x']['checked']['release'] = '9.9.9'
+    new['groups']['g']['snapshot']['p'] = '9.9.9'
+    new['reference']['release'] = '9.9.9'
+    assert raw == before
+
+
 def test_upgrade_keeps_the_sections_groups_llms_and_cited_untouched():
     raw = format3({'a.x': ('2.1.345', '2026-12-10')})
     new = baseline.upgrade(raw)
