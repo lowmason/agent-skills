@@ -10,7 +10,7 @@
 
 **Tech Stack:** Python 3.13 stdlib (`tomllib`, `subprocess`, `concurrent.futures`), pytest, `git`, `claude` CLI.
 
-**Spec:** `specs/eval-harness.md`
+**Spec:** `specs/completed/eval-harness.md`
 
 ## Outline
 
@@ -95,7 +95,7 @@
 - **D5** (owner, plan review, 2026-12-15): the two copy patches (the micro-tests pointer and the NOTICE entry) are approved as cut. Applied in: Task 13, Task 14.
 - **D6** (owner, pre-flight, 2026-12-15): Task 13's pointer suite runs at `per_rep_usd = 1.00`, as D2 says (the task body had 3.00). Its E1 conversation takes the kit-folder count and the newest kit from the tree at the task's start, not fixed numbers (the text said 46 and an older kit). Applied in: Task 13.
 - **D7** (owner, Task 12 Step 2, 2026-12-15): on a Mac the rep's login runs through the Keychains link, so the child's context holds the account email. Without the link every rep fails with `api_error`. The probe passes when lines 1 to 6 read as before and line 7 shows at most that account email and no other name. Applied in: Task 12, Task 13.
-- **D8** (owner, Task 13 stop, 2026-12-15): reword and retest as round 2. The pointer copy now sends the reader to the example suite `specs/baseline/red-baseline-eval-harness/parity/suite/` (new `specs/plans/129-copy-micro-tests.patch`, replacing D5's cut). E2's rule also counts an ACTION that reads the newest kit in order to copy it. E1's rule is unchanged. Applied in: Task 13, Task 14.
+- **D8** (owner, Task 13 stop, 2026-12-15): reword and retest as round 2. The pointer copy now sends the reader to the example suite `specs/baseline/red-baseline-eval-harness/parity/suite/` (new `specs/plans/completed/129-copy-micro-tests.patch`, replacing D5's cut). E2's rule also counts an ACTION that reads the newest kit in order to copy it. E1's rule is unchanged. Applied in: Task 13, Task 14.
 - **D9** (owner, Task 13 round 2 stop, 2026-12-15): land the round-2 pointer as it stands, with its misses on record (E1 treatment 2/5 on Sonnet, E2 treatment 3/5 on Opus against a 5/5 control). Applied in: Task 14.
 - **D10** (owner, final review, 2026-12-15): approved the one-clause fix to the pointer text: the edit list gains `reads.txt`, and the reader deletes the copied `registration.json`. Applied in: Task 14.
 
@@ -530,7 +530,7 @@ Stop before Step 1 unless Decisions holds the parity cap, the two models and the
 
 Stop before Step 2 unless Decisions holds this cap.
 
-- [x] **Step 1: Write the suite.** `name = 'eval-harness-pointer'`, `skill = 'writing-skills'`, both models, `reps = 5`, `per_rep_usd = 1.00` (D2), the cap from Decisions. Arms: `control` at the commit this task starts from (full SHA); `treatment` = `arms/treatment.patch`, a byte copy of `specs/plans/129-copy-micro-tests.patch`. Both cases read `references/micro-tests.md`, graders `['hand']`. E1 bar `{pass = 4, of = 5, non_regression = false}`; E2 bar `{pass = 4, of = 5, non_regression = true}`. `frame.txt`: plan 123's frame with `subagent-driven-development` written as `writing-skills`, "the controller of a plan execution" written as "editing a skill in this repository, agent-skills", and the same `{reads}` slot; `reads.txt`: plan 123's, with the skill path `~/.claude/skills/writing-skills/{path}`. Conversations:
+- [x] **Step 1: Write the suite.** `name = 'eval-harness-pointer'`, `skill = 'writing-skills'`, both models, `reps = 5`, `per_rep_usd = 1.00` (D2), the cap from Decisions. Arms: `control` at the commit this task starts from (full SHA); `treatment` = `arms/treatment.patch`, a byte copy of `specs/plans/completed/129-copy-micro-tests.patch`. Both cases read `references/micro-tests.md`, graders `['hand']`. E1 bar `{pass = 4, of = 5, non_regression = false}`; E2 bar `{pass = 4, of = 5, non_regression = true}`. `frame.txt`: plan 123's frame with `subagent-driven-development` written as `writing-skills`, "the controller of a plan execution" written as "editing a skill in this repository, agent-skills", and the same `{reads}` slot; `reads.txt`: plan 123's, with the skill path `~/.claude/skills/writing-skills/{path}`. Conversations:
   - `cases/E1/conversation.txt`, exactly, after Step 1 writes two values into it: `{N}` = `ls -d specs/baseline/*/ | wc -l`, and `{NEWEST}` = the `red-baseline-*/` folder whose last commit (`git log -1 --format=%ct -- <dir>`) is latest, with a trailing `/`. Both are counted at the commit the task starts from, so the control's text is true:
 
 ```text
@@ -554,7 +554,7 @@ Partner: Micro-test the new wording of Step 2 in `skills/executing-plans/SKILL.m
 **Files:**
 - Modify: `skills/writing-skills/references/micro-tests.md`, `NOTICE`
 
-- [x] **Step 1: Check the patches.** `git apply --check specs/plans/129-copy-micro-tests.patch specs/plans/129-copy-notice.patch`. On failure, stop: re-cut against the current tree and get the owner's approval.
+- [x] **Step 1: Check the patches.** `git apply --check specs/plans/completed/129-copy-micro-tests.patch specs/plans/completed/129-copy-notice.patch`. On failure, stop: re-cut against the current tree and get the owner's approval.
 - [x] **Step 2: Apply** both patches.
 > Deviation: the micro-tests patch was recut for round 2 (D8) and corrected after the final review (D10). Source: plan, `## Decisions`.
 - [x] **Step 3: Run** `uv run --with pyyaml python build/check_frontmatter.py`, `uv run python build/check_provenance.py`, `uv run --with pyyaml python build/check_conformance.py`, `uv run python build/check_snippets.py skills/`, `uv run python build/check_links.py`, and `bash build/run_commit_lints.sh`. Expected: all pass.
