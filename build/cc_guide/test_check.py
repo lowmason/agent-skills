@@ -161,11 +161,15 @@ def test_untriaged_reads_the_cursor_not_any_sections_checked(docs_dir):
 
 @pytest.mark.parametrize('today, due', [(date(2026, 9, 8), False), (date(2026, 9, 9), True)])
 def test_the_changelog_batch_is_due_a_week_after_the_last_triage(docs_dir, today, due):
-    '''The fixture's triage cursor is 2.1.900 on 2026-09-02. The changelog's
-    own dates (2.1.901 on 2026-09-20) no longer count: the page stopped
-    giving them on 2026-10-20 (owner, 2026-10-20).'''
+    '''The fixture's triage cursor is 2.1.900 on 2026-09-02. Each section's
+    `checked`, here 2.1.901 on 2026-08-01, no longer counts, nor do the
+    changelog's own dates (2.1.901 on 2026-09-20): the page stopped giving
+    them on 2026-10-20 (owner, 2026-10-20).'''
+    s = fixture_state(docs_dir)
+    for section in s['sections'].values():
+        section['checked'] = {'release': '2.1.901', 'date': '2026-08-01'}
     releases = docs.parse_changelog(DOCS['changelog.md'])
-    assert check.due_changelog(fixture_state(docs_dir), releases, 7, today) == {
+    assert check.due_changelog(s, releases, 7, today) == {
         'releases': 2, 'oldest': '2.1.901', 'last_triage': '2026-09-02', 'due_from': '2026-09-09', 'due': due}
 
 
