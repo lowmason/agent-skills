@@ -96,10 +96,9 @@ def parse_scores(result: str) -> dict:
     if start < 0 or end < start:
         return {}
     try:
-        scores = json.loads(result[start:end + 1])
+        return json.loads(result[start:end + 1])
     except json.JSONDecodeError:
         return {}
-    return scores if isinstance(scores, dict) else {}
 
 
 def majority(votes: list[str]) -> str:
