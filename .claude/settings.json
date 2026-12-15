@@ -2,6 +2,12 @@
     "model": "opus",
     "availableModels": ["sonnet", "opus", "haiku", "fable"],
     "enforceAvailableModels": true,
+    "enabledPlugins": {
+        "plugin-dev@synced": true,
+        "hookify@synced": true,
+        "claude-code-setup@synced": true,
+        "skill-creator@synced": true
+    },
     "hooks": {
         "SessionStart": [
             {
