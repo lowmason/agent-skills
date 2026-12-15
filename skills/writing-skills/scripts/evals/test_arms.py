@@ -137,9 +137,19 @@ def test_ref_arm_resolves_a_short_ref_to_the_full_sha(fx):
     assert arms.materialize(built, arm, fx.path).commit == fx.first
 
 
+def test_ref_arm_resolves_an_annotated_tag_to_its_commit(fx):
+    git(fx.path, 'tag', '-a', 'v1', fx.first, '-m', 'tag')
+    assert git(fx.path, 'rev-parse', 'v1') != fx.first
+    built = fx.make()
+    arm = suite_mod.Arm('tagged', 'v1', None)
+    text = arms.materialize(built, arm, fx.path)
+    assert text.commit == fx.first
+    assert text.files['SKILL.md'] == FIRST_TEXT
+
+
 def test_ref_arm_with_a_missing_file_raises(fx):
     built = fx.make(reads=('references/absent.md',))
-    with pytest.raises(arms.ArmError, match='absent.md'):
+    with pytest.raises(arms.ArmError, match='has no file references/absent.md'):
         arms.materialize(built, built.control, fx.path)
 
 
@@ -159,6 +169,12 @@ def test_patch_arm_applies_to_the_control(fx):
     assert re.fullmatch(SHA_PATTERN + r'\+[0-9a-f]{12}', text.commit)
     assert text.commit == f'{fx.first}+{digest}'
     assert text.arm == 'treatment'
+
+
+def test_patch_arm_commit_uses_the_full_control_sha_for_a_short_ref(fx):
+    built = fx.make(control_ref=fx.first[:8], patch_text=SKILL_PATCH)
+    text = arms.materialize(built, built.arms[1], fx.path)
+    assert text.commit.startswith(f'{fx.first}+')
 
 
 def test_patch_with_several_files_applies_all(fx):
@@ -195,7 +211,7 @@ def test_patch_arm_with_unknown_control_ref_raises(fx):
 
 def test_patch_arm_with_a_control_missing_a_read_file_raises(fx):
     built = fx.make(patch_text=SKILL_PATCH, reads=('references/absent.md',))
-    with pytest.raises(arms.ArmError, match='absent.md'):
+    with pytest.raises(arms.ArmError, match='control has no file references/absent.md'):
         arms.materialize(built, built.arms[1], fx.path)
 
 
