@@ -198,10 +198,12 @@ def _meets(case: suite.Case, passes: int, n: int) -> bool:
     return n == case.bar.of and passes >= case.bar.passes
 
 
-def _verdict(case: suite.Case, arm_is_control: bool, passes: int, n: int, control_passes: int) -> str:
+def _verdict(case: suite.Case, arm_is_control: bool, passes: int, n: int, control_passes: int, control_n: int) -> str:
     if case.bar.non_regression and arm_is_control:
         return RECORDED_ONLY
     if n != case.bar.of:
+        return INCOMPLETE
+    if case.bar.non_regression and control_n != case.bar.of:
         return INCOMPLETE
     if case.bar.non_regression and control_passes < case.bar.passes:
         return DOES_NOT_BIND
@@ -223,7 +225,7 @@ def report(results: list[dict], s: suite.Suite) -> str:
                     continue
                 passes, n, pattern = _tot(reps)
                 is_control = arm.name == control
-                verdict = _verdict(case, is_control, passes, n, c_pass)
+                verdict = _verdict(case, is_control, passes, n, c_pass, c_n)
                 interval = '[{:.2f}, {:.2f}]'.format(*wilson(passes, n)) if n else '-'
                 cost = sum(r.get('cost_usd') or 0 for r in reps)
                 void = sum(1 for r in reps if r.get('void'))

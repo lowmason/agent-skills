@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -275,3 +276,13 @@ def test_cli_report_refuses_a_malformed_results_file(tmp_path, capsys):
     (root / 'results.json').write_text('{not json')
     assert cli.main(['report', str(s.dir), '--run', str(root)]) == 2
     assert len(capsys.readouterr().err.strip().splitlines()) == 1
+
+
+def test_non_regression_needs_a_complete_control_cell(tmp_path):
+    s = _suite_with_bar(tmp_path, True)
+    data = _result({('control', OPUS): 'PPPP', ('treatment', OPUS): 'PPPPP'})
+    data['reps'].append({'case': 'K1', 'arm': 'control', 'model': OPUS, 'rep': 9, 'void': ['LEAK'],
+                         'cost_usd': 0.25, 'tokens': {}, 'verdict': None})
+    rows = {(r[1], r[2]): r for r in _rows(report.report([data], s))}
+    assert rows[('treatment', OPUS)][5] == 'incomplete'
+
