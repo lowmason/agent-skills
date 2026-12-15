@@ -36,9 +36,13 @@ def with_panel(s: suite.Suite, **values) -> suite.Suite:
     return suite.load(s.dir)
 
 
-def setup(tmp_path, stub=None, output=None, **panel_values):
+def setup(tmp_path, stub=None, output=None, cap=None, **panel_values):
     """A suite, its sheet folder for K1 and an out folder under the scratch panel dir."""
     s, root = make_run(tmp_path, reps=NO_REPS)
+    if cap is not None:
+        toml = s.dir / 'suite.toml'
+        toml.write_text(toml.read_text().replace('cap_usd = 60.00', f'cap_usd = {cap}'))
+        s = suite.load(s.dir)
     if panel_values:
         s = with_panel(s, **panel_values)
     sheet_dir = tmp_path / 'sheets-out'
@@ -130,8 +134,8 @@ def test_cap_refusal_comes_before_any_vote(tmp_path, stub_claude):
 
 
 def test_the_worst_case_is_rounded_before_the_cap_check(tmp_path, stub_claude):
-    s, sheet_dir, key, out = setup(tmp_path, stub_claude, per_vote_usd=0.1)
-    Ledger(s.name, s.cap_usd).add('earlier', 59.7)
+    s, sheet_dir, key, out = setup(tmp_path, stub_claude, cap=0.6, per_vote_usd=0.1)
+    Ledger(s.name, s.cap_usd).add('earlier', 0.3)  # 0.3 + 3 * 0.1 passes 0.6 only through float noise
     panel.run_panel(s, sheet_dir, 'K1', SEED, out)
     assert len(stub_claude.log.read_text().splitlines()) == 6
 
