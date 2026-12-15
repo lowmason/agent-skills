@@ -247,6 +247,18 @@ def test_a_reference_only_section_a_row_names_is_listed_not_pending(world, tmp_p
     assert (saved['triaged_to'], saved['pending'], saved['reference_only']) == ('2.1.902', [], ['beta.overview'])
 
 
+def test_an_unsure_reference_only_section_is_listed_not_pending(world, tmp_path):
+    '''No coverage line for 2.1.902: its bullet hints at beta.overview, so
+    beta.overview is UNSURE, and as a reference-only section it waits.'''
+    write_tree(world[0], {state.CONFORMANCE: NO_BETA_OVERVIEW})
+    out = triage(world, tmp_path)
+    result = settled(out, '2.1.901 | none')
+    assert 'reference-only, waits for its audit: beta.overview' in result.lines
+    assert not any(line.startswith(('UNSURE', 'pending')) for line in result.lines)
+    saved = json.loads((out / packets.SETTLED).read_text())
+    assert (saved['pending'], saved['reference_only'], saved['rows']) == ([], ['beta.overview'], {})
+
+
 def test_a_triage_that_moves_no_cursor_still_records_its_pending_sections(world, tmp_path):
     '''An owner item on the range's oldest release leaves no release to
     move the cursor to, and the pending sections are still recorded.'''

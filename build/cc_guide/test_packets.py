@@ -243,6 +243,25 @@ def test_triage_with_blocks_drops_a_block_whose_candidates_are_all_reference_onl
     assert i['releases'][0]['pending'] == ALL
 
 
+def test_triage_with_blocks_keeps_a_block_with_one_tracked_candidate(world, tmp_path):
+    write_tree(world[0], {state.CONFORMANCE: ONLY_BETA_REFERENCE})
+    latest(world, {'events.md': DOCS['events.md'] + '## Retry\n\nA retry resends `BETA_ENV` with each `BetaEvent`.\n'})
+    i = index(packets.triage(load(world), tmp_path / 'p', None, blocks=True))
+    assert [(b['ref'], b['candidates']) for b in i['blocks']] == [
+        ('events › Events › Retry', ['beta.overview', 'beta.reference'])]
+
+
+def test_the_cli_carries_block_findings_only_with_blocks(world, monkeypatch, capsys, tmp_path):
+    repo, cache = world
+    monkeypatch.setattr(cli, 'REPO', repo)
+    latest(world, {'tools.md': DOCS['tools.md'].replace('runs alpha jobs', 'runs alpha batches')})
+    base = ['--cache', str(cache), 'packets', '--triage']
+    assert cli.main([*base, '--out', str(tmp_path / 'a')], now=NOW) == 0
+    assert cli.main([*base, '--blocks', '--out', str(tmp_path / 'b')], now=NOW) == 0
+    assert (index(tmp_path / 'a')['blocks'], [b['ref'] for b in index(tmp_path / 'b')['blocks']]) == (
+        [], ['tools › Tools'])
+
+
 def test_a_missing_page_is_an_owner_item_whose_sections_are_held(world, tmp_path):
     (state.latest_docs(world[1]) / 'events.md').unlink()
     i = index(packets.triage(load(world), tmp_path / 'p', None, blocks=True))
