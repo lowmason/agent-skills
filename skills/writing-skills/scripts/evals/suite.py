@@ -215,6 +215,8 @@ def suite_hash(suite_dir: Path) -> str:
     for path in suite_dir.rglob('*'):
         if not path.is_file():
             continue
+        if any(part.startswith('.') for part in path.relative_to(suite_dir).parts):
+            continue
         if path.name in HASH_EXCLUDED:
             continue
         digest = hashlib.sha256(path.read_bytes()).hexdigest()

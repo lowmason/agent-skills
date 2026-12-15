@@ -200,3 +200,15 @@ def test_hash_ignores_nested_calibration_and_sees_new_and_renamed_files(tmp_path
     assert added != h
     (d / 'extra.txt').rename(d / 'other.txt')
     assert suite.suite_hash(d) != added
+
+
+def test_hash_ignores_dot_files_and_dot_directories_but_sees_other_edits(tmp_path, make_suite):
+    d = make_suite(tmp_path)
+    h = suite.suite_hash(d)
+    (d / '.DS_Store').write_bytes(b'junk')
+    (d / 'cases/K1/.DS_Store').write_bytes(b'junk')
+    (d / '.cache').mkdir()
+    (d / '.cache/note.txt').write_text('x')
+    assert suite.suite_hash(d) == h
+    (d / 'extra.txt').write_text('x')
+    assert suite.suite_hash(d) != h
