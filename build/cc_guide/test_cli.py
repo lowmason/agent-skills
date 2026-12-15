@@ -469,6 +469,20 @@ def test_advance_writes_only_the_named_sections_checked_and_leaves_the_stamp(wor
     assert capsys.readouterr() == (f'updated {state.BASELINE}\n', '')
 
 
+def test_advancing_a_reference_only_section_leaves_its_label_stale(world, capsys):
+    repo, cache, _ = world
+    (repo / state.CONFORMANCE).write_text(FIXTURE_CONFORMANCE.replace("'beta.overview', ", ''))
+    assert main(cache, 'baseline', 'stamp') == 0
+    assert main(cache, 'lint') == 0
+    git(repo, 'commit', '-qam', 'beta.overview is reference only')
+    capsys.readouterr()
+    assert main(cache, 'baseline', 'advance', 'beta.overview', '--to', '2.1.902') == 0
+    assert capsys.readouterr() == (f'updated {state.BASELINE}\n',
+                                   'the stamp region is now stale: run baseline stamp\n')
+    assert main(cache, 'baseline', 'stamp') == 0
+    assert main(cache, 'lint') == 0
+
+
 def test_audited_writes_only_the_groups_audited_and_checked(world, capsys):
     repo, cache, _ = world
     before = load(repo)

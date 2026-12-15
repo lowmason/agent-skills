@@ -245,3 +245,10 @@ def test_real_guide_has_no_anchor_problems():
     read with this module's grammar (R1.2); this suite imports nothing from
     build/ (R12.1).'''
     assert guide.anchor_problems(REAL_GUIDE.read_text(encoding='utf-8')) == []
+
+
+def test_held_sections_compare_releases_as_versions_not_strings():
+    low = {'release': '2.1.9', 'date': '2026-11-01'}
+    s = stamp_state(checked={'a.one': low, 'a.two': {'release': '2.1.100', 'date': '2026-11-02'}})
+    s['reference'] = {'release': '2.1.20', 'date': '2026-12-10'}
+    assert guide.held_sections(s, []) == ['a.one']

@@ -269,3 +269,13 @@ def test_lint_flags_a_label_on_a_tracked_section_and_a_label_with_a_stale_date(d
     s['sections']['beta.overview']['checked'] = {'release': '2.1.900', 'date': '2026-09-03'}
     violations, _ = run(text, s, reference_only=['beta.overview'])
     assert len(violations) == 1 and 'beta.overview: its reference-only label' in violations[0]
+
+
+def test_a_held_section_makes_the_stamp_stale_until_it_names_the_count(docs_dir):
+    s = fixture_state(docs_dir)
+    s['reference'] = {'release': '2.1.901', 'date': '2026-09-20'}
+    stamped = baseline.stamp(guide_text(), s, [])
+    assert '4 sections held below it' in stamped
+    assert run(stamped, s) == ([], [])
+    assert run(guide_text(guide.render_stamp(s, [])), s)[0] == [
+        f'guide: the stamp region does not match baseline.json; run `{CLI} baseline stamp`']
