@@ -79,6 +79,12 @@ def test_an_undecided_panel_majority_is_a_disagreement(tmp_path, make_suite):
     assert {d['machine'] for d in record['disagreements']} == {'U'}
 
 
+def test_disagreements_are_listed_in_label_order(tmp_path, make_suite):
+    s, sheet_dir, panel_dir = _setup(tmp_path, make_suite, flips=(9, 3))
+    record = _run(s, sheet_dir, panel_dir)
+    assert [d['label'] for d in record['disagreements']] == ['000004', '00000a']
+
+
 def test_a_fail_hand_grade_agrees_with_a_panel_f(tmp_path, make_suite):
     s, sheet_dir, panel_dir = _setup(tmp_path, make_suite, flips=(0, 1, 2))
     rows = (sheet_dir / sheets.GRADES_FILE).read_text().splitlines()
@@ -169,11 +175,11 @@ def test_regression_loader_refuses(tmp_path, text, message):
 
 
 def test_calibrate_command_prints_and_refuses(tmp_path, make_suite, monkeypatch, capsys):
-    s, sheet_dir, panel_dir = _setup(tmp_path, make_suite, flips=(3,))
+    s, sheet_dir, panel_dir = _setup(tmp_path, make_suite, flips=(3, 9))
     monkeypatch.setattr(cli.runner, 'claude_version', lambda: CLI)
     argv = ['calibrate', str(s.dir), '--sheets', str(sheet_dir), '--case', 'K1', '--panel', str(panel_dir)]
     assert cli.main(argv) == 0
-    assert 'n=20 agreements=19 meets=True' in capsys.readouterr().out
+    assert 'n=20 agreements=18 meets=False' in capsys.readouterr().out
     assert json.loads((s.dir / 'cases' / 'K1' / calibrate.CALIBRATION_FILE).read_text())['cli_version'] == CLI
     (panel_dir / panel.VERDICTS_FILE).unlink()
     assert cli.main(argv) == 2
