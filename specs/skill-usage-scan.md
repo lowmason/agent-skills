@@ -1,6 +1,6 @@
 # Skill usage scan
 
-Status: draft for owner review, 2026-12-15. Origin: the missing-practices review (2026-12-11), default 5, "Usage measurement".
+Status: approved by the owner, 2026-12-15. Next: writing-plans. Origin: the missing-practices review (2026-12-11), default 5, "Usage measurement".
 
 ## Intent
 
@@ -85,7 +85,7 @@ An event is `(repo, session_id, timestamp, skill, kind, in_subagent)`. The three
 - A skill's directory is recognised under any install path (`~/.claude/skills/`, `~/.agents/skills/`, `~/.gemini/config/skills/`) and under any checkout's `skills/`, worktrees included.
 - A line that is not valid JSON, or a `tool_use` without the fields above, raises an error that names the file and line. The scan never counts it as zero. A `--lenient` flag may skip and count such lines in the report footer.
 - Unknown record types and attachment subtypes are ignored, not errors: about 40 of each exist, and new ones arrive with Claude Code releases.
-- **Canary for a silent rename.** A renamed tool or field would count zero without any error. Transcripts carry an `invoked_skills` attachment. If a session's attachment names a skill and the scan found no event for that skill in the session, the scan fails (or, under `--lenient`, reports the session in the footer). (Author's call.)
+- **Canary for a silent rename.** A renamed tool or field would count zero without any error. Some transcripts carry an `invoked_skills` attachment (239 of the 886 work-repo transcripts on 2026-12-15), so the canary covers only those sessions. If a session's attachment names a skill and the scan found no event for that skill in the session, the scan fails (or, under `--lenient`, reports the session in the footer). (Author's call.)
 
 ### 3. Expect
 
