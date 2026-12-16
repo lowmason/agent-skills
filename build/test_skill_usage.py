@@ -38,7 +38,7 @@ def test_repo_for_cwd(tmp_path):
     assert skill_usage.repo_for_cwd(str(root / 'repo-one/.claude/worktrees/x'), root) == 'repo-one'
     assert skill_usage.repo_for_cwd(str(root / 'archive/old-repo'), root) == 'old-repo'
     assert skill_usage.repo_for_cwd(str(tmp_path / '.cache/scratch'), root) is None
-    assert skill_usage.encode_path('/Users/tester/.cache') == '-Users-tester--cache'
+    assert skill_usage.encode_path('/home/tester/.cache') == '-home-tester--cache'
     assert skill_usage.repo_for_cwd(str(root), root) is None
     assert skill_usage.repo_for_cwd(str(root / 'archive'), root) is None
 
@@ -1307,6 +1307,15 @@ def test_since_limits_the_window(cli):
     text = cli.out.read_text(encoding='utf-8')
     assert f'since 2026-06-01, through {skill_usage_today()}' in text
     assert 'Repos: 0; sessions: 0' in text
+    assert f'- no work-repo sessions found under {cli.root} since 2026-06-01\n' in text
+
+
+def test_no_sessions_line_has_no_window_without_since():
+    text = render(make_result([], []), projects_root=Path('root-x'))
+    assert '- no work-repo sessions found under root-x\n' in text
+    assert 'since' not in text.split('no work-repo sessions found')[1].splitlines()[0]
+    windowed = render(make_result([], []), projects_root=Path('root-x'), since='2026-06-01')
+    assert '- no work-repo sessions found under root-x since 2026-06-01\n' in windowed
 
 
 def skill_usage_today():

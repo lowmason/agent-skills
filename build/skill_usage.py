@@ -758,7 +758,8 @@ def _header(
     if result.empty_files:
         lines.append(f'- empty transcript files skipped: {result.empty_files}')
     if not result.sessions:
-        lines.append(f'- no work-repo sessions found under {projects_root}')
+        window_note = '' if since is None else f' since {since}'
+        lines.append(f'- no work-repo sessions found under {projects_root}{window_note}')
     return lines
 
 
