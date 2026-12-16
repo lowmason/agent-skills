@@ -576,4 +576,5 @@ def test_session_without_a_timestamp_is_a_problem(tmp_path):
     claude_dir, root = place(tmp_path, [{'type': 'user', 'cwd': str(root_of(tmp_path) / 'repo-one')}])
     with pytest.raises(skill_usage.ScanError, match='no record has a timestamp'):
         skill_usage.scan(claude_dir, root, SKILLS3)
-    assert skill_usage.scan(claude_dir, root, SKILLS3, lenient=True).sessions == {}
+    lenient = skill_usage.scan(claude_dir, root, SKILLS3, lenient=True)
+    assert lenient.sessions == {} and len(lenient.skipped) == 1 and 'no record has a timestamp' in lenient.skipped[0]
