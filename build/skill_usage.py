@@ -427,6 +427,9 @@ class ScanResult:
     canary: list[str]
     read_stats: dict[str, int]
     empty_files: int = 0
+    unreadable_prompt_files: int = 0
+    sidechain_main_events: int = 0
+    unlisted_subagent_files: int = 0
 
 
 def _is_empty(path: Path) -> bool:
@@ -442,6 +445,20 @@ def _start(path: Path, skipped: list[str] | None = None) -> str:
     if not stamps:
         raise ScanError(f'{path}: no record has a timestamp')
     return min(stamps)
+
+
+def _count_weak_evidence(result: ScanResult, sf: SessionFile, events: list[Event]) -> None:
+    unreadable = sum(1 for event in events if event.prompt_state == 'unreadable')
+    if not sf.in_subagent:
+        result.sidechain_main_events += unreadable
+        return
+    if not events:
+        return
+    if unreadable:
+        result.unreadable_prompt_files += 1
+    # Existence only: a bad line is already listed by the event read.
+    if not any(True for _ in _attachments(sf.path, LISTING_ATTACHMENT, [])):
+        result.unlisted_subagent_files += 1
 
 
 def scan(
@@ -489,6 +506,7 @@ def scan(
             )
             result.events += events
             used |= {event.skill for event in events}
+            _count_weak_evidence(result, sf, events)
         result.sessions[session_id] = Session(session_id, main.repo, start, listing)
         for skill in sorted(invoked - used):
             message = f'{main.path}: invoked_skills names {skill} but the scan found no use'
@@ -892,6 +910,10 @@ def _footer_section(result: ScanResult, skills: frozenset[str]) -> list[str]:
         '',
         f'Read calls with no file path: {result.read_stats.get("bad_reads", 0)} '
         f'of {result.read_stats.get("reads", 0)}',
+        f'Subagent files with no readable prompt: {result.unreadable_prompt_files}',
+        'Subagent events inside main files, with no prompt of their own: '
+        f'{result.sidechain_main_events}',
+        f'Subagent files with no skill_listing: {result.unlisted_subagent_files}',
     ]
     if result.skipped:
         lines += ['', 'Skipped lines:', ''] + [f'- {item}' for item in result.skipped]

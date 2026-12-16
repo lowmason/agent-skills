@@ -1855,3 +1855,114 @@ def test_short_name_inside_a_longer_skill_name_is_not_a_match():
     assert not skill_usage.names_skill('use bayesian-workflow', 'bayes')
     assert skill_usage.names_skill('use writing-plans', 'writing-plans')
     assert not skill_usage.names_skill('use writing', 'writing-plans')
+
+
+FOOTER_PROMPT_LINE = 'Subagent files with no readable prompt: '
+FOOTER_SIDECHAIN_LINE = 'Subagent events inside main files, with no prompt of their own: '
+FOOTER_LISTING_LINE = 'Subagent files with no skill_listing: '
+
+
+def footer_of(result) -> str:
+    return section(render(result), '## Footer')
+
+
+def footer_number(text: str, prefix: str) -> str:
+    line = next(line for line in text.splitlines() if line.startswith(prefix))
+    return line[len(prefix):]
+
+
+def put_subagent(claude_dir: Path, name: str, records: list) -> None:
+    write_jsonl(claude_dir / f'f1/s1/subagents/{name}.jsonl', records)
+
+
+def main_records(tmp_path: Path) -> list:
+    return [repo_record(root_of(tmp_path))]
+
+
+def test_footer_counts_a_subagent_file_with_no_listing(tmp_path):
+    claude_dir, root = place(tmp_path, main_records(tmp_path))
+    put_subagent(claude_dir, 'agent-a', [record('user', 'u-a', 'go'), dispatch('t1', 'writing-plans')])
+    put_subagent(claude_dir, 'agent-b', [record('user', 'u-b', 'go'), dispatch('t2', 'writing-plans')])
+    put_subagent(claude_dir, 'agent-c', [
+        record('user', 'u-c', 'go'), listing(['writing-plans'], '- writing-plans: d'), dispatch('t3', 'writing-plans')])
+    result = skill_usage.scan(claude_dir, root, SKILLS3)
+    assert result.unlisted_subagent_files == 2
+    assert footer_number(footer_of(result), FOOTER_LISTING_LINE) == '2'
+
+
+def test_footer_counts_a_non_initial_listing_as_a_listing(tmp_path):
+    claude_dir, root = place(tmp_path, main_records(tmp_path))
+    put_subagent(claude_dir, 'agent-a', [
+        record('user', 'u-a', 'go'), listing(['writing-plans'], '- x: d', initial=False), dispatch('t1', 'writing-plans')])
+    assert skill_usage.scan(claude_dir, root, SKILLS3).unlisted_subagent_files == 0
+
+
+def test_footer_counts_a_file_without_events_as_nothing(tmp_path):
+    claude_dir, root = place(tmp_path, main_records(tmp_path))
+    put_subagent(claude_dir, 'agent-a', [prompt_record_for_footer()])
+    put_subagent(claude_dir, 'agent-b', [{'type': 'user', 'uuid': 'u-b', 'timestamp': STAMP,
+                                           'message': {'content': [{'type': 'tool_result', 'tool_use_id': 'x', 'content': 'ok'}]}}])
+    result = skill_usage.scan(claude_dir, root, SKILLS3, lenient=True)
+    assert (result.unreadable_prompt_files, result.unlisted_subagent_files) == (0, 0)
+    text = footer_of(result)
+    assert footer_number(text, FOOTER_PROMPT_LINE) == '0'
+    assert footer_number(text, FOOTER_LISTING_LINE) == '0'
+
+
+def prompt_record_for_footer() -> dict:
+    return record('user', 'u-a', 'go')
+
+
+def test_footer_counts_sidechain_events_inside_a_main_file(tmp_path):
+    side = [dispatch(f't{i}', 'writing-plans') | {'isSidechain': True} for i in range(3)]
+    claude_dir, root = place(tmp_path, [*main_records(tmp_path), *side, dispatch('t9', 'brainstorming')])
+    result = skill_usage.scan(claude_dir, root, SKILLS3)
+    assert result.sidechain_main_events == 3
+    assert (result.unreadable_prompt_files, result.unlisted_subagent_files) == (0, 0)
+    assert footer_number(footer_of(result), FOOTER_SIDECHAIN_LINE) == '3'
+
+
+def test_footer_counts_a_main_file_with_no_sidechain_as_nothing(tmp_path):
+    claude_dir, root = place(tmp_path, [*main_records(tmp_path), dispatch('t1', 'brainstorming')])
+    assert skill_usage.scan(claude_dir, root, SKILLS3).sidechain_main_events == 0
+
+
+def test_footer_counts_an_unreadable_prompt_file_under_lenient(tmp_path):
+    result_first = record('user', 'u-a', [{'type': 'tool_result', 'tool_use_id': 'x', 'content': 'ok'}])
+    claude_dir, root = place(tmp_path, [*main_records(tmp_path), dispatch('t0', 'brainstorming') | {'isSidechain': True}])
+    put_subagent(claude_dir, 'agent-a', [result_first, dispatch('t1', 'writing-plans'), dispatch('t2', 'clean-code')])
+    put_subagent(claude_dir, 'agent-b', [result_first, dispatch('t3', 'writing-plans')])
+    put_subagent(claude_dir, 'agent-c', [record('user', 'u-c', 'go'), dispatch('t4', 'writing-plans')])
+    result = skill_usage.scan(claude_dir, root, SKILLS3, lenient=True)
+    assert result.unreadable_prompt_files == 2
+    assert result.sidechain_main_events == 1
+    assert result.unlisted_subagent_files == 3
+    text = footer_of(result)
+    assert footer_number(text, FOOTER_PROMPT_LINE) == '2'
+    assert footer_number(text, FOOTER_SIDECHAIN_LINE) == '1'
+    assert footer_number(text, FOOTER_LISTING_LINE) == '3'
+
+
+def test_footer_counts_are_zero_when_nothing_applies(tmp_path):
+    claude_dir, root = place(tmp_path, [*main_records(tmp_path), dispatch('t1', 'brainstorming')])
+    text = footer_of(skill_usage.scan(claude_dir, root, SKILLS3))
+    for prefix in (FOOTER_PROMPT_LINE, FOOTER_SIDECHAIN_LINE, FOOTER_LISTING_LINE):
+        assert footer_number(text, prefix) == '0'
+
+
+def test_footer_prints_the_three_lines_after_the_read_calls_line():
+    lines = footer_of(make_result([make_session('s1')], [])).splitlines()
+    start = next(i for i, line in enumerate(lines) if line.startswith('Read calls with no file path'))
+    assert [line.split(':')[0] for line in lines[start + 1:start + 4]] == [
+        'Subagent files with no readable prompt',
+        'Subagent events inside main files, with no prompt of their own',
+        'Subagent files with no skill_listing']
+
+
+def test_footer_prints_each_count_from_its_own_field():
+    result = make_result([make_session('s1')], [])
+    result.unreadable_prompt_files, result.sidechain_main_events, result.unlisted_subagent_files = 4, 5, 6
+    text = footer_of(result)
+    assert footer_number(text, FOOTER_PROMPT_LINE) == '4'
+    assert footer_number(text, FOOTER_SIDECHAIN_LINE) == '5'
+    assert footer_number(text, FOOTER_LISTING_LINE) == '6'
