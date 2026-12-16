@@ -724,7 +724,7 @@ def flag_rows(
                 if uses:
                     counted.append((session, max(e.timestamp for e in uses)))
                     subagent_driven += all(e.in_subagent for e in uses)
-                elif any(e.kind in ('dispatch', 'read') and e.prompt_state == 'named' for e in events):
+                elif events and all(e.prompt_state == 'named' for e in events):
                     prompt_named += 1
             if len(counted) > threshold:
                 continue

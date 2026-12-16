@@ -1019,6 +1019,16 @@ def test_session_with_named_and_unnamed_loads_is_counted_and_not_prompt_named():
     assert (row.counted, row.subagent_driven, row.prompt_named) == (1, 1, 0)
 
 
+def test_named_load_beside_an_unreadable_load_is_not_prompt_named():
+    row = flag_one([make_event('s1', sub=True, prompt='named'), make_event('s1', 'read', sub=True, prompt='unreadable')])
+    assert (row.counted, row.subagent_driven, row.prompt_named) == (0, 0, 0)
+
+
+def test_described_session_with_no_load_is_not_prompt_named():
+    row = flag_one([], [make_session('s1'), make_session('s2')])
+    assert (row.counted, row.subagent_driven, row.prompt_named, row.described) == (0, 0, 0, 2)
+
+
 def test_prompt_named_load_in_a_name_only_session_is_not_counted():
     res = make_result(
         [make_session('s1', state='name-only'), make_session('s2')],
