@@ -1654,6 +1654,8 @@ def test_prompt_naming_another_skill_leaves_this_one_unnamed(tmp_path):
     ('brainstorming-notes', False),
     ('pre-brainstorming', False),
     ('brainstorming2', False),
+    ('brainstormingx', False),
+    ('brainstormingnotes', False),
     ('xbrainstorming', False),
     ('brainstorming_x', False),
 ])
@@ -1700,8 +1702,14 @@ def test_unreadable_prompt_names_the_record_line(tmp_path):
 
 def test_unreadable_prompt_under_lenient_is_marked_and_recorded(tmp_path):
     sf = subagent_file(tmp_path, result_prompt(), [dispatch('t1', 'brainstorming')])
-    evs = skill_usage.extract_events(sf, SKILLS, skipped=[])
+    skipped = []
+    evs = skill_usage.extract_events(sf, SKILLS, skipped=skipped)
     assert [e.prompt_state for e in evs] == ['unreadable']
+    assert len(skipped) == 1 and 'no readable first user message' in skipped[0]
+
+
+def test_named_skills_records_the_unreadable_prompt_line(tmp_path):
+    sf = subagent_file(tmp_path, result_prompt(), [dispatch('t1', 'brainstorming')])
     skipped = []
     assert skill_usage.named_skills(sf.path, SKILLS, skipped) is None
     assert len(skipped) == 1 and 'agent-1.jsonl:1: subagent file has no readable first user message' in skipped[0]
@@ -1732,3 +1740,14 @@ def test_bad_line_before_the_prompt_is_listed_once_under_lenient(tmp_path):
     evs = skill_usage.extract_events(sf, SKILLS, skipped=skipped)
     assert [e.prompt_state for e in evs] == ['named']
     assert len(skipped) == 1 and f'{path}:1' in skipped[0]
+
+
+def test_hyphenated_skill_name_in_a_prompt_is_a_match(tmp_path):
+    sf = subagent_file(tmp_path, prompt_record('use writing-plans'), [dispatch('t1', 'writing-plans')])
+    assert [e.prompt_state for e in skill_usage.extract_events(sf, SKILLS)] == ['named']
+
+
+def test_short_name_inside_a_longer_skill_name_is_not_a_match():
+    assert not skill_usage.names_skill('use bayesian-workflow', 'bayes')
+    assert skill_usage.names_skill('use writing-plans', 'writing-plans')
+    assert not skill_usage.names_skill('use writing', 'writing-plans')

@@ -258,7 +258,10 @@ def extract_events(
                 raise ScanError(problem)
             skipped.append(problem)
     if sf.in_subagent and events:
-        named = named_skills(sf.path, skills, None if skipped is None else [])
+        pending: list[str] | None = None if skipped is None else []
+        named = named_skills(sf.path, skills, pending)
+        if named is None and skipped is not None:
+            skipped.append(pending[-1])
         events = [replace(event, prompt_state=_prompt_state(named, event.skill)) for event in events]
     return events
 
