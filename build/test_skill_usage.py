@@ -1046,6 +1046,20 @@ def test_prompt_named_counts_sessions_and_subagent_driven_counts_sessions():
     assert (row.counted, row.subagent_driven, row.prompt_named, row.described) == (2, 2, 2, 4)
 
 
+def test_last_counted_ignores_a_later_prompt_named_load():
+    row = flag_one([
+        make_event('s1', sub=True, prompt='unnamed', ts='2026-05-02T10:00:00Z'),
+        make_event('s1', 'read', sub=True, prompt='named', ts='2026-05-09T10:00:00Z'),
+        make_event('s1', 'read', sub=True, prompt='unreadable', ts='2026-05-10T10:00:00Z')])
+    assert row.last_counted == '2026-05-02T10:00:00Z'
+
+
+def test_slash_inside_a_subagent_skips_the_session_for_every_column():
+    row = flag_one([make_event('s1', 'slash', sub=True, prompt='unnamed'), make_event('s1'),
+                    make_event('s1', sub=True, prompt='named')])
+    assert (row.counted, row.subagent_driven, row.prompt_named) == (0, 0, 0)
+
+
 def test_flag_table_shows_the_two_new_columns():
     result = make_result(
         [make_session('s1'), make_session('s2')],
