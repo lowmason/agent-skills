@@ -1223,8 +1223,10 @@ def test_main_writes_report_outside_repo(cli, capsys):
     assert f'map read: {cli.map}' in text
     assert 'Repos: 1; sessions: 1' in text
     assert re.search(r'repo-one \| brainstorming \| 1 \|', section(text, '## Matrix'))
-    assert 'writing-plans' in section(text, '## Footer')
-    assert 'brainstorming' not in section(text, '## Footer')
+    footer = section(text, '## Footer')
+    assert 'zero use in every repo: 1 of 2' in footer
+    assert 'writing-plans' not in footer
+    assert 'brainstorming' not in footer
     # The command prints the path alone; repo names go to the file only.
     assert capsys.readouterr().out == f'{cli.out}\n'
     assert not cli.out.is_relative_to(Path(skill_usage.__file__).resolve().parent.parent)
@@ -1431,14 +1433,24 @@ def test_report_with_no_use_says_so_in_ranking_and_matrix():
     assert 'No skill use found.' in section(text, '## Matrix')
 
 
-def test_report_footer_names_zero_use_skills_and_reminder():
+def test_report_footer_counts_zero_use_skills_without_naming_them():
     result = make_result([make_session('s1')], [make_event('s1')])
     footer = section(render(result), '## Footer')
-    assert 'zero use in every repo: 1 of 2 (writing-plans)' in footer
+    assert 'zero use in every repo: 1 of 2' in footer
+    assert 'writing-plans' not in footer
     assert REMINDER in footer
     all_used = make_result([make_session('s1')], [make_event('s1'), make_event('s1', skill='writing-plans')])
     assert 'zero use in every repo: 0 of 2' in section(render(all_used), '## Footer')
-    assert '(' not in section(render(all_used), '## Footer').split('0 of 2')[1].splitlines()[0]
+
+
+def test_missing_claude_dir_means_no_sessions(cli):
+    missing = cli.tmp / 'no-such-dir'
+    argv = ['--claude-dir', str(missing), '--projects-root', str(cli.root),
+            '--map', str(cli.map), '--out', str(cli.out)]
+    assert skill_usage.main(argv) == 0
+    text = cli.out.read_text(encoding='utf-8')
+    assert f'no work-repo sessions found under {cli.root}' in text
+    assert skill_usage.find_sessions(missing, cli.root) == []
 
 
 def test_report_footer_counts_reads_without_a_path():

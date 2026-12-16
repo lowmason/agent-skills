@@ -129,6 +129,8 @@ def find_sessions(
 ) -> list[SessionFile]:
     aliases = aliases or {}
     dropped = ALWAYS_EXCLUDED | exclude
+    if not claude_dir.exists():
+        return []
     sessions = []
     for folder in sorted(p for p in claude_dir.iterdir() if p.is_dir()):
         candidates = [(path, path.stem, False) for path in folder.glob('*.jsonl')]
@@ -808,10 +810,9 @@ def _matrix_section(result: ScanResult) -> list[str]:
 def _footer_section(result: ScanResult, skills: frozenset[str]) -> list[str]:
     used = {skill for per_repo in usage_matrix(result).values() for skill in per_repo}
     unused = sorted(skills - used)
-    listed = f' ({", ".join(unused)})' if unused else ''
     lines = [
         '', '## Footer', '',
-        f'Skills with zero use in every repo: {len(unused)} of {len(skills)}{listed}',
+        f'Skills with zero use in every repo: {len(unused)} of {len(skills)}',
         '',
         REMINDER,
         '',
