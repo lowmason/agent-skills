@@ -711,6 +711,13 @@ def test_malformed_toml_is_refused_naming_the_path(tmp_path):
         skill_usage.load_expectations(path, SKILLS)
 
 
+def test_undecodable_map_is_refused_naming_the_path(tmp_path):
+    path = tmp_path / 'skill-usage.toml'
+    path.write_bytes(b'exclude = [\'\xff\']\n')
+    with pytest.raises(skill_usage.ScanError, match='skill-usage.toml'):
+        skill_usage.load_expectations(path, SKILLS)
+
+
 def test_empty_map_and_empty_lists_are_valid(tmp_path):
     empty = skill_usage.load_expectations(write_map(tmp_path, ''), SKILLS)
     assert empty == skill_usage.Expectations(frozenset(), {}, {})
@@ -748,6 +755,9 @@ def test_read_description_forms(text, expected):
     'name: a\ndescription: Use when x.\n',
     '',
     '\n---\nname: a\ndescription: Use when x.\n---\n',
+    'name: a\ndescription: Use when x.\n---\nbody',
+    '---\nname: a\n---\ndescription: Use when x.\n',
+    '---\nname: a\n---\ndescription: Use when x.\n---\n',
 ])
 def test_read_description_is_none_without_frontmatter_or_description(text):
     assert skill_usage.read_description(text) is None
@@ -755,6 +765,7 @@ def test_read_description_is_none_without_frontmatter_or_description(text):
 
 GIT_NAME = 'Tester'
 GIT_EMAIL = 'tester@example.invalid'
+AUTHOR_DATE = '2025-06-01T12:00:00+0000'
 
 
 @pytest.fixture(autouse=True)
@@ -772,7 +783,9 @@ def isolated_git(monkeypatch):
 def run_git(repo: Path, *args: str, date: str | None = None) -> None:
     env = dict(os.environ)
     if date is not None:
-        env['GIT_AUTHOR_DATE'] = env['GIT_COMMITTER_DATE'] = f'{date}T12:00:00+0000'
+        # The author date differs from the committer date, so a test shows which one is read.
+        env['GIT_AUTHOR_DATE'] = AUTHOR_DATE
+        env['GIT_COMMITTER_DATE'] = f'{date}T12:00:00+0000'
     subprocess.run(
         ['git', '-c', 'commit.gpgsign=false', *args],
         cwd=repo, env=env, check=True, capture_output=True, text=True,
