@@ -20,15 +20,13 @@ are `../agents/*.md` and `../commands/*.md`; never edit `../runtimes/` by hand.
 (not READMEs or install guides) against `../install.py`'s `DEPENDENCIES`, so a
 skill edit can fail it.
 
-`run_commit_lints.sh` runs the commit lints that the root `CLAUDE.md`
-lists and fails closed. `githooks/pre-commit` runs it as a git hook, failing
+`run_commit_lints.sh` runs the commit lints that the root `CLAUDE.md` lists and fails closed. `githooks/pre-commit` runs it as a git hook, failing
 open only when uv cannot run, and `../.github/workflows/lints.yml` runs it in
 CI. `test_commit_lints.py` drives the runner and hook through throwaway
 clones and checks the triggers and pins of that workflow, of the two
 weekly drift workflows and of the skill-scan workflow.
 
-`skill_scan.sh` runs the Cisco AI Defense `skill-scanner` (PyPI `cisco-ai-skill-scanner`,
-Apache-2.0) on `../skills/`. `../.github/workflows/skill-scan.yml` runs it weekly and on dispatch.
+`skill_scan.sh` runs the Cisco AI Defense `skill-scanner` (PyPI `cisco-ai-skill-scanner`, Apache-2.0) on `../skills/`. `../.github/workflows/skill-scan.yml` runs it weekly and on dispatch.
 It has no `pull_request` trigger. The two accepted high-severity findings would fail the check on
 every PR that touches `skills/` (plan 118, D5 and D6). It is an advisory job: it fails on a
 high-severity finding, it is not a required check, and it commits and uploads nothing. The wrapper
@@ -53,6 +51,8 @@ than the `exclude-newer` freeze date in `../uv.toml` does not resolve through `-
 so for such a bump, first move the freeze date with `versions.py bump`. Its static rules alone catch
 only a small part of malicious skills (the project's own figure is about 8% of a held-out set), so a
 clean run is not a safety proof.
+
+`skill_usage.py` counts each personal skill's use per work repo from `~/.claude/projects/` transcripts and flags an expected skill that seldom loads (plan 130). It reads the owner's home directory, so it is no commit lint and no CI job. The expected map (`~/.config/agent-skills/skill-usage.toml`) and the report (`~/.local/state/agent-skills/skill-usage/`) name work repos, so both stay outside every repo. Its tests use invented transcripts under `tmp_path` and `fixtures/skill_usage/`. A zero count is not a signal to remove a skill.
 
 `check_links.py` is a commit lint: it fails on a relative Markdown link under
 `../skills/` whose target is missing, resolving each link from its own file's

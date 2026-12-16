@@ -1356,3 +1356,18 @@ Differences from the design:
 - Deviation (Task 7): raw output sits at `scratch/<suite>/round<r>/<run-id>/<cell>/`. Source: plan, Task 7.
 - Final review: four code defects were fixed: `run --into` erased earlier grades, a non-regression verdict ignored an incomplete control cell, `suite_hash` counted dot-files that git ignores, and `report` merged runs from different rounds. Source: ledger, final review.
 - Deferred: 5 items. Source: specs/deferred_items.md, § 129-eval-harness.
+
+## 130-skill-usage-scan — 2026-12-16
+Plan: specs/plans/completed/130-skill-usage-scan.md · Spec: specs/completed/skill-usage-scan.md (retired)
+
+Differences from the design:
+- Ruling: a subagent file whose main file is missing is dropped with no Session — the brief defines a session as a main file and find_sessions already gives such a file its repo from the folder, but nothing carries its listing or start date — if wrong, uses in an orphaned subagent file go uncounted (the real run's header counts sessions, so the owner sees the total).
+- Ruling: listed name with no entry in content raises ScanError (controller ruling, Task 3 review finding 3) — fail loudly if the entry prefix changes — if wrong, a real run stops on a listing shape the plan thought was name-only; Task 7's real run will show it and the owner decides.
+- Ruling: expect = [] with non-empty repos leaves the repos in expected with an empty set — consistent with the union rule, pinned by a test; Task 5 must treat an empty set as no expectation — if wrong, Task 5 would flag or list nothing for that repo, which is the intended result.
+- Ruling: footer states the zero-use skills as a count only (controller ruling, Task 6 review) — spec line 124 says counts only and spec line 22 and the 2026-07-30 ruling bar prune advice — if wrong, the owner cannot see which skills had zero use anywhere in the report.
+- Ruling: a missing claude dir means zero sessions and a report with the "no work-repo sessions found" line (controller ruling, Task 6 review) — plan Review Focus 4 names the fresh-machine case — if wrong, a mistyped --claude-dir would write a report instead of failing.
+- Deviation (Task 1): the `encode_path` example now reads `/home/tester/.cache`, so no `/Users/` literal stays in the module, tests or fixtures (final review). Source: plan, Task 1.
+- Deviation (Task 7): the patch took `build/CLAUDE.md` to 209 lines, past the 200-line `claude-md-size` lint. The owner chose a shorter one-paragraph entry, and four wrapped lines were joined without changing a word, giving 199 lines. Source: plan, Task 7.
+- Deviation (Task 7): the first real run stopped on one 0-byte transcript. The owner chose to skip empty files and count them in the header; Task 8 (45822ee) did it, and the second run exited 0. Task 9 (5edc5a6) fixed two final-review findings: a `/Users/` literal in the tests and a false "no sessions" header line when `--since` empties the window. Source: plan, Task 7.
+- Deferred: 1 item. Source: specs/deferred_items.md, § 130-skill-usage-scan.
+

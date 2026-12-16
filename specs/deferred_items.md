@@ -3560,6 +3560,7 @@ the end of plan 67.
       opposite-sign fold is the likely separator. Size: plan. Revisit if: the noise rule is edited
       again, or an agent keeps a gain under 2·SE(Δ) in practice.
       → triggered 2026-10-31: 9905e4d (2026-10-27) reworded the noise-rule sentence in tune-hyperparameters (wording only).
+      → acknowledged 2026-12-16 (claude/charming-kirch-809218): the 2026-10-31 trigger was a wording-only edit, so the fixture work still waits for a real noise-rule change
 - [x] Reword the noise rule's "|Δ|, the absolute mean of d" in `skills/tune-hyperparameters/SKILL.md`
       (the "paired difference is noise" bullet) as "the absolute value of the mean of d". Read as the
       mean of |d|, `V2-noise` flips to REAL (0.032 against 2·SE = 0.0283). All five variant reps
@@ -6647,3 +6648,11 @@ review and the Plan Completion gate (2026-10-27) add the others.
 - [ ] `Ledger.check` takes a `command` argument it never uses (ledger ruling, Task 6). Touches
       skills/writing-skills/scripts/evals/ledger.py. Size: quick-fix.
       Revisit if: the ledger needs to name the refused command.
+
+## 130-skill-usage-scan — 2026-12-16
+- [ ] The usage matrix shows session counts only and omits zero-count cells, though the spec Goals
+      promise "how often ... and when it was last used" per repo and skill (final review, Codex P2;
+      owner ruled defer). See specs/plans/completed/130-skill-usage-scan.md; touches
+      build/skill_usage.py (`usage_matrix`, `render_report`). Size: quick-fix. Done when: each matrix
+      cell carries the repo's last-use date for that skill, or the spec Goals line is narrowed to
+      match the matrix.

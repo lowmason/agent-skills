@@ -95,6 +95,10 @@ cd build && uv run --with pytest --with pyyaml python -m pytest -q test_commit_l
 # .github/workflows/skill-scan.yml runs it weekly and on dispatch, not on a PR. It is not a commit lint, so no commit or clone downloads it
 bash build/skill_scan.sh
 
+# Skill usage scan (on demand; not a commit lint or a CI job): counts each personal skill's use per work repo from
+# ~/.claude/projects/ transcripts, flags expected skills that seldom load, and writes its report outside the repo
+uv run python build/skill_usage.py [--since YYYY-MM-DD] [--map PATH] [--out PATH]
+
 # Claude Code guide drift detector (build/cc_guide/): suite cc_guide; lint, run before committing a change to the guide, to
 # build/cc_guide/ or to a file carrying a citation (its STALE lines never fail it); check, which fetches the docs and
 # reports the distance to the reference release, the 30-day move cap, triage due, ADVANCES waiting and guard probes due
