@@ -42,6 +42,9 @@ def test_repo_for_folder_matches_hyphenated_dirs(tmp_path):
     assert skill_usage.repo_for_folder(f'{prefix}-my-repo', root) == 'my-repo'
     assert skill_usage.repo_for_folder(f'{prefix}-my-repo--claude-worktrees-a-b', root) == 'my-repo'
     assert skill_usage.repo_for_folder(f'{prefix}-gone-repo', root) == 'gone-repo'
+    assert skill_usage.repo_for_folder(f'{prefix}-gone-repo--claude-worktrees-a-b', root) == 'gone-repo'
+    elsewhere = folder_for(tmp_path / 'elsewhere/Projects')
+    assert skill_usage.repo_for_folder(f'{elsewhere}-repo-one', root) is None
     assert skill_usage.repo_for_folder(f'{folder_for(tmp_path)}--cache-x', root) is None
     assert skill_usage.repo_for_folder(f'{prefix}-archive-old-repo', root) == 'old-repo'
     # The longest match wins, and a match must end at a hyphen.
