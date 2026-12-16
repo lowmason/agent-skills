@@ -646,6 +646,8 @@ class FlagRow:
     last_counted: str | None
     counted_since_change: int
     described_since_change: int
+    subagent_driven: int = 0
+    prompt_named: int = 0
 
 
 @dataclass(frozen=True)
@@ -690,6 +692,11 @@ def _common_state(sessions: list[Session], skill: str) -> str:
     return max(STATES, key=lambda state: (tally[state], -STATES.index(state)))
 
 
+def _counts_toward_flag(event: Event) -> bool:
+    # A subagent load counts only when its dispatch prompt did not name the skill.
+    return event.kind in ('dispatch', 'read') and (not event.in_subagent or event.prompt_state == 'unnamed')
+
+
 def flag_rows(
     result: ScanResult,
     expectations: Expectations,
@@ -707,13 +714,18 @@ def flag_rows(
                 never.append(NeverListed(repo, skill, _common_state(sessions, skill)))
                 continue
             counted: list[tuple[Session, str]] = []
+            subagent_driven = 0
+            prompt_named = 0
             for session in described:
                 events = [e for e in by_session.get(session.session_id, []) if e.skill == skill]
                 if any(e.kind == 'slash' for e in events):
                     continue
-                uses = [e for e in events if e.kind in ('dispatch', 'read') and not e.in_subagent]
+                uses = [e for e in events if _counts_toward_flag(e)]
                 if uses:
                     counted.append((session, max(e.timestamp for e in uses)))
+                    subagent_driven += all(e.in_subagent for e in uses)
+                elif any(e.kind in ('dispatch', 'read') and e.prompt_state == 'named' for e in events):
+                    prompt_named += 1
             if len(counted) > threshold:
                 continue
             since = changes.get(skill)
@@ -722,6 +734,7 @@ def flag_rows(
                 max((stamp for _, stamp in counted), default=None),
                 sum(1 for s, _ in counted if since is None or s.start[:DATE_LENGTH] >= since),
                 sum(1 for s in described if since is None or s.start[:DATE_LENGTH] >= since),
+                subagent_driven, prompt_named,
             ))
     rows.sort(key=lambda row: (row.repo, row.skill))
     never.sort(key=lambda row: (row.repo, row.skill))
@@ -824,10 +837,10 @@ def _flag_section(
     rows, never = flag_rows(result, expectations, changes, threshold)
     if rows:
         lines += _table(
-            ['repo', 'skill', 'counted sessions', 'described sessions', 'last counted',
-             'counted since change', 'described since change'],
-            [[r.repo, r.skill, r.counted, r.described, r.last_counted or 'never',
-              r.counted_since_change, r.described_since_change] for r in rows],
+            ['repo', 'skill', 'counted sessions', 'subagent-driven sessions', 'prompt-named sessions',
+             'described sessions', 'last counted', 'counted since change', 'described since change'],
+            [[r.repo, r.skill, r.counted, r.subagent_driven, r.prompt_named, r.described,
+              r.last_counted or 'never', r.counted_since_change, r.described_since_change] for r in rows],
         )
     else:
         lines.append('No flags.')

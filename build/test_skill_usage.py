@@ -948,8 +948,9 @@ def make_session(sid, repo='repo-one', start='2026-05-01T00:00:00Z', state='desc
     return skill_usage.Session(sid, repo, start, listing)
 
 
-def make_event(sid, kind='dispatch', skill=SKILL, ts='2026-05-01T10:00:00Z', sub=False, repo='repo-one'):
-    return skill_usage.Event(repo, sid, ts, skill, kind, sub)
+def make_event(sid, kind='dispatch', skill=SKILL, ts='2026-05-01T10:00:00Z', sub=False, repo='repo-one',
+               prompt='main'):
+    return skill_usage.Event(repo, sid, ts, skill, kind, sub, prompt)
 
 
 def make_result(sessions, events):
@@ -976,6 +977,84 @@ def test_flag_counts_only_main_dispatch_and_read_in_described_sessions():
     )
     rows, never = skill_usage.flag_rows(res, one_repo(), {}, threshold=1)
     assert rows == [FlagRow('repo-one', SKILL, 1, 3, '2026-05-01T10:00:00Z', 1, 3)] and never == []
+
+
+def flag_one(events, sessions=None, changes=None, threshold=5):
+    res = make_result(sessions or [make_session('s1')], events)
+    rows, _ = skill_usage.flag_rows(res, one_repo(), changes or {}, threshold=threshold)
+    return rows[0]
+
+
+def test_unnamed_subagent_load_counts_and_is_subagent_driven():
+    row = flag_one([make_event('s1', sub=True, prompt='unnamed', ts='2026-05-02T10:00:00Z')])
+    assert (row.counted, row.subagent_driven, row.prompt_named) == (1, 1, 0)
+    assert row.last_counted == '2026-05-02T10:00:00Z'
+
+
+def test_named_subagent_load_does_not_count_and_is_prompt_named():
+    row = flag_one([make_event('s1', sub=True, prompt='named')])
+    assert (row.counted, row.subagent_driven, row.prompt_named) == (0, 0, 1)
+    assert row.last_counted is None
+
+
+def test_unreadable_subagent_load_neither_counts_nor_is_prompt_named():
+    row = flag_one([make_event('s1', 'read', sub=True, prompt='unreadable')])
+    assert (row.counted, row.subagent_driven, row.prompt_named) == (0, 0, 0)
+
+
+def test_main_and_unnamed_subagent_load_counts_once_and_is_not_subagent_driven():
+    row = flag_one([make_event('s1'), make_event('s1', sub=True, prompt='unnamed')])
+    assert (row.counted, row.subagent_driven, row.prompt_named) == (1, 0, 0)
+
+
+def test_slash_session_skips_an_unnamed_subagent_load():
+    row = flag_one([make_event('s1', 'slash'), make_event('s1', sub=True, prompt='unnamed')])
+    assert (row.counted, row.subagent_driven, row.prompt_named, row.described) == (0, 0, 0, 1)
+    row = flag_one([make_event('s1', 'slash'), make_event('s1', sub=True, prompt='named')])
+    assert (row.counted, row.prompt_named) == (0, 0)
+
+
+def test_session_with_named_and_unnamed_loads_is_counted_and_not_prompt_named():
+    row = flag_one([make_event('s1', sub=True, prompt='named'), make_event('s1', 'read', sub=True, prompt='unnamed')])
+    assert (row.counted, row.subagent_driven, row.prompt_named) == (1, 1, 0)
+
+
+def test_prompt_named_load_in_a_name_only_session_is_not_counted():
+    res = make_result(
+        [make_session('s1', state='name-only'), make_session('s2')],
+        [make_event('s1', sub=True, prompt='named'), make_event('s1', sub=True, prompt='unnamed'),
+         make_event('s2', sub=True, prompt='named')])
+    rows, _ = skill_usage.flag_rows(res, one_repo(), {}, threshold=5)
+    assert (rows[0].counted, rows[0].prompt_named, rows[0].described) == (0, 1, 1)
+
+
+def test_unnamed_subagent_session_counts_in_the_since_change_columns():
+    sessions = [make_session('s1', start='2026-03-01T00:00:00Z'), make_session('s2', start='2026-05-01T00:00:00Z')]
+    row = flag_one(
+        [make_event('s1', sub=True, prompt='unnamed'), make_event('s2', sub=True, prompt='unnamed')],
+        sessions, {SKILL: '2026-04-01'})
+    assert (row.counted, row.counted_since_change, row.described_since_change) == (2, 1, 1)
+
+
+def test_prompt_named_counts_sessions_and_subagent_driven_counts_sessions():
+    sessions = [make_session('s1'), make_session('s2'), make_session('s3'), make_session('s4')]
+    row = flag_one(
+        [make_event('s1', sub=True, prompt='named'), make_event('s2', sub=True, prompt='named'),
+         make_event('s3', sub=True, prompt='unnamed'), make_event('s4', sub=True, prompt='unnamed'),
+         make_event('s4', 'read', sub=True, prompt='unnamed')],
+        sessions)
+    assert (row.counted, row.subagent_driven, row.prompt_named, row.described) == (2, 2, 2, 4)
+
+
+def test_flag_table_shows_the_two_new_columns():
+    result = make_result(
+        [make_session('s1'), make_session('s2')],
+        [make_event('s1', sub=True, prompt='unnamed', ts='2026-05-02T10:00:00Z'),
+         make_event('s2', sub=True, prompt='named')])
+    flags = section(render(result, one_repo(), threshold=1), '## Flags')
+    assert ('| repo | skill | counted sessions | subagent-driven sessions | prompt-named sessions '
+            '| described sessions | last counted | counted since change | described since change |') in flags
+    assert '| repo-one | brainstorming | 1 | 1 | 1 | 2 | 2026-05-02T10:00:00Z | 1 | 2 |' in flags
 
 
 def test_slash_start_then_read_is_not_counted():
@@ -1405,7 +1484,7 @@ def test_threshold_flag_reaches_the_flag_rule(cli):
     assert 'No flags.' in section(cli.out.read_text(encoding='utf-8'), '## Flags')
     skill_usage.main(cli.argv('--threshold', '1'))
     flags = section(cli.out.read_text(encoding='utf-8'), '## Flags')
-    assert 'repo-one | brainstorming | 1 | 1' in flags
+    assert 'repo-one | brainstorming | 1 | 0 | 0 | 1' in flags
 
 
 def test_help_lists_every_flag(capsys):
@@ -1441,7 +1520,7 @@ def test_report_flags_section_lists_flag_and_never_listed_rows():
         result, expecting(**{'repo-one': [SKILL], 'repo-two': [SKILL]}),
         changes={SKILL: '2026-01-01'}, threshold=1)
     flags = section(text, '## Flags')
-    assert 'repo-one | brainstorming | 1 | 1 | 2026-05-01T10:00:00Z | 1 | 1' in flags
+    assert 'repo-one | brainstorming | 1 | 0 | 0 | 1 | 2026-05-01T10:00:00Z | 1 | 1' in flags
     never = section(text, '### Expected but never listed with a description here')
     assert 'repo-two | brainstorming | name-only' in never
     assert 'repo-two' not in flags
