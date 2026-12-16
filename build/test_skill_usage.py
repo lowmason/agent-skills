@@ -1344,6 +1344,9 @@ def test_default_claude_dir_and_projects_root(cli):
     assert home / 'Projects' == cli.root
     assert skill_usage.main(['--map', str(cli.map), '--out', str(cli.out)]) == 0
     assert f'no work-repo sessions found under {cli.root}' in cli.out.read_text(encoding='utf-8')
+    one_session(cli)
+    assert skill_usage.main(['--map', str(cli.map), '--out', str(cli.out)]) == 0
+    assert 'Repos: 1; sessions: 1' in cli.out.read_text(encoding='utf-8')
 
 
 def test_threshold_flag_reaches_the_flag_rule(cli):
@@ -1370,6 +1373,8 @@ def test_report_header_states_the_window():
     assert f'Window: all history, through {TODAY}' in render(result)
     assert f'Window: since 2026-05-01, through {TODAY}' in render(result, since='2026-05-01')
     assert 'Repos: 2; sessions: 2' in render(result)
+    same_repo = make_result([make_session('s1'), make_session('s2')], [])
+    assert 'Repos: 1; sessions: 2' in render(same_repo)
 
 
 def test_report_header_counts_sessions_with_no_listing():
