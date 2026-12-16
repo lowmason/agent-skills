@@ -1479,3 +1479,89 @@ def test_report_states_no_remove_advice():
     text = render(result, one_repo())
     assert text.lower().count('remove') == 1
     assert REMINDER in text
+
+
+EMPTY_FOLDER_NAME = 'repo-one'
+
+
+def empty_main(tmp_path: Path, session_id: str, content: str = '') -> tuple[Path, Path]:
+    # The folder name carries the repo, since an empty file holds no cwd.
+    claude_dir, root = make_tree(tmp_path)
+    path = claude_dir / folder_for(root / EMPTY_FOLDER_NAME) / f'{session_id}.jsonl'
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding='utf-8')
+    return claude_dir, root
+
+
+def test_empty_main_file_is_skipped_and_counted_in_strict_mode(tmp_path):
+    claude_dir, root = empty_main(tmp_path, 'e1')
+    r = skill_usage.scan(claude_dir, root, SKILLS3)
+    assert r.sessions == {} and r.events == [] and r.skipped == [] and r.empty_files == 1
+
+
+def test_blank_lines_only_main_file_is_skipped_and_counted(tmp_path):
+    claude_dir, root = empty_main(tmp_path, 'e1', '\n  \n\t\n')
+    r = skill_usage.scan(claude_dir, root, SKILLS3)
+    assert r.sessions == {} and r.skipped == [] and r.empty_files == 1
+
+
+def test_empty_main_file_is_not_a_lenient_skip(tmp_path):
+    claude_dir, root = empty_main(tmp_path, 'e1')
+    r = skill_usage.scan(claude_dir, root, SKILLS3, lenient=True)
+    assert r.skipped == [] and r.empty_files == 1
+
+
+def test_empty_files_are_judged_before_the_since_filter(tmp_path):
+    claude_dir, root = empty_main(tmp_path, 'e1')
+    r = skill_usage.scan(claude_dir, root, SKILLS3, since='2999-01-01')
+    assert r.empty_files == 1
+
+
+def test_empty_count_is_exact_with_two_empty_files(tmp_path):
+    claude_dir, root = empty_main(tmp_path, 'e1')
+    (claude_dir / folder_for(root / EMPTY_FOLDER_NAME) / 'e2.jsonl').write_text('\n', encoding='utf-8')
+    assert skill_usage.scan(claude_dir, root, SKILLS3).empty_files == 2
+
+
+def test_empty_file_does_not_hide_a_normal_session_beside_it(tmp_path):
+    claude_dir, root = empty_main(tmp_path, 'e1')
+    write_jsonl(claude_dir / 'f1' / 's1.jsonl', [repo_record(root), dispatch('t1', 'writing-plans')])
+    r = skill_usage.scan(claude_dir, root, SKILLS3)
+    assert list(r.sessions) == ['s1'] and len(r.events) == 1 and r.empty_files == 1
+
+
+def test_orphan_subagent_files_of_an_empty_main_are_dropped(tmp_path):
+    claude_dir, root = empty_main(tmp_path, 'e1')
+    sub = claude_dir / folder_for(root / EMPTY_FOLDER_NAME) / 'e1' / 'subagents' / 'agent-a.jsonl'
+    write_jsonl(sub, [dispatch('t1', 'writing-plans')])
+    r = skill_usage.scan(claude_dir, root, SKILLS3)
+    assert r.events == [] and r.sessions == {} and r.empty_files == 1
+
+
+def test_non_empty_main_without_timestamp_still_raises_in_strict_mode(tmp_path):
+    claude_dir, root = place(tmp_path, [{'type': 'user', 'cwd': str(root_of(tmp_path) / 'repo-one')}])
+    with pytest.raises(skill_usage.ScanError, match='no record has a timestamp'):
+        skill_usage.scan(claude_dir, root, SKILLS3)
+
+
+def test_non_empty_main_without_timestamp_is_skipped_in_lenient_mode(tmp_path):
+    claude_dir, root = place(tmp_path, [{'type': 'user', 'cwd': str(root_of(tmp_path) / 'repo-one')}])
+    r = skill_usage.scan(claude_dir, root, SKILLS3, lenient=True)
+    assert r.sessions == {} and r.empty_files == 0
+    assert len(r.skipped) == 1 and 'no record has a timestamp' in r.skipped[0]
+
+
+def test_report_header_states_empty_files_only_when_there_are_some():
+    result = make_result([make_session('s1')], [])
+    assert 'empty transcript files' not in render(result)
+    result.empty_files = 2
+    assert 'empty transcript files skipped: 2' in render(result)
+
+
+def test_main_over_a_tree_with_an_empty_file_exits_zero(cli):
+    one_session(cli)
+    path = cli.claude_dir / folder_for(cli.root / EMPTY_FOLDER_NAME) / 'e1.jsonl'
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text('', encoding='utf-8')
+    assert skill_usage.main(cli.argv()) == 0
+    assert 'empty transcript files skipped: 1' in cli.out.read_text(encoding='utf-8')

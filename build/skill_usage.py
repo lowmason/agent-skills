@@ -377,6 +377,12 @@ class ScanResult:
     skipped: list[str]
     canary: list[str]
     read_stats: dict[str, int]
+    empty_files: int = 0
+
+
+def _is_empty(path: Path) -> bool:
+    with path.open('rb') as handle:
+        return not any(line.strip() for line in handle)
 
 
 def _start(path: Path, skipped: list[str] | None = None) -> str:
@@ -409,6 +415,9 @@ def scan(
         if not mains:
             continue
         main = mains[0]
+        if _is_empty(main.path):
+            result.empty_files += 1
+            continue
         # Only extract_events records line problems, so a bad line is listed once.
         quiet = None if not lenient else []
         try:
@@ -746,6 +755,8 @@ def _header(
         f'- {map_line}',
         f'- Sessions with no skill_listing: {unlisted}',
     ]
+    if result.empty_files:
+        lines.append(f'- empty transcript files skipped: {result.empty_files}')
     if not result.sessions:
         lines.append(f'- no work-repo sessions found under {projects_root}')
     return lines
