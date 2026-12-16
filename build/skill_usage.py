@@ -10,7 +10,7 @@ import re
 import subprocess
 import sys
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from pathlib import Path
 
@@ -22,6 +22,7 @@ SUBAGENTS_DIR = 'subagents'
 WORKFLOWS_DIR = 'workflows'
 AGENT_GLOB = 'agent-*.jsonl'
 KINDS = ('dispatch', 'slash', 'read')
+PROMPT_STATES = ('main', 'unnamed', 'named', 'unreadable')
 STATES = ('described', 'name-only', 'absent', 'unknown')
 BAD_READ_SHARE = 0.01
 LISTING_ATTACHMENT = 'skill_listing'
@@ -164,6 +165,7 @@ class Event:
     skill: str
     kind: str
     in_subagent: bool
+    prompt_state: str = 'main'
 
 
 def _skill_of_read(file_path: str, skills: frozenset[str]) -> str | None:
@@ -197,6 +199,33 @@ def _user_text(record: dict) -> str:
     )
 
 
+def names_skill(prompt: str, skill: str) -> bool:
+    pattern = rf'(?<![\w-]){re.escape(skill)}(?![\w-])'
+    return re.search(pattern, prompt, re.IGNORECASE) is not None
+
+
+def named_skills(
+    path: Path,
+    skills: frozenset[str],
+    skipped: list[str] | None = None,
+) -> frozenset[str] | None:
+    for where, record in _read_records(path, skipped):
+        if record.get('type') != 'user' or record.get('isMeta') is True:
+            continue
+        text = _user_text(record)
+        if text:
+            return frozenset(skill for skill in skills if names_skill(text, skill))
+        return _unreadable_prompt(where, skipped)
+    return _unreadable_prompt(f'{path}:1', skipped)
+
+
+def _unreadable_prompt(where: str, skipped: list[str] | None) -> None:
+    problem = f'{where}: subagent file has no readable first user message'
+    if skipped is None:
+        raise ScanError(problem)
+    skipped.append(problem)
+
+
 def extract_events(
     sf: SessionFile,
     skills: frozenset[str],
@@ -228,7 +257,16 @@ def extract_events(
             if skipped is None:
                 raise ScanError(problem)
             skipped.append(problem)
+    if sf.in_subagent and events:
+        named = named_skills(sf.path, skills, None if skipped is None else [])
+        events = [replace(event, prompt_state=_prompt_state(named, event.skill)) for event in events]
     return events
+
+
+def _prompt_state(named: frozenset[str] | None, skill: str) -> str:
+    if named is None:
+        return 'unreadable'
+    return 'named' if skill in named else 'unnamed'
 
 
 def _record_events(
@@ -240,7 +278,9 @@ def _record_events(
     seen_slash_uuids: set[str],
     read_stats: collections.Counter | None,
 ) -> list[Event]:
-    in_subagent = sf.in_subagent or record.get('isSidechain') is True
+    sidechain = record.get('isSidechain') is True
+    in_subagent = sf.in_subagent or sidechain
+    prompt_state = 'unreadable' if sidechain and not sf.in_subagent else 'main'
     found: list[tuple[str, str]] = []
     record_type = record.get('type')
     if record_type == 'assistant':
@@ -282,7 +322,7 @@ def _record_events(
     timestamp = record.get('timestamp')
     if not isinstance(timestamp, str):
         raise ScanError(f'{where}: event record without timestamp')
-    return [Event(sf.repo, sf.session_id, timestamp, name, kind, in_subagent) for kind, name in found]
+    return [Event(sf.repo, sf.session_id, timestamp, name, kind, in_subagent, prompt_state) for kind, name in found]
 
 
 def _read_records(path: Path, skipped: list[str] | None = None):

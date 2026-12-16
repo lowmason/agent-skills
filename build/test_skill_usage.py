@@ -342,7 +342,7 @@ def test_same_read_on_two_lines_counts_once(tmp_path):
 
 
 def test_subagent_file_marks_subagent(tmp_path):
-    sf = session_file(tmp_path, [dispatch('t1', 'writing-plans')], in_subagent=True)
+    sf = session_file(tmp_path, [record('user', 'u-p', 'do the work'), dispatch('t1', 'writing-plans')], in_subagent=True)
     assert [e.in_subagent for e in skill_usage.extract_events(sf, SKILLS)] == [True]
 
 
@@ -564,7 +564,7 @@ def test_canary_is_satisfied_by_any_event_kind(tmp_path):
 
 def test_canary_counts_subagent_events(tmp_path):
     claude_dir, root = place(tmp_path, [repo_record(root_of(tmp_path)), invoked('writing-plans')])
-    write_jsonl(claude_dir / 'f1/s1/subagents/agent-a.jsonl', [dispatch('t1', 'writing-plans')])
+    write_jsonl(claude_dir / 'f1/s1/subagents/agent-a.jsonl', [record('user', 'u-p', 'do the work'), dispatch('t1', 'writing-plans')])
     r = skill_usage.scan(claude_dir, root, SKILLS3)
     assert [e.in_subagent for e in r.events] == [True] and r.canary == []
 
@@ -1612,3 +1612,123 @@ def test_main_over_a_tree_with_an_empty_file_exits_zero(cli):
     path.write_text('', encoding='utf-8')
     assert skill_usage.main(cli.argv()) == 0
     assert 'empty transcript files skipped: 1' in cli.out.read_text(encoding='utf-8')
+
+
+def subagent_file(tmp_path: Path, prompt_record, events: list) -> skill_usage.SessionFile:
+    records = events if prompt_record is None else [prompt_record, *events]
+    path = tmp_path / 'subagents' / 'agent-1.jsonl'
+    write_jsonl(path, records)
+    return skill_usage.SessionFile(path, SESSION, 'repo-one', True)
+
+
+def prompt_record(content, **extra) -> dict:
+    return record('user', 'u-prompt', content) | extra
+
+
+def test_main_session_events_have_the_main_prompt_state(tmp_path):
+    sf = session_file(tmp_path, [dispatch('t1', 'brainstorming')])
+    assert [e.prompt_state for e in skill_usage.extract_events(sf, SKILLS)] == ['main']
+
+
+def test_subagent_event_is_unnamed_when_the_prompt_does_not_name_the_skill(tmp_path):
+    sf = subagent_file(tmp_path, prompt_record('do the work'), [dispatch('t1', 'brainstorming')])
+    assert [e.prompt_state for e in skill_usage.extract_events(sf, SKILLS)] == ['unnamed']
+
+
+def test_subagent_event_is_named_when_the_prompt_names_the_skill(tmp_path):
+    sf = subagent_file(tmp_path, prompt_record('use brainstorming'), [dispatch('t1', 'brainstorming')])
+    assert [e.prompt_state for e in skill_usage.extract_events(sf, SKILLS)] == ['named']
+
+
+def test_prompt_naming_another_skill_leaves_this_one_unnamed(tmp_path):
+    sf = subagent_file(tmp_path, prompt_record('use writing-plans'), [dispatch('t1', 'brainstorming')])
+    assert [e.prompt_state for e in skill_usage.extract_events(sf, SKILLS)] == ['unnamed']
+
+
+@pytest.mark.parametrize('prompt, named', [
+    ('use brainstorming first', True),
+    ('brainstorming', True),
+    ('(brainstorming)', True),
+    ('Brainstorming.', True),
+    ('BRAINSTORMING', True),
+    ('brainstorming-notes', False),
+    ('pre-brainstorming', False),
+    ('brainstorming2', False),
+    ('xbrainstorming', False),
+    ('brainstorming_x', False),
+])
+def test_prompt_boundary(tmp_path, prompt, named):
+    sf = subagent_file(tmp_path, prompt_record(prompt), [dispatch('t1', 'brainstorming')])
+    expected = 'named' if named else 'unnamed'
+    assert [e.prompt_state for e in skill_usage.extract_events(sf, SKILLS)] == [expected]
+
+
+def test_prompt_skips_a_meta_record(tmp_path):
+    sf = subagent_file(tmp_path, prompt_record('use brainstorming', isMeta=True), [
+        prompt_record('do the work'), dispatch('t1', 'brainstorming'),
+    ])
+    assert [e.prompt_state for e in skill_usage.extract_events(sf, SKILLS)] == ['unnamed']
+
+
+def test_prompt_with_meta_false_is_the_prompt(tmp_path):
+    sf = subagent_file(tmp_path, prompt_record('use brainstorming', isMeta=False), [dispatch('t1', 'brainstorming')])
+    assert [e.prompt_state for e in skill_usage.extract_events(sf, SKILLS)] == ['named']
+
+
+def test_prompt_reads_text_blocks(tmp_path):
+    blocks = [{'type': 'text', 'text': 'intro'}, {'type': 'text', 'text': 'use brainstorming'}]
+    sf = subagent_file(tmp_path, prompt_record(blocks), [dispatch('t1', 'brainstorming')])
+    assert [e.prompt_state for e in skill_usage.extract_events(sf, SKILLS)] == ['named']
+
+
+def result_prompt():
+    return prompt_record([{'type': 'tool_result', 'tool_use_id': 'x', 'content': 'ok'}])
+
+
+@pytest.mark.parametrize('first', [result_prompt(), None])
+def test_unreadable_prompt_raises_with_file_and_line(tmp_path, first):
+    sf = subagent_file(tmp_path, first, [dispatch('t1', 'brainstorming')])
+    with pytest.raises(skill_usage.ScanError, match=r'agent-1\.jsonl:1: subagent file has no readable first user message'):
+        skill_usage.extract_events(sf, SKILLS)
+
+
+def test_unreadable_prompt_names_the_record_line(tmp_path):
+    sf = subagent_file(tmp_path, prompt_record('x', isMeta=True), [result_prompt(), dispatch('t1', 'brainstorming')])
+    with pytest.raises(skill_usage.ScanError, match=r'agent-1\.jsonl:2: subagent file has no readable'):
+        skill_usage.extract_events(sf, SKILLS)
+
+
+def test_unreadable_prompt_under_lenient_is_marked_and_recorded(tmp_path):
+    sf = subagent_file(tmp_path, result_prompt(), [dispatch('t1', 'brainstorming')])
+    evs = skill_usage.extract_events(sf, SKILLS, skipped=[])
+    assert [e.prompt_state for e in evs] == ['unreadable']
+    skipped = []
+    assert skill_usage.named_skills(sf.path, SKILLS, skipped) is None
+    assert len(skipped) == 1 and 'agent-1.jsonl:1: subagent file has no readable first user message' in skipped[0]
+
+
+def test_file_with_no_events_needs_no_prompt(tmp_path):
+    sf = subagent_file(tmp_path, result_prompt(), [])
+    assert skill_usage.extract_events(sf, SKILLS) == []
+
+
+def test_sidechain_record_in_a_main_file_is_unreadable(tmp_path):
+    flagged = dispatch('t1', 'writing-plans') | {'isSidechain': True}
+    sf = session_file(tmp_path, [flagged, dispatch('t2', 'brainstorming')])
+    states = {e.skill: e.prompt_state for e in skill_usage.extract_events(sf, SKILLS)}
+    assert states == {'writing-plans': 'unreadable', 'brainstorming': 'main'}
+
+
+def test_bad_line_before_the_prompt_is_listed_once_under_lenient(tmp_path):
+    path = tmp_path / 'subagents' / 'agent-1.jsonl'
+    path.parent.mkdir()
+    path.write_text(
+        '{not json\n' + json.dumps(prompt_record('use brainstorming')) + '\n'
+        + json.dumps(dispatch('t1', 'brainstorming')) + '\n',
+        encoding='utf-8',
+    )
+    sf = skill_usage.SessionFile(path, SESSION, 'repo-one', True)
+    skipped = []
+    evs = skill_usage.extract_events(sf, SKILLS, skipped=skipped)
+    assert [e.prompt_state for e in evs] == ['named']
+    assert len(skipped) == 1 and f'{path}:1' in skipped[0]
