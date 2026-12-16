@@ -81,6 +81,31 @@ def test_find_sessions_uses_cwd_then_folder_and_parents_subagents(tmp_path):
     assert paths == sorted(paths)
 
 
+def test_find_sessions_reads_workflow_agent_files(tmp_path):
+    claude_dir, root = make_tree(tmp_path)
+    folder_one = claude_dir / 'folder-one'
+    write_jsonl(folder_one / 'sid-1.jsonl', [{'cwd': str(root / 'repo-one/src')}])
+    write_jsonl(folder_one / 'sid-1/subagents/workflows/wf-1/agent-a.jsonl', [{'type': 'x'}])
+    found = {(s.path.name, s.session_id, s.repo, s.in_subagent)
+             for s in skill_usage.find_sessions(claude_dir, root)}
+    assert found == {
+        ('sid-1.jsonl', 'sid-1', 'repo-one', False),
+        ('agent-a.jsonl', 'sid-1', 'repo-one', True),
+    }
+
+
+def test_find_sessions_ignores_workflow_files_that_are_not_agents(tmp_path):
+    claude_dir, root = make_tree(tmp_path)
+    folder_one = claude_dir / 'folder-one'
+    write_jsonl(folder_one / 'sid-1.jsonl', [{'cwd': str(root / 'repo-one/src')}])
+    workflow = folder_one / 'sid-1/subagents/workflows/wf-1'
+    write_jsonl(workflow / 'journal.jsonl', [{'type': 'x'}])
+    write_jsonl(workflow / 'notes.jsonl', [{'type': 'x'}])
+    write_jsonl(workflow / 'deeper/more/agent-b.jsonl', [{'type': 'x'}])
+    names = {s.path.name for s in skill_usage.find_sessions(claude_dir, root)}
+    assert names == {'sid-1.jsonl'}
+
+
 def test_find_sessions_excludes(tmp_path):
     claude_dir, root = make_tree(tmp_path)
     write_jsonl(claude_dir / 'f1/a.jsonl', [{'cwd': str(tmp_path / '.cache/scratch')}])

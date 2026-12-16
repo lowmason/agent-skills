@@ -19,6 +19,8 @@ ARCHIVE_DIR = 'archive'
 WORKTREE_MARKER = '--claude-worktrees-'
 ARCHIVE_PREFIX = f'{ARCHIVE_DIR}-'
 SUBAGENTS_DIR = 'subagents'
+WORKFLOWS_DIR = 'workflows'
+AGENT_GLOB = 'agent-*.jsonl'
 KINDS = ('dispatch', 'slash', 'read')
 STATES = ('described', 'name-only', 'absent', 'unknown')
 BAD_READ_SHARE = 0.01
@@ -136,6 +138,10 @@ def find_sessions(
         candidates = [(path, path.stem, False) for path in folder.glob('*.jsonl')]
         for subdir in folder.glob(f'*/{SUBAGENTS_DIR}'):
             candidates += [(path, subdir.parent.name, True) for path in subdir.glob('*.jsonl')]
+        candidates += [
+            (path, path.parents[3].name, True)
+            for path in folder.glob(f'*/{SUBAGENTS_DIR}/{WORKFLOWS_DIR}/*/{AGENT_GLOB}')
+        ]
         repos: dict[str, str | None] = {}
         for path, session_id, in_subagent in candidates:
             if session_id not in repos:
