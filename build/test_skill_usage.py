@@ -276,3 +276,50 @@ def test_lenient_skips_and_records(tmp_path):
     evs = skill_usage.extract_events(sf, SKILLS, skipped=skipped)
     assert sorted(e.skill for e in evs) == ['brainstorming', 'writing-plans']
     assert len(skipped) == 1 and f'{path}:2' in skipped[0]
+
+
+def test_slash_in_text_blocks_counts(tmp_path):
+    blocks = [{'type': 'text', 'text': 'intro'}, {'type': 'text', 'text': command_text('/writing-plans')}]
+    sf = session_file(tmp_path, [record('user', 's1', blocks)])
+    evs = skill_usage.extract_events(sf, SKILLS)
+    assert [(e.kind, e.skill) for e in evs] == [('slash', 'writing-plans')]
+
+
+def test_same_slash_uuid_on_two_lines_counts_once(tmp_path):
+    sf = session_file(tmp_path, [slash('s1', command_text('/brainstorming')), slash('s1', command_text('/brainstorming'))])
+    assert len(skill_usage.extract_events(sf, SKILLS)) == 1
+
+
+def test_same_read_on_two_lines_counts_once(tmp_path):
+    path = f'{USER_HOME}/.claude/skills/brainstorming/SKILL.md'
+    sf = session_file(tmp_path, [read('t1', path), read('t1', path)])
+    stats = Counter()
+    assert len(skill_usage.extract_events(sf, SKILLS, read_stats=stats)) == 1
+    assert stats == Counter(reads=1)
+
+
+def test_subagent_file_marks_subagent(tmp_path):
+    sf = session_file(tmp_path, [dispatch('t1', 'writing-plans')], in_subagent=True)
+    assert [e.in_subagent for e in skill_usage.extract_events(sf, SKILLS)] == [True]
+
+
+def test_other_tool_names_and_other_skill_paths_are_ignored(tmp_path):
+    other = record('assistant', 'u-b', [tool_use('tb', 'Bash', {'skill': 'writing-plans'})])
+    sf = session_file(tmp_path, [
+        other,
+        read('t1', f'{USER_HOME}/.claude/skills/not-a-skill/SKILL.md'),
+        read('t2', f'{USER_HOME}/notes/brainstorming/SKILL.md'),
+    ])
+    assert skill_usage.extract_events(sf, SKILLS) == []
+
+
+def test_event_record_without_timestamp_is_a_problem(tmp_path):
+    undated = dispatch('t1', 'writing-plans')
+    del undated['timestamp']
+    sf = session_file(tmp_path, [undated])
+    with pytest.raises(skill_usage.ScanError) as caught:
+        skill_usage.extract_events(sf, SKILLS)
+    assert f'{sf.path}:1' in str(caught.value)
+    skipped = []
+    assert skill_usage.extract_events(sf, SKILLS, skipped=skipped) == []
+    assert len(skipped) == 1
