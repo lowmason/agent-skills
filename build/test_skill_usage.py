@@ -1062,13 +1062,14 @@ def test_slash_inside_a_subagent_skips_the_session_for_every_column():
 
 def test_flag_table_shows_the_two_new_columns():
     result = make_result(
-        [make_session('s1'), make_session('s2')],
+        [make_session('s1'), make_session('s2'), make_session('s3'), make_session('s4')],
         [make_event('s1', sub=True, prompt='unnamed', ts='2026-05-02T10:00:00Z'),
-         make_event('s2', sub=True, prompt='named')])
-    flags = section(render(result, one_repo(), threshold=1), '## Flags')
+         make_event('s2', sub=True, prompt='unnamed'), make_event('s3', sub=True, prompt='named'),
+         make_event('s4')])
+    flags = section(render(result, one_repo(), threshold=3), '## Flags')
     assert ('| repo | skill | counted sessions | subagent-driven sessions | prompt-named sessions '
             '| described sessions | last counted | counted since change | described since change |') in flags
-    assert '| repo-one | brainstorming | 1 | 1 | 1 | 2 | 2026-05-02T10:00:00Z | 1 | 2 |' in flags
+    assert '| repo-one | brainstorming | 3 | 2 | 1 | 4 | 2026-05-02T10:00:00Z | 3 | 4 |' in flags
 
 
 def test_slash_start_then_read_is_not_counted():
