@@ -1,0 +1,36 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 474e629..66383a6 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -95,6 +95,10 @@ cd build && uv run --with pytest --with pyyaml python -m pytest -q test_commit_l
+ # .github/workflows/skill-scan.yml runs it weekly and on dispatch, not on a PR. It is not a commit lint, so no commit or clone downloads it
+ bash build/skill_scan.sh
+ 
++# Skill usage scan (on demand; not a commit lint or a CI job): counts each personal skill's use per work repo from
++# ~/.claude/projects/ transcripts, flags expected skills that seldom load, and writes its report outside the repo
++uv run python build/skill_usage.py [--since YYYY-MM-DD] [--map PATH] [--out PATH]
++
+ # Claude Code guide drift detector (build/cc_guide/): suite cc_guide; lint, run before committing a change to the guide, to
+ # build/cc_guide/ or to a file carrying a citation (its STALE lines never fail it); check, which fetches the docs and
+ # reports the distance to the reference release, the 30-day move cap, triage due, ADVANCES waiting and guard probes due
+diff --git a/build/CLAUDE.md b/build/CLAUDE.md
+index 793ede6..66f2325 100644
+--- a/build/CLAUDE.md
++++ b/build/CLAUDE.md
+@@ -54,6 +54,16 @@ so for such a bump, first move the freeze date with `versions.py bump`. Its stat
+ only a small part of malicious skills (the project's own figure is about 8% of a held-out set), so a
+ clean run is not a safety proof.
+ 
++`skill_usage.py` counts how often each personal skill was used in each work
++repo, from the transcripts under `~/.claude/projects/`, and flags a skill that
++the owner expects in a repo but that seldom loads there (plan
++130). It reads the owner's home directory, so it is not
++a commit lint and not a CI job. The expected map
++(`~/.config/agent-skills/skill-usage.toml`) and the report
++(`~/.local/state/agent-skills/skill-usage/`) name work repos, so both stay
++outside every repo. Its tests build invented transcripts under `tmp_path` and
++`fixtures/skill_usage/`. A zero count is not a signal to remove a skill.
++
+ `check_links.py` is a commit lint: it fails on a relative Markdown link under
+ `../skills/` whose target is missing, resolving each link from its own file's
+ directory, so a move into `references/` cannot leave a stale link behind.
