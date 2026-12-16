@@ -1,6 +1,9 @@
 '''Tests for build/skill_usage.py: the personal-skill usage scan.'''
 import json
+from collections import Counter
 from pathlib import Path
+
+import pytest
 
 import skill_usage
 
@@ -108,3 +111,168 @@ def test_personal_skills(tmp_path):
     (tmp_path / 'c').mkdir()
     (tmp_path / 'file.txt').write_text('x', encoding='utf-8')
     assert skill_usage.personal_skills(tmp_path) == frozenset({'a', 'b'})
+
+
+SKILLS = frozenset({'writing-plans', 'brainstorming'})
+STAMP = '2026-01-02T03:04:05.000Z'
+SESSION = 'sid-1'
+PLUGIN_READ = f'{USER_HOME}/.claude/plugins/cache/mp/superpowers/6.0.3/skills/brainstorming/SKILL.md'
+
+
+def record(kind: str, uuid: str, content, ts: str = STAMP) -> dict:
+    return {
+        'type': kind,
+        'uuid': uuid,
+        'sessionId': SESSION,
+        'timestamp': ts,
+        'cwd': f'{USER_HOME}/Projects/repo-one',
+        'message': {'content': content},
+    }
+
+
+def tool_use(tid: str, name: str, tool_input: dict) -> dict:
+    return {'type': 'tool_use', 'id': tid, 'name': name, 'input': tool_input}
+
+
+def dispatch(tid: str, skill: str, ts: str = STAMP) -> dict:
+    return record('assistant', f'u-{tid}', [tool_use(tid, 'Skill', {'skill': skill})], ts)
+
+
+def read(tid: str, path: str, ts: str = STAMP) -> dict:
+    return record('assistant', f'u-{tid}', [tool_use(tid, 'Read', {'file_path': path})], ts)
+
+
+def slash(uuid: str, text: str, ts: str = STAMP) -> dict:
+    return record('user', uuid, text, ts)
+
+
+def session_file(tmp_path: Path, records: list, in_subagent: bool = False) -> skill_usage.SessionFile:
+    path = tmp_path / f'{SESSION}.jsonl'
+    write_jsonl(path, records)
+    return skill_usage.SessionFile(path, SESSION, 'repo-one', in_subagent)
+
+
+def command_text(name: str) -> str:
+    return f'<command-name>{name}</command-name>'
+
+
+def test_each_kind_is_extracted(tmp_path):
+    sf = session_file(tmp_path, [
+        dispatch('t1', 'writing-plans'),
+        slash('s1', command_text('/brainstorming')),
+        read('t2', f'{USER_HOME}/.claude/skills/brainstorming/references/x.md'),
+    ])
+    evs = skill_usage.extract_events(sf, SKILLS)
+    assert sorted((e.kind, e.skill) for e in evs) == [
+        ('dispatch', 'writing-plans'), ('read', 'brainstorming'), ('slash', 'brainstorming'),
+    ]
+    assert {(e.repo, e.session_id, e.timestamp, e.in_subagent) for e in evs} == {
+        ('repo-one', SESSION, STAMP, False),
+    }
+    assert skill_usage.KINDS == ('dispatch', 'slash', 'read')
+
+
+def test_install_and_checkout_paths_all_count(tmp_path):
+    paths = [
+        f'{USER_HOME}/.agents/skills/brainstorming/SKILL.md',
+        f'{USER_HOME}/.gemini/config/skills/brainstorming/SKILL.md',
+        f'{USER_HOME}/Projects/x/.claude/worktrees/w/skills/brainstorming/SKILL.md',
+    ]
+    sf = session_file(tmp_path, [read(f't{n}', path) for n, path in enumerate(paths)])
+    evs = skill_usage.extract_events(sf, SKILLS)
+    assert [(e.kind, e.skill) for e in evs] == [('read', 'brainstorming')] * 3
+
+
+def test_read_under_plugin_cache_is_not_counted(tmp_path):
+    sf = session_file(tmp_path, [read('t1', PLUGIN_READ)])
+    assert skill_usage.extract_events(sf, SKILLS) == []
+
+
+def test_same_tool_use_on_two_lines_counts_once(tmp_path):
+    sf = session_file(tmp_path, [dispatch('t1', 'writing-plans'), dispatch('t1', 'writing-plans')])
+    assert len(skill_usage.extract_events(sf, SKILLS)) == 1
+
+
+def test_dropped_names(tmp_path):
+    sf = session_file(tmp_path, [
+        dispatch('t1', 'plugin:brainstorming'),
+        dispatch('t2', 'not-a-skill'),
+        slash('s1', command_text('/clear')),
+        slash('s2', command_text('/deferred')),
+    ])
+    assert skill_usage.extract_events(sf, SKILLS) == []
+
+
+def test_bare_command_name_counts(tmp_path):
+    sf = session_file(tmp_path, [slash('s1', command_text('brainstorming'))])
+    evs = skill_usage.extract_events(sf, SKILLS)
+    assert [(e.kind, e.skill) for e in evs] == [('slash', 'brainstorming')]
+
+
+def test_sidechain_flag_marks_subagent(tmp_path):
+    flagged = dispatch('t1', 'writing-plans') | {'isSidechain': True}
+    sf = session_file(tmp_path, [flagged, dispatch('t2', 'brainstorming')])
+    evs = skill_usage.extract_events(sf, SKILLS)
+    assert {e.skill: e.in_subagent for e in evs} == {'writing-plans': True, 'brainstorming': False}
+
+
+def test_unknown_record_and_attachment_types_are_ignored(tmp_path):
+    sf = session_file(tmp_path, [
+        {'type': 'zzz-new'},
+        {'type': 'attachment', 'attachment': {'type': 'zzz'}, 'timestamp': STAMP},
+    ])
+    assert skill_usage.extract_events(sf, SKILLS) == []
+
+
+DISPATCH_WITHOUT_SKILL_INPUT = record('assistant', 'u-x', [tool_use('tx', 'Skill', {})])
+
+
+@pytest.mark.parametrize('line, reason', [
+    ('{not json', 'invalid JSON'),
+    ('[1, 2]', 'not a JSON object'),
+    (json.dumps(DISPATCH_WITHOUT_SKILL_INPUT), 'Skill tool_use without input.skill'),
+])
+def test_unknown_shape_raises_with_file_and_line(tmp_path, line, reason):
+    path = tmp_path / f'{SESSION}.jsonl'
+    path.write_text(json.dumps(dispatch('t1', 'writing-plans')) + '\n' + line + '\n', encoding='utf-8')
+    sf = skill_usage.SessionFile(path, SESSION, 'repo-one', False)
+    with pytest.raises(skill_usage.ScanError) as caught:
+        skill_usage.extract_events(sf, SKILLS)
+    assert f'{path}:2' in str(caught.value)
+    assert reason in str(caught.value)
+
+
+def test_undecodable_line_raises_with_file_and_line(tmp_path):
+    path = tmp_path / f'{SESSION}.jsonl'
+    good = json.dumps(dispatch('t1', 'writing-plans')).encode('utf-8')
+    path.write_bytes(good + b'\n' + b'\xff\xfe{}\n')
+    sf = skill_usage.SessionFile(path, SESSION, 'repo-one', False)
+    with pytest.raises(skill_usage.ScanError) as caught:
+        skill_usage.extract_events(sf, SKILLS)
+    assert f'{path}:2' in str(caught.value)
+
+
+def test_read_without_file_path_is_tallied_not_raised(tmp_path):
+    good_path = f'{USER_HOME}/.claude/skills/brainstorming/SKILL.md'
+    sf = session_file(tmp_path, [
+        record('assistant', 'u-a', [tool_use('ta', 'Read', {})]),
+        record('assistant', 'u-b', [tool_use('tb', 'Read', {'file_path': 3})]),
+        read('tc', good_path),
+    ])
+    stats = Counter()
+    evs = skill_usage.extract_events(sf, SKILLS, read_stats=stats)
+    assert len(evs) == 1 and stats == Counter(reads=3, bad_reads=2)
+
+
+def test_lenient_skips_and_records(tmp_path):
+    path = tmp_path / f'{SESSION}.jsonl'
+    path.write_text(
+        json.dumps(dispatch('t1', 'writing-plans')) + '\n{not json\n'
+        + json.dumps(dispatch('t2', 'brainstorming')) + '\n',
+        encoding='utf-8',
+    )
+    sf = skill_usage.SessionFile(path, SESSION, 'repo-one', False)
+    skipped = []
+    evs = skill_usage.extract_events(sf, SKILLS, skipped=skipped)
+    assert sorted(e.skill for e in evs) == ['brainstorming', 'writing-plans']
+    assert len(skipped) == 1 and f'{path}:2' in skipped[0]

@@ -1,7 +1,9 @@
 '''Scan Claude Code transcripts for personal-skill usage: build/skill_usage.py.
 
-This unit locates the transcript files of work repos and maps each one to its repo.
+This unit locates the transcript files of work repos and maps each one to its repo,
+then extracts the skill usage events from each file.
 '''
+import collections
 import json
 import re
 from dataclasses import dataclass
@@ -12,6 +14,12 @@ ARCHIVE_DIR = 'archive'
 WORKTREE_MARKER = '--claude-worktrees-'
 ARCHIVE_PREFIX = f'{ARCHIVE_DIR}-'
 SUBAGENTS_DIR = 'subagents'
+KINDS = ('dispatch', 'slash', 'read')
+SKILL_TOOL = 'Skill'
+READ_TOOL = 'Read'
+SKILLS_PART = 'skills'
+PLUGIN_PARTS = ('.claude', 'plugins')
+COMMAND_PATTERN = re.compile(r'<command-name>/?([^<>]+)</command-name>')
 
 
 class ScanError(Exception):
@@ -120,3 +128,132 @@ def find_sessions(
                 continue
             sessions.append(SessionFile(path, session_id, repo, in_subagent))
     return sorted(sessions, key=lambda session: session.path)
+
+
+@dataclass(frozen=True)
+class Event:
+    repo: str
+    session_id: str
+    timestamp: str
+    skill: str
+    kind: str
+    in_subagent: bool
+
+
+def _skill_of_read(file_path: str, skills: frozenset[str]) -> str | None:
+    parts = Path(file_path).parts
+    if any(parts[i:i + 2] == PLUGIN_PARTS for i in range(len(parts))):
+        return None
+    for i in range(len(parts) - 2):
+        if parts[i] == SKILLS_PART and parts[i + 1] in skills:
+            return parts[i + 1]
+    return None
+
+
+def _blocks(record: dict) -> list[dict]:
+    message = record.get('message')
+    content = message.get('content') if isinstance(message, dict) else None
+    if not isinstance(content, list):
+        return []
+    return [block for block in content if isinstance(block, dict)]
+
+
+def _user_text(record: dict) -> str:
+    message = record.get('message')
+    content = message.get('content') if isinstance(message, dict) else None
+    if isinstance(content, str):
+        return content
+    if not isinstance(content, list):
+        return ''
+    return '\n'.join(
+        block['text'] for block in content
+        if isinstance(block, dict) and block.get('type') == 'text' and isinstance(block.get('text'), str)
+    )
+
+
+def extract_events(
+    sf: SessionFile,
+    skills: frozenset[str],
+    skipped: list[str] | None = None,
+    read_stats: collections.Counter | None = None,
+) -> list[Event]:
+    events: list[Event] = []
+    seen_tool_ids: set[str] = set()
+    seen_slash_uuids: set[str] = set()
+    with sf.path.open('rb') as handle:
+        for lineno, raw in enumerate(handle, start=1):
+            where = f'{sf.path}:{lineno}'
+            try:
+                record = json.loads(raw.decode('utf-8'))
+            except UnicodeDecodeError:
+                problem = f'{where}: invalid UTF-8'
+            except ValueError:
+                problem = f'{where}: invalid JSON'
+            else:
+                problem = None if isinstance(record, dict) else f'{where}: not a JSON object'
+            if problem is None:
+                try:
+                    events += _record_events(
+                        record, sf, skills, where, seen_tool_ids, seen_slash_uuids, read_stats,
+                    )
+                    continue
+                except ScanError as error:
+                    problem = str(error)
+            if skipped is None:
+                raise ScanError(problem)
+            skipped.append(problem)
+    return events
+
+
+def _record_events(
+    record: dict,
+    sf: SessionFile,
+    skills: frozenset[str],
+    where: str,
+    seen_tool_ids: set[str],
+    seen_slash_uuids: set[str],
+    read_stats: collections.Counter | None,
+) -> list[Event]:
+    in_subagent = sf.in_subagent or record.get('isSidechain') is True
+    found: list[tuple[str, str]] = []
+    record_type = record.get('type')
+    if record_type == 'assistant':
+        for block in _blocks(record):
+            if block.get('type') != 'tool_use' or block.get('name') not in (SKILL_TOOL, READ_TOOL):
+                continue
+            tool_id = block.get('id')
+            if isinstance(tool_id, str):
+                if tool_id in seen_tool_ids:
+                    continue
+                seen_tool_ids.add(tool_id)
+            tool_input = block.get('input')
+            tool_input = tool_input if isinstance(tool_input, dict) else {}
+            if block['name'] == SKILL_TOOL:
+                name = tool_input.get('skill')
+                if not isinstance(name, str):
+                    raise ScanError(f'{where}: Skill tool_use without input.skill')
+                found.append(('dispatch', name))
+                continue
+            if read_stats is not None:
+                read_stats['reads'] += 1
+            file_path = tool_input.get('file_path')
+            if not isinstance(file_path, str):
+                if read_stats is not None:
+                    read_stats['bad_reads'] += 1
+                continue
+            name = _skill_of_read(file_path, skills)
+            if name is not None:
+                found.append(('read', name))
+    elif record_type == 'user':
+        uuid = record.get('uuid')
+        if not (isinstance(uuid, str) and uuid in seen_slash_uuids):
+            found += [('slash', match.strip()) for match in COMMAND_PATTERN.findall(_user_text(record))]
+            if isinstance(uuid, str):
+                seen_slash_uuids.add(uuid)
+    found = [(kind, name) for kind, name in found if name in skills]
+    if not found:
+        return []
+    timestamp = record.get('timestamp')
+    if not isinstance(timestamp, str):
+        raise ScanError(f'{where}: event record without timestamp')
+    return [Event(sf.repo, sf.session_id, timestamp, name, kind, in_subagent) for kind, name in found]
