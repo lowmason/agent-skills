@@ -6,6 +6,8 @@ then extracts the skill usage events from each file.
 import collections
 import json
 import re
+import subprocess
+import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -26,6 +28,12 @@ SKILL_TOOL = 'Skill'
 READ_TOOL = 'Read'
 SKILLS_PART = 'skills'
 PLUGIN_PARTS = ('.claude', 'plugins')
+MAP_KEYS = ('exclude', 'aliases', 'groups')
+GROUP_KEYS = ('repos', 'expect')
+FRONTMATTER_FENCE = '---'
+DESCRIPTION_KEY = 'description:'
+BLOCK_INDICATORS = frozenset({'>', '|'})
+COMMIT_LINE = re.compile(r'^([0-9a-f]{40}) (\d{4}-\d{2}-\d{2})$')
 COMMAND_PATTERN = re.compile(r'<command-name>/?([^<>]+)</command-name>')
 
 
@@ -432,3 +440,131 @@ def scan(
             raise ScanError(message)
         result.skipped.append(message)
     return result
+
+
+@dataclass(frozen=True)
+class Expectations:
+    exclude: frozenset[str]
+    aliases: dict[str, str]
+    expected: dict[str, frozenset[str]]
+
+
+def _string_list(value: object, where: str) -> list[str]:
+    if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+        raise ScanError(f'{where} must be a list of strings')
+    return value
+
+
+def load_expectations(path: Path, skills: frozenset[str]) -> Expectations | None:
+    if not path.exists():
+        return None
+    try:
+        with path.open('rb') as handle:
+            data = tomllib.load(handle)
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError) as error:
+        raise ScanError(f'{path}: not a valid TOML file: {error}') from error
+    for key in data:
+        if key not in MAP_KEYS:
+            raise ScanError(f'{path}: unknown key {key!r}; allowed keys are {", ".join(MAP_KEYS)}')
+    exclude = frozenset(_string_list(data.get('exclude', []), f'{path}: exclude'))
+    raw_aliases = data.get('aliases', {})
+    if not isinstance(raw_aliases, dict) or not all(
+        isinstance(value, str) for value in raw_aliases.values()
+    ):
+        raise ScanError(f'{path}: aliases must be a table of old name = new name strings')
+    groups = data.get('groups', {})
+    if not isinstance(groups, dict):
+        raise ScanError(f'{path}: groups must be a table of groups')
+    expected: dict[str, frozenset[str]] = {}
+    for name, group in groups.items():
+        if not isinstance(group, dict):
+            raise ScanError(f'{path}: group {name!r} must be a table')
+        for key in group:
+            if key not in GROUP_KEYS:
+                raise ScanError(f'{path}: group {name!r} has unknown key {key!r}')
+        for key in GROUP_KEYS:
+            if key not in group:
+                raise ScanError(f'{path}: group {name!r} has no {key} list')
+        repos = _string_list(group['repos'], f'{path}: group {name!r} repos')
+        expect = _string_list(group['expect'], f'{path}: group {name!r} expect')
+        for skill in expect:
+            if skill not in skills:
+                raise ScanError(f'{path}: group {name!r} expects {skill!r}, which is not a personal skill')
+        for repo in repos:
+            expected[repo] = expected.get(repo, frozenset()) | frozenset(expect)
+    return Expectations(exclude, dict(raw_aliases), expected)
+
+
+def read_description(text: str) -> str | None:
+    lines = text.splitlines()
+    if not lines or lines[0].strip() != FRONTMATTER_FENCE:
+        return None
+    try:
+        end = next(
+            index for index, line in enumerate(lines[1:], start=1)
+            if line.strip() == FRONTMATTER_FENCE
+        )
+    except StopIteration:
+        return None
+    front = lines[1:end]
+    for index, line in enumerate(front):
+        if not line.startswith(DESCRIPTION_KEY):
+            continue
+        value = line[len(DESCRIPTION_KEY):].strip()
+        if value.rstrip('+-') in BLOCK_INDICATORS:
+            value = ''
+        parts = [value]
+        for follow in front[index + 1:]:
+            if follow.strip() and not follow[0].isspace():
+                break
+            parts.append(follow)
+        return ' '.join(' '.join(parts).split())
+    return None
+
+
+def _git(repo_root: Path, *args: str) -> str:
+    command = ['git', *args]
+    try:
+        done = subprocess.run(
+            command, cwd=repo_root, capture_output=True, text=True, encoding='utf-8',
+        )
+    except (OSError, UnicodeDecodeError) as error:
+        raise ScanError(f'{" ".join(command)} failed in {repo_root}: {error}') from error
+    if done.returncode != 0:
+        raise ScanError(
+            f'{" ".join(command)} failed in {repo_root}: exit {done.returncode}: {done.stderr.strip()}'
+        )
+    return done.stdout
+
+
+def _skill_history(repo_root: Path, name: str) -> list[tuple[str, str, str]]:
+    """Newest first: (sha, date, path at that commit)."""
+    out = _git(
+        repo_root, 'log', '--follow', '--format=%H %cs', '--name-only',
+        '--', f'skills/{name}/SKILL.md',
+    )
+    history: list[tuple[str, str, str]] = []
+    current: tuple[str, str] | None = None
+    for line in out.splitlines():
+        match = COMMIT_LINE.match(line)
+        if match:
+            current = (match.group(1), match.group(2))
+        elif line.strip() and current is not None:
+            history.append((current[0], current[1], line))
+            current = None
+    return history
+
+
+def description_changes(repo_root: Path, skills: frozenset[str]) -> dict[str, str]:
+    changes: dict[str, str] = {}
+    for name in sorted(skills):
+        history = _skill_history(repo_root, name)
+        descriptions = [
+            read_description(_git(repo_root, 'show', f'{sha}:{path}'))
+            for sha, _date, path in history
+        ]
+        for index, (_sha, date, _path) in enumerate(history):
+            if index == len(history) - 1 or descriptions[index] != descriptions[index + 1]:
+                changes[name] = date
+                break
+    return changes

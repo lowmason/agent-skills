@@ -1,5 +1,7 @@
 '''Tests for build/skill_usage.py: the personal-skill usage scan.'''
 import json
+import os
+import subprocess
 from collections import Counter
 from pathlib import Path
 
@@ -632,3 +634,251 @@ def test_invalid_utf8_inside_a_json_string_is_a_problem_in_a_listing_read(tmp_pa
         skill_usage.listing_state(path, SKILLS3)
     with pytest.raises(skill_usage.ScanError, match=r'a\.jsonl:1: invalid UTF-8'):
         skill_usage.invoked_skills(path, SKILLS3)
+
+
+def write_map(tmp_path: Path, text: str) -> Path:
+    path = tmp_path / 'skill-usage.toml'
+    path.write_text(text, encoding='utf-8')
+    return path
+
+
+MAP_TEXT = """
+exclude = ['repo-x']
+
+[aliases]
+old-repo = 'new-repo'
+
+[groups.alpha]
+repos = ['repo-one', 'repo-two']
+expect = ['brainstorming']
+
+[groups.beta]
+repos = ['repo-one']
+expect = ['writing-plans']
+"""
+
+
+def test_map_groups_union(tmp_path):
+    e = skill_usage.load_expectations(write_map(tmp_path, MAP_TEXT), SKILLS)
+    assert e.exclude == frozenset({'repo-x'})
+    assert e.aliases == {'old-repo': 'new-repo'}
+    assert e.expected['repo-one'] == {'brainstorming', 'writing-plans'}
+    assert e.expected['repo-two'] == {'brainstorming'}
+    assert set(e.expected) == {'repo-one', 'repo-two'}
+
+
+def test_missing_map_is_none(tmp_path):
+    assert skill_usage.load_expectations(tmp_path / 'none.toml', SKILLS) is None
+
+
+@pytest.mark.parametrize('toml_text, fragment', [
+    ("colour = 1\n", 'colour'),
+    ("[groups.alpha]\nrepos = ['r']\n", 'alpha'),
+])
+def test_bad_map_is_refused(tmp_path, toml_text, fragment):
+    with pytest.raises(skill_usage.ScanError, match=fragment):
+        skill_usage.load_expectations(write_map(tmp_path, toml_text), SKILLS)
+
+
+def test_map_with_unknown_skill_is_refused(tmp_path):
+    text = "[groups.alpha]\nrepos = ['r']\nexpect = ['brainstormin']\n"
+    with pytest.raises(skill_usage.ScanError, match='brainstormin'):
+        skill_usage.load_expectations(write_map(tmp_path, text), SKILLS)
+
+
+@pytest.mark.parametrize('toml_text, fragment', [
+    ("[groups.alpha]\nexpect = ['brainstorming']\n", 'repos'),
+    ("[groups.alpha]\nrepos = ['r']\nexpect = ['brainstorming']\ncolour = 1\n", 'colour'),
+    ("[groups.alpha]\nrepos = ['r']\nexpect = 'brainstorming'\n", 'expect'),
+    ("[groups.alpha]\nrepos = 'r'\nexpect = []\n", 'repos'),
+    ("[groups.alpha]\nrepos = [1]\nexpect = []\n", 'repos'),
+    ("[groups.alpha]\nrepos = ['r']\nexpect = [1]\n", 'expect'),
+    ("groups = 3\n", 'groups'),
+    ("[groups]\nalpha = 3\n", 'alpha'),
+    ("exclude = 'repo-x'\n", 'exclude'),
+    ("exclude = [1]\n", 'exclude'),
+    ("aliases = ['a']\n", 'aliases'),
+    ("[aliases]\nold = 3\n", 'aliases'),
+])
+def test_other_bad_map_shapes_are_refused(tmp_path, toml_text, fragment):
+    with pytest.raises(skill_usage.ScanError, match=fragment):
+        skill_usage.load_expectations(write_map(tmp_path, toml_text), SKILLS)
+
+
+def test_malformed_toml_is_refused_naming_the_path(tmp_path):
+    path = write_map(tmp_path, 'exclude = [\n')
+    with pytest.raises(skill_usage.ScanError, match='skill-usage.toml'):
+        skill_usage.load_expectations(path, SKILLS)
+
+
+def test_empty_map_and_empty_lists_are_valid(tmp_path):
+    empty = skill_usage.load_expectations(write_map(tmp_path, ''), SKILLS)
+    assert empty == skill_usage.Expectations(frozenset(), {}, {})
+    text = "exclude = []\n[aliases]\n[groups.alpha]\nrepos = ['repo-one']\nexpect = []\n"
+    e = skill_usage.load_expectations(write_map(tmp_path, text), SKILLS)
+    assert e.exclude == frozenset() and e.aliases == {}
+    assert e.expected == {'repo-one': frozenset()}
+    no_repos = "[groups.alpha]\nrepos = []\nexpect = ['brainstorming']\n"
+    e = skill_usage.load_expectations(write_map(tmp_path, no_repos), SKILLS)
+    assert e.expected == {}
+
+
+def test_read_description_plain_and_folded():
+    assert skill_usage.read_description('---\nname: a\ndescription: Use when x.\n---\n') == 'Use when x.'
+    assert skill_usage.read_description('---\nname: a\ndescription: >\n  Use when\n  x happens.\n---\nbody') == 'Use when x happens.'
+
+
+@pytest.mark.parametrize('text, expected', [
+    ('---\nname: a\ndescription: |\n  Use when\n  x happens.\n---\n', 'Use when x happens.'),
+    ('---\nname: a\ndescription: >-\n  Use when\n\n  x happens.\n---\n', 'Use when x happens.'),
+    ('---\nname: a\ndescription: Use when\n  x happens\n  and more.\nname2: b\n---\n', 'Use when x happens and more.'),
+    ('---\ndescription: >\n  Use   when\tx.\nname: a\n---\n', 'Use when x.'),
+    ('---\nname: a\ndescription:   Use   when  x.  \n---\n', 'Use when x.'),
+    ('---\nname: a\ndescription: Use when: x.\n---\n', 'Use when: x.'),
+    ('---\r\nname: a\r\ndescription: >\r\n  Use when\r\n  x.\r\n---\r\n', 'Use when x.'),
+    ('---\nname: a\ndescription: Use when x.\n---\ndescription: body text\n', 'Use when x.'),
+])
+def test_read_description_forms(text, expected):
+    assert skill_usage.read_description(text) == expected
+
+
+@pytest.mark.parametrize('text', [
+    '---\nname: a\n---\nbody',
+    '---\nname: a\ndescription: Use when x.\n',
+    'name: a\ndescription: Use when x.\n',
+    '',
+    '\n---\nname: a\ndescription: Use when x.\n---\n',
+])
+def test_read_description_is_none_without_frontmatter_or_description(text):
+    assert skill_usage.read_description(text) is None
+
+
+GIT_NAME = 'Tester'
+GIT_EMAIL = 'tester@example.invalid'
+
+
+@pytest.fixture(autouse=True)
+def isolated_git(monkeypatch):
+    # Keep the owner's git config out of every test, whether it runs git or the module does.
+    for key, value in {
+        'GIT_CONFIG_GLOBAL': os.devnull, 'GIT_CONFIG_SYSTEM': os.devnull,
+        'GIT_CONFIG_NOSYSTEM': '1',
+        'GIT_AUTHOR_NAME': GIT_NAME, 'GIT_AUTHOR_EMAIL': GIT_EMAIL,
+        'GIT_COMMITTER_NAME': GIT_NAME, 'GIT_COMMITTER_EMAIL': GIT_EMAIL,
+    }.items():
+        monkeypatch.setenv(key, value)
+
+
+def run_git(repo: Path, *args: str, date: str | None = None) -> None:
+    env = dict(os.environ)
+    if date is not None:
+        env['GIT_AUTHOR_DATE'] = env['GIT_COMMITTER_DATE'] = f'{date}T12:00:00+0000'
+    subprocess.run(
+        ['git', '-c', 'commit.gpgsign=false', *args],
+        cwd=repo, env=env, check=True, capture_output=True, text=True,
+    )
+
+
+def init_repo(tmp_path: Path) -> Path:
+    repo = tmp_path / 'git-repo'
+    repo.mkdir()
+    run_git(repo, 'init', '-q')
+    return repo
+
+
+def skill_text(description: str, body: str = 'body') -> str:
+    return f'---\nname: x\ndescription: {description}\n---\n{body}\n'
+
+
+def commit_skill(repo: Path, name: str, text: str, date: str) -> None:
+    path = repo / 'skills' / name / 'SKILL.md'
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding='utf-8')
+    run_git(repo, 'add', '-A')
+    run_git(repo, 'commit', '-q', '-m', f'edit {name}', date=date)
+
+
+def test_description_changes_ignores_body_edits(tmp_path):
+    repo = init_repo(tmp_path)
+    commit_skill(repo, 'a', skill_text('Use when A.'), '2026-01-02')
+    commit_skill(repo, 'a', skill_text('Use when A.', 'edited body'), '2026-02-03')
+    folded = '---\nname: a\ndescription: >\n  Use when\n  B.\n---\nedited body\n'
+    commit_skill(repo, 'a', folded, '2026-03-04')
+    assert skill_usage.description_changes(repo, frozenset({'a'})) == {'a': '2026-03-04'}
+
+
+def test_description_changes_after_a_later_body_edit_keeps_the_description_date(tmp_path):
+    repo = init_repo(tmp_path)
+    commit_skill(repo, 'a', skill_text('Use when A.'), '2026-01-02')
+    commit_skill(repo, 'a', skill_text('Use when B.'), '2026-02-03')
+    commit_skill(repo, 'a', skill_text('Use when B.', 'edited body'), '2026-03-04')
+    assert skill_usage.description_changes(repo, frozenset({'a'})) == {'a': '2026-02-03'}
+
+
+def test_description_changes_counts_the_oldest_commit(tmp_path):
+    repo = init_repo(tmp_path)
+    commit_skill(repo, 'a', skill_text('Use when A.'), '2026-01-02')
+    commit_skill(repo, 'a', skill_text('Use when A.', 'edited body'), '2026-02-03')
+    assert skill_usage.description_changes(repo, frozenset({'a'})) == {'a': '2026-01-02'}
+
+
+def test_description_changes_compares_with_the_commit_before_not_the_oldest(tmp_path):
+    repo = init_repo(tmp_path)
+    commit_skill(repo, 'a', skill_text('Use when A.'), '2026-01-02')
+    commit_skill(repo, 'a', skill_text('Use when B.'), '2026-02-03')
+    commit_skill(repo, 'a', skill_text('Use when A.'), '2026-03-04')
+    assert skill_usage.description_changes(repo, frozenset({'a'})) == {'a': '2026-03-04'}
+
+
+def test_description_changes_treats_a_reformatted_description_as_unchanged(tmp_path):
+    repo = init_repo(tmp_path)
+    commit_skill(repo, 'a', skill_text('Use when A happens.'), '2026-01-02')
+    folded = '---\nname: a\ndescription: >\n  Use when\n  A   happens.\n---\nbody\n'
+    commit_skill(repo, 'a', folded, '2026-02-03')
+    assert skill_usage.description_changes(repo, frozenset({'a'})) == {'a': '2026-01-02'}
+
+
+def test_description_changes_per_skill_and_omits_a_skill_with_no_history(tmp_path):
+    repo = init_repo(tmp_path)
+    commit_skill(repo, 'a', skill_text('Use when A.'), '2026-01-02')
+    commit_skill(repo, 'b', skill_text('Use when B.'), '2026-02-03')
+    commit_skill(repo, 'a', skill_text('Use when A2.'), '2026-03-04')
+    skill_dir = repo / 'skills' / 'c'
+    skill_dir.mkdir(parents=True)
+    (skill_dir / 'SKILL.md').write_text(skill_text('Use when C.'), encoding='utf-8')
+    got = skill_usage.description_changes(repo, frozenset({'a', 'b', 'c', 'd'}))
+    assert got == {'a': '2026-03-04', 'b': '2026-02-03'}
+
+
+def test_description_changes_follows_a_rename(tmp_path):
+    repo = init_repo(tmp_path)
+    commit_skill(repo, 'old-name', skill_text('Use when A.'), '2026-01-02')
+    run_git(repo, 'mv', 'skills/old-name', 'skills/new-name')
+    run_git(repo, 'commit', '-q', '-m', 'rename', date='2026-02-03')
+    assert skill_usage.description_changes(repo, frozenset({'new-name'})) == {'new-name': '2026-01-02'}
+    commit_skill(repo, 'new-name', skill_text('Use when B.'), '2026-03-04')
+    assert skill_usage.description_changes(repo, frozenset({'new-name'})) == {'new-name': '2026-03-04'}
+
+
+def test_description_changes_with_no_skills_is_empty(tmp_path):
+    repo = init_repo(tmp_path)
+    assert skill_usage.description_changes(repo, frozenset()) == {}
+
+
+def test_description_changes_outside_a_git_repo_is_a_scan_error(tmp_path):
+    plain = tmp_path / 'plain'
+    plain.mkdir()
+    with pytest.raises(skill_usage.ScanError, match='git'):
+        skill_usage.description_changes(plain, frozenset({'a'}))
+
+
+def test_description_changes_on_a_missing_directory_is_a_scan_error(tmp_path):
+    with pytest.raises(skill_usage.ScanError, match='git'):
+        skill_usage.description_changes(tmp_path / 'nowhere', frozenset({'a'}))
+
+
+def test_description_changes_without_git_installed_is_a_scan_error(tmp_path, monkeypatch):
+    repo = init_repo(tmp_path)
+    monkeypatch.setenv('PATH', str(tmp_path / 'empty-bin'))
+    with pytest.raises(skill_usage.ScanError, match='git'):
+        skill_usage.description_changes(repo, frozenset({'a'}))
