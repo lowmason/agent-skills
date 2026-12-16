@@ -3560,6 +3560,7 @@ the end of plan 67.
       opposite-sign fold is the likely separator. Size: plan. Revisit if: the noise rule is edited
       again, or an agent keeps a gain under 2·SE(Δ) in practice.
       → triggered 2026-10-31: 9905e4d (2026-10-27) reworded the noise-rule sentence in tune-hyperparameters (wording only).
+      → acknowledged 2026-12-16 (claude/charming-kirch-809218): the 2026-10-31 trigger was a wording-only edit, so the fixture work still waits for a real noise-rule change
 - [x] Reword the noise rule's "|Δ|, the absolute mean of d" in `skills/tune-hyperparameters/SKILL.md`
       (the "paired difference is noise" bullet) as "the absolute value of the mean of d". Read as the
       mean of |d|, `V2-noise` flips to REAL (0.032 against 2·SE = 0.0283). All five variant reps
