@@ -623,3 +623,12 @@ def test_a_bad_line_in_a_session_before_since_still_stops_a_strict_scan(tmp_path
         skill_usage.scan(claude_dir, root, SKILLS3, since='2026-03-01')
     lenient = skill_usage.scan(claude_dir, root, SKILLS3, since='2026-03-01', lenient=True)
     assert lenient.sessions == {} and lenient.skipped == []
+
+
+def test_invalid_utf8_inside_a_json_string_is_a_problem_in_a_listing_read(tmp_path):
+    path = tmp_path / 'a.jsonl'
+    path.write_bytes(b'{"type": "x", "text": "\xff"}\n')
+    with pytest.raises(skill_usage.ScanError, match=r'a\.jsonl:1: invalid UTF-8'):
+        skill_usage.listing_state(path, SKILLS3)
+    with pytest.raises(skill_usage.ScanError, match=r'a\.jsonl:1: invalid UTF-8'):
+        skill_usage.invoked_skills(path, SKILLS3)
