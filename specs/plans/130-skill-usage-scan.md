@@ -65,7 +65,7 @@ Numbers below come from a read-only survey of all transcripts on 2026-12-15 (agg
 
 ## Decisions
 
-None.
+- **D1** (owner, plan review, 2026-12-15): approved the plan with every open item at its default, and the docs copy patch as cut ("Approve defaults"). Applied in: all tasks.
 
 ---
 
