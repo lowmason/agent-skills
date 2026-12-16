@@ -6647,3 +6647,11 @@ review and the Plan Completion gate (2026-10-27) add the others.
 - [ ] `Ledger.check` takes a `command` argument it never uses (ledger ruling, Task 6). Touches
       skills/writing-skills/scripts/evals/ledger.py. Size: quick-fix.
       Revisit if: the ledger needs to name the refused command.
+
+## 130-skill-usage-scan — 2026-12-16
+- [ ] The usage matrix shows session counts only and omits zero-count cells, though the spec Goals
+      promise "how often ... and when it was last used" per repo and skill (final review, Codex P2;
+      owner ruled defer). See specs/plans/completed/130-skill-usage-scan.md; touches
+      build/skill_usage.py (`usage_matrix`, `render_report`). Size: quick-fix. Done when: each matrix
+      cell carries the repo's last-use date for that skill, or the spec Goals line is narrowed to
+      match the matrix.

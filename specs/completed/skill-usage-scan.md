@@ -1,6 +1,6 @@
 # Skill usage scan
 
-Status: approved by the owner, 2026-12-15. Next: writing-plans. Origin: the missing-practices review (2026-12-11), default 5, "Usage measurement".
+Status: COMPLETE (2026-12-16), implemented by plan 130 (specs/plans/completed/130-skill-usage-scan.md). Approved by the owner, 2026-12-15. Origin: the missing-practices review (2026-12-11), default 5, "Usage measurement".
 
 ## Intent
 

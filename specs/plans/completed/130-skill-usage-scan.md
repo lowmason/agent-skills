@@ -1,6 +1,8 @@
 # Skill Usage Scan Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: implement this plan task-by-task via subagent-driven-development (the default) — or executing-plans when your human partner chose inline execution at the handoff. Steps use checkbox (`- [ ]`) syntax for tracking.
+**Status: COMPLETE (2026-12-16)** — executed via subagent-driven-development; deferred items in specs/deferred_items.md, or specs/completed/deferred_items.md once archived
+
+> **For agentic workers:** REQUIRED SUB-SKILL: implement this plan task-by-task via subagent-driven-development (the default) — or executing-plans when your human partner chose inline execution at the handoff. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** One command, `build/skill_usage.py`, that reads Claude Code transcripts and reports each personal skill's use per work repo, with flags for expected skills that seldom load from their description.
 
@@ -8,7 +10,7 @@
 
 **Tech Stack:** Python 3.13 stdlib (`json`, `tomllib`, `argparse`, `subprocess` for `git`, `dataclasses`), pytest.
 
-**Spec:** `specs/skill-usage-scan.md`
+**Spec:** `specs/completed/skill-usage-scan.md`
 
 ## Outline
 
@@ -80,12 +82,12 @@ Numbers below come from a read-only survey of all transcripts on 2026-12-15 (agg
   - `ALWAYS_EXCLUDED = frozenset({'agent-skills'})`.
   - `@dataclass(frozen=True) SessionFile(path: Path, session_id: str, repo: str, in_subagent: bool)`.
   - `personal_skills(skills_dir: Path) -> frozenset[str]`: names of subfolders that hold a `SKILL.md`.
-  - `encode_path(path: str) -> str`: `re.sub(r'[^A-Za-z0-9-]', '-', path)` (Claude Code's folder naming: `/Users/tester/.cache` → `-Users-tester--cache`).
+  - `encode_path(path: str) -> str`: `re.sub(r'[^A-Za-z0-9-]', '-', path)` (Claude Code's folder naming: `/home/tester/.cache` → `-home-tester--cache`).
   - `repo_for_cwd(cwd: str, projects_root: Path) -> str | None`: `None` outside `projects_root`; else the first path part under it, or the second under `archive/`.
   - `repo_for_folder(folder: str, projects_root: Path) -> str | None`: `None` unless `folder` starts with `encode_path(str(projects_root)) + '-'`. Strip that prefix, then cut at the first `--claude-worktrees-`. When the rest starts with `archive-`, match what follows against the encoded names of `archive/`'s child folders. Otherwise match the rest against the encoded names of `projects_root`'s child folders other than `archive`. Take the longest match that equals the rest or is followed by `-`, and return that folder's real name. With no match, the rest is the repo.
   - `find_sessions(claude_dir: Path, projects_root: Path, exclude: frozenset[str] = frozenset(), aliases: dict[str, str] | None = None) -> list[SessionFile]`: main files are `claude_dir/<folder>/<sid>.jsonl`; their repo is `repo_for_cwd` of the first record that has a `cwd`, else `repo_for_folder`. Subagent files are `claude_dir/<folder>/<sid>/subagents/*.jsonl` and take their main file's repo and `sid` (`repo_for_folder` when the main file is missing). Aliases map an old name to the new one before exclusion. Drop `None`, `ALWAYS_EXCLUDED` and `exclude`. Sorted by path.
 
-- [ ] **Step 1: Write the failing tests.** Add helpers in the test file that later tasks reuse: `write_jsonl(path, records)`, `make_tree(tmp_path) -> (claude_dir, projects_root)` with `projects_root = tmp_path/'home/tester/Projects'` holding folders `repo-one`, `repo-two`, `my-repo`, `archive/old-repo`.
+- [x] **Step 1: Write the failing tests.** Add helpers in the test file that later tasks reuse: `write_jsonl(path, records)`, `make_tree(tmp_path) -> (claude_dir, projects_root)` with `projects_root = tmp_path/'home/tester/Projects'` holding folders `repo-one`, `repo-two`, `my-repo`, `archive/old-repo`.
 
 ```python
 def test_repo_for_cwd(tmp_path):
@@ -116,10 +118,11 @@ def test_aliases_merge_old_name(tmp_path): ...
 def test_personal_skills(tmp_path): ...   # a/SKILL.md, b/SKILL.md, c/ (no SKILL.md) -> {'a', 'b'}
 ```
 
-- [ ] **Step 2: Run** the test command. Expected: FAIL (`No module named 'skill_usage'`).
-- [ ] **Step 3: Implement** the Interfaces above in `build/skill_usage.py`.
-- [ ] **Step 4: Run** the test command. Expected: 7 passed. The full `build` suite is its baseline +7.
-- [ ] **Step 5: Commit** `feat(build): locate work-repo transcripts for the skill usage scan`.
+- [x] **Step 2: Run** the test command. Expected: FAIL (`No module named 'skill_usage'`).
+- [x] **Step 3: Implement** the Interfaces above in `build/skill_usage.py`.
+  > Deviation: the `encode_path` example now reads `/home/tester/.cache`, so no `/Users/` literal stays in the module, tests or fixtures (final review).
+- [x] **Step 4: Run** the test command. Expected: 7 passed. The full `build` suite is its baseline +7.
+- [x] **Step 5: Commit** `feat(build): locate work-repo transcripts for the skill usage scan`.
 
 ### Task 2: Extract usage events
 
@@ -141,7 +144,7 @@ def test_personal_skills(tmp_path): ...   # a/SKILL.md, b/SKILL.md, c/ (no SKILL
     - `in_subagent = sf.in_subagent or record.get('isSidechain') is True`. `timestamp` is the record's `timestamp` (a problem if missing on an event record).
     - Not a problem: other record types, attachment types or tool names. A problem: a line that is not JSON, or not a JSON object.
 
-- [ ] **Step 1: Write the failing tests.** Add record builders: `dispatch(tid, skill, ts)`, `read(tid, path, ts)`, `slash(uuid, text, ts)`, each returning a dict in Claude Code's shape (`type`, `uuid`, `sessionId`, `timestamp`, `cwd`, `message.content`).
+- [x] **Step 1: Write the failing tests.** Add record builders: `dispatch(tid, skill, ts)`, `read(tid, path, ts)`, `slash(uuid, text, ts)`, each returning a dict in Claude Code's shape (`type`, `uuid`, `sessionId`, `timestamp`, `cwd`, `message.content`).
 
 ```python
 SKILLS = frozenset({'writing-plans', 'brainstorming'})
@@ -184,10 +187,10 @@ def test_lenient_skips_and_records(tmp_path):
     # same bad line with skipped=[] -> no raise, len(skipped) == 1, good lines still extracted
 ```
 
-- [ ] **Step 2: Run** the test command. Expected: FAIL (`AttributeError: ... 'extract_events'`).
-- [ ] **Step 3: Implement** `Event` and `extract_events` per the Interfaces.
-- [ ] **Step 4: Run** the test command. Expected: all pass; delta +13 over Task 1.
-- [ ] **Step 5: Commit** `feat(build): extract skill usage events from transcripts`.
+- [x] **Step 2: Run** the test command. Expected: FAIL (`AttributeError: ... 'extract_events'`).
+- [x] **Step 3: Implement** `Event` and `extract_events` per the Interfaces.
+- [x] **Step 4: Run** the test command. Expected: all pass; delta +13 over Task 1.
+- [x] **Step 5: Commit** `feat(build): extract skill usage events from transcripts`.
 
 ### Task 3: Listing state, the cross-check and the scan
 
@@ -210,7 +213,7 @@ def test_lenient_skips_and_records(tmp_path):
     - One `Counter` collects `read_stats` over all files. When `bad_reads > BAD_READ_SHARE * reads`, strict raises `ScanError(f'{bad} of {reads} Read calls have no file_path')`; lenient appends that message to `skipped`.
     - Cross-check, per session: when `invoked_skills` over all its files names a skill with no event of any kind in that session, strict raises `ScanError(f'{main_path}: invoked_skills names {skill} but the scan found no use')`. Lenient appends that message to `canary`.
 
-- [ ] **Step 1: Write the fixture.** `session.jsonl` copies a real transcript's record shapes with invented content. It is one main session in `repo-one`, with `cwd` given as the literal `{ROOT}/repo-one`, which the test replaces with the projects root. It holds:
+- [x] **Step 1: Write the fixture.** `session.jsonl` copies a real transcript's record shapes with invented content. It is one main session in `repo-one`, with `cwd` given as the literal `{ROOT}/repo-one`, which the test replaces with the projects root. It holds:
   - a `skill_listing` attachment with `isInitial: true`, `names: ['brainstorming', 'writing-plans', 'clean-code', 'superpowers:brainstorming']` and a `content` string: a described `brainstorming` entry whose description wraps onto a second line with no `- `, a name-only `- writing-plans`, a described `- clean-code: …` and a described `- superpowers:brainstorming: …`;
   - a second `skill_listing` with `isInitial: false` that marks `writing-plans` described;
   - one `Skill` dispatch of `brainstorming` and one `Read` of `brainstorming/references/x.md`;
@@ -244,10 +247,11 @@ def test_many_bad_reads_stop_the_scan(tmp_path): ...   # 2 bad of 10 reads -> Sc
 def test_since_drops_earlier_sessions(tmp_path): ...   # starts 2026-01-01 and 2026-06-01, since '2026-03-01' -> one left
 ```
 
-- [ ] **Step 2: Run** the test command. Expected: FAIL on the new tests.
-- [ ] **Step 3: Implement** `listing_state`, `invoked_skills`, `Session`, `ScanResult`, `scan`.
-- [ ] **Step 4: Run** the test command. Expected: all pass; delta +9 over Task 2.
-- [ ] **Step 5: Commit** `feat(build): read listing state and cross-check the skill usage scan`.
+- [x] **Step 2: Run** the test command. Expected: FAIL on the new tests.
+- [x] **Step 3: Implement** `listing_state`, `invoked_skills`, `Session`, `ScanResult`, `scan`.
+  > Deviation: `listing_state` raises `ScanError` for a listed skill with no `- ` entry instead of reading it as name-only (ruling, Task 3 review); tests exceed the +9 delta.
+- [x] **Step 4: Run** the test command. Expected: all pass; delta +9 over Task 2.
+- [x] **Step 5: Commit** `feat(build): read listing state and cross-check the skill usage scan`.
 
 ### Task 4: The expected map and description-change dates
 
@@ -262,7 +266,7 @@ def test_since_drops_earlier_sessions(tmp_path): ...   # starts 2026-01-01 and 2
   - `read_description(text: str) -> str | None`: the `description` value of the `---` frontmatter, plain or folded (`>` / `|` with indented continuation lines), whitespace-normalised to single spaces.
   - `description_changes(repo_root: Path, skills: frozenset[str]) -> dict[str, str]`: per skill, the `%cs` date of the newest commit whose `read_description` differs from the one in the commit before it on `git log --follow --format='%H %cs' --name-only -- skills/<name>/SKILL.md` (path per commit from `--name-only`; file contents from `git show <sha>:<path>`). The oldest commit counts as a change. A skill with no history is omitted.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```python
 def test_map_groups_union(tmp_path):
@@ -291,10 +295,10 @@ def test_description_changes_ignores_body_edits(tmp_path):
     assert skill_usage.description_changes(repo, frozenset({'a'})) == {'a': '2026-03-04'}
 ```
 
-- [ ] **Step 2: Run** the test command. Expected: FAIL on the new tests.
-- [ ] **Step 3: Implement** the Interfaces.
-- [ ] **Step 4: Run** the test command. Expected: all pass; delta +7 over Task 3.
-- [ ] **Step 5: Commit** `feat(build): load the expected map and description-change dates`.
+- [x] **Step 2: Run** the test command. Expected: FAIL on the new tests.
+- [x] **Step 3: Implement** the Interfaces.
+- [x] **Step 4: Run** the test command. Expected: all pass; delta +7 over Task 3.
+- [x] **Step 5: Commit** `feat(build): load the expected map and description-change dates`.
 
 ### Task 5: Flags, ranking and matrix
 
@@ -316,7 +320,7 @@ def test_description_changes_ignores_body_edits(tmp_path):
   - `ranking_rows(result: ScanResult, changes: dict[str, str]) -> list[RankRow]`: skills with at least one session. Each count is a number of sessions. Sorted by `-sessions`, then name. `last_use` is the date part of the newest event.
   - `usage_matrix(result: ScanResult) -> dict[str, dict[str, int]]`: repo → skill → sessions with any event.
 
-- [ ] **Step 1: Write the failing tests.** Build a `ScanResult` by hand (helper `make_result(sessions, events)`).
+- [x] **Step 1: Write the failing tests.** Build a `ScanResult` by hand (helper `make_result(sessions, events)`).
 
 ```python
 def test_flag_counts_only_main_dispatch_and_read_in_described_sessions():
@@ -346,10 +350,10 @@ def test_ranking_unit_is_sessions():
 def test_matrix(): ...   # {'repo-one': {'a': 1}, 'repo-two': {'b': 2}}
 ```
 
-- [ ] **Step 2: Run** the test command. Expected: FAIL on the new tests.
-- [ ] **Step 3: Implement** the Interfaces.
-- [ ] **Step 4: Run** the test command. Expected: all pass; delta +8 over Task 4.
-- [ ] **Step 5: Commit** `feat(build): compute skill usage flags, ranking and matrix`.
+- [x] **Step 2: Run** the test command. Expected: FAIL on the new tests.
+- [x] **Step 3: Implement** the Interfaces.
+- [x] **Step 4: Run** the test command. Expected: all pass; delta +8 over Task 4.
+- [x] **Step 5: Commit** `feat(build): compute skill usage flags, ranking and matrix`.
 
 ### Task 6: Report and command line
 
@@ -374,7 +378,7 @@ def test_matrix(): ...   # {'repo-one': {'a': 1}, 'repo-two': {'b': 2}}
     - It returns 0. On a `ScanError` it prints the message to stderr and returns 1.
   - `if __name__ == '__main__': sys.exit(main())`.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```python
 def test_main_writes_report_outside_repo(tmp_path):   # make_tree + one session; --claude-dir, --projects-root, --map, --out under tmp_path
@@ -394,18 +398,21 @@ def test_lenient_footer_lists_skipped(tmp_path): ...   # --lenient -> 0, footer 
 def test_bad_since_is_usage_error(tmp_path): ...   # --since 2026-13-01 -> SystemExit code 2
 ```
 
-- [ ] **Step 2: Run** the test command. Expected: FAIL on the new tests.
-- [ ] **Step 3: Implement** `render_report` and `main`.
-- [ ] **Step 4: Run** the test command. Expected: all pass; delta +6 over Task 5. Then `uv run python build/skill_usage.py --help` exits 0 and lists every flag.
-- [ ] **Step 5: Commit** `feat(build): write the skill usage report from the command line`.
+- [x] **Step 2: Run** the test command. Expected: FAIL on the new tests.
+- [x] **Step 3: Implement** `render_report` and `main`.
+  > Deviation: a missing `--claude-dir` means zero sessions, and the footer gives a zero-use count only, with no skill names, per the spec's "counts only" (Task 6 review).
+- [x] **Step 4: Run** the test command. Expected: all pass; delta +6 over Task 5. Then `uv run python build/skill_usage.py --help` exits 0 and lists every flag.
+- [x] **Step 5: Commit** `feat(build): write the skill usage report from the command line`.
 
 ### Task 7: Docs, lints and the first real run
 
 **Files:**
 - Modify: `CLAUDE.md`, `build/CLAUDE.md` (by `specs/plans/130-copy-docs.patch` only)
 
-- [ ] **Step 1: Apply the patch.** `git apply --check specs/plans/130-copy-docs.patch && git apply specs/plans/130-copy-docs.patch`. If the check fails, stop: re-cut the patch against the current tree and get the owner's approval before going on.
-- [ ] **Step 2: Lints.** `uv run --with pyyaml python build/check_conformance.py`, then `bash build/run_commit_lints.sh`. Expected: both pass.
-- [ ] **Step 3: Full suite.** `uv run python build/run_suites.py build`. Expected: baseline +50, no failure.
-- [ ] **Step 4: Real run.** From the repo root: `uv run python build/skill_usage.py`. Expected: exit 0, and it prints a path under `~/.local/state/agent-skills/skill-usage/`. The header shows roughly 880 or more work-repo sessions and says no map was found. A `ScanError` or a cross-check miss on real data is a stop: report the message to the owner, without the transcript text. Do not loosen a rule to pass. `git status --short` must show no report and no map in the repo.
-- [ ] **Step 5: Commit** `docs: name the skill usage scan in CLAUDE.md and build/CLAUDE.md`.
+- [x] **Step 1: Apply the patch.** `git apply --check specs/plans/130-copy-docs.patch && git apply specs/plans/130-copy-docs.patch`. If the check fails, stop: re-cut the patch against the current tree and get the owner's approval before going on.
+  > Deviation: the patch took `build/CLAUDE.md` to 209 lines, past the 200-line `claude-md-size` lint. The owner chose a shorter one-paragraph entry, and four wrapped lines were joined without changing a word, giving 199 lines.
+- [x] **Step 2: Lints.** `uv run --with pyyaml python build/check_conformance.py`, then `bash build/run_commit_lints.sh`. Expected: both pass.
+- [x] **Step 3: Full suite.** `uv run python build/run_suites.py build`. Expected: baseline +50, no failure.
+- [x] **Step 4: Real run.** From the repo root: `uv run python build/skill_usage.py`. Expected: exit 0, and it prints a path under `~/.local/state/agent-skills/skill-usage/`. The header shows roughly 880 or more work-repo sessions and says no map was found. A `ScanError` or a cross-check miss on real data is a stop: report the message to the owner, without the transcript text. Do not loosen a rule to pass. `git status --short` must show no report and no map in the repo.
+  > Deviation: the first real run stopped on one 0-byte transcript. The owner chose to skip empty files and count them in the header; Task 8 (45822ee) did it, and the second run exited 0. Task 9 (5edc5a6) fixed two final-review findings: a `/Users/` literal in the tests and a false "no sessions" header line when `--since` empties the window.
+- [x] **Step 5: Commit** `docs: name the skill usage scan in CLAUDE.md and build/CLAUDE.md`.
