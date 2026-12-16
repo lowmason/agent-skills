@@ -320,10 +320,15 @@ def listing_state(
         if not isinstance(content, str):
             raise ScanError(f'{where}: skill_listing without a content string')
         entries = _listed_names(content)
-        return {
-            skill: 'absent' if skill not in names else entries.get(skill, 'name-only')
-            for skill in skills
-        }
+        states = {}
+        for skill in skills:
+            if skill not in names:
+                states[skill] = 'absent'
+            elif skill not in entries:
+                raise ScanError(f'{where}: {skill} is in names but has no entry in content')
+            else:
+                states[skill] = entries[skill]
+        return states
     return None
 
 

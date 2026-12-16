@@ -405,8 +405,36 @@ def test_wrapped_description_line_does_not_make_an_entry(tmp_path):
     path = tmp_path / 'a.jsonl'
     content = '- brainstorming: first line\nwrapped: text\n- writing-plans'
     write_jsonl(path, [listing(['brainstorming', 'writing-plans', 'wrapped'], content)])
-    assert skill_usage.listing_state(path, frozenset({'brainstorming', 'writing-plans', 'wrapped'})) == {
-        'brainstorming': 'described', 'writing-plans': 'name-only', 'wrapped': 'name-only'}
+    assert skill_usage.listing_state(path, frozenset({'brainstorming', 'writing-plans'})) == {
+        'brainstorming': 'described', 'writing-plans': 'name-only'}
+    with pytest.raises(skill_usage.ScanError, match=r'a\.jsonl:1: wrapped is in names but has no entry'):
+        skill_usage.listing_state(path, frozenset({'wrapped'}))
+
+
+def test_listed_skill_without_an_entry_raises(tmp_path):
+    path = tmp_path / 'a.jsonl'
+    write_jsonl(path, [repo_record(tmp_path), listing(['brainstorming'], 'brainstorming: no dash prefix')])
+    with pytest.raises(skill_usage.ScanError, match=r'a\.jsonl:2: brainstorming is in names but has no entry'):
+        skill_usage.listing_state(path, frozenset({'brainstorming'}))
+
+
+def test_description_holding_the_separator_splits_at_the_first_one(tmp_path):
+    path = tmp_path / 'a.jsonl'
+    content = '- brainstorming: Use when: a feature is proposed'
+    write_jsonl(path, [listing(['brainstorming'], content)])
+    assert skill_usage.listing_state(path, frozenset({'brainstorming'})) == {'brainstorming': 'described'}
+
+
+def test_names_that_is_not_a_list_raises(tmp_path):
+    path = tmp_path / 'a.jsonl'
+    write_jsonl(path, [attachment('skill_listing', isInitial=True, names='brainstorming', content='- brainstorming')])
+    with pytest.raises(skill_usage.ScanError, match=r'a\.jsonl:1'):
+        skill_usage.listing_state(path, frozenset({'brainstorming'}))
+
+
+def test_fixture_later_listing_does_not_override_the_initial_one(tmp_path):
+    states = skill_usage.listing_state(FIXTURE, frozenset({'writing-plans'}))
+    assert states == {'writing-plans': 'name-only'}
 
 
 def test_listed_name_decides_not_the_content(tmp_path):
