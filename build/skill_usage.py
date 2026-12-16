@@ -15,6 +15,13 @@ WORKTREE_MARKER = '--claude-worktrees-'
 ARCHIVE_PREFIX = f'{ARCHIVE_DIR}-'
 SUBAGENTS_DIR = 'subagents'
 KINDS = ('dispatch', 'slash', 'read')
+STATES = ('described', 'name-only', 'absent', 'unknown')
+BAD_READ_SHARE = 0.01
+LISTING_ATTACHMENT = 'skill_listing'
+INVOKED_ATTACHMENT = 'invoked_skills'
+ENTRY_PREFIX = '- '
+DESCRIPTION_SEPARATOR = ': '
+DATE_LENGTH = 10
 SKILL_TOOL = 'Skill'
 READ_TOOL = 'Read'
 SKILLS_PART = 'skills'
@@ -84,7 +91,7 @@ def repo_for_folder(folder: str, projects_root: Path) -> str | None:
 
 
 def _first_cwd(path: Path) -> str | None:
-    with path.open(encoding='utf-8') as handle:
+    with path.open(encoding='utf-8', errors='replace') as handle:
         for line in handle:
             try:
                 record = json.loads(line)
@@ -257,3 +264,166 @@ def _record_events(
     if not isinstance(timestamp, str):
         raise ScanError(f'{where}: event record without timestamp')
     return [Event(sf.repo, sf.session_id, timestamp, name, kind, in_subagent) for kind, name in found]
+
+
+def _read_records(path: Path, skipped: list[str] | None = None):
+    with path.open('rb') as handle:
+        for lineno, raw in enumerate(handle, start=1):
+            where = f'{path}:{lineno}'
+            try:
+                record = json.loads(raw.decode('utf-8'))
+            except UnicodeDecodeError:
+                problem = f'{where}: invalid UTF-8'
+            except ValueError:
+                problem = f'{where}: invalid JSON'
+            else:
+                if isinstance(record, dict):
+                    yield where, record
+                    continue
+                problem = f'{where}: not a JSON object'
+            if skipped is None:
+                raise ScanError(problem)
+            skipped.append(problem)
+
+
+def _attachments(path: Path, kind: str, skipped: list[str] | None = None):
+    for where, record in _read_records(path, skipped):
+        attachment = record.get('attachment')
+        if record.get('type') == 'attachment' and isinstance(attachment, dict) \
+                and attachment.get('type') == kind:
+            yield where, attachment
+
+
+def _listed_names(content: str) -> dict[str, str]:
+    states = {}
+    for line in content.splitlines():
+        if not line.startswith(ENTRY_PREFIX):
+            continue
+        entry = line[len(ENTRY_PREFIX):]
+        if DESCRIPTION_SEPARATOR in entry:
+            states[entry.split(DESCRIPTION_SEPARATOR, 1)[0]] = 'described'
+        else:
+            states[entry] = 'name-only'
+    return states
+
+
+def listing_state(
+    path: Path, skills: frozenset[str], skipped: list[str] | None = None,
+) -> dict[str, str] | None:
+    for where, attachment in _attachments(path, LISTING_ATTACHMENT, skipped):
+        if attachment.get('isInitial') is not True:
+            continue
+        names = attachment.get('names')
+        content = attachment.get('content')
+        if not isinstance(names, list):
+            raise ScanError(f'{where}: skill_listing without a names list')
+        if not isinstance(content, str):
+            raise ScanError(f'{where}: skill_listing without a content string')
+        entries = _listed_names(content)
+        return {
+            skill: 'absent' if skill not in names else entries.get(skill, 'name-only')
+            for skill in skills
+        }
+    return None
+
+
+def invoked_skills(
+    path: Path, skills: frozenset[str], skipped: list[str] | None = None,
+) -> frozenset[str]:
+    found: set[str] = set()
+    for where, attachment in _attachments(path, INVOKED_ATTACHMENT, skipped):
+        entries = attachment.get('skills')
+        if not isinstance(entries, list):
+            raise ScanError(f'{where}: invoked_skills without a skills list')
+        for entry in entries:
+            name = entry.get('name') if isinstance(entry, dict) else None
+            if not isinstance(name, str):
+                raise ScanError(f'{where}: invoked_skills entry without a name')
+            if name in skills:
+                found.add(name)
+    return frozenset(found)
+
+
+@dataclass(frozen=True)
+class Session:
+    session_id: str
+    repo: str
+    start: str
+    listing: dict[str, str] | None
+
+
+@dataclass
+class ScanResult:
+    sessions: dict[str, Session]
+    events: list[Event]
+    skipped: list[str]
+    canary: list[str]
+    read_stats: dict[str, int]
+
+
+def _start(path: Path, skipped: list[str] | None = None) -> str:
+    stamps = [
+        record['timestamp'] for _, record in _read_records(path, skipped)
+        if isinstance(record.get('timestamp'), str)
+    ]
+    if not stamps:
+        raise ScanError(f'{path}: no record has a timestamp')
+    return min(stamps)
+
+
+def scan(
+    claude_dir: Path,
+    projects_root: Path,
+    skills: frozenset[str],
+    exclude: frozenset[str] = frozenset(),
+    aliases: dict[str, str] | None = None,
+    since: str | None = None,
+    lenient: bool = False,
+) -> ScanResult:
+    result = ScanResult({}, [], [], [], {})
+    stats: collections.Counter = collections.Counter()
+    files = find_sessions(claude_dir, projects_root, exclude, aliases)
+    by_session: dict[str, list[SessionFile]] = {}
+    for sf in files:
+        by_session.setdefault(sf.session_id, []).append(sf)
+    for session_id, group in by_session.items():
+        mains = [sf for sf in group if not sf.in_subagent]
+        if not mains:
+            continue
+        main = mains[0]
+        # Only extract_events records line problems, so a bad line is listed once.
+        quiet = None if not lenient else []
+        try:
+            start = _start(main.path, quiet)
+            if since is not None and start[:DATE_LENGTH] < since:
+                continue
+            listing = listing_state(main.path, skills, quiet)
+            invoked: set[str] = set()
+            for sf in group:
+                invoked |= invoked_skills(sf.path, skills, quiet)
+        except ScanError as error:
+            if not lenient:
+                raise
+            result.skipped.append(str(error))
+            continue
+        used: set[str] = set()
+        for sf in group:
+            events = extract_events(
+                sf, skills, result.skipped if lenient else None, stats,
+            )
+            result.events += events
+            used |= {event.skill for event in events}
+        result.sessions[session_id] = Session(session_id, main.repo, start, listing)
+        for skill in sorted(invoked - used):
+            message = f'{main.path}: invoked_skills names {skill} but the scan found no use'
+            if not lenient:
+                raise ScanError(message)
+            result.canary.append(message)
+    reads, bad = stats['reads'], stats['bad_reads']
+    result.read_stats = {'reads': reads, 'bad_reads': bad}
+    if bad > BAD_READ_SHARE * reads:
+        message = f'{bad} of {reads} Read calls have no file_path'
+        if not lenient:
+            raise ScanError(message)
+        result.skipped.append(message)
+    return result

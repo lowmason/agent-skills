@@ -335,3 +335,245 @@ def test_command_text_in_an_assistant_record_is_not_a_slash(tmp_path):
 def test_read_ending_at_the_skill_directory_is_not_inside_it(tmp_path):
     sf = session_file(tmp_path, [read('t1', f'{USER_HOME}/.claude/skills/brainstorming')])
     assert skill_usage.extract_events(sf, SKILLS) == []
+
+
+FIXTURE = Path(__file__).parent / 'fixtures' / 'skill_usage' / 'session.jsonl'
+SKILLS3 = frozenset({'brainstorming', 'writing-plans', 'clean-code'})
+ROOT_TOKEN = '{ROOT}'
+
+
+def attachment(kind: str, ts: str = STAMP, **fields) -> dict:
+    return {'type': 'attachment', 'uuid': f'a-{kind}', 'timestamp': ts, 'attachment': {'type': kind, **fields}}
+
+
+def listing(names: list, content: str, initial: bool = True) -> dict:
+    return attachment('skill_listing', isInitial=initial, names=names, content=content)
+
+
+def invoked(*names: str) -> dict:
+    return attachment('invoked_skills', skills=[{'name': name, 'path': 'p', 'content': 'x'} for name in names])
+
+
+def place(tmp_path: Path, records: list, session_id: str = 's1', folder: str = 'f1') -> tuple[Path, Path]:
+    claude_dir, root = make_tree(tmp_path)
+    write_jsonl(claude_dir / folder / f'{session_id}.jsonl', records)
+    return claude_dir, root
+
+
+def repo_record(root: Path, ts: str = STAMP) -> dict:
+    return {'type': 'user', 'uuid': 'u-first', 'timestamp': ts, 'cwd': str(root / 'repo-one'),
+            'message': {'content': 'hello'}}
+
+
+def test_fixture_listing_states(tmp_path):
+    states = skill_usage.listing_state(
+        FIXTURE, frozenset({'brainstorming', 'writing-plans', 'clean-code', 'tune-hyperparameters'}))
+    assert states == {
+        'brainstorming': 'described', 'writing-plans': 'name-only',
+        'clean-code': 'described', 'tune-hyperparameters': 'absent'}
+    assert skill_usage.STATES == ('described', 'name-only', 'absent', 'unknown')
+
+
+def test_no_listing_is_unknown(tmp_path):
+    path = tmp_path / 'a.jsonl'
+    write_jsonl(path, [repo_record(tmp_path), listing(['writing-plans'], '- writing-plans: d', initial=False)])
+    assert skill_usage.listing_state(path, SKILLS3) is None
+
+
+def test_listing_without_names_raises(tmp_path):
+    path = tmp_path / 'a.jsonl'
+    write_jsonl(path, [attachment('skill_listing', isInitial=True, content='- x: y')])
+    with pytest.raises(skill_usage.ScanError, match=r'a\.jsonl:1'):
+        skill_usage.listing_state(path, SKILLS3)
+
+
+def test_listing_without_content_raises(tmp_path):
+    path = tmp_path / 'a.jsonl'
+    write_jsonl(path, [attachment('skill_listing', isInitial=True, names=['x'])])
+    with pytest.raises(skill_usage.ScanError, match=r'a\.jsonl:1'):
+        skill_usage.listing_state(path, SKILLS3)
+
+
+def test_namespaced_description_does_not_describe_the_bare_name(tmp_path):
+    path = tmp_path / 'a.jsonl'
+    content = '- brainstorming\n- superpowers:brainstorming: A described plugin entry.'
+    write_jsonl(path, [listing(['brainstorming', 'superpowers:brainstorming'], content)])
+    assert skill_usage.listing_state(path, frozenset({'brainstorming'})) == {'brainstorming': 'name-only'}
+
+
+def test_wrapped_description_line_does_not_make_an_entry(tmp_path):
+    path = tmp_path / 'a.jsonl'
+    content = '- brainstorming: first line\nwrapped: text\n- writing-plans'
+    write_jsonl(path, [listing(['brainstorming', 'writing-plans', 'wrapped'], content)])
+    assert skill_usage.listing_state(path, frozenset({'brainstorming', 'writing-plans', 'wrapped'})) == {
+        'brainstorming': 'described', 'writing-plans': 'name-only', 'wrapped': 'name-only'}
+
+
+def test_listed_name_decides_not_the_content(tmp_path):
+    path = tmp_path / 'a.jsonl'
+    write_jsonl(path, [listing(['writing-plans'], '- brainstorming: described in text only\n- writing-plans: d')])
+    assert skill_usage.listing_state(path, frozenset({'brainstorming', 'writing-plans'})) == {
+        'brainstorming': 'absent', 'writing-plans': 'described'}
+
+
+def test_first_initial_listing_wins(tmp_path):
+    path = tmp_path / 'a.jsonl'
+    write_jsonl(path, [
+        listing(['writing-plans'], '- writing-plans: later', initial=False),
+        listing(['writing-plans'], '- writing-plans'),
+        listing(['writing-plans'], '- writing-plans: second initial'),
+    ])
+    assert skill_usage.listing_state(path, frozenset({'writing-plans'})) == {'writing-plans': 'name-only'}
+
+
+def test_listing_bad_line_raises_with_file_and_line(tmp_path):
+    path = tmp_path / 'a.jsonl'
+    path.write_bytes(b'{"type": "x"}\n\xff\xfe\n')
+    with pytest.raises(skill_usage.ScanError, match=r'a\.jsonl:2'):
+        skill_usage.listing_state(path, SKILLS3)
+
+
+def test_invoked_skills_unions_and_keeps_personal_names(tmp_path):
+    path = tmp_path / 'a.jsonl'
+    write_jsonl(path, [invoked('brainstorming', 'superpowers:systematic-debugging'), invoked('writing-plans')])
+    assert skill_usage.invoked_skills(path, SKILLS3) == frozenset({'brainstorming', 'writing-plans'})
+    assert skill_usage.invoked_skills(FIXTURE, SKILLS3) == frozenset({'brainstorming'})
+
+
+def test_invoked_skills_bad_shapes_raise(tmp_path):
+    path = tmp_path / 'a.jsonl'
+    write_jsonl(path, [attachment('invoked_skills', skills='nope')])
+    with pytest.raises(skill_usage.ScanError, match=r'a\.jsonl:1'):
+        skill_usage.invoked_skills(path, SKILLS3)
+    write_jsonl(path, [attachment('invoked_skills', skills=[{'path': 'p'}])])
+    with pytest.raises(skill_usage.ScanError, match=r'a\.jsonl:1'):
+        skill_usage.invoked_skills(path, SKILLS3)
+    path.write_bytes(b'not json\n')
+    with pytest.raises(skill_usage.ScanError, match=r'a\.jsonl:1'):
+        skill_usage.invoked_skills(path, SKILLS3)
+
+
+def test_scan_fixture_end_to_end(tmp_path):
+    claude_dir, root = make_tree(tmp_path)
+    text = FIXTURE.read_text(encoding='utf-8').replace(ROOT_TOKEN, str(root))
+    target = claude_dir / folder_for(root / 'repo-one') / 's1.jsonl'
+    target.parent.mkdir(parents=True)
+    target.write_text(text, encoding='utf-8')
+    r = skill_usage.scan(claude_dir, root, SKILLS3)
+    assert list(r.sessions) == ['s1'] and r.sessions['s1'].repo == 'repo-one'
+    assert sorted(e.kind for e in r.events) == ['dispatch', 'read'] and r.canary == []
+    assert r.sessions['s1'].start == '2026-01-02T03:04:05.000Z'
+    assert r.sessions['s1'].listing == {
+        'brainstorming': 'described', 'writing-plans': 'name-only', 'clean-code': 'described'}
+    assert r.skipped == [] and r.read_stats == {'reads': 1, 'bad_reads': 0}
+
+
+def test_session_without_listing_has_none_and_earliest_start(tmp_path):
+    claude_dir, root = place(tmp_path, [repo_record(root_of(tmp_path), '2026-05-02T00:00:00Z'),
+                                        repo_record(root_of(tmp_path), '2026-04-01T00:00:00Z')])
+    r = skill_usage.scan(claude_dir, root, SKILLS3)
+    assert r.sessions['s1'].listing is None and r.sessions['s1'].start == '2026-04-01T00:00:00Z'
+
+
+def root_of(tmp_path: Path) -> Path:
+    return tmp_path / USER_HOME / 'Projects'
+
+
+def test_canary_stops_on_undercount(tmp_path):
+    claude_dir, root = place(tmp_path, [repo_record(root_of(tmp_path)), invoked('writing-plans')])
+    with pytest.raises(skill_usage.ScanError, match=r's1\.jsonl: invoked_skills names writing-plans but'):
+        skill_usage.scan(claude_dir, root, SKILLS3)
+
+
+def test_canary_is_satisfied_by_any_event_kind(tmp_path):
+    claude_dir, root = place(tmp_path, [
+        repo_record(root_of(tmp_path)), invoked('writing-plans'),
+        read('t1', f'{USER_HOME}/.claude/skills/writing-plans/SKILL.md')])
+    assert skill_usage.scan(claude_dir, root, SKILLS3).canary == []
+
+
+def test_canary_counts_subagent_events(tmp_path):
+    claude_dir, root = place(tmp_path, [repo_record(root_of(tmp_path)), invoked('writing-plans')])
+    write_jsonl(claude_dir / 'f1/s1/subagents/agent-a.jsonl', [dispatch('t1', 'writing-plans')])
+    r = skill_usage.scan(claude_dir, root, SKILLS3)
+    assert [e.in_subagent for e in r.events] == [True] and r.canary == []
+
+
+def test_canary_reads_invoked_skills_from_subagent_files(tmp_path):
+    claude_dir, root = place(tmp_path, [repo_record(root_of(tmp_path))])
+    write_jsonl(claude_dir / 'f1/s1/subagents/agent-a.jsonl', [invoked('clean-code')])
+    with pytest.raises(skill_usage.ScanError, match='clean-code'):
+        skill_usage.scan(claude_dir, root, SKILLS3)
+
+
+def test_canary_lenient_goes_to_footer_list(tmp_path):
+    claude_dir, root = place(tmp_path, [repo_record(root_of(tmp_path)), invoked('writing-plans')])
+    r = skill_usage.scan(claude_dir, root, SKILLS3, lenient=True)
+    assert len(r.canary) == 1 and 'writing-plans' in r.canary[0] and 's1' in r.sessions
+
+
+def test_many_bad_reads_stop_the_scan(tmp_path):
+    def bad_read(n: int) -> dict:
+        return record('assistant', f'u{n}', [tool_use(f'b{n}', 'Read', {})])
+    good = [read(f'g{n}', '/x/y.txt') for n in range(8)]
+    claude_dir, root = place(tmp_path, [repo_record(root_of(tmp_path)), *good, bad_read(1), bad_read(2)])
+    with pytest.raises(skill_usage.ScanError, match='2 of 10 Read calls'):
+        skill_usage.scan(claude_dir, root, SKILLS3)
+    lenient = skill_usage.scan(claude_dir, root, SKILLS3, lenient=True)
+    assert lenient.skipped == ['2 of 10 Read calls have no file_path']
+    assert lenient.read_stats == {'reads': 10, 'bad_reads': 2}
+    claude_dir, root = place(tmp_path / 'ok', [repo_record(root_of(tmp_path / 'ok')), *good, read('g9', '/x/z')])
+    assert skill_usage.scan(claude_dir, root, SKILLS3).skipped == []
+
+
+def test_one_bad_read_in_a_hundred_passes_and_two_stop(tmp_path):
+    good = [read(f'g{n}', '/x/y.txt') for n in range(99)]
+    bad = [record('assistant', 'ub', [tool_use('bb', 'Read', {})])]
+    claude_dir, root = place(tmp_path, [repo_record(root_of(tmp_path)), *good, *bad])
+    assert skill_usage.scan(claude_dir, root, SKILLS3).read_stats == {'reads': 100, 'bad_reads': 1}
+    assert skill_usage.BAD_READ_SHARE == 0.01
+
+
+def test_since_drops_earlier_sessions(tmp_path):
+    claude_dir, root = place(tmp_path, [repo_record(root_of(tmp_path), '2026-01-01T00:00:00Z')], 'old')
+    write_jsonl(claude_dir / 'f1/new.jsonl', [repo_record(root_of(tmp_path), '2026-06-01T00:00:00Z')])
+    r = skill_usage.scan(claude_dir, root, SKILLS3, since='2026-03-01')
+    assert list(r.sessions) == ['new']
+    assert sorted(skill_usage.scan(claude_dir, root, SKILLS3).sessions) == ['new', 'old']
+
+
+def test_since_keeps_a_session_that_starts_on_the_day(tmp_path):
+    claude_dir, root = place(tmp_path, [repo_record(root_of(tmp_path), '2026-03-01T00:00:00Z')])
+    assert list(skill_usage.scan(claude_dir, root, SKILLS3, since='2026-03-01').sessions) == ['s1']
+
+
+def test_since_drops_the_events_and_the_canary_of_an_early_session(tmp_path):
+    claude_dir, root = place(tmp_path, [
+        repo_record(root_of(tmp_path), '2026-01-01T00:00:00Z'), invoked('writing-plans'),
+        dispatch('t1', 'brainstorming')])
+    r = skill_usage.scan(claude_dir, root, SKILLS3, since='2026-03-01')
+    assert r.sessions == {} and r.events == [] and r.canary == []
+
+
+def test_strict_scan_names_a_bad_line_and_lenient_goes_on(tmp_path):
+    claude_dir, root = place(tmp_path, [repo_record(root_of(tmp_path)), dispatch('t1', 'writing-plans')])
+    with (claude_dir / 'f1/s1.jsonl').open('ab') as handle:
+        handle.write(b'\xff\xfe\n')
+    with pytest.raises(skill_usage.ScanError, match=r's1\.jsonl:3'):
+        skill_usage.scan(claude_dir, root, SKILLS3)
+    r = skill_usage.scan(claude_dir, root, SKILLS3, lenient=True)
+    assert len(r.skipped) == 1 and 's1.jsonl:3' in r.skipped[0] and len(r.events) == 1
+
+
+def test_scan_excludes_and_aliases_pass_through(tmp_path):
+    claude_dir, root = place(tmp_path, [repo_record(root_of(tmp_path))])
+    assert skill_usage.scan(claude_dir, root, SKILLS3, exclude=frozenset({'repo-one'})).sessions == {}
+    r = skill_usage.scan(claude_dir, root, SKILLS3, aliases={'repo-one': 'new-repo'})
+    assert r.sessions['s1'].repo == 'new-repo'
+
+
+def test_session_without_a_timestamp_is_a_problem(tmp_path):
+    claude_dir, root = place(tmp_path, [{'type': 'user', 'cwd': str(root_of(tmp_path) / 'repo-one')}])
+    with pytest.raises(skill_usage.ScanError, match='no record has a timestamp'):
+        skill_usage.scan(claude_dir, root, SKILLS3)
+    assert skill_usage.scan(claude_dir, root, SKILLS3, lenient=True).sessions == {}
