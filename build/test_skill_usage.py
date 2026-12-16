@@ -106,6 +106,17 @@ def test_find_sessions_ignores_workflow_files_that_are_not_agents(tmp_path):
     assert names == {'sid-1.jsonl'}
 
 
+def test_find_sessions_ignores_deep_workflow_agents_whose_folder_names_the_repo(tmp_path):
+    claude_dir, root = make_tree(tmp_path)
+    folder = claude_dir / f'{folder_for(root)}-repo-two'
+    write_jsonl(folder / 'sid-1/subagents/workflows/wf-1/agent-a.jsonl', [{'type': 'x'}])
+    write_jsonl(folder / 'sid-1/subagents/workflows/wf-1/deeper/agent-b.jsonl', [{'type': 'x'}])
+    write_jsonl(folder / 'sid-1/subagents/workflows/agent-c.jsonl', [{'type': 'x'}])
+    found = {(s.path.name, s.session_id, s.repo, s.in_subagent)
+             for s in skill_usage.find_sessions(claude_dir, root)}
+    assert found == {('agent-a.jsonl', 'sid-1', 'repo-two', True)}
+
+
 def test_find_sessions_excludes(tmp_path):
     claude_dir, root = make_tree(tmp_path)
     write_jsonl(claude_dir / 'f1/a.jsonl', [{'cwd': str(tmp_path / '.cache/scratch')}])
