@@ -578,3 +578,20 @@ def test_session_without_a_timestamp_is_a_problem(tmp_path):
         skill_usage.scan(claude_dir, root, SKILLS3)
     lenient = skill_usage.scan(claude_dir, root, SKILLS3, lenient=True)
     assert lenient.sessions == {} and len(lenient.skipped) == 1 and 'no record has a timestamp' in lenient.skipped[0]
+
+
+def test_start_comes_from_the_main_file_not_a_subagent_file(tmp_path):
+    claude_dir, root = place(tmp_path, [repo_record(root_of(tmp_path), '2026-05-01T00:00:00Z')])
+    write_jsonl(claude_dir / 'f1/s1/subagents/agent-a.jsonl', [repo_record(root_of(tmp_path), '2026-01-01T00:00:00Z')])
+    r = skill_usage.scan(claude_dir, root, SKILLS3, since='2026-03-01')
+    assert r.sessions['s1'].start == '2026-05-01T00:00:00Z'
+
+
+def test_a_bad_line_in_a_session_before_since_still_stops_a_strict_scan(tmp_path):
+    claude_dir, root = place(tmp_path, [repo_record(root_of(tmp_path), '2026-01-01T00:00:00Z')])
+    with (claude_dir / 'f1/s1.jsonl').open('ab') as handle:
+        handle.write(b'not json\n')
+    with pytest.raises(skill_usage.ScanError, match=r's1\.jsonl:2'):
+        skill_usage.scan(claude_dir, root, SKILLS3, since='2026-03-01')
+    lenient = skill_usage.scan(claude_dir, root, SKILLS3, since='2026-03-01', lenient=True)
+    assert lenient.sessions == {} and lenient.skipped == []
