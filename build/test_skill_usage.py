@@ -1,8 +1,10 @@
 '''Tests for build/skill_usage.py: the personal-skill usage scan.'''
 import json
 import os
+import re
 import subprocess
 from collections import Counter
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -1144,3 +1146,319 @@ def test_matrix():
          make_event('s2', skill='b', repo='repo-two'), make_event('s3', 'slash', skill='b', repo='repo-two')],
     )
     assert skill_usage.usage_matrix(res) == {'repo-one': {'a': 1}, 'repo-two': {'b': 2}}
+
+
+REPORT_SKILLS = frozenset({'brainstorming', 'writing-plans'})
+TODAY = '2026-12-16'
+MAP_PATH = Path('maps/skill-usage.toml')
+PROJECTS = Path('projects-root')
+REMINDER = 'Zero use is not a signal to remove a skill.'
+LISTING_TEXT = '- brainstorming: a description\n- writing-plans: another'
+HEADINGS = ('## Flags', '### Expected but never listed with a description here',
+            '## Effort ranking', '## Matrix', '## Footer')
+
+
+def render(result, expectations=None, changes=None, **overrides):
+    options = {
+        'map_path': MAP_PATH, 'projects_root': PROJECTS, 'since': None,
+        'threshold': 0, 'today': TODAY,
+    }
+    options.update(overrides)
+    return skill_usage.render_report(
+        result, expectations, changes or {}, REPORT_SKILLS, **options)
+
+
+def section(text: str, heading: str) -> str:
+    # The body between a heading and the next heading of any level.
+    start = text.index(heading) + len(heading)
+    rest = text[start:]
+    ends = [rest.index(mark) for mark in ('\n## ', '\n### ') if mark in rest]
+    return rest[:min(ends)] if ends else rest
+
+
+@pytest.fixture
+def cli(tmp_path, monkeypatch):
+    # Run main over a tmp tree. The repo's own skills and git history stay out of it.
+    claude_dir, root = make_tree(tmp_path)
+    calls = []
+
+    def fake_personal(skills_dir):
+        calls.append(skills_dir)
+        return REPORT_SKILLS
+
+    monkeypatch.setattr(skill_usage, 'personal_skills', fake_personal)
+    monkeypatch.setattr(skill_usage, 'description_changes', lambda repo_root, skills: {})
+    monkeypatch.setenv('HOME', str(tmp_path / USER_HOME))
+
+    def argv(*extra):
+        return ['--claude-dir', str(claude_dir), '--projects-root', str(root),
+                '--map', str(tmp_path / 'map.toml'), '--out', str(tmp_path / 'out' / 'r.md'), *extra]
+
+    class Cli:
+        pass
+
+    tool = Cli()
+    tool.claude_dir, tool.root, tool.argv, tool.calls = claude_dir, root, argv, calls
+    tool.out = tmp_path / 'out' / 'r.md'
+    tool.map = tmp_path / 'map.toml'
+    tool.tmp = tmp_path
+    return tool
+
+
+def one_session(tool, extra=()):
+    records = [repo_record(tool.root), listing(['brainstorming'], LISTING_TEXT),
+               dispatch('t1', 'brainstorming'), *extra]
+    write_jsonl(tool.claude_dir / 'f1' / 's1.jsonl', records)
+
+
+def test_main_writes_report_outside_repo(cli, capsys):
+    one_session(cli)
+    cli.map.write_text("exclude = ['repo-x']\n", encoding='utf-8')
+    assert skill_usage.main(cli.argv()) == 0
+    text = cli.out.read_text(encoding='utf-8')
+    positions = [text.index(heading) for heading in HEADINGS]
+    assert positions == sorted(positions)
+    assert REMINDER in text
+    assert 'all history, through ' in text
+    assert f'map read: {cli.map}' in text
+    assert 'Repos: 1; sessions: 1' in text
+    assert re.search(r'repo-one \| brainstorming \| 1 \|', section(text, '## Matrix'))
+    assert 'writing-plans' in section(text, '## Footer')
+    assert 'brainstorming' not in section(text, '## Footer')
+    # The command prints the path alone; repo names go to the file only.
+    assert capsys.readouterr().out == f'{cli.out}\n'
+    assert not cli.out.is_relative_to(Path(skill_usage.__file__).resolve().parent.parent)
+
+
+def test_main_reads_the_repos_own_skills_folder(cli):
+    one_session(cli)
+    skill_usage.main(cli.argv())
+    assert cli.calls == [Path(skill_usage.__file__).resolve().parent.parent / 'skills']
+
+
+def test_missing_map_reports_counts_only(cli):
+    one_session(cli)
+    assert skill_usage.main(cli.argv()) == 0
+    text = cli.out.read_text(encoding='utf-8')
+    assert f'no map found at {cli.map}; counts only' in text
+    assert 'map read:' not in text
+
+
+def test_report_with_no_sessions_says_so(cli):
+    assert skill_usage.main(cli.argv()) == 0
+    text = cli.out.read_text(encoding='utf-8')
+    assert f'no work-repo sessions found under {cli.root}' in text
+    assert 'Repos: 0; sessions: 0' in text
+
+
+def test_report_with_sessions_does_not_claim_none_found():
+    text = render(make_result([make_session('s1')], []))
+    assert 'no work-repo sessions found' not in text
+
+
+def test_scan_error_exits_1(cli, capsys):
+    path = cli.claude_dir / 'f1' / 's1.jsonl'
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps(repo_record(cli.root)) + '\nnot json\n', encoding='utf-8')
+    assert skill_usage.main(cli.argv()) == 1
+    captured = capsys.readouterr()
+    assert f'{path}:2' in captured.err
+    assert captured.out == ''
+    assert not cli.out.exists()
+
+
+def test_bad_map_exits_1(cli, capsys):
+    cli.map.write_text('surprise = 1\n', encoding='utf-8')
+    assert skill_usage.main(cli.argv()) == 1
+    assert 'unknown key' in capsys.readouterr().err
+
+
+def test_lenient_footer_lists_skipped(cli):
+    path = cli.claude_dir / 'f1' / 's1.jsonl'
+    one_session(cli)
+    with path.open('a', encoding='utf-8') as handle:
+        handle.write('not json\n')
+    assert skill_usage.main(cli.argv('--lenient')) == 0
+    footer = section(cli.out.read_text(encoding='utf-8'), '## Footer')
+    assert 'Skipped lines' in footer
+    assert re.search(r'\.jsonl:\d+: invalid JSON', footer)
+
+
+def test_strict_footer_has_no_skipped_heading(cli):
+    one_session(cli)
+    skill_usage.main(cli.argv())
+    footer = section(cli.out.read_text(encoding='utf-8'), '## Footer')
+    assert 'Skipped lines' not in footer
+    assert 'Cross-check misses' not in footer
+
+
+def test_bad_since_is_usage_error(cli, capsys):
+    with pytest.raises(SystemExit) as exit_info:
+        skill_usage.main(cli.argv('--since', '2026-13-01'))
+    assert exit_info.value.code == 2
+    assert '2026-13-01' in capsys.readouterr().err
+
+
+def test_since_limits_the_window(cli):
+    one_session(cli)
+    assert skill_usage.main(cli.argv('--since', '2026-06-01')) == 0
+    text = cli.out.read_text(encoding='utf-8')
+    assert f'since 2026-06-01, through {skill_usage_today()}' in text
+    assert 'Repos: 0; sessions: 0' in text
+
+
+def skill_usage_today():
+    return date.today().isoformat()
+
+
+def test_map_exclude_drops_a_repo(cli):
+    one_session(cli)
+    cli.map.write_text("exclude = ['repo-one']\n", encoding='utf-8')
+    assert skill_usage.main(cli.argv()) == 0
+    assert 'Repos: 0; sessions: 0' in cli.out.read_text(encoding='utf-8')
+
+
+def test_map_aliases_rename_a_repo(cli):
+    write_jsonl(cli.claude_dir / 'f1' / 's1.jsonl', [
+        {'type': 'user', 'uuid': 'u', 'timestamp': STAMP, 'cwd': str(cli.root / 'archive/old-repo'),
+         'message': {'content': 'hi'}},
+        listing(['brainstorming'], LISTING_TEXT), dispatch('t1', 'brainstorming')])
+    cli.map.write_text("[aliases]\nold-repo = 'new-repo'\n", encoding='utf-8')
+    assert skill_usage.main(cli.argv()) == 0
+    assert 'new-repo | brainstorming | 1' in section(cli.out.read_text(encoding='utf-8'), '## Matrix')
+
+
+def test_default_paths_sit_under_home(cli, capsys):
+    argv = ['--claude-dir', str(cli.claude_dir), '--projects-root', str(cli.root)]
+    home = cli.tmp / USER_HOME
+    assert skill_usage.main(argv) == 0
+    out = home / '.local/state/agent-skills/skill-usage' / f'{skill_usage_today()}.md'
+    assert capsys.readouterr().out == f'{out}\n'
+    text = out.read_text(encoding='utf-8')
+    assert f'no map found at {home / ".config/agent-skills/skill-usage.toml"}' in text
+
+
+def test_default_claude_dir_and_projects_root(cli):
+    home = cli.tmp / USER_HOME
+    assert home / '.claude' / 'projects' == cli.claude_dir
+    assert home / 'Projects' == cli.root
+    assert skill_usage.main(['--map', str(cli.map), '--out', str(cli.out)]) == 0
+    assert f'no work-repo sessions found under {cli.root}' in cli.out.read_text(encoding='utf-8')
+
+
+def test_threshold_flag_reaches_the_flag_rule(cli):
+    one_session(cli)
+    cli.map.write_text("[groups.g]\nrepos = ['repo-one']\nexpect = ['brainstorming']\n", encoding='utf-8')
+    skill_usage.main(cli.argv())
+    assert 'No flags.' in section(cli.out.read_text(encoding='utf-8'), '## Flags')
+    skill_usage.main(cli.argv('--threshold', '1'))
+    flags = section(cli.out.read_text(encoding='utf-8'), '## Flags')
+    assert 'repo-one | brainstorming | 1 | 1' in flags
+
+
+def test_help_lists_every_flag(capsys):
+    with pytest.raises(SystemExit) as exit_info:
+        skill_usage.main(['--help'])
+    assert exit_info.value.code == 0
+    out = capsys.readouterr().out
+    for flag in ('--since', '--map', '--out', '--projects-root', '--claude-dir', '--lenient', '--threshold'):
+        assert flag in out
+
+
+def test_report_header_states_the_window():
+    result = make_result([make_session('s1'), make_session('s2', repo='repo-two')], [])
+    assert f'Window: all history, through {TODAY}' in render(result)
+    assert f'Window: since 2026-05-01, through {TODAY}' in render(result, since='2026-05-01')
+    assert 'Repos: 2; sessions: 2' in render(result)
+
+
+def test_report_header_counts_sessions_with_no_listing():
+    result = make_result(
+        [make_session('s1'), make_session('s2', state='unknown'), make_session('s3', state='unknown')], [])
+    assert 'Sessions with no skill_listing: 2' in render(result)
+    assert 'Sessions with no skill_listing: 0' in render(make_result([make_session('s1')], []))
+
+
+def test_report_flags_section_lists_flag_and_never_listed_rows():
+    result = make_result(
+        [make_session('s1'), make_session('s2', repo='repo-two', state='name-only')],
+        [make_event('s1')])
+    text = render(
+        result, expecting(**{'repo-one': [SKILL], 'repo-two': [SKILL]}),
+        changes={SKILL: '2026-01-01'}, threshold=1)
+    flags = section(text, '## Flags')
+    assert 'repo-one | brainstorming | 1 | 1 | 2026-05-01T10:00:00Z | 1 | 1' in flags
+    never = section(text, '### Expected but never listed with a description here')
+    assert 'repo-two | brainstorming | name-only' in never
+    assert 'repo-two' not in flags
+    assert 'repo-one' not in never
+
+
+def test_report_flags_empty_cases():
+    result = make_result([make_session('s1')], [make_event('s1')])
+    text = render(result, one_repo())
+    assert 'No flags.' in section(text, '## Flags')
+    assert 'None.' in section(text, '### Expected but never listed with a description here')
+
+
+def test_report_without_a_map_says_the_map_is_needed():
+    text = render(make_result([make_session('s1')], [make_event('s1')]))
+    assert 'map is needed' in section(text, '## Flags')
+    assert 'map is needed' in section(text, '### Expected but never listed with a description here')
+    assert 'No flags.' not in text
+
+
+def test_report_ranking_and_matrix_rows():
+    result = make_result(
+        [make_session('s1'), make_session('s2', repo='repo-two')],
+        [make_event('s1'), make_event('s2', 'slash', repo='repo-two', sub=True)])
+    text = render(result, changes={SKILL: '2026-01-01'})
+    ranking = section(text, '## Effort ranking')
+    assert 'brainstorming | 2 | 1 | 1 | 0 | 50% | 2026-05-01 | 2026-01-01' in ranking
+    matrix = section(text, '## Matrix')
+    assert 'repo-one | brainstorming | 1' in matrix
+    assert 'repo-two | brainstorming | 1' in matrix
+
+
+def test_report_with_no_use_says_so_in_ranking_and_matrix():
+    text = render(make_result([make_session('s1')], []))
+    assert 'No skill use found.' in section(text, '## Effort ranking')
+    assert 'No skill use found.' in section(text, '## Matrix')
+
+
+def test_report_footer_names_zero_use_skills_and_reminder():
+    result = make_result([make_session('s1')], [make_event('s1')])
+    footer = section(render(result), '## Footer')
+    assert 'zero use in every repo: 1 of 2 (writing-plans)' in footer
+    assert REMINDER in footer
+    all_used = make_result([make_session('s1')], [make_event('s1'), make_event('s1', skill='writing-plans')])
+    assert 'zero use in every repo: 0 of 2' in section(render(all_used), '## Footer')
+    assert '(' not in section(render(all_used), '## Footer').split('0 of 2')[1].splitlines()[0]
+
+
+def test_report_footer_counts_reads_without_a_path():
+    result = make_result([make_session('s1')], [])
+    result.read_stats = {'reads': 40, 'bad_reads': 3}
+    assert 'Read calls with no file path: 3 of 40' in section(render(result), '## Footer')
+    assert 'Read calls with no file path: 0 of 0' in section(render(make_result([], [])), '## Footer')
+
+
+def test_report_footer_lists_skipped_lines_and_cross_check_misses():
+    result = make_result([make_session('s1')], [])
+    result.skipped = ['a.jsonl:3: invalid JSON']
+    result.canary = ['b.jsonl: invoked_skills names x but the scan found no use']
+    footer = section(render(result), '## Footer')
+    assert 'Skipped lines' in footer
+    assert 'a.jsonl:3: invalid JSON' in footer
+    assert 'Cross-check misses' in footer
+    assert 'b.jsonl: invoked_skills names x' in footer
+    only_skipped = make_result([make_session('s1')], [])
+    only_skipped.skipped = ['a.jsonl:3: invalid JSON']
+    assert 'Cross-check misses' not in section(render(only_skipped), '## Footer')
+
+
+def test_report_states_no_remove_advice():
+    result = make_result([make_session('s1')], [])
+    text = render(result, one_repo())
+    assert text.lower().count('remove') == 1
+    assert REMINDER in text

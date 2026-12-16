@@ -3,12 +3,15 @@
 This unit locates the transcript files of work repos and maps each one to its repo,
 then extracts the skill usage events from each file.
 '''
+import argparse
 import collections
 import json
 import re
 import subprocess
+import sys
 import tomllib
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 
 ALWAYS_EXCLUDED = frozenset({'agent-skills'})
@@ -696,3 +699,202 @@ def usage_matrix(result: ScanResult) -> dict[str, dict[str, int]]:
         repo: {skill: len(ids) for skill, ids in skills.items()}
         for repo, skills in seen.items()
     }
+
+
+REMINDER = 'Zero use is not a signal to remove a skill.'
+NEEDS_MAP = 'The expected map is needed to flag expected skills. Write one and pass it with --map.'
+NEVER_HEADING = 'Expected but never listed with a description here'
+DEFAULT_MAP = Path('.config') / 'agent-skills' / 'skill-usage.toml'
+DEFAULT_OUT_DIR = Path('.local') / 'state' / 'agent-skills' / 'skill-usage'
+DEFAULT_PROJECTS = 'Projects'
+DEFAULT_CLAUDE_DIR = Path('.claude') / 'projects'
+PERCENT = 100
+
+
+def _table(headers: list[str], rows: list[list[object]]) -> list[str]:
+    lines = [
+        '| ' + ' | '.join(headers) + ' |',
+        '|' + '---|' * len(headers),
+    ]
+    lines += ['| ' + ' | '.join(str(cell) for cell in row) + ' |' for row in rows]
+    return lines
+
+
+def _header(
+    result: ScanResult,
+    expectations: Expectations | None,
+    *,
+    map_path: Path,
+    projects_root: Path,
+    since: str | None,
+    today: str,
+) -> list[str]:
+    window = 'all history' if since is None else f'since {since}'
+    repos = {session.repo for session in result.sessions.values()}
+    unlisted = sum(1 for session in result.sessions.values() if session.listing is None)
+    map_line = (
+        f'no map found at {map_path}; counts only' if expectations is None
+        else f'map read: {map_path}'
+    )
+    lines = [
+        '# Skill usage report',
+        '',
+        f'- Window: {window}, through {today}',
+        f'- Repos: {len(repos)}; sessions: {len(result.sessions)}',
+        f'- {map_line}',
+        f'- Sessions with no skill_listing: {unlisted}',
+    ]
+    if not result.sessions:
+        lines.append(f'- no work-repo sessions found under {projects_root}')
+    return lines
+
+
+def _flag_section(
+    result: ScanResult,
+    expectations: Expectations | None,
+    changes: dict[str, str],
+    threshold: int,
+) -> list[str]:
+    lines = ['', '## Flags', '']
+    if expectations is None:
+        return lines + [NEEDS_MAP, '', f'### {NEVER_HEADING}', '', NEEDS_MAP]
+    rows, never = flag_rows(result, expectations, changes, threshold)
+    if rows:
+        lines += _table(
+            ['repo', 'skill', 'counted sessions', 'described sessions', 'last counted',
+             'counted since change', 'described since change'],
+            [[r.repo, r.skill, r.counted, r.described, r.last_counted or 'never',
+              r.counted_since_change, r.described_since_change] for r in rows],
+        )
+    else:
+        lines.append('No flags.')
+    lines += ['', f'### {NEVER_HEADING}', '']
+    if never:
+        lines += _table(
+            ['repo', 'skill', 'most common state'],
+            [[n.repo, n.skill, n.common_state] for n in never],
+        )
+    else:
+        lines.append('None.')
+    return lines
+
+
+def _ranking_section(result: ScanResult, changes: dict[str, str]) -> list[str]:
+    rows = ranking_rows(result, changes)
+    lines = ['', '## Effort ranking', '']
+    if not rows:
+        return lines + ['No skill use found.']
+    return lines + _table(
+        ['skill', 'sessions', 'dispatch', 'slash', 'read', 'subagent share',
+         'last use', 'last description change'],
+        [[r.skill, r.sessions, r.dispatch, r.slash, r.read,
+          f'{round(r.subagent_share * PERCENT)}%', r.last_use, r.last_change or 'unknown']
+         for r in rows],
+    )
+
+
+def _matrix_section(result: ScanResult) -> list[str]:
+    matrix = usage_matrix(result)
+    lines = ['', '## Matrix', '']
+    if not matrix:
+        return lines + ['No skill use found.']
+    rows = [
+        [repo, skill, count]
+        for repo in sorted(matrix) for skill, count in sorted(matrix[repo].items())
+    ]
+    return lines + _table(['repo', 'skill', 'sessions'], rows)
+
+
+def _footer_section(result: ScanResult, skills: frozenset[str]) -> list[str]:
+    used = {skill for per_repo in usage_matrix(result).values() for skill in per_repo}
+    unused = sorted(skills - used)
+    listed = f' ({", ".join(unused)})' if unused else ''
+    lines = [
+        '', '## Footer', '',
+        f'Skills with zero use in every repo: {len(unused)} of {len(skills)}{listed}',
+        '',
+        REMINDER,
+        '',
+        f'Read calls with no file path: {result.read_stats.get("bad_reads", 0)} '
+        f'of {result.read_stats.get("reads", 0)}',
+    ]
+    if result.skipped:
+        lines += ['', 'Skipped lines:', ''] + [f'- {item}' for item in result.skipped]
+    if result.canary:
+        lines += ['', 'Cross-check misses:', ''] + [f'- {item}' for item in result.canary]
+    return lines
+
+
+def render_report(
+    result: ScanResult,
+    expectations: Expectations | None,
+    changes: dict[str, str],
+    skills: frozenset[str],
+    *,
+    map_path: Path,
+    projects_root: Path,
+    since: str | None,
+    threshold: int,
+    today: str,
+) -> str:
+    lines = _header(
+        result, expectations, map_path=map_path, projects_root=projects_root,
+        since=since, today=today,
+    )
+    lines += _flag_section(result, expectations, changes, threshold)
+    lines += _ranking_section(result, changes)
+    lines += _matrix_section(result)
+    lines += _footer_section(result, skills)
+    return '\n'.join(lines) + '\n'
+
+
+def _iso_date(text: str) -> str:
+    try:
+        return date.fromisoformat(text).isoformat()
+    except ValueError as error:
+        raise argparse.ArgumentTypeError(f'not a YYYY-MM-DD date: {text!r}') from error
+
+
+def _parser(today: str) -> argparse.ArgumentParser:
+    home = Path.home()
+    parser = argparse.ArgumentParser(description='Report personal-skill usage from Claude Code transcripts.')
+    parser.add_argument('--since', type=_iso_date, help='YYYY-MM-DD; default is all history')
+    parser.add_argument('--map', type=Path, default=home / DEFAULT_MAP, dest='map_path')
+    parser.add_argument('--out', type=Path, default=home / DEFAULT_OUT_DIR / f'{today}.md')
+    parser.add_argument('--projects-root', type=Path, default=home / DEFAULT_PROJECTS)
+    parser.add_argument('--claude-dir', type=Path, default=home / DEFAULT_CLAUDE_DIR)
+    parser.add_argument('--lenient', action='store_true', help='skip and count unreadable lines')
+    parser.add_argument('--threshold', type=int, default=DEFAULT_THRESHOLD)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    today = date.today().isoformat()
+    args = _parser(today).parse_args(argv)
+    repo_root = Path(__file__).resolve().parent.parent
+    try:
+        skills = personal_skills(repo_root / 'skills')
+        expectations = load_expectations(args.map_path, skills)
+        result = scan(
+            args.claude_dir, args.projects_root, skills,
+            exclude=expectations.exclude if expectations else frozenset(),
+            aliases=expectations.aliases if expectations else None,
+            since=args.since, lenient=args.lenient,
+        )
+        changes = description_changes(repo_root, skills)
+    except ScanError as error:
+        print(error, file=sys.stderr)
+        return 1
+    text = render_report(
+        result, expectations, changes, skills, map_path=args.map_path,
+        projects_root=args.projects_root, since=args.since,
+        threshold=args.threshold, today=today,
+    )
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(text, encoding='utf-8')
+    print(args.out)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
