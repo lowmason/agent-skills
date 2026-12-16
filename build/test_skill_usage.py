@@ -250,6 +250,7 @@ def test_undecodable_line_raises_with_file_and_line(tmp_path):
     with pytest.raises(skill_usage.ScanError) as caught:
         skill_usage.extract_events(sf, SKILLS)
     assert f'{path}:2' in str(caught.value)
+    assert 'invalid UTF-8' in str(caught.value)
 
 
 def test_read_without_file_path_is_tallied_not_raised(tmp_path):
@@ -323,3 +324,9 @@ def test_event_record_without_timestamp_is_a_problem(tmp_path):
     skipped = []
     assert skill_usage.extract_events(sf, SKILLS, skipped=skipped) == []
     assert len(skipped) == 1
+
+
+def test_command_text_in_an_assistant_record_is_not_a_slash(tmp_path):
+    quoted = record('assistant', 'u-a', [{'type': 'text', 'text': command_text('/brainstorming')}])
+    sf = session_file(tmp_path, [quoted])
+    assert skill_usage.extract_events(sf, SKILLS) == []
