@@ -568,3 +568,131 @@ def description_changes(repo_root: Path, skills: frozenset[str]) -> dict[str, st
                 changes[name] = date
                 break
     return changes
+
+
+NO_SESSIONS = 'no sessions'
+DEFAULT_THRESHOLD = 0
+
+
+@dataclass(frozen=True)
+class FlagRow:
+    repo: str
+    skill: str
+    counted: int
+    described: int
+    last_counted: str | None
+    counted_since_change: int
+    described_since_change: int
+
+
+@dataclass(frozen=True)
+class NeverListed:
+    repo: str
+    skill: str
+    common_state: str
+
+
+@dataclass(frozen=True)
+class RankRow:
+    skill: str
+    sessions: int
+    dispatch: int
+    slash: int
+    read: int
+    subagent_share: float
+    last_use: str
+    last_change: str | None
+
+
+def _state(session: Session, skill: str) -> str:
+    if session.listing is None:
+        return 'unknown'
+    return session.listing.get(skill, 'absent')
+
+
+def _events_by_session(result: ScanResult) -> dict[str, list[Event]]:
+    # Events of a session the scan dropped (for example by since) are ignored.
+    grouped: dict[str, list[Event]] = {}
+    for event in result.events:
+        if event.session_id in result.sessions:
+            grouped.setdefault(event.session_id, []).append(event)
+    return grouped
+
+
+def _common_state(sessions: list[Session], skill: str) -> str:
+    if not sessions:
+        return NO_SESSIONS
+    tally = collections.Counter(_state(session, skill) for session in sessions)
+    # A tie goes to the state that comes first in STATES.
+    return max(STATES, key=lambda state: (tally[state], -STATES.index(state)))
+
+
+def flag_rows(
+    result: ScanResult,
+    expectations: Expectations,
+    changes: dict[str, str],
+    threshold: int = DEFAULT_THRESHOLD,
+) -> tuple[list[FlagRow], list[NeverListed]]:
+    by_session = _events_by_session(result)
+    rows: list[FlagRow] = []
+    never: list[NeverListed] = []
+    for repo, skills in expectations.expected.items():
+        sessions = [s for s in result.sessions.values() if s.repo == repo]
+        for skill in skills:
+            described = [s for s in sessions if _state(s, skill) == 'described']
+            if not described:
+                never.append(NeverListed(repo, skill, _common_state(sessions, skill)))
+                continue
+            counted: list[tuple[Session, str]] = []
+            for session in described:
+                events = [e for e in by_session.get(session.session_id, []) if e.skill == skill]
+                if any(e.kind == 'slash' for e in events):
+                    continue
+                uses = [e for e in events if e.kind in ('dispatch', 'read') and not e.in_subagent]
+                if uses:
+                    counted.append((session, max(e.timestamp for e in uses)))
+            if len(counted) > threshold:
+                continue
+            since = changes.get(skill)
+            rows.append(FlagRow(
+                repo, skill, len(counted), len(described),
+                max((stamp for _, stamp in counted), default=None),
+                sum(1 for s, _ in counted if since is None or s.start[:DATE_LENGTH] >= since),
+                sum(1 for s in described if since is None or s.start[:DATE_LENGTH] >= since),
+            ))
+    rows.sort(key=lambda row: (row.repo, row.skill))
+    never.sort(key=lambda row: (row.repo, row.skill))
+    return rows, never
+
+
+def ranking_rows(result: ScanResult, changes: dict[str, str]) -> list[RankRow]:
+    per_skill: dict[str, dict[str, list[Event]]] = {}
+    for session_id, events in _events_by_session(result).items():
+        for event in events:
+            per_skill.setdefault(event.skill, {}).setdefault(session_id, []).append(event)
+    rows = []
+    for skill, sessions in per_skill.items():
+        kinds = {
+            kind: sum(1 for evs in sessions.values() if any(e.kind == kind for e in evs))
+            for kind in KINDS
+        }
+        in_subagent = sum(1 for evs in sessions.values() if any(e.in_subagent for e in evs))
+        newest = max(e.timestamp for evs in sessions.values() for e in evs)
+        rows.append(RankRow(
+            skill, len(sessions), kinds['dispatch'], kinds['slash'], kinds['read'],
+            in_subagent / len(sessions), newest[:DATE_LENGTH], changes.get(skill),
+        ))
+    rows.sort(key=lambda row: (-row.sessions, row.skill))
+    return rows
+
+
+def usage_matrix(result: ScanResult) -> dict[str, dict[str, int]]:
+    seen: dict[str, dict[str, set[str]]] = {}
+    for session_id, events in _events_by_session(result).items():
+        repo = result.sessions[session_id].repo
+        for event in events:
+            seen.setdefault(repo, {}).setdefault(event.skill, set()).add(session_id)
+    return {
+        repo: {skill: len(ids) for skill, ids in skills.items()}
+        for repo, skills in seen.items()
+    }

@@ -895,3 +895,252 @@ def test_description_changes_without_git_installed_is_a_scan_error(tmp_path, mon
     monkeypatch.setenv('PATH', str(tmp_path / 'empty-bin'))
     with pytest.raises(skill_usage.ScanError, match='git'):
         skill_usage.description_changes(repo, frozenset({'a'}))
+
+
+FlagRow = skill_usage.FlagRow
+NeverListed = skill_usage.NeverListed
+RankRow = skill_usage.RankRow
+SKILL = 'brainstorming'
+
+
+def make_session(sid, repo='repo-one', start='2026-05-01T00:00:00Z', state='described', skill=SKILL):
+    listing = None if state == 'unknown' else {skill: state}
+    return skill_usage.Session(sid, repo, start, listing)
+
+
+def make_event(sid, kind='dispatch', skill=SKILL, ts='2026-05-01T10:00:00Z', sub=False, repo='repo-one'):
+    return skill_usage.Event(repo, sid, ts, skill, kind, sub)
+
+
+def make_result(sessions, events):
+    return skill_usage.ScanResult({s.session_id: s for s in sessions}, list(events), [], [], {})
+
+
+def expecting(**repos):
+    return skill_usage.Expectations(frozenset(), {}, {r: frozenset(s) for r, s in repos.items()})
+
+
+def one_repo():
+    return expecting(**{'repo-one': [SKILL]})
+
+
+def test_flag_counts_only_main_dispatch_and_read_in_described_sessions():
+    res = make_result(
+        [make_session('s1'), make_session('s2'), make_session('s3'), make_session('s4', state='name-only')],
+        [
+            make_event('s1', ts='2026-05-01T10:00:00Z'),
+            make_event('s2', 'slash'),
+            make_event('s3', sub=True),
+            make_event('s4'),
+        ],
+    )
+    rows, never = skill_usage.flag_rows(res, one_repo(), {}, threshold=1)
+    assert rows == [FlagRow('repo-one', SKILL, 1, 3, '2026-05-01T10:00:00Z', 1, 3)] and never == []
+
+
+def test_slash_start_then_read_is_not_counted():
+    res = make_result([make_session('s1')], [make_event('s1', 'slash'), make_event('s1', 'read')])
+    rows, _ = skill_usage.flag_rows(res, one_repo(), {})
+    assert rows == [FlagRow('repo-one', SKILL, 0, 1, None, 0, 1)]
+
+
+def test_a_read_alone_counts():
+    res = make_result([make_session('s1')], [make_event('s1', 'read')])
+    rows, _ = skill_usage.flag_rows(res, one_repo(), {}, threshold=1)
+    assert rows[0].counted == 1
+
+
+def test_slash_in_another_session_does_not_cancel_a_dispatch():
+    res = make_result(
+        [make_session('s1'), make_session('s2')],
+        [make_event('s1', 'slash'), make_event('s2')],
+    )
+    rows, _ = skill_usage.flag_rows(res, one_repo(), {}, threshold=1)
+    assert (rows[0].counted, rows[0].described) == (1, 2)
+
+
+def test_threshold_zero_flags_only_zero():
+    res = make_result([make_session('s1')], [make_event('s1')])
+    assert skill_usage.flag_rows(res, one_repo(), {}, threshold=0)[0] == []
+    assert skill_usage.flag_rows(res, one_repo(), {})[0] == []
+
+
+def test_threshold_is_inclusive_and_above_zero_flags_more():
+    res = make_result(
+        [make_session('s1'), make_session('s2'), make_session('s3')],
+        [make_event('s1'), make_event('s2')],
+    )
+    assert skill_usage.flag_rows(res, one_repo(), {}, threshold=1)[0] == []
+    assert skill_usage.flag_rows(res, one_repo(), {}, threshold=2)[0][0].counted == 2
+
+
+def test_a_session_with_many_uses_counts_once():
+    res = make_result([make_session('s1')], [make_event('s1'), make_event('s1', 'read'), make_event('s1')])
+    rows, _ = skill_usage.flag_rows(res, one_repo(), {}, threshold=1)
+    assert rows[0].counted == 1
+
+
+def test_last_counted_is_the_newest_counted_event():
+    res = make_result(
+        [make_session('s1'), make_session('s2'), make_session('s3')],
+        [
+            make_event('s1', ts='2026-05-01T10:00:00Z'),
+            make_event('s1', 'read', ts='2026-05-03T10:00:00Z'),
+            make_event('s2', ts='2026-05-02T10:00:00Z'),
+            make_event('s3', 'slash', ts='2026-06-01T10:00:00Z'),
+            make_event('s3', ts='2026-06-02T10:00:00Z'),
+            make_event('s2', sub=True, ts='2026-07-01T10:00:00Z'),
+        ],
+    )
+    rows, _ = skill_usage.flag_rows(res, one_repo(), {}, threshold=5)
+    assert rows[0].last_counted == '2026-05-03T10:00:00Z'
+
+
+def test_since_change_counts():
+    res = make_result(
+        [make_session('s1', start='2026-03-01T00:00:00Z'), make_session('s2', start='2026-05-01T00:00:00Z')],
+        [make_event('s1')],
+    )
+    rows, _ = skill_usage.flag_rows(res, one_repo(), {SKILL: '2026-04-01'}, threshold=1)
+    row = rows[0]
+    assert (row.counted, row.described, row.counted_since_change, row.described_since_change) == (1, 2, 0, 1)
+
+
+def test_since_change_includes_the_change_day():
+    res = make_result([make_session('s1', start='2026-04-01T00:00:00Z')], [make_event('s1')])
+    rows, _ = skill_usage.flag_rows(res, one_repo(), {SKILL: '2026-04-01'}, threshold=1)
+    assert (rows[0].counted_since_change, rows[0].described_since_change) == (1, 1)
+
+
+def test_since_change_uses_only_this_skills_date():
+    res = make_result([make_session('s1', start='2026-03-01T00:00:00Z')], [])
+    rows, _ = skill_usage.flag_rows(res, one_repo(), {'other': '2026-04-01'})
+    assert (rows[0].counted_since_change, rows[0].described_since_change) == (0, 1)
+
+
+def test_never_described_goes_to_its_own_list():
+    res = make_result([make_session('s1', state='name-only'), make_session('s2', state='name-only')], [make_event('s1')])
+    rows, never = skill_usage.flag_rows(res, one_repo(), {})
+    assert rows == [] and never == [NeverListed('repo-one', SKILL, 'name-only')]
+
+
+def test_never_listed_state_is_the_most_common_with_a_stable_tie_break():
+    res = make_result(
+        [make_session('s1', state='absent'), make_session('s2', state='absent'), make_session('s3', state='name-only')], [],
+    )
+    assert skill_usage.flag_rows(res, one_repo(), {})[1][0].common_state == 'absent'
+    tie = make_result([make_session('s1', state='unknown'), make_session('s2', state='absent')], [])
+    assert skill_usage.flag_rows(tie, one_repo(), {})[1][0].common_state == 'absent'
+    tie = make_result([make_session('s1', state='unknown'), make_session('s2', state='name-only')], [])
+    assert skill_usage.flag_rows(tie, one_repo(), {})[1][0].common_state == 'name-only'
+
+
+def test_listing_without_the_skill_is_absent():
+    session = skill_usage.Session('s1', 'repo-one', '2026-05-01T00:00:00Z', {'other': 'described'})
+    never = skill_usage.flag_rows(make_result([session], []), one_repo(), {})[1]
+    assert never == [NeverListed('repo-one', SKILL, 'absent')]
+
+
+def test_repo_with_no_sessions_is_never_listed_with_no_sessions():
+    res = make_result([make_session('s1', repo='repo-two')], [])
+    rows, never = skill_usage.flag_rows(res, one_repo(), {})
+    assert rows == [] and never == [NeverListed('repo-one', SKILL, 'no sessions')]
+
+
+def test_unknown_state_sessions_neither_count_nor_flag():
+    res = make_result([make_session('s1', state='unknown'), make_session('s2', state='unknown')], [make_event('s1')])
+    rows, never = skill_usage.flag_rows(res, one_repo(), {})
+    assert rows == [] and never == [NeverListed('repo-one', SKILL, 'unknown')]
+
+
+def test_unknown_and_absent_sessions_do_not_enter_the_denominator():
+    res = make_result(
+        [make_session('s1'), make_session('s2', state='unknown'), make_session('s3', state='absent'),
+         make_session('s4', state='name-only')],
+        [make_event('s2'), make_event('s3')],
+    )
+    rows, _ = skill_usage.flag_rows(res, one_repo(), {})
+    assert rows == [FlagRow('repo-one', SKILL, 0, 1, None, 0, 1)]
+
+
+def test_skill_with_only_subagent_events_is_flagged():
+    res = make_result([make_session('s1')], [make_event('s1', sub=True), make_event('s1', 'read', sub=True)])
+    rows, _ = skill_usage.flag_rows(res, one_repo(), {})
+    assert rows == [FlagRow('repo-one', SKILL, 0, 1, None, 0, 1)]
+
+
+def test_empty_expected_set_means_no_expectation():
+    res = make_result([make_session('s1')], [])
+    assert skill_usage.flag_rows(res, expecting(**{'repo-one': []}), {}) == ([], [])
+
+
+def test_flags_are_per_repo_and_sorted_by_repo_then_skill():
+    sessions = [
+        make_session('a1', repo='repo-two', skill='b'), make_session('b1', repo='repo-one', skill='b'),
+    ]
+    sessions[0] = skill_usage.Session('a1', 'repo-two', '2026-05-01T00:00:00Z', {'a': 'described', 'b': 'described'})
+    sessions[1] = skill_usage.Session('b1', 'repo-one', '2026-05-01T00:00:00Z', {'a': 'name-only', 'b': 'described'})
+    res = make_result(sessions, [make_event('a1', skill='a', repo='repo-two')])
+    rows, never = skill_usage.flag_rows(res, expecting(**{'repo-two': ['b', 'a'], 'repo-one': ['b', 'a']}), {}, threshold=1)
+    assert [(r.repo, r.skill, r.counted) for r in rows] == [
+        ('repo-one', 'b', 0), ('repo-two', 'a', 1), ('repo-two', 'b', 0),
+    ]
+    assert never == [NeverListed('repo-one', 'a', 'name-only')]
+
+
+def test_never_listed_is_sorted_by_repo_then_skill():
+    res = make_result([], [])
+    _, never = skill_usage.flag_rows(res, expecting(**{'repo-two': ['a'], 'repo-one': ['b', 'a']}), {})
+    assert [(n.repo, n.skill) for n in never] == [('repo-one', 'a'), ('repo-one', 'b'), ('repo-two', 'a')]
+
+
+def test_events_of_a_dropped_session_neither_crash_nor_count():
+    res = make_result([make_session('s1')], [make_event('gone'), make_event('gone', 'slash', skill='x')])
+    rows, _ = skill_usage.flag_rows(res, one_repo(), {})
+    assert rows == [FlagRow('repo-one', SKILL, 0, 1, None, 0, 1)]
+    assert skill_usage.ranking_rows(res, {}) == []
+    assert skill_usage.usage_matrix(res) == {}
+
+
+def test_ranking_unit_is_sessions():
+    reads = [make_event('s1', 'read', skill='a') for _ in range(20)]
+    slashes = [make_event(f't{i}', 'slash', skill='b', sub=(i == 2)) for i in range(3)]
+    res = make_result(
+        [make_session('s1')] + [make_session(f't{i}') for i in range(3)], reads + slashes,
+    )
+    rows = skill_usage.ranking_rows(res, {})
+    assert [(r.skill, r.sessions) for r in rows] == [('b', 3), ('a', 1)]
+    assert rows[0].slash == 3 and rows[0].subagent_share == pytest.approx(1 / 3)
+    assert (rows[1].read, rows[1].dispatch, rows[1].slash, rows[1].subagent_share) == (1, 0, 0, 0.0)
+
+
+def test_ranking_counts_each_kind_in_sessions_and_a_subagent_session_once():
+    res = make_result(
+        [make_session('s1')],
+        [make_event('s1'), make_event('s1'), make_event('s1', 'read'), make_event('s1', sub=True),
+         make_event('s1', sub=True)],
+    )
+    row = skill_usage.ranking_rows(res, {})[0]
+    assert (row.sessions, row.dispatch, row.slash, row.read, row.subagent_share) == (1, 1, 0, 1, 1.0)
+
+
+def test_ranking_last_use_last_change_and_order():
+    res = make_result(
+        [make_session('s1'), make_session('s2'), make_session('s3')],
+        [make_event('s1', skill='b', ts='2026-05-01T10:00:00Z'), make_event('s2', skill='b', ts='2026-06-09T10:00:00Z'),
+         make_event('s1', skill='a', ts='2026-05-02T10:00:00Z'), make_event('s3', skill='a', ts='2026-04-02T10:00:00Z'),
+         make_event('s3', skill='c', ts='2026-04-02T10:00:00Z')],
+    )
+    rows = skill_usage.ranking_rows(res, {'b': '2026-01-01'})
+    assert [r.skill for r in rows] == ['a', 'b', 'c']
+    assert [r.last_use for r in rows] == ['2026-05-02', '2026-06-09', '2026-04-02']
+    assert [r.last_change for r in rows] == [None, '2026-01-01', None]
+
+
+def test_matrix():
+    res = make_result(
+        [make_session('s1'), make_session('s2', repo='repo-two'), make_session('s3', repo='repo-two')],
+        [make_event('s1', skill='a'), make_event('s1', 'read', skill='a'),
+         make_event('s2', skill='b', repo='repo-two'), make_event('s3', 'slash', skill='b', repo='repo-two')],
+    )
+    assert skill_usage.usage_matrix(res) == {'repo-one': {'a': 1}, 'repo-two': {'b': 2}}
