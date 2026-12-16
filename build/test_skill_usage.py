@@ -330,3 +330,8 @@ def test_command_text_in_an_assistant_record_is_not_a_slash(tmp_path):
     quoted = record('assistant', 'u-a', [{'type': 'text', 'text': command_text('/brainstorming')}])
     sf = session_file(tmp_path, [quoted])
     assert skill_usage.extract_events(sf, SKILLS) == []
+
+
+def test_read_ending_at_the_skill_directory_is_not_inside_it(tmp_path):
+    sf = session_file(tmp_path, [read('t1', f'{USER_HOME}/.claude/skills/brainstorming')])
+    assert skill_usage.extract_events(sf, SKILLS) == []
