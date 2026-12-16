@@ -112,6 +112,8 @@ def test_find_sessions_ignores_deep_workflow_agents_whose_folder_names_the_repo(
     write_jsonl(folder / 'sid-1/subagents/workflows/wf-1/agent-a.jsonl', [{'type': 'x'}])
     write_jsonl(folder / 'sid-1/subagents/workflows/wf-1/deeper/agent-b.jsonl', [{'type': 'x'}])
     write_jsonl(folder / 'sid-1/subagents/workflows/agent-c.jsonl', [{'type': 'x'}])
+    write_jsonl(folder / 'sid-1/subagents/workflows/wf-1/journal.jsonl', [{'type': 'x'}])
+    write_jsonl(folder / 'sid-1/subagents/workflows/wf-1/notes.jsonl', [{'type': 'x'}])
     found = {(s.path.name, s.session_id, s.repo, s.in_subagent)
              for s in skill_usage.find_sessions(claude_dir, root)}
     assert found == {('agent-a.jsonl', 'sid-1', 'repo-two', True)}
