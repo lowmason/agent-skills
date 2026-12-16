@@ -2,6 +2,8 @@
 
 Status: COMPLETE (2026-12-16), implemented by plan 130 (specs/plans/completed/130-skill-usage-scan.md). Approved by the owner, 2026-12-15. Origin: the missing-practices review (2026-12-11), default 5, "Usage measurement".
 
+Amended 2026-12-16 by specs/completed/skill-usage-subagent-flags.md: the flag rule now counts a subagent load that its dispatch prompt did not name.
+
 ## Intent
 
 Measure which personal skills load in real project work, so that two decisions rest on data:
