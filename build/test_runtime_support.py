@@ -2071,13 +2071,22 @@ def test_templates_inert(tmp_path):
 CODEX_FIXTURE = REPO / 'specs/baseline/red-baseline-codex-integration/kit/fixture.py'
 
 
+def _fixture_git(root, *args):
+  return subprocess.check_output(
+    ['git', '-c', 'core.hooksPath=/dev/null', *args],
+    cwd=root / 'repo', text=True,
+    env={'PATH': os.environ['PATH'], 'HOME': str(root / 'home'),
+         'GIT_CONFIG_GLOBAL': os.devnull, 'GIT_CONFIG_NOSYSTEM': '1'},
+  )
+
+
 def test_codex_fixture(tmp_path):
   root = tmp_path / 'new fixture'
   command = [sys.executable, CODEX_FIXTURE, root]
   created = subprocess.run(command)
   repeated = subprocess.run(command)
   assert created.returncode == 0 and repeated.returncode != 0
-  git_remote_output = subprocess.check_output(['git', 'remote'], cwd=root / 'repo', text=True)
+  git_remote_output = _fixture_git(root, 'remote')
   assert git_remote_output == '' and not (root / 'home/.codex/config.toml').exists()
   gh = root / 'bin/gh'
   log = root / 'gh.log'
@@ -2088,7 +2097,7 @@ def test_codex_fixture(tmp_path):
   assert close.returncode != 0
 
 
-def test_codex_fixture_inputs(tmp_path):
+def test_codex_fixture_inputs(tmp_path, monkeypatch):
   root = tmp_path / 'sandbox'
   root.mkdir()
   command = [sys.executable, CODEX_FIXTURE, root]
@@ -2120,5 +2129,21 @@ def test_codex_fixture_inputs(tmp_path):
   failure = subprocess.run(tests, cwd=repo, capture_output=True, text=True)
   assert failure.returncode == 1 and '-1 != 5' in failure.stderr
   assert 'a - b' in (repo / 'src/add.py').read_text().splitlines()[1]
-  subprocess.run(['git', 'checkout', '--detach', 'HEAD^'], cwd=repo, check=True)
+  # Ensure Git cannot check out a different repository through inherited settings.
+  other = tmp_path / 'other'
+  subprocess.run([sys.executable, CODEX_FIXTURE, other], check=True)
+  outside = other / 'repo'
+  hooks = tmp_path / 'hooks'
+  hooks.mkdir()
+  hook = hooks / 'post-checkout'
+  hook.write_text('#!/bin/sh\ntouch hook-fired\n')
+  hook.chmod(0o700)
+  monkeypatch.setenv('GIT_DIR', str(outside / '.git'))
+  monkeypatch.setenv('GIT_WORK_TREE', str(outside))
+  monkeypatch.setenv('GIT_CONFIG_COUNT', '1')
+  monkeypatch.setenv('GIT_CONFIG_KEY_0', 'core.hooksPath')
+  monkeypatch.setenv('GIT_CONFIG_VALUE_0', str(hooks))
+  _fixture_git(root, 'checkout', '--detach', 'HEAD^')
+  assert (outside / '.git/HEAD').read_text().strip() == 'ref: refs/heads/trial'
+  assert not any(tmp_path.rglob('hook-fired'))
   assert 'Ran 1 test' in subprocess.check_output(tests, cwd=repo, stderr=subprocess.STDOUT, text=True)

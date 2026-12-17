@@ -1,29 +1,117 @@
 diff --git a/skills/writing-plans/SKILL.md b/skills/writing-plans/SKILL.md
-index d99c39e..3dfe006 100644
+index d99c39e..95f38d1 100644
 --- a/skills/writing-plans/SKILL.md
 +++ b/skills/writing-plans/SKILL.md
+@@ -136,7 +136,7 @@ If you find issues, fix them inline. No need to re-review — just fix and move
+ After saving the plan, hand off to execution. The plan file is a complete
+ handoff — you wrote it for an engineer who has not seen this codebase or
+ spec — so execution does not need this planning session's history. When the
+-plan settles `/deferred` items, its commit writes
++plan settles manual triage items, its commit writes
+ `→ planned <YYYY-MM-DD>: <plan path>` on each, replacing a spec path
+ already there.
+
 @@ -287,7 +287,7 @@ or `nothing deferred`. Always: the summary keeps the trend legible.
  When `aged >45d:` is above 0, also run steps 1–4 of the **Triage rubric** in
  `references/deferred-backlog.md`, which are read-only, and present the
  proposal in this completion batch, then continue to step 5. Otherwise the
 -full triage waits for `/deferred`, which alone executes a disposition. The
-+full triage waits for manual triage, which alone executes a disposition. The
++full triage waits for the manual command, which alone executes a disposition. The
  triage never blocks completion — the aged tail is gated at
  finishing-a-development-branch.
 
 diff --git a/skills/writing-plans/references/deferred-backlog.md b/skills/writing-plans/references/deferred-backlog.md
-index c5e5038..af654be 100644
+index c5e5038..8a9c048 100644
 --- a/skills/writing-plans/references/deferred-backlog.md
 +++ b/skills/writing-plans/references/deferred-backlog.md
-@@ -12,7 +12,7 @@ Five callers use this file:
+@@ -12,9 +12,9 @@ Five callers use this file:
  - **finishing-a-development-branch** § Step 1b — runs the aged-tail gate;
    § Step 4b — writes items (schema below) for the review findings the
    partner carries.
 -- **`/deferred`** — runs the full triage and is the only caller that may
 +- **manual triage** — runs the full triage and is the only caller that may
    execute a disposition. It writes the item notes.
- - **The archive script** — `/deferred` runs it, at the end of its pass, once
+-- **The archive script** — `/deferred` runs it, at the end of its pass, once
++- **The archive script** — manual triage runs it, at the end of its pass, once
    the one-time migration is done. No other caller does (see Archive and
+   removal).
+ - **The deferral scan** — Protocol step 5 runs `scan` before the `git mv`,
+@@ -109,16 +109,16 @@ line.
+
+ | Note | Written by | Meaning |
+ |---|---|---|
+-| `→ held <YYYY-MM-DD>: <condition>` | `/deferred` step 5, on the owner's Hold | Blocked by a condition outside the owner and the agent. The gate skips the item from that date until a `→ triggered` note. |
+-| `→ owner-only <YYYY-MM-DD>: <what the owner must do>` | `/deferred` step 5, on the owner's Hold of an owner-only item | A record only. The item keeps aging and keeps pressing the gate. |
+-| `→ triggered <YYYY-MM-DD>: <what happened>` | `/deferred` step 5, on the owner's selection | The watch or held condition has fired. The item ages from this date, like work. |
+-| `→ planned <YYYY-MM-DD>: <path>` | The session that commits the spec or plan for a `/deferred` Plan or Design pick. writing-plans changes the path from the spec to the plan. | The item is in a live plan or spec. It does not age while the file at `<path>` exists and is not under a `completed/` folder. When the file retires without ticking the item, the item ages from its section date again. |
++| `→ held <YYYY-MM-DD>: <condition>` | manual triage step 5, on the owner's Hold | Blocked by a condition outside the owner and the agent. The gate skips the item from that date until a `→ triggered` note. |
++| `→ owner-only <YYYY-MM-DD>: <what the owner must do>` | manual triage step 5, on the owner's Hold of an owner-only item | A record only. The item keeps aging and keeps pressing the gate. |
++| `→ triggered <YYYY-MM-DD>: <what happened>` | manual triage step 5, on the owner's selection | The watch or held condition has fired. The item ages from this date, like work. |
++| `→ planned <YYYY-MM-DD>: <path>` | The session that commits the spec or plan for a manual triage Plan or Design pick. writing-plans changes the path from the spec to the plan. | The item is in a live plan or spec. It does not age while the file at `<path>` exists and is not under a `completed/` folder. When the file retires without ticking the item, the item ages from its section date again. |
+ | `→ acknowledged <YYYY-MM-DD> (<branch>): <reason>` | finishing Step 1b, on the owner's word and reason | The one carry past the gate (see Aged-tail gate). |
+-| `- [x] … → done <YYYY-MM-DD> (plan <id>)` | Protocol step 3, when a plan implements an item. `/deferred` writes `→ done <YYYY-MM-DD> (/deferred quick fix)`. | The item is done. The date starts the 45-day wait before the archive, and the hold-back scan reads this note. |
++| `- [x] … → done <YYYY-MM-DD> (plan <id>)` | Protocol step 3, when a plan implements an item. manual triage writes `→ done <YYYY-MM-DD> (/deferred quick fix)`. | The item is done. The date starts the 45-day wait before the archive, and the hold-back scan reads this note. |
+ | `- [x] … → removed <YYYY-MM-DD>: <why>` | Whoever removes an item | The item left the backlog without being done or retired. It moves to the archive file (see Archive and removal). |
+
+-The `→ planned` note records an earlier `/deferred` pick. It is not a new
+-disposition. `/deferred` itself writes it only when it commits the spec or
++The `→ planned` note records an earlier manual triage pick. It is not a new
++disposition. manual triage itself writes it only when it commits the spec or
+ plan in the same pass.
+
+ An older undated `→ done in plan 12` is history. The archive dates its item
+@@ -135,7 +135,7 @@ by the section date, and the hold-back never reads it.
+ - A note form inside a code span is a quotation and sets nothing.
+ - Old notes that record a firing in another form, for example
+   `→ progress 2026-10-29 (plan 72): the trigger fired`, are not read as
+-  `→ triggered`. The next `/deferred` pass checks every watch item (Triage
++  `→ triggered`. The next manual triage pass checks every watch item (Triage
+   rubric, step 3) and writes the `→ triggered` note. Writing a disposition
+   note is not rewriting an old item to add fields.
+
+@@ -209,7 +209,7 @@ stages (`specs/*-roadmap.md`) are out of scope — the roadmap is its own
+ backlog (derive-roadmap's gap rubric records the same boundary).
+
+ Steps 1–4 are **read-only** and may be run by an agent unprompted. Step 5 is
+-the human's, and runs only under `/deferred`.
++the human's, and runs only under manual triage.
+
+ 1. Read `specs/deferred_items.md` at the project root. If the file does not
+    exist, or it contains no unticked items, report that nothing is deferred
+@@ -260,12 +260,12 @@ the human's, and runs only under `/deferred`.
+    within **Plan** and **Design** with one-line reasoning, aged items first
+    (an item with `first found in <doc>, <date>` ranks by that date);
+    leave the rest flat. What comes next depends on who ran the steps:
+-   - Under `/deferred`, stop and wait for the user's selection.
++   - Under manual triage, stop and wait for the user's selection.
+    - At plan completion (writing-plans Plan Completion Protocol, step 4),
+      present the proposal in the completion batch and go on to protocol
+      step 5. Do not wait for a selection. The user acts on it later, under
+-     `/deferred`.
+-5. **Human-invoked only, under `/deferred`.** Act on what the user selects,
++     manual triage.
++5. **Human-invoked only, under manual triage.** Act on what the user selects,
+    per disposition — see that command for the tick forms and for the note
+    each disposition writes (the Item notes table above lists the forms).
+
+@@ -309,7 +309,7 @@ trips the lint.
+ |---|---|---|
+ | A plan or spec retires | Plan Completion Protocol step 5, before the `git mv` | Advisory scan, then the lint at commit |
+ | A findings document moves to `specs/completed/` by hand | No step | The lint at commit |
+-| An item is ticked with a closure note | Protocol step 3, `/deferred` step 5 | Wording: a closure note that names follow-up work carries a marker |
++| An item is ticked with a closure note | Protocol step 3, manual triage step 5 | Wording: a closure note that names follow-up work carries a marker |
+ | A ticked item is archived | The archive script | The script holds the item back |
+
+ When a closure note names follow-up work, append the item and add `→ item:` to
+@@ -352,7 +352,7 @@ on or after `SCAN_FROM`, the day this protocol landed (2026-10-30, set in
+ old item is never held back, and is never rewritten, for its history.
+
+ **Who runs it.** The one-time migration that put this protocol in place runs
+-it once by hand. After that migration, only `/deferred` runs it, at the end of
++it once by hand. After that migration, only manual triage runs it, at the end of
+ a pass, and it commits the moves with the pass's other edits. No other caller
+ runs it. The command is under Backlog stats. `--dry-run` prints what would
+ move and writes nothing, and
 @@ -382,26 +382,26 @@ When `aged >45d:` is 0, report the one-line status and continue.
  When `aged >45d:` is greater than 0, the branch does not merge or open a PR
  until each aged item is cleared in one of two ways:

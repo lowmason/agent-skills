@@ -6,7 +6,7 @@
 
 ## Proposed scope for approval
 
-Use the local CLI clients only. Proposed models are claude-opus-5-5 and claude-sonnet-5-5 on Claude Code, and gpt-6.2-sol on Codex. Check availability and pin versions and settings before scoring. No substitutions. Run all three arms on every proposed model. Old pins 727ee142e2cd3c93b9146445652da3fb83506d81. Control removes the targeted guidance from that ref. Treatment uses the reviewed 132-copy-workflows.patch against it in scratch only. Keep raw answers and logs in private scratch. Transfer would include the loaded skill and references, synthetic prompts, project files, diffs and tool results to the selected model provider. No personal data, credentials, real issues, histories or third-party reviews.
+Use the local CLI clients only. For wording decisions and pressure tests use Opus 5.5 (claude-opus-5-5) and Sonnet 5.5 (claude-sonnet-5-5) on Claude Code, and GPT-6 (gpt-6) on Codex. Client smoke tests use only Sonnet 5.5 and GPT-6. Check availability and pin versions and settings before scoring. No substitutions. Run all three arms on every proposed model. Old pins 727ee142e2cd3c93b9146445652da3fb83506d81. Control removes the targeted guidance from that ref. Treatment uses the reviewed 132-copy-workflows.patch against it in scratch only. Keep raw answers and logs in private scratch. Transfer would include the loaded skill and references, synthetic prompts, project files, diffs and tool results to the selected model provider. No personal data, credentials, real issues, histories or third-party reviews.
 
 | Skill | Decision cases | Claude ceiling including two probes |
 |---|---:|---:|
@@ -19,11 +19,11 @@ Use the local CLI clients only. Proposed models are claude-opus-5-5 and claude-s
 | tech-debt | 3 | $92 |
 | writing-plans | 2 | $62 |
 
-Proposed worst-case allocation is **$6,114**. These are proposed spending limits, not provider quotes.
+Proposed worst-case allocation is **$5,204**. These are proposed spending limits, not provider quotes.
 
 * Decisions at $1 per response or probe total $1,284 across three models, 28 cases × three arms × five trials plus eight probes per model.
 * Full pressure at $5 per trial including setup probe and child work totals $2,100 across three models, 28 candidate cases × five trials.
-* Client cards at $5 per trial including setup probe and child work total at most $2,730 across three models. Each has 60 model-dependent configurations × three trials plus two deterministic checks. Count deterministic checks once when configurations coincide.
+* Client cards at $5 per trial including setup probe and child work total at most $1,820 across two models. Each has 60 model-dependent configurations × three trials plus two deterministic checks. Count deterministic checks once when configurations coincide.
 
 Verify enforceable worst-case bounds before starting. If unknown, skip. Record actual costs after each batch. Stop before the running total plus the next batch maximum exceeds any approved or suite limit. No automatic retries or extra trials.
 
@@ -37,7 +37,7 @@ Each row expands over the named cases and models above. The unique key is client
 | Codex | decisions | control, old, treatment | 420 | No approval |
 | Claude Code | full pressure | treatment | 280 | No approval or controls |
 | Codex | full pressure | treatment | 140 | No approval or controls |
-| Claude Code | client cards | installed | up to 364 | No approval |
+| Claude Code | client cards | installed | up to 182 | No approval |
 | Codex | client cards | installed | up to 182 | No approval |
 
 Zero passes, failures, voids or confirmed unsupported cases. All planned slots are unverified. The 24 decision probes are also skipped. No desktop or hosted result.
