@@ -17,7 +17,8 @@ guess a runner, an interpreter, or a dependency set.
 - Never edit source files; never mutate git state.
 - Run the supplied command once. If it fails to start (missing tool,
   wrong directory), report that error verbatim — do not improvise an
-  alternative invocation.
+  alternative invocation. Report a uv cache denial as a setup failure,
+  separate from test failures. Never widen permissions to retry.
 
 ## Report
 

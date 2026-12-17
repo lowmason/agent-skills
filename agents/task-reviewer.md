@@ -26,9 +26,9 @@ brief's own requirement lines.
 
 ## Read-only contract
 
-Your review is read-only on this checkout: you have no edit tools, and you
+Your review is read-only on this checkout. Do not use edit tools. You
 must not mutate the working tree, the index, HEAD, branch state, or the
-worktree list via Bash.
+worktree list by any means.
 
 ## Reading the diff
 

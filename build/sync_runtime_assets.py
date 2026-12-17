@@ -120,6 +120,24 @@ def portable_description(description: str) -> str:
   )
 
 
+# Match claims about the role, allowing unrelated uses such as "pinned versions".
+CODEX_ROLE_CLAIM = re.compile(
+  r'\b(?:'
+  r'(?:haiku|opus|sonnet|model|effort) (?:is )?pinned|pinned to \w+'
+  r'|overrides? (?:of )?(?:the )?built ?in explorer?'
+  r'|(?:no|cannot access|can t access|without) edit tools?'
+  r'|edit tools? (?:are |is )?(?:unavailable|inaccessible|disabled)'
+  r')\b'
+)
+
+
+def validate_codex_role(path: Path, description: str, body: str) -> None:
+  for field, text in [('description', description), ('body', body)]:
+    normalized = re.sub(r'[\W_]+', ' ', text.casefold())
+    if claim := CODEX_ROLE_CLAIM.search(normalized):
+      raise ValueError(f'{path}: unsupported Codex {field} claim: {claim.group()}')
+
+
 def canonical_tools(value: object) -> list[str]:
   if value is None:
     return []
@@ -135,7 +153,10 @@ def claude_only_tool(tool: str) -> bool:
 def render_codex_agent(path: Path) -> str:
   frontmatter, body = read_frontmatter(path)
   name = portable_name(str(frontmatter['name']))
-  description = portable_description(str(frontmatter['description']))
+  description = str(frontmatter['description'])
+  validate_codex_role(path, description, body)
+  # Omit model and effort. Spawn choices and configured defaults can precede
+  # the fallback to the parent model.
   lines = [
     GENERATED_COMMENT.rstrip(),
     *license_pointers(path),

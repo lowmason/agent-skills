@@ -35,7 +35,59 @@ def test_committed_runtime_assets_are_current():
   assert result.returncode == 0, result.stdout + result.stderr
 
 
-def test_codex_agent_adapter_is_valid_and_inherits_model():
+def test_portable_roles():
+  sync = load_sync_module()
+  roles = {}
+  for path in sync.CANONICAL_AGENTS.glob('*.md'):
+    role = tomllib.loads(sync.render_codex_agent(path))
+    roles[role['name']] = role
+  meta, _ = sync.read_frontmatter(sync.CANONICAL_AGENTS / 'explore.md')
+  assert set(roles) == {'explore', 'task-reviewer', 'code-reviewer', 'security-auditor',
+                        'test-runner', 'docs-writer', 'debugger'}
+  assert all('model' not in role and 'effort' not in role for role in roles.values())
+  assert 'Haiku' not in roles['explore']['description']
+  assert all('no edit tools' not in role['developer_instructions'] for role in roles.values())
+  assert 'cache denial' in roles['test-runner']['developer_instructions']
+  assert (meta['name'], meta['model'], meta['tools']) == ('Explore', 'haiku', 'Read, Bash')
+
+
+@pytest.mark.parametrize('field', ['description', 'body'])
+@pytest.mark.parametrize('claim', [
+  'Haiku-pinned', 'pinned to Opus', 'Sonnet—PINNED',
+  'override of the built-in Explore.', 'override of the built-in Explore!',
+  'override of the built-in Explore agent.', 'override of the built-in Explore agent!',
+  'Haiku-pinned override of the built-in Explore agent.',
+  'no edit tools', 'cannot access edit tools', 'NO  **edit** tools',
+  'Edit tools are unavailable', 'overrides the built-in Explorer',
+])
+def test_role_claim_rejected(tmp_path, field, claim):
+  sync = load_sync_module()
+  meta, body = sync.read_frontmatter(sync.CANONICAL_AGENTS / 'explore.md')
+  if field == 'description':
+    meta['description'] += ' ' + claim
+  else:
+    body += claim
+  mutated_source = tmp_path / 'explore.md'
+  mutated_source.write_text(f'---\n{yaml.safe_dump(meta)}---\n{body}')
+  with pytest.raises(ValueError, match='explore.md'):
+    sync.render_codex_agent(mutated_source)
+
+
+def test_portable_roles_preserve_contracts():
+  sync = load_sync_module()
+  for name in ('code-reviewer', 'task-reviewer', 'security-auditor', 'explore'):
+    path = sync.CANONICAL_AGENTS / f'{name}.md'
+    meta, body = sync.read_frontmatter(path)
+    rendered = sync.render_codex_agent(path)
+    role = tomllib.loads(rendered)
+    assert role['description'] == meta['description']
+    assert role['developer_instructions'] == body
+    assert 'Do not use edit tools.' in body
+    if name.endswith('-reviewer'):
+      assert '# license: ' in rendered and 'LICENSE-superpowers' in rendered
+
+
+def test_portable_roles_codex_agent_adapter_is_valid_and_omits_model():
   data = tomllib.loads((REPO / 'runtimes/codex/agents/code-reviewer.toml').read_text())
   assert data['name'] == 'code-reviewer'
   assert 'Ready to merge?' in data['developer_instructions']
