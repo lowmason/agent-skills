@@ -1659,10 +1659,141 @@ def test_verify_replay_abbreviation(tmp_path):
   assert not home.exists()
 
 
-def test_verify_copy_unavailable_before_source_checks(tmp_path, verify_source):
-  (verify_source / 'skills/dispatching-parallel-agents/agents/openai.yaml').unlink()
-  home = tmp_path / 'absent'
-  r = run_install(home, 'codex', '--no-companions', '--verify', '--copy',
-                  skills=('dispatching-parallel-agents',))
-  assert r.returncode == 2 and 'copy verification is unavailable' in r.stderr
-  assert not home.exists()
+def copy_snapshot(home):
+  snapshot = {}
+  for path in home.rglob('*'):
+    if path.is_symlink():
+      value = os.readlink(path)
+    elif path.is_file():
+      value = path.read_bytes()
+    else:
+      value = path.lstat().st_mode
+    snapshot[path.relative_to(home)] = value
+  return snapshot
+
+
+def verify_twice(home, *flags):
+  before = copy_snapshot(home)
+  first, second = [run_install(home, 'codex', '--verify', *flags, skills=()) for _ in range(2)]
+  after = copy_snapshot(home)
+  assert before == after
+  assert (first.returncode, first.stdout, first.stderr) == (
+    second.returncode, second.stdout, second.stderr)
+  return first, second, before, after
+
+
+@pytest.mark.parametrize('options', [
+  (), ('--skill', 'writing-plans'), ('--skill', 'writing-plans', '--companions'),
+])
+def test_verify_copy_clean(tmp_path, options):
+  flags = ('--copy', *options)
+  assert run_install(tmp_path, 'codex', *flags, skills=()).returncode == 0
+  first, second, before, after = verify_twice(tmp_path, *flags)
+  assert first.returncode == second.returncode == 0 and before == after
+  assert 'unexpected' not in first.stdout and 'files=match' in first.stdout
+
+
+PARALLEL = 'dispatching-parallel-agents'
+
+
+def test_verify_copy_source(tmp_path, verify_source):
+  home = tmp_path / 'home'
+  flags = ('--copy', '--skill', PARALLEL)
+  source = verify_source / 'skills' / PARALLEL
+  assert run_install(home, 'codex', *flags, skills=()).returncode == 0
+  cache = source / '__pycache__'
+  cache.mkdir(exist_ok=True)
+  (cache / 'ignored.pyc').write_bytes(b'ignored')
+  assert verify_twice(home, *flags)[0].returncode == 0
+  (source / 'unsafe').symlink_to(tmp_path / 'missing')
+  r = verify_twice(home, *flags)[0]
+  assert r.returncode == 2 and 'symlinks' in r.stderr
+  (source / 'unsafe').unlink()
+  (source / 'agents/openai.yaml').unlink()
+  r = verify_twice(home, *flags)[0]
+  assert r.returncode == 1 and 'missing input' in r.stdout
+
+
+@pytest.mark.parametrize('relative, change', [
+  ('agents/openai.yaml', 'remove'), ('LICENSE-superpowers', 'alter'),
+  ('SKILL.md', 'alter'), ('agents', 'replace directory'),
+  ('SKILL.md', 'link'), ('SKILL.md', 'fifo'),
+])
+def test_verify_copy_difference(tmp_path, relative, change):
+  home = tmp_path / 'home'
+  flags = ('--copy', '--skill', 'writing-plans', '--companions')
+  assert run_install(home, 'codex', *flags, skills=()).returncode == 0
+  root = home / ('.codex/agents' if relative == 'LICENSE-superpowers' else '.agents/skills/deferred')
+  path = root / relative
+  if change == 'remove':
+    path.unlink()
+  elif change == 'alter':
+    path.write_bytes(b'\xff' + path.read_bytes()[1:])
+  elif change == 'fifo':
+    path.unlink()
+    os.mkfifo(path)
+  else:
+    outside = tmp_path / 'outside'
+    path.rename(outside)
+    path.symlink_to(outside)
+    if outside.is_dir():
+      (outside / 'sentinel').touch()
+  r, _, before, after = verify_twice(home, *flags)
+  assert r.returncode == 1 and 'different copy' in r.stdout and relative in r.stdout
+  assert 'sentinel' not in r.stdout and before == after
+
+
+def test_verify_copy_extras(tmp_path):
+  flags = ('--copy', '--skill', 'writing-plans')
+  assert run_install(tmp_path, 'codex', *flags, skills=()).returncode == 0
+  root = tmp_path / '.agents/skills/deferred'
+  (root / 'local.txt').touch()
+  (root.parent / 'sibling').mkdir()
+  (root.parent / 'sibling/sentinel').touch()
+  (root / 'extra-link').symlink_to('../sibling')
+  (root / 'agents/local.txt').touch()
+  r = verify_twice(tmp_path, *flags)[0]
+  assert r.returncode == 0 and 'unexpected local.txt' in r.stdout
+  assert 'unexpected extra-link' in r.stdout and 'sibling' not in r.stdout
+  assert 'sentinel' not in r.stdout
+  assert r.stdout.index('unexpected agents/local.txt') < r.stdout.index(
+    'unexpected extra-link') < r.stdout.index('unexpected local.txt')
+
+
+@pytest.mark.parametrize('copy', [True, False])
+def test_verify_copy_kind(tmp_path, copy):
+  flags = ('--skill', 'writing-plans')
+  mode = ('--copy',)
+  assert run_install(tmp_path, 'codex', *flags, *(mode if copy else ()), skills=()).returncode == 0
+  r = verify_twice(tmp_path, *flags, *(() if copy else mode))[0]
+  assert r.returncode == 1 and 'wrong kind' in r.stdout
+
+
+def test_verify_copy_missing_and_wrong_kind(tmp_path):
+  flags = ('--copy', '--skill', PARALLEL)
+  path = tmp_path / '.agents/skills' / PARALLEL
+  assert f'missing {path}' in verify_twice(tmp_path, *flags)[0].stdout
+  path.parent.mkdir(parents=True)
+  path.touch()
+  assert f'wrong kind {path}' in verify_twice(tmp_path, *flags)[0].stdout
+
+
+@pytest.mark.parametrize('parent', ['.agents', '.agents/skills', '.codex/agents'])
+def test_verify_copy_linked_parent(tmp_path, parent):
+  home = tmp_path / 'home'
+  flags = ('--copy', '--skill', PARALLEL, '--companions')
+  assert run_install(home, 'codex', *flags, skills=()).returncode == 0
+  path = home / parent
+  outside = tmp_path / 'outside'
+  path.rename(outside)
+  path.symlink_to(outside)
+  r = verify_twice(home, *flags)[0]
+  assert r.returncode == 1 and 'wrong kind' in r.stdout
+
+
+def test_verify_copy_special_source(tmp_path, verify_source):
+  home = tmp_path / 'home'
+  flags = ('--copy', '--skill', PARALLEL)
+  assert run_install(home, 'codex', *flags, skills=()).returncode == 0
+  os.mkfifo(verify_source / 'skills' / PARALLEL / 'pipe')
+  assert verify_twice(home, *flags)[0].returncode == 2

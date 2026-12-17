@@ -38,6 +38,7 @@ import os
 import re
 import shlex
 import shutil
+import stat
 import subprocess
 import sys
 from collections.abc import Collection
@@ -353,27 +354,31 @@ def preflight(
       f'refusing to replace existing unmanaged {noun}; nothing was installed:{listing}'
     )
   if copy:
-    # Only what would be copied: a venv's links inside an ignored dir are fine.
-    linked = [item.source for item in items if item.source.is_symlink()]
-    for source, files in (copies or {}).items():
-      linked += [source / path for path in files if (source / path).is_symlink()]
-    if linked:
-      listing = ''.join(f'\n  {path}' for path in linked)
-      raise InstallError(
-        f'--copy would follow these symlinks, so nothing was installed:{listing}'
-      )
-    # git lists a nested repository or submodule as one directory entry.
-    nested = [
-      source / path
-      for source, files in (copies or {}).items()
-      for path in files
-      if (source / path).is_dir()
-    ]
-    if nested:
-      listing = ''.join(f'\n  {path}' for path in nested)
-      raise InstallError(
-        f'--copy cannot copy these nested repositories, so nothing was installed:{listing}'
-      )
+    check_copy_sources(items, copies or {})
+
+
+def check_copy_sources(items: list[InstallItem], copies: dict[Path, list[Path]]) -> None:
+  # Only what would be copied: a venv's links inside an ignored dir are fine.
+  linked = [item.source for item in items if item.source.is_symlink()]
+  for source, files in copies.items():
+    linked += [source / path for path in files if (source / path).is_symlink()]
+  if linked:
+    listing = ''.join(f'\n  {path}' for path in linked)
+    raise InstallError(
+      f'--copy would follow these symlinks, so nothing was installed:{listing}'
+    )
+  # git lists a nested repository or submodule as one directory entry.
+  nested = [
+    source / path
+    for source, files in copies.items()
+    for path in files
+    if (source / path).is_dir()
+  ]
+  if nested:
+    listing = ''.join(f'\n  {path}' for path in nested)
+    raise InstallError(
+      f'--copy cannot copy these nested repositories, so nothing was installed:{listing}'
+    )
 
 
 def repo_roots() -> list[Path]:
@@ -615,7 +620,57 @@ def codex_expectations(
   return expected
 
 
+def compare_copy(item: InstallItem) -> tuple[str, list[str]]:
+  source, destination = item.source, item.destination
+  directory = not source.is_symlink() and source.is_dir()
+  files = copy_list(source) if directory else []
+  check_copy_sources([item], {source: files})
+  for relative in files:
+    original = source / relative
+    if not original.is_file():
+      raise InstallError(f'not a regular file: {original}')
+  try:
+    mode = destination.lstat().st_mode
+  except FileNotFoundError:
+    return 'missing', []
+  except NotADirectoryError:
+    return 'wrong kind', []
+  if not directory:
+    if not stat.S_ISREG(mode):
+      return 'wrong kind', []
+    if not source.is_file():
+      raise InstallError(f'not a regular file: {source}')
+    if source.read_bytes() != destination.read_bytes():
+      return 'different copy', [source.name]
+    return 'present', []
+  if not stat.S_ISDIR(mode):
+    return 'wrong kind', []
+
+  # Only descend through real directories. Missing descendants of a link
+  # remain in differences even if its target has the expected bytes.
+  expected = set(files)
+  differences = expected.copy()
+  extras = []
+  pending = [destination]
+  while pending:
+    for path in pending.pop().iterdir():
+      relative = path.relative_to(destination)
+      mode = path.lstat().st_mode
+      if stat.S_ISDIR(mode):
+        pending.append(path)
+      elif relative not in expected:
+        extras.append(str(relative))
+      elif stat.S_ISREG(mode):
+        if path.read_bytes() == (source / relative).read_bytes():
+          differences.remove(relative)
+  details = [str(path) for path in sorted(differences)]
+  details.extend(f'unexpected {path}' for path in sorted(extras))
+  return ('different copy' if differences else 'present'), details
+
+
 def compare_item(item: InstallItem, copy: bool) -> tuple[str, list[str]]:
+  if copy:
+    return compare_copy(item)
   path = item.destination
   if path.is_symlink():
     if not path.exists():
@@ -630,8 +685,6 @@ def verify_codex(
   home: Path, skills: list[str], commands: list[str], companions: bool,
   suppressed: list[str], copy: bool, argv: list[str],
 ) -> int:
-  if copy:
-    raise InstallError('copy verification is unavailable')
   expected = codex_expectations(home, skills, commands, companions)
   for root in RUNTIME_DIRECTORIES['codex']:
     print(f'root {(home / root).resolve()}')
@@ -651,6 +704,12 @@ def verify_codex(
     absent = [str(path.relative_to(REPO)) for path in inputs if not path.is_file()]
     if absent:
       state, details = 'missing input', absent
+    elif copy and any(
+      (home / parent).is_symlink()
+      for parent in reversed(item.destination.relative_to(home).parents)
+      if parent != Path('.')
+    ):
+      state, details = 'wrong kind', []
     else:
       state, details = compare_item(item, copy)
     counts[state] = counts.get(state, 0) + 1
