@@ -2081,6 +2081,24 @@ def test_stop_clean(project):
   assert [call.args for call in calls] == [CHECK]
 
 
+def test_stop_clean_whitespace(project):
+  r, calls = run_check(project, 'stop', output=' \t[\n ]\r\n',
+                       hook_event_name='Stop', stop_hook_active=False)
+  assert (r.returncode, r.stdout, r.stderr) == (0, '', '')
+  assert [call.args for call in calls] == [CHECK]
+
+
+@pytest.mark.parametrize('output', [
+  '', 'invalid', '{}', json.dumps([FINDING]), pytest.param('[' * 3000, id='deep'),
+])
+def test_stop_unconfirmed_clean(project, output):
+  r, calls = run_check(project, 'stop', output=output,
+                       hook_event_name='Stop', stop_hook_active=False)
+  assert r.returncode == 1 and 'unavailable' in r.stderr and not r.stdout
+  assert len(r.stderr) <= 2000
+  assert [call.args for call in calls] == [CHECK]
+
+
 def test_stop_lint(project):
   r, calls = run_check(project, 'stop', check=1, hook_event_name='Stop', stop_hook_active=False)
   assert calls[0].cwd == project and json.loads(r.stdout)['decision'] == 'block'

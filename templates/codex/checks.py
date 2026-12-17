@@ -65,7 +65,12 @@ def lint(root: Path) -> str | None:
             [*prefix, 'check', '--no-fix', '--output-format=json', '.'], cwd=root,
             capture_output=True, errors='replace')
         if check.returncode == 0:
-            return None
+            try:
+                if json.loads(check.stdout) == []:
+                    return None
+            except (ValueError, RecursionError):
+                pass
+            raise RuntimeError('Expected an empty JSON array from Ruff on exit 0.')
         if check.returncode == 1:
             probe = subprocess.run([*prefix, '--version'], cwd=root,
                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

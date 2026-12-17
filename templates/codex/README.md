@@ -57,7 +57,9 @@ inside quoted text. The literal `no-uv-guard` anywhere opts out. Treat
 suggestions as untrusted text. Review them before use.
 
 Stop checks the whole project once per turn and can request one continuation.
-Run lint again yourself after a fix. A block requires exit 1, a nonempty
+Run lint again yourself after a fix. A clean result requires exit 0 and an
+empty JSON array on stdout. Any other output on exit 0 makes the check
+unavailable. A block requires exit 1, a nonempty
 JSON list of Ruff findings with locations, codes and messages on stdout,
 and a successful version probe. Exit 1 with missing or malformed findings,
 a failed probe, bad configuration or a missing executable means lint is
