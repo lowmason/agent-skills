@@ -1,12 +1,15 @@
 import importlib.util
+import json
 import os
 import re
+import runpy
 import shlex
 import shutil
 import subprocess
 import sys
 import tomllib
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import yaml
@@ -1941,3 +1944,125 @@ def test_verify_copy_special_source(tmp_path, verify_source):
   os.mkfifo(verify_source / 'skills' / PARALLEL / 'pipe')
   result = verify_twice(home, *flags)[0]
   assert result.returncode == 2 and 'pipe' in result.stderr
+
+
+CODEX_KIT = REPO / 'templates/codex'
+HOOK_CASES = runpy.run_path(str(REPO / 'hooks/test_project_hooks.py'))
+CHECK = 'run --offline --no-sync ruff check --no-fix .'
+VERSION = 'run --offline --no-sync ruff --version'
+
+
+@pytest.fixture
+def project(tmp_path):
+  root = tmp_path.resolve() / 'my project'
+  shutil.copytree(CODEX_KIT, root / '.codex')
+  (root / 'src').mkdir()
+  return root
+
+
+def run_check(project, mode, *, check=0, version=0, missing=False, raw=None, **fields):
+  uv = project / 'uv'
+  if not missing:
+    uv.write_text(
+      '#!/bin/sh\n'
+      'printf "%s\\t%s\\n" "$PWD" "$*" >> "$LOG"\n'
+      f'[ "$*" = "{VERSION}" ] && exit {version}\n'
+      'printf "F401 %3000s" x\n'
+      'printf "details %3000s" y >&2\n'
+      f'exit {check}\n')
+    uv.chmod(0o755)
+  log = project / 'calls'
+  child = project / 'src'
+  event = dict(cwd=str(child), **fields)
+  result = subprocess.run(
+    [sys.executable, str(project / '.codex/checks.py'), mode],
+    cwd=child, env={'PATH': str(project), 'LOG': str(log)},
+    input=json.dumps(event) if raw is None else raw, text=True, capture_output=True)
+  calls = []
+  if log.exists():
+    for line in log.read_text().splitlines():
+      cwd, args = line.split('\t')
+      calls.append(SimpleNamespace(cwd=Path(cwd), args=args))
+  return result, calls
+
+
+@pytest.mark.parametrize('command', HOOK_CASES['BLOCKED_BY_FIRST_TOKEN'] +
+                         HOOK_CASES['BLOCKED_PAST_PREFIXES'])
+def test_pre_corrects(project, command):
+  suggestion = ('uv add' if 'pip install' in command else
+                'uv run pytest' if 'pytest' in command else 'uv run python')
+  r, calls = run_check(project, 'pre', hook_event_name='PreToolUse', tool_name='Bash',
+                       tool_input={'command': command})
+  decision = json.loads(r.stdout)['hookSpecificOutput']
+  assert r.returncode == 0 and decision['hookEventName'] == 'PreToolUse'
+  assert decision['permissionDecision'] == 'deny' and suggestion in decision['permissionDecisionReason']
+  assert not calls
+
+
+@pytest.mark.parametrize('command', HOOK_CASES['ALLOWED'] + [None])
+def test_pre_allows(project, command):
+  r, calls = run_check(project, 'pre', hook_event_name='PreToolUse',
+                       tool_name='Bash' if command else 'apply_patch',
+                       tool_input={'command': command or 'python file.py'})
+  assert (r.returncode, r.stdout) == (0, '')
+  assert not calls
+
+
+def test_stop_clean(project):
+  r, calls = run_check(project, 'stop', hook_event_name='Stop', stop_hook_active=False)
+  assert (r.returncode, r.stdout) == (0, '')
+  assert [call.args for call in calls] == [CHECK]
+
+
+def test_stop_lint(project):
+  r, calls = run_check(project, 'stop', check=1, hook_event_name='Stop', stop_hook_active=False)
+  assert calls[0].cwd == project and json.loads(r.stdout)['decision'] == 'block'
+  assert 0 < len(json.loads(r.stdout)['reason']) <= 2000
+  assert r.returncode == 0 and 'F401' in r.stdout and not r.stderr
+  assert [call.args for call in calls] == [CHECK, VERSION]
+
+
+def test_stop_continuation(project):
+  r, calls = run_check(project, 'stop', hook_event_name='Stop', stop_hook_active=True)
+  assert r.returncode == 0 and not calls and not r.stdout
+
+
+@pytest.mark.parametrize('mode, fields', [
+  ('pre', dict(raw='{')),
+  ('pre', dict(hook_event_name='PreToolUse', tool_name='Bash', tool_input={})),
+  ('pre', dict(hook_event_name='PreToolUse', tool_name='Bash', tool_input={'command': 42})),
+  ('stop', dict(stop_hook_active='false')),
+  ('stop', dict(hook_event_name='PreToolUse')),
+  ('stop', dict(missing=True)),
+  ('stop', dict(check=1, version=1)),
+  ('stop', dict(check=2)),
+])
+def test_hook_unavailable(project, mode, fields):
+  defaults = dict(hook_event_name='Stop', stop_hook_active=False) if mode == 'stop' else {}
+  r, calls = run_check(project, mode, **(defaults | fields))
+  assert r.returncode == 1 and 'unavailable' in r.stderr and not r.stdout
+  assert len(r.stderr) <= 2000
+  if 'check' not in fields:
+    assert not calls
+
+
+def test_templates_inert(tmp_path):
+  home = tmp_path
+  config = home / '.codex'
+  config.mkdir()
+  paths = [config / name for name in ('AGENTS.md', 'hooks.json', 'config.toml', 'rules/default.rules')]
+  (config / 'rules').mkdir()
+  for path in paths:
+    path.write_text('existing')
+  before_config = [path.read_bytes() for path in paths]
+  result = run_install(home, 'codex', skills=())
+  assert result.returncode == 0, result.stderr
+  after_config = [path.read_bytes() for path in paths]
+  assert before_config == after_config and not (home / '.codex/checks.py').exists()
+  hooks = json.loads((CODEX_KIT / 'hooks.json').read_text())['hooks']
+  assert set(hooks) == {'PreToolUse', 'Stop'}
+  assert hooks['PreToolUse'][0]['matcher'] == 'Bash'
+  for event, mode in [('PreToolUse', 'pre'), ('Stop', 'stop')]:
+    handler, = hooks[event][0]['hooks']
+    assert handler['type'] == 'command'
+    assert shlex.split(handler['command']) == ['python3', '/absolute/project path/.codex/checks.py', mode]
