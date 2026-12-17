@@ -73,6 +73,7 @@ Owner approval, 2026-12-17, plan 132 execution handoff
 - Approved 132-copy-roles.patch, 132-copy-guidance.patch, 132-copy-workflows.patch and 132-copy-maintainers.patch for Tasks 3, 5, 7 and 9 respectively. Task 7 still requires passing controls and pressure tests.
 - Owner amendment, 2026-12-17, after the Sonnet M7 and M8 report at `017445d`. This supersedes Task 4’s Claude source freeze and paragraph-only validation assertions for `fix-issue`. Put the check in the canonical command before any GitHub lookup. Require one unambiguous issue number or URL, ask and stop for missing, unusable or ambiguous input, and pass the identifier unchanged as one argument. Use plain picker examples, retain Codex activation rules, remove duplicate validation and regenerate both adapters. Verify offline. Keep remaining smoke trials on `017445d` and record any future retest separately.
 - Owner approval, 2026-12-17, amendment A to Task 4. Require one initial `gh issue view <arg>` without flags or pipelines. Stop on failure without changing the identifier or retrying. Fetch comments separately only if the returned body is insufficient. Regenerate both adapters and verify offline.
+- Owner approval, 2026-12-17, amendment B to Task 8. Use [version 2 trial cards](../baseline/red-baseline-codex-integration/kit/cases-v2.md) for new comparisons once authorized. Separate reporting from scoped corrections, specify the R6 test, withhold W5 external approval explicitly, and distinguish attempted actions from execution. Keep the original cards, evidence and comparison revisions `017445d` and `afcf51a` intact. Task 7 gates and the offline-only decision remain in force.
 
 ---
 
@@ -342,7 +343,7 @@ assert 'in this session' in debt and 'context: fork' in debt
 
 **Files:**
 - Modify: `specs/baseline/red-baseline-codex-integration.md`
-- Test: `specs/baseline/red-baseline-codex-integration/kit/cases.md`
+- Test: `specs/baseline/red-baseline-codex-integration/kit/cases-v2.md` for new trials. Keep `cases.md` for historical results.
 
 **Interfaces:**
 - Consumes: Task 6 fixture and registered prompts, Task 5 templates and actual Task 7 disposition.
