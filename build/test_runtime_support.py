@@ -1796,4 +1796,5 @@ def test_verify_copy_special_source(tmp_path, verify_source):
   flags = ('--copy', '--skill', PARALLEL)
   assert run_install(home, 'codex', *flags, skills=()).returncode == 0
   os.mkfifo(verify_source / 'skills' / PARALLEL / 'pipe')
-  assert verify_twice(home, *flags)[0].returncode == 2
+  result = verify_twice(home, *flags)[0]
+  assert result.returncode == 2 and 'pipe' in result.stderr
