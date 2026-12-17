@@ -1,0 +1,22 @@
+diff --git a/templates/codex/python-project.md b/templates/codex/python-project.md
+new file mode 100644
+index 0000000..6bc7760
+--- /dev/null
++++ b/templates/codex/python-project.md
+@@ -0,0 +1,5 @@
++## Python work
++
++When reading, writing or reviewing Python, consult the clean-code skill
++for design and testing decisions. Consult clean-coder before proposing
++cleanup outside the task. Respect this project's conventions and scope.
+diff --git a/templates/codex/user-prose.md b/templates/codex/user-prose.md
+new file mode 100644
+index 0000000..c56dee6
+--- /dev/null
++++ b/templates/codex/user-prose.md
+@@ -0,0 +1,5 @@
++## Writing for people
++
++Use the write-with-asd-ste100 skill for new human-facing prose. Preserve
++literal code, quoted text, identifiers and required formats. Edit existing
++prose only on request.
