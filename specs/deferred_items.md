@@ -6656,3 +6656,11 @@ review and the Plan Completion gate (2026-10-27) add the others.
       build/skill_usage.py (`usage_matrix`, `render_report`). Size: quick-fix. Done when: each matrix
       cell carries the repo's last-use date for that skill, or the spec Goals line is narrowed to
       match the matrix.
+
+## 131-skill-usage-subagent-flags — 2026-12-16
+- [ ] A skill that only a task brief names looks unprompted: under subagent-driven-development the
+      subagent's first message points to a brief file, so a load the brief chose can clear a flag
+      (final review, code-reviewer; owner accepted the cost and asked for it to be recorded). See
+      specs/completed/skill-usage-subagent-flags.md; touches build/skill_usage.py (`named_skills`).
+      Size: plan. Revisit if: a flag clears in a subagent-driven repo while its briefs name the
+      skill, or the owner wants the match to read the brief file the prompt points to.

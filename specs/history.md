@@ -1371,3 +1371,11 @@ Differences from the design:
 - Deviation (Task 7): the first real run stopped on one 0-byte transcript. The owner chose to skip empty files and count them in the header; Task 8 (45822ee) did it, and the second run exited 0. Task 9 (5edc5a6) fixed two final-review findings: a `/Users/` literal in the tests and a false "no sessions" header line when `--since` empties the window. Source: plan, Task 7.
 - Deferred: 1 item. Source: specs/deferred_items.md, § 130-skill-usage-scan.
 
+
+## 131-skill-usage-subagent-flags — 2026-12-16
+Plan: specs/plans/completed/131-skill-usage-subagent-flags.md · Spec: specs/completed/skill-usage-subagent-flags.md (retired)
+
+Differences from the design:
+- Ruling (Task 2): a lenient run puts one "no readable first user message" line in `skipped` for each unreadable subagent file, through `extract_events`, as the plan's own test asserts. The plan's Step 3 throwaway list would have hidden it — a silent lenient run would not show which files lost credit.
+- Ruling (Task 3): a session is prompt-named only when every load of the skill was a named subagent load, as spec lines 88 and 99 say. The plan's text said "at least one named event" — a session mixing a named and an unreadable load would have shown in the wrong column.
+- Deferred: 1 item. Source: specs/deferred_items.md, § 131-skill-usage-subagent-flags.

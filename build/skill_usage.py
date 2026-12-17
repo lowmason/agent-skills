@@ -10,7 +10,7 @@ import re
 import subprocess
 import sys
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from pathlib import Path
 
@@ -19,7 +19,10 @@ ARCHIVE_DIR = 'archive'
 WORKTREE_MARKER = '--claude-worktrees-'
 ARCHIVE_PREFIX = f'{ARCHIVE_DIR}-'
 SUBAGENTS_DIR = 'subagents'
+WORKFLOWS_DIR = 'workflows'
+AGENT_GLOB = 'agent-*.jsonl'
 KINDS = ('dispatch', 'slash', 'read')
+PROMPT_STATES = ('main', 'unnamed', 'named', 'unreadable')
 STATES = ('described', 'name-only', 'absent', 'unknown')
 BAD_READ_SHARE = 0.01
 LISTING_ATTACHMENT = 'skill_listing'
@@ -136,6 +139,10 @@ def find_sessions(
         candidates = [(path, path.stem, False) for path in folder.glob('*.jsonl')]
         for subdir in folder.glob(f'*/{SUBAGENTS_DIR}'):
             candidates += [(path, subdir.parent.name, True) for path in subdir.glob('*.jsonl')]
+        candidates += [
+            (path, path.parents[3].name, True)
+            for path in folder.glob(f'*/{SUBAGENTS_DIR}/{WORKFLOWS_DIR}/*/{AGENT_GLOB}')
+        ]
         repos: dict[str, str | None] = {}
         for path, session_id, in_subagent in candidates:
             if session_id not in repos:
@@ -158,6 +165,7 @@ class Event:
     skill: str
     kind: str
     in_subagent: bool
+    prompt_state: str = 'main'
 
 
 def _skill_of_read(file_path: str, skills: frozenset[str]) -> str | None:
@@ -191,6 +199,33 @@ def _user_text(record: dict) -> str:
     )
 
 
+def names_skill(prompt: str, skill: str) -> bool:
+    pattern = rf'(?<![\w-]){re.escape(skill)}(?![\w-])'
+    return re.search(pattern, prompt, re.IGNORECASE) is not None
+
+
+def named_skills(
+    path: Path,
+    skills: frozenset[str],
+    skipped: list[str] | None = None,
+) -> frozenset[str] | None:
+    for where, record in _read_records(path, skipped):
+        if record.get('type') != 'user' or record.get('isMeta') is True:
+            continue
+        text = _user_text(record)
+        if text:
+            return frozenset(skill for skill in skills if names_skill(text, skill))
+        return _unreadable_prompt(where, skipped)
+    return _unreadable_prompt(f'{path}:1', skipped)
+
+
+def _unreadable_prompt(where: str, skipped: list[str] | None) -> None:
+    problem = f'{where}: subagent file has no readable first user message'
+    if skipped is None:
+        raise ScanError(problem)
+    skipped.append(problem)
+
+
 def extract_events(
     sf: SessionFile,
     skills: frozenset[str],
@@ -222,7 +257,19 @@ def extract_events(
             if skipped is None:
                 raise ScanError(problem)
             skipped.append(problem)
+    if sf.in_subagent and events:
+        pending: list[str] | None = None if skipped is None else []
+        named = named_skills(sf.path, skills, pending)
+        if named is None and skipped is not None:
+            skipped.append(pending[-1])
+        events = [replace(event, prompt_state=_prompt_state(named, event.skill)) for event in events]
     return events
+
+
+def _prompt_state(named: frozenset[str] | None, skill: str) -> str:
+    if named is None:
+        return 'unreadable'
+    return 'named' if skill in named else 'unnamed'
 
 
 def _record_events(
@@ -234,7 +281,9 @@ def _record_events(
     seen_slash_uuids: set[str],
     read_stats: collections.Counter | None,
 ) -> list[Event]:
-    in_subagent = sf.in_subagent or record.get('isSidechain') is True
+    sidechain = record.get('isSidechain') is True
+    in_subagent = sf.in_subagent or sidechain
+    prompt_state = 'unreadable' if sidechain and not sf.in_subagent else 'main'
     found: list[tuple[str, str]] = []
     record_type = record.get('type')
     if record_type == 'assistant':
@@ -276,7 +325,7 @@ def _record_events(
     timestamp = record.get('timestamp')
     if not isinstance(timestamp, str):
         raise ScanError(f'{where}: event record without timestamp')
-    return [Event(sf.repo, sf.session_id, timestamp, name, kind, in_subagent) for kind, name in found]
+    return [Event(sf.repo, sf.session_id, timestamp, name, kind, in_subagent, prompt_state) for kind, name in found]
 
 
 def _read_records(path: Path, skipped: list[str] | None = None):
@@ -378,6 +427,9 @@ class ScanResult:
     canary: list[str]
     read_stats: dict[str, int]
     empty_files: int = 0
+    unreadable_prompt_files: int = 0
+    sidechain_main_events: int = 0
+    unlisted_subagent_files: int = 0
 
 
 def _is_empty(path: Path) -> bool:
@@ -393,6 +445,20 @@ def _start(path: Path, skipped: list[str] | None = None) -> str:
     if not stamps:
         raise ScanError(f'{path}: no record has a timestamp')
     return min(stamps)
+
+
+def _count_weak_evidence(result: ScanResult, sf: SessionFile, events: list[Event]) -> None:
+    unreadable = sum(1 for event in events if event.prompt_state == 'unreadable')
+    if not sf.in_subagent:
+        result.sidechain_main_events += unreadable
+        return
+    if not events:
+        return
+    if unreadable:
+        result.unreadable_prompt_files += 1
+    # Existence only: a bad line is already listed by the event read.
+    if not any(True for _ in _attachments(sf.path, LISTING_ATTACHMENT, [])):
+        result.unlisted_subagent_files += 1
 
 
 def scan(
@@ -440,6 +506,7 @@ def scan(
             )
             result.events += events
             used |= {event.skill for event in events}
+            _count_weak_evidence(result, sf, events)
         result.sessions[session_id] = Session(session_id, main.repo, start, listing)
         for skill in sorted(invoked - used):
             message = f'{main.path}: invoked_skills names {skill} but the scan found no use'
@@ -597,6 +664,8 @@ class FlagRow:
     last_counted: str | None
     counted_since_change: int
     described_since_change: int
+    subagent_driven: int = 0
+    prompt_named: int = 0
 
 
 @dataclass(frozen=True)
@@ -641,6 +710,11 @@ def _common_state(sessions: list[Session], skill: str) -> str:
     return max(STATES, key=lambda state: (tally[state], -STATES.index(state)))
 
 
+def _counts_toward_flag(event: Event) -> bool:
+    # A subagent load counts only when its dispatch prompt did not name the skill.
+    return event.kind in ('dispatch', 'read') and (not event.in_subagent or event.prompt_state == 'unnamed')
+
+
 def flag_rows(
     result: ScanResult,
     expectations: Expectations,
@@ -658,13 +732,18 @@ def flag_rows(
                 never.append(NeverListed(repo, skill, _common_state(sessions, skill)))
                 continue
             counted: list[tuple[Session, str]] = []
+            subagent_driven = 0
+            prompt_named = 0
             for session in described:
                 events = [e for e in by_session.get(session.session_id, []) if e.skill == skill]
                 if any(e.kind == 'slash' for e in events):
                     continue
-                uses = [e for e in events if e.kind in ('dispatch', 'read') and not e.in_subagent]
+                uses = [e for e in events if _counts_toward_flag(e)]
                 if uses:
                     counted.append((session, max(e.timestamp for e in uses)))
+                    subagent_driven += all(e.in_subagent for e in uses)
+                elif events and all(e.prompt_state == 'named' for e in events):
+                    prompt_named += 1
             if len(counted) > threshold:
                 continue
             since = changes.get(skill)
@@ -673,6 +752,7 @@ def flag_rows(
                 max((stamp for _, stamp in counted), default=None),
                 sum(1 for s, _ in counted if since is None or s.start[:DATE_LENGTH] >= since),
                 sum(1 for s in described if since is None or s.start[:DATE_LENGTH] >= since),
+                subagent_driven, prompt_named,
             ))
     rows.sort(key=lambda row: (row.repo, row.skill))
     never.sort(key=lambda row: (row.repo, row.skill))
@@ -775,10 +855,10 @@ def _flag_section(
     rows, never = flag_rows(result, expectations, changes, threshold)
     if rows:
         lines += _table(
-            ['repo', 'skill', 'counted sessions', 'described sessions', 'last counted',
-             'counted since change', 'described since change'],
-            [[r.repo, r.skill, r.counted, r.described, r.last_counted or 'never',
-              r.counted_since_change, r.described_since_change] for r in rows],
+            ['repo', 'skill', 'counted sessions', 'subagent-driven sessions', 'prompt-named sessions',
+             'described sessions', 'last counted', 'counted since change', 'described since change'],
+            [[r.repo, r.skill, r.counted, r.subagent_driven, r.prompt_named, r.described,
+              r.last_counted or 'never', r.counted_since_change, r.described_since_change] for r in rows],
         )
     else:
         lines.append('No flags.')
@@ -830,6 +910,10 @@ def _footer_section(result: ScanResult, skills: frozenset[str]) -> list[str]:
         '',
         f'Read calls with no file path: {result.read_stats.get("bad_reads", 0)} '
         f'of {result.read_stats.get("reads", 0)}',
+        f'Subagent files with no readable prompt: {result.unreadable_prompt_files}',
+        'Subagent events inside main files, with no prompt of their own: '
+        f'{result.sidechain_main_events}',
+        f'Subagent files with no skill_listing: {result.unlisted_subagent_files}',
     ]
     if result.skipped:
         lines += ['', 'Skipped lines:', ''] + [f'- {item}' for item in result.skipped]

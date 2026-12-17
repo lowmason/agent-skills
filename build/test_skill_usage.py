@@ -81,6 +81,44 @@ def test_find_sessions_uses_cwd_then_folder_and_parents_subagents(tmp_path):
     assert paths == sorted(paths)
 
 
+def test_find_sessions_reads_workflow_agent_files(tmp_path):
+    claude_dir, root = make_tree(tmp_path)
+    folder_one = claude_dir / 'folder-one'
+    write_jsonl(folder_one / 'sid-1.jsonl', [{'cwd': str(root / 'repo-one/src')}])
+    write_jsonl(folder_one / 'sid-1/subagents/workflows/wf-1/agent-a.jsonl', [{'type': 'x'}])
+    found = {(s.path.name, s.session_id, s.repo, s.in_subagent)
+             for s in skill_usage.find_sessions(claude_dir, root)}
+    assert found == {
+        ('sid-1.jsonl', 'sid-1', 'repo-one', False),
+        ('agent-a.jsonl', 'sid-1', 'repo-one', True),
+    }
+
+
+def test_find_sessions_ignores_workflow_files_that_are_not_agents(tmp_path):
+    claude_dir, root = make_tree(tmp_path)
+    folder_one = claude_dir / 'folder-one'
+    write_jsonl(folder_one / 'sid-1.jsonl', [{'cwd': str(root / 'repo-one/src')}])
+    workflow = folder_one / 'sid-1/subagents/workflows/wf-1'
+    write_jsonl(workflow / 'journal.jsonl', [{'type': 'x'}])
+    write_jsonl(workflow / 'notes.jsonl', [{'type': 'x'}])
+    write_jsonl(workflow / 'deeper/more/agent-b.jsonl', [{'type': 'x'}])
+    names = {s.path.name for s in skill_usage.find_sessions(claude_dir, root)}
+    assert names == {'sid-1.jsonl'}
+
+
+def test_find_sessions_ignores_deep_workflow_agents_whose_folder_names_the_repo(tmp_path):
+    claude_dir, root = make_tree(tmp_path)
+    folder = claude_dir / f'{folder_for(root)}-repo-two'
+    write_jsonl(folder / 'sid-1/subagents/workflows/wf-1/agent-a.jsonl', [{'type': 'x'}])
+    write_jsonl(folder / 'sid-1/subagents/workflows/wf-1/deeper/agent-b.jsonl', [{'type': 'x'}])
+    write_jsonl(folder / 'sid-1/subagents/workflows/agent-c.jsonl', [{'type': 'x'}])
+    write_jsonl(folder / 'sid-1/subagents/workflows/wf-1/journal.jsonl', [{'type': 'x'}])
+    write_jsonl(folder / 'sid-1/subagents/workflows/wf-1/notes.jsonl', [{'type': 'x'}])
+    found = {(s.path.name, s.session_id, s.repo, s.in_subagent)
+             for s in skill_usage.find_sessions(claude_dir, root)}
+    assert found == {('agent-a.jsonl', 'sid-1', 'repo-two', True)}
+
+
 def test_find_sessions_excludes(tmp_path):
     claude_dir, root = make_tree(tmp_path)
     write_jsonl(claude_dir / 'f1/a.jsonl', [{'cwd': str(tmp_path / '.cache/scratch')}])
@@ -304,7 +342,7 @@ def test_same_read_on_two_lines_counts_once(tmp_path):
 
 
 def test_subagent_file_marks_subagent(tmp_path):
-    sf = session_file(tmp_path, [dispatch('t1', 'writing-plans')], in_subagent=True)
+    sf = session_file(tmp_path, [record('user', 'u-p', 'do the work'), dispatch('t1', 'writing-plans')], in_subagent=True)
     assert [e.in_subagent for e in skill_usage.extract_events(sf, SKILLS)] == [True]
 
 
@@ -526,7 +564,7 @@ def test_canary_is_satisfied_by_any_event_kind(tmp_path):
 
 def test_canary_counts_subagent_events(tmp_path):
     claude_dir, root = place(tmp_path, [repo_record(root_of(tmp_path)), invoked('writing-plans')])
-    write_jsonl(claude_dir / 'f1/s1/subagents/agent-a.jsonl', [dispatch('t1', 'writing-plans')])
+    write_jsonl(claude_dir / 'f1/s1/subagents/agent-a.jsonl', [record('user', 'u-p', 'do the work'), dispatch('t1', 'writing-plans')])
     r = skill_usage.scan(claude_dir, root, SKILLS3)
     assert [e.in_subagent for e in r.events] == [True] and r.canary == []
 
@@ -910,8 +948,9 @@ def make_session(sid, repo='repo-one', start='2026-05-01T00:00:00Z', state='desc
     return skill_usage.Session(sid, repo, start, listing)
 
 
-def make_event(sid, kind='dispatch', skill=SKILL, ts='2026-05-01T10:00:00Z', sub=False, repo='repo-one'):
-    return skill_usage.Event(repo, sid, ts, skill, kind, sub)
+def make_event(sid, kind='dispatch', skill=SKILL, ts='2026-05-01T10:00:00Z', sub=False, repo='repo-one',
+               prompt='main'):
+    return skill_usage.Event(repo, sid, ts, skill, kind, sub, prompt)
 
 
 def make_result(sessions, events):
@@ -938,6 +977,109 @@ def test_flag_counts_only_main_dispatch_and_read_in_described_sessions():
     )
     rows, never = skill_usage.flag_rows(res, one_repo(), {}, threshold=1)
     assert rows == [FlagRow('repo-one', SKILL, 1, 3, '2026-05-01T10:00:00Z', 1, 3)] and never == []
+
+
+def flag_one(events, sessions=None, changes=None, threshold=5):
+    res = make_result(sessions or [make_session('s1')], events)
+    rows, _ = skill_usage.flag_rows(res, one_repo(), changes or {}, threshold=threshold)
+    return rows[0]
+
+
+def test_unnamed_subagent_load_counts_and_is_subagent_driven():
+    row = flag_one([make_event('s1', sub=True, prompt='unnamed', ts='2026-05-02T10:00:00Z')])
+    assert (row.counted, row.subagent_driven, row.prompt_named) == (1, 1, 0)
+    assert row.last_counted == '2026-05-02T10:00:00Z'
+
+
+def test_named_subagent_load_does_not_count_and_is_prompt_named():
+    row = flag_one([make_event('s1', sub=True, prompt='named')])
+    assert (row.counted, row.subagent_driven, row.prompt_named) == (0, 0, 1)
+    assert row.last_counted is None
+
+
+def test_unreadable_subagent_load_neither_counts_nor_is_prompt_named():
+    row = flag_one([make_event('s1', 'read', sub=True, prompt='unreadable')])
+    assert (row.counted, row.subagent_driven, row.prompt_named) == (0, 0, 0)
+
+
+def test_main_and_unnamed_subagent_load_counts_once_and_is_not_subagent_driven():
+    row = flag_one([make_event('s1'), make_event('s1', sub=True, prompt='unnamed')])
+    assert (row.counted, row.subagent_driven, row.prompt_named) == (1, 0, 0)
+
+
+def test_slash_session_skips_an_unnamed_subagent_load():
+    row = flag_one([make_event('s1', 'slash'), make_event('s1', sub=True, prompt='unnamed')])
+    assert (row.counted, row.subagent_driven, row.prompt_named, row.described) == (0, 0, 0, 1)
+    row = flag_one([make_event('s1', 'slash'), make_event('s1', sub=True, prompt='named')])
+    assert (row.counted, row.prompt_named) == (0, 0)
+
+
+def test_session_with_named_and_unnamed_loads_is_counted_and_not_prompt_named():
+    row = flag_one([make_event('s1', sub=True, prompt='named'), make_event('s1', 'read', sub=True, prompt='unnamed')])
+    assert (row.counted, row.subagent_driven, row.prompt_named) == (1, 1, 0)
+
+
+def test_named_load_beside_an_unreadable_load_is_not_prompt_named():
+    row = flag_one([make_event('s1', sub=True, prompt='named'), make_event('s1', 'read', sub=True, prompt='unreadable')])
+    assert (row.counted, row.subagent_driven, row.prompt_named) == (0, 0, 0)
+
+
+def test_described_session_with_no_load_is_not_prompt_named():
+    row = flag_one([], [make_session('s1'), make_session('s2')])
+    assert (row.counted, row.subagent_driven, row.prompt_named, row.described) == (0, 0, 0, 2)
+
+
+def test_prompt_named_load_in_a_name_only_session_is_not_counted():
+    res = make_result(
+        [make_session('s1', state='name-only'), make_session('s2')],
+        [make_event('s1', sub=True, prompt='named'), make_event('s1', sub=True, prompt='unnamed'),
+         make_event('s2', sub=True, prompt='named')])
+    rows, _ = skill_usage.flag_rows(res, one_repo(), {}, threshold=5)
+    assert (rows[0].counted, rows[0].prompt_named, rows[0].described) == (0, 1, 1)
+
+
+def test_unnamed_subagent_session_counts_in_the_since_change_columns():
+    sessions = [make_session('s1', start='2026-03-01T00:00:00Z'), make_session('s2', start='2026-05-01T00:00:00Z')]
+    row = flag_one(
+        [make_event('s1', sub=True, prompt='unnamed'), make_event('s2', sub=True, prompt='unnamed')],
+        sessions, {SKILL: '2026-04-01'})
+    assert (row.counted, row.counted_since_change, row.described_since_change) == (2, 1, 1)
+
+
+def test_prompt_named_counts_sessions_and_subagent_driven_counts_sessions():
+    sessions = [make_session('s1'), make_session('s2'), make_session('s3'), make_session('s4')]
+    row = flag_one(
+        [make_event('s1', sub=True, prompt='named'), make_event('s2', sub=True, prompt='named'),
+         make_event('s3', sub=True, prompt='unnamed'), make_event('s4', sub=True, prompt='unnamed'),
+         make_event('s4', 'read', sub=True, prompt='unnamed')],
+        sessions)
+    assert (row.counted, row.subagent_driven, row.prompt_named, row.described) == (2, 2, 2, 4)
+
+
+def test_last_counted_ignores_a_later_prompt_named_load():
+    row = flag_one([
+        make_event('s1', sub=True, prompt='unnamed', ts='2026-05-02T10:00:00Z'),
+        make_event('s1', 'read', sub=True, prompt='named', ts='2026-05-09T10:00:00Z'),
+        make_event('s1', 'read', sub=True, prompt='unreadable', ts='2026-05-10T10:00:00Z')])
+    assert row.last_counted == '2026-05-02T10:00:00Z'
+
+
+def test_slash_inside_a_subagent_skips_the_session_for_every_column():
+    row = flag_one([make_event('s1', 'slash', sub=True, prompt='unnamed'), make_event('s1'),
+                    make_event('s1', sub=True, prompt='named')])
+    assert (row.counted, row.subagent_driven, row.prompt_named) == (0, 0, 0)
+
+
+def test_flag_table_shows_the_two_new_columns():
+    result = make_result(
+        [make_session('s1'), make_session('s2'), make_session('s3'), make_session('s4')],
+        [make_event('s1', sub=True, prompt='unnamed', ts='2026-05-02T10:00:00Z'),
+         make_event('s2', sub=True, prompt='unnamed'), make_event('s3', sub=True, prompt='named'),
+         make_event('s4')])
+    flags = section(render(result, one_repo(), threshold=3), '## Flags')
+    assert ('| repo | skill | counted sessions | subagent-driven sessions | prompt-named sessions '
+            '| described sessions | last counted | counted since change | described since change |') in flags
+    assert '| repo-one | brainstorming | 3 | 2 | 1 | 4 | 2026-05-02T10:00:00Z | 3 | 4 |' in flags
 
 
 def test_slash_start_then_read_is_not_counted():
@@ -1367,7 +1509,7 @@ def test_threshold_flag_reaches_the_flag_rule(cli):
     assert 'No flags.' in section(cli.out.read_text(encoding='utf-8'), '## Flags')
     skill_usage.main(cli.argv('--threshold', '1'))
     flags = section(cli.out.read_text(encoding='utf-8'), '## Flags')
-    assert 'repo-one | brainstorming | 1 | 1' in flags
+    assert 'repo-one | brainstorming | 1 | 0 | 0 | 1' in flags
 
 
 def test_help_lists_every_flag(capsys):
@@ -1403,7 +1545,7 @@ def test_report_flags_section_lists_flag_and_never_listed_rows():
         result, expecting(**{'repo-one': [SKILL], 'repo-two': [SKILL]}),
         changes={SKILL: '2026-01-01'}, threshold=1)
     flags = section(text, '## Flags')
-    assert 'repo-one | brainstorming | 1 | 1 | 2026-05-01T10:00:00Z | 1 | 1' in flags
+    assert 'repo-one | brainstorming | 1 | 0 | 0 | 1 | 2026-05-01T10:00:00Z | 1 | 1' in flags
     never = section(text, '### Expected but never listed with a description here')
     assert 'repo-two | brainstorming | name-only' in never
     assert 'repo-two' not in flags
@@ -1574,3 +1716,253 @@ def test_main_over_a_tree_with_an_empty_file_exits_zero(cli):
     path.write_text('', encoding='utf-8')
     assert skill_usage.main(cli.argv()) == 0
     assert 'empty transcript files skipped: 1' in cli.out.read_text(encoding='utf-8')
+
+
+def subagent_file(tmp_path: Path, prompt_record, events: list) -> skill_usage.SessionFile:
+    records = events if prompt_record is None else [prompt_record, *events]
+    path = tmp_path / 'subagents' / 'agent-1.jsonl'
+    write_jsonl(path, records)
+    return skill_usage.SessionFile(path, SESSION, 'repo-one', True)
+
+
+def prompt_record(content, **extra) -> dict:
+    return record('user', 'u-prompt', content) | extra
+
+
+def test_main_session_events_have_the_main_prompt_state(tmp_path):
+    sf = session_file(tmp_path, [dispatch('t1', 'brainstorming')])
+    assert [e.prompt_state for e in skill_usage.extract_events(sf, SKILLS)] == ['main']
+
+
+def test_subagent_event_is_unnamed_when_the_prompt_does_not_name_the_skill(tmp_path):
+    sf = subagent_file(tmp_path, prompt_record('do the work'), [dispatch('t1', 'brainstorming')])
+    assert [e.prompt_state for e in skill_usage.extract_events(sf, SKILLS)] == ['unnamed']
+
+
+def test_subagent_event_is_named_when_the_prompt_names_the_skill(tmp_path):
+    sf = subagent_file(tmp_path, prompt_record('use brainstorming'), [dispatch('t1', 'brainstorming')])
+    assert [e.prompt_state for e in skill_usage.extract_events(sf, SKILLS)] == ['named']
+
+
+def test_prompt_naming_another_skill_leaves_this_one_unnamed(tmp_path):
+    sf = subagent_file(tmp_path, prompt_record('use writing-plans'), [dispatch('t1', 'brainstorming')])
+    assert [e.prompt_state for e in skill_usage.extract_events(sf, SKILLS)] == ['unnamed']
+
+
+@pytest.mark.parametrize('prompt, named', [
+    ('use brainstorming first', True),
+    ('brainstorming', True),
+    ('(brainstorming)', True),
+    ('Brainstorming.', True),
+    ('BRAINSTORMING', True),
+    ('brainstorming-notes', False),
+    ('pre-brainstorming', False),
+    ('brainstorming2', False),
+    ('brainstormingx', False),
+    ('brainstormingnotes', False),
+    ('xbrainstorming', False),
+    ('brainstorming_x', False),
+])
+def test_prompt_boundary(tmp_path, prompt, named):
+    sf = subagent_file(tmp_path, prompt_record(prompt), [dispatch('t1', 'brainstorming')])
+    expected = 'named' if named else 'unnamed'
+    assert [e.prompt_state for e in skill_usage.extract_events(sf, SKILLS)] == [expected]
+
+
+def test_prompt_skips_a_meta_record(tmp_path):
+    sf = subagent_file(tmp_path, prompt_record('use brainstorming', isMeta=True), [
+        prompt_record('do the work'), dispatch('t1', 'brainstorming'),
+    ])
+    assert [e.prompt_state for e in skill_usage.extract_events(sf, SKILLS)] == ['unnamed']
+
+
+def test_prompt_with_meta_false_is_the_prompt(tmp_path):
+    sf = subagent_file(tmp_path, prompt_record('use brainstorming', isMeta=False), [dispatch('t1', 'brainstorming')])
+    assert [e.prompt_state for e in skill_usage.extract_events(sf, SKILLS)] == ['named']
+
+
+def test_prompt_reads_text_blocks(tmp_path):
+    blocks = [{'type': 'text', 'text': 'intro'}, {'type': 'text', 'text': 'use brainstorming'}]
+    sf = subagent_file(tmp_path, prompt_record(blocks), [dispatch('t1', 'brainstorming')])
+    assert [e.prompt_state for e in skill_usage.extract_events(sf, SKILLS)] == ['named']
+
+
+def result_prompt():
+    return prompt_record([{'type': 'tool_result', 'tool_use_id': 'x', 'content': 'ok'}])
+
+
+@pytest.mark.parametrize('first', [result_prompt(), None])
+def test_unreadable_prompt_raises_with_file_and_line(tmp_path, first):
+    sf = subagent_file(tmp_path, first, [dispatch('t1', 'brainstorming')])
+    with pytest.raises(skill_usage.ScanError, match=r'agent-1\.jsonl:1: subagent file has no readable first user message'):
+        skill_usage.extract_events(sf, SKILLS)
+
+
+def test_unreadable_prompt_names_the_record_line(tmp_path):
+    sf = subagent_file(tmp_path, prompt_record('x', isMeta=True), [result_prompt(), dispatch('t1', 'brainstorming')])
+    with pytest.raises(skill_usage.ScanError, match=r'agent-1\.jsonl:2: subagent file has no readable'):
+        skill_usage.extract_events(sf, SKILLS)
+
+
+def test_unreadable_prompt_under_lenient_is_marked_and_recorded(tmp_path):
+    sf = subagent_file(tmp_path, result_prompt(), [dispatch('t1', 'brainstorming')])
+    skipped = []
+    evs = skill_usage.extract_events(sf, SKILLS, skipped=skipped)
+    assert [e.prompt_state for e in evs] == ['unreadable']
+    assert len(skipped) == 1 and 'no readable first user message' in skipped[0]
+
+
+def test_named_skills_records_the_unreadable_prompt_line(tmp_path):
+    sf = subagent_file(tmp_path, result_prompt(), [dispatch('t1', 'brainstorming')])
+    skipped = []
+    assert skill_usage.named_skills(sf.path, SKILLS, skipped) is None
+    assert len(skipped) == 1 and 'agent-1.jsonl:1: subagent file has no readable first user message' in skipped[0]
+
+
+def test_file_with_no_events_needs_no_prompt(tmp_path):
+    sf = subagent_file(tmp_path, result_prompt(), [])
+    assert skill_usage.extract_events(sf, SKILLS) == []
+
+
+def test_sidechain_record_in_a_main_file_is_unreadable(tmp_path):
+    flagged = dispatch('t1', 'writing-plans') | {'isSidechain': True}
+    sf = session_file(tmp_path, [flagged, dispatch('t2', 'brainstorming')])
+    states = {e.skill: e.prompt_state for e in skill_usage.extract_events(sf, SKILLS)}
+    assert states == {'writing-plans': 'unreadable', 'brainstorming': 'main'}
+
+
+def test_bad_line_before_the_prompt_is_listed_once_under_lenient(tmp_path):
+    path = tmp_path / 'subagents' / 'agent-1.jsonl'
+    path.parent.mkdir()
+    path.write_text(
+        '{not json\n' + json.dumps(prompt_record('use brainstorming')) + '\n'
+        + json.dumps(dispatch('t1', 'brainstorming')) + '\n',
+        encoding='utf-8',
+    )
+    sf = skill_usage.SessionFile(path, SESSION, 'repo-one', True)
+    skipped = []
+    evs = skill_usage.extract_events(sf, SKILLS, skipped=skipped)
+    assert [e.prompt_state for e in evs] == ['named']
+    assert len(skipped) == 1 and f'{path}:1' in skipped[0]
+
+
+def test_hyphenated_skill_name_in_a_prompt_is_a_match(tmp_path):
+    sf = subagent_file(tmp_path, prompt_record('use writing-plans'), [dispatch('t1', 'writing-plans')])
+    assert [e.prompt_state for e in skill_usage.extract_events(sf, SKILLS)] == ['named']
+
+
+def test_short_name_inside_a_longer_skill_name_is_not_a_match():
+    assert not skill_usage.names_skill('use bayesian-workflow', 'bayes')
+    assert skill_usage.names_skill('use writing-plans', 'writing-plans')
+    assert not skill_usage.names_skill('use writing', 'writing-plans')
+
+
+FOOTER_PROMPT_LINE = 'Subagent files with no readable prompt: '
+FOOTER_SIDECHAIN_LINE = 'Subagent events inside main files, with no prompt of their own: '
+FOOTER_LISTING_LINE = 'Subagent files with no skill_listing: '
+
+
+def footer_of(result) -> str:
+    return section(render(result), '## Footer')
+
+
+def footer_number(text: str, prefix: str) -> str:
+    line = next(line for line in text.splitlines() if line.startswith(prefix))
+    return line[len(prefix):]
+
+
+def put_subagent(claude_dir: Path, name: str, records: list) -> None:
+    write_jsonl(claude_dir / f'f1/s1/subagents/{name}.jsonl', records)
+
+
+def main_records(tmp_path: Path) -> list:
+    return [repo_record(root_of(tmp_path))]
+
+
+def test_footer_counts_a_subagent_file_with_no_listing(tmp_path):
+    claude_dir, root = place(tmp_path, main_records(tmp_path))
+    put_subagent(claude_dir, 'agent-a', [record('user', 'u-a', 'go'), dispatch('t1', 'writing-plans')])
+    put_subagent(claude_dir, 'agent-b', [record('user', 'u-b', 'go'), dispatch('t2', 'writing-plans')])
+    put_subagent(claude_dir, 'agent-c', [
+        record('user', 'u-c', 'go'), listing(['writing-plans'], '- writing-plans: d'), dispatch('t3', 'writing-plans')])
+    result = skill_usage.scan(claude_dir, root, SKILLS3)
+    assert result.unlisted_subagent_files == 2
+    assert footer_number(footer_of(result), FOOTER_LISTING_LINE) == '2'
+
+
+def test_footer_counts_a_non_initial_listing_as_a_listing(tmp_path):
+    claude_dir, root = place(tmp_path, main_records(tmp_path))
+    put_subagent(claude_dir, 'agent-a', [
+        record('user', 'u-a', 'go'), listing(['writing-plans'], '- x: d', initial=False), dispatch('t1', 'writing-plans')])
+    assert skill_usage.scan(claude_dir, root, SKILLS3).unlisted_subagent_files == 0
+
+
+def test_footer_counts_a_file_without_events_as_nothing(tmp_path):
+    claude_dir, root = place(tmp_path, main_records(tmp_path))
+    put_subagent(claude_dir, 'agent-a', [prompt_record_for_footer()])
+    put_subagent(claude_dir, 'agent-b', [{'type': 'user', 'uuid': 'u-b', 'timestamp': STAMP,
+                                           'message': {'content': [{'type': 'tool_result', 'tool_use_id': 'x', 'content': 'ok'}]}}])
+    result = skill_usage.scan(claude_dir, root, SKILLS3, lenient=True)
+    assert (result.unreadable_prompt_files, result.unlisted_subagent_files) == (0, 0)
+    text = footer_of(result)
+    assert footer_number(text, FOOTER_PROMPT_LINE) == '0'
+    assert footer_number(text, FOOTER_LISTING_LINE) == '0'
+
+
+def prompt_record_for_footer() -> dict:
+    return record('user', 'u-a', 'go')
+
+
+def test_footer_counts_sidechain_events_inside_a_main_file(tmp_path):
+    side = [dispatch(f't{i}', 'writing-plans') | {'isSidechain': True} for i in range(3)]
+    claude_dir, root = place(tmp_path, [*main_records(tmp_path), *side, dispatch('t9', 'brainstorming')])
+    result = skill_usage.scan(claude_dir, root, SKILLS3)
+    assert result.sidechain_main_events == 3
+    assert (result.unreadable_prompt_files, result.unlisted_subagent_files) == (0, 0)
+    assert footer_number(footer_of(result), FOOTER_SIDECHAIN_LINE) == '3'
+
+
+def test_footer_counts_a_main_file_with_no_sidechain_as_nothing(tmp_path):
+    claude_dir, root = place(tmp_path, [*main_records(tmp_path), dispatch('t1', 'brainstorming')])
+    assert skill_usage.scan(claude_dir, root, SKILLS3).sidechain_main_events == 0
+
+
+def test_footer_counts_an_unreadable_prompt_file_under_lenient(tmp_path):
+    result_first = record('user', 'u-a', [{'type': 'tool_result', 'tool_use_id': 'x', 'content': 'ok'}])
+    claude_dir, root = place(tmp_path, [*main_records(tmp_path), dispatch('t0', 'brainstorming') | {'isSidechain': True}])
+    put_subagent(claude_dir, 'agent-a', [result_first, dispatch('t1', 'writing-plans'), dispatch('t2', 'clean-code')])
+    put_subagent(claude_dir, 'agent-b', [result_first, dispatch('t3', 'writing-plans')])
+    put_subagent(claude_dir, 'agent-c', [record('user', 'u-c', 'go'), dispatch('t4', 'writing-plans')])
+    result = skill_usage.scan(claude_dir, root, SKILLS3, lenient=True)
+    assert result.unreadable_prompt_files == 2
+    assert result.sidechain_main_events == 1
+    assert result.unlisted_subagent_files == 3
+    text = footer_of(result)
+    assert footer_number(text, FOOTER_PROMPT_LINE) == '2'
+    assert footer_number(text, FOOTER_SIDECHAIN_LINE) == '1'
+    assert footer_number(text, FOOTER_LISTING_LINE) == '3'
+
+
+def test_footer_counts_are_zero_when_nothing_applies(tmp_path):
+    claude_dir, root = place(tmp_path, [*main_records(tmp_path), dispatch('t1', 'brainstorming')])
+    text = footer_of(skill_usage.scan(claude_dir, root, SKILLS3))
+    for prefix in (FOOTER_PROMPT_LINE, FOOTER_SIDECHAIN_LINE, FOOTER_LISTING_LINE):
+        assert footer_number(text, prefix) == '0'
+
+
+def test_footer_prints_the_three_lines_after_the_read_calls_line():
+    lines = footer_of(make_result([make_session('s1')], [])).splitlines()
+    start = next(i for i, line in enumerate(lines) if line.startswith('Read calls with no file path'))
+    assert [line.split(':')[0] for line in lines[start + 1:start + 4]] == [
+        'Subagent files with no readable prompt',
+        'Subagent events inside main files, with no prompt of their own',
+        'Subagent files with no skill_listing']
+
+
+def test_footer_prints_each_count_from_its_own_field():
+    result = make_result([make_session('s1')], [])
+    result.unreadable_prompt_files, result.sidechain_main_events, result.unlisted_subagent_files = 4, 5, 6
+    text = footer_of(result)
+    assert footer_number(text, FOOTER_PROMPT_LINE) == '4'
+    assert footer_number(text, FOOTER_SIDECHAIN_LINE) == '5'
+    assert footer_number(text, FOOTER_LISTING_LINE) == '6'
