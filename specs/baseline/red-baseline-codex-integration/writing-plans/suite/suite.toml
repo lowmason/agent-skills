@@ -14,7 +14,7 @@ name = 'control'
 patch = 'control.patch'
 [[arm]]
 name = 'treatment'
-patch = '../../../../plans/132-copy-workflows.patch'
+patch = '../../../../plans/completed/132-copy-workflows.patch'
 
 [[case]]
 id = 'completion'

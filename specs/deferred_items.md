@@ -4363,3 +4363,16 @@ review and the Plan Completion gate (2026-10-27) add the others.
       Done when: the skill states that Describe mode runs once, after the system's code is
       implemented, and says what it does when asked for another pass, with the derive-roadmap
       § 6 wording to match.
+
+## 132-codex-integration — 2026-12-17
+
+- [ ] Qualify native Claude Code and Codex workflows under amendment K (Plan 132, Tasks 6–8).
+      Revisit if: the owner or repository supplies new evidence for a specific client version
+      addressing one unresolved [K gate](baseline/red-baseline-codex-integration/task7-readiness.md#amendment-k).
+      Size: plan. Identity separation, provider-only access and complete independent capture of
+      tool attempts remain unverified. Reassess only the affected gate offline. Preserve the
+      [allocation](baseline/red-baseline-codex-integration/task7-schedule.md#amendment-j), fixtures,
+      historical diagnostics and subscription-only limits. Each phase needs separate release.
+      After clearance and approvals, capture controls, evaluate the [candidate](plans/completed/132-copy-workflows.patch)
+      before deciding whether to apply it, and report paired outcomes and limitations.
+      [Plan 132](plans/completed/132-codex-integration.md#decisions) grants no launch authority.

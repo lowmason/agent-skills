@@ -48,7 +48,7 @@ The reference-depth work landed in `d91c378`. Keep the direct links to state spa
 
 ### Plan 132 owns local Codex integration
 
-Plan 132 (`specs/plans/132-codex-integration.md`) and its design (`specs/codex-integration.md`) are under review. Six open items, no recorded Decisions. Recheck their live or retired paths at resume. The four copy patches passed `git apply --check` on the local base. Applying just the workflow patch in a disposable clone and running `build/check_conformance.py` produced three findings against the 19,700-character post-frontmatter limit in `build/cc_guide/conformance.toml:286`.
+Plan 132 (`specs/plans/completed/132-codex-integration.md`) and its design (`specs/completed/codex-integration.md`) record completed local integration. Amendment K still suspends qualification under amendment M. The four copy patches passed `git apply --check` on the local base. Applying just the workflow patch in a disposable clone and running `build/check_conformance.py` produced three findings against the 19,700-character post-frontmatter limit in `build/cc_guide/conformance.toml:286`.
 
 | Candidate body | Before | Proposed | Excess |
 |---|---:|---:|---:|

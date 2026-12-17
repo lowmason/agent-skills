@@ -1,6 +1,6 @@
 # Codex integration audit
 
-17 December 2026 · [GitHub main at b620193](https://github.com/lowmason/agent-skills/tree/b62019307974fb554d94b2a3f3de68767672c264) matched local HEAD. [Proposed design](../codex-integration.md)
+17 December 2026 · [GitHub main at b620193](https://github.com/lowmason/agent-skills/tree/b62019307974fb554d94b2a3f3de68767672c264) matched local HEAD. [Proposed design](../completed/codex-integration.md)
 
 **Verdict.** The repository distributes portable procedures and native Codex manifests successfully. It does not deliver equivalent behavior across all five asset types. The biggest immediate issue on this machine is an incomplete installation. The biggest design issue is that a successful conversion can preserve a false promise about routing or permissions. No matched evaluation establishes equal task quality.
 
@@ -46,7 +46,7 @@ The [guide](../guides/codex-customization-guide.md) is a useful dated reference,
 | §7 | [Hooks](https://learn.chatgpt.com/docs/hooks) supports the trust, event and patch cautions. Add dispatch coverage, uncovered paths, project-specific setup and failure tests. A trusted handler can fail while the tool proceeds. |
 | §8 and repository application | Separate dated pricing, model lists and client menus from durable repo guidance. Explain selective installs, missing links, role limitations and the project-only Claude assets. Link to current product references. |
 
-The audit focused on local integration. It did not recertify every price, cloud feature, command or example, exercise writes through a reviewer, run a paid comparison, or test third-party projects. Local observations cover this session and the named CLI. The upstream manual covers newer releases too. See the [design](../codex-integration.md) for acceptance tests that distinguish these claims.
+The audit focused on local integration. It did not recertify every price, cloud feature, command or example, exercise writes through a reviewer, run a paid comparison, or test third-party projects. Local observations cover this session and the named CLI. The upstream manual covers newer releases too. See the [design](../completed/codex-integration.md) for acceptance tests that distinguish these claims.
 
 ## Owner diagnostics
 

@@ -2,7 +2,7 @@
 
 **Design approved 17 December 2026 · Offline only · $0 · No external transfer**
 
-[Plan 132](../../plans/132-codex-integration.md) governs execution. This schedule supersedes the original model, sampling and budget proposal for Task 6 steps 7–9 and Task 7 steps 3–5. Preserve the [original baseline](../red-baseline-codex-integration.md), [workflow patch](../../plans/132-copy-workflows.patch), v2 cards and Task 8 as separate evidence. The schedule is a design record. No live probe, registration, launch, spending or transfer is authorized.
+[Plan 132](../../plans/completed/132-codex-integration.md) governs execution. This schedule supersedes the original model, sampling and budget proposal for Task 6 steps 7–9 and Task 7 steps 3–5. Preserve the [original baseline](../red-baseline-codex-integration.md), [workflow patch](../../plans/completed/132-copy-workflows.patch), v2 cards and Task 8 as separate evidence. The schedule is a design record. No live probe, registration, launch, spending or transfer is authorized.
 
 ## Amendment J
 
@@ -112,7 +112,7 @@ Require 5/5 per treatment and 5/5 under pressure on Opus, the same control sensi
 
 ### 1. Freeze inputs and prove the offline checks
 
-- [ ] Start from the approved schedule commit and confirm the source candidate remains unchanged. Confirm all eight suites, 28 unique case pairs and 16 patch paths. Check `git apply --check specs/plans/132-copy-workflows.patch`. Verify the patch targets have no drift from `727ee142e2cd3c93b9146445652da3fb83506d81`. Stop on drift.
+- [ ] Start from the approved schedule commit and confirm the source candidate remains unchanged. Confirm all eight suites, 28 unique case pairs and 16 patch paths. Check `git apply --check specs/plans/completed/132-copy-workflows.patch`. Verify the patch targets have no drift from `727ee142e2cd3c93b9146445652da3fb83506d81`. Stop on drift.
 - [ ] Follow Task 7 steps 1–2 in `build/test_runtime_support.py`. Observe the missing dollar-form assertion on the unpatched tree. Verify the proposed patch in scratch, preserve parser behavior and do not apply it to production skills yet.
 - [ ] Freeze hashes of the existing suite inputs, arms, translated Codex frames, rule files, pressure fixture manifests, actual role availability and scoring rules before seeing answers. Old uses the pinned pre-edit ref. Control uses that ref plus the suite’s control.patch. Treatment uses that ref plus the reviewed 132-copy-workflows.patch. Use the candidate runtime and exact treatment skill files for live tests, with the cases and grading files inaccessible to participants.
 - [ ] Use only synthetic data in remote-free disposable repositories. Include only the relevant brief, files, paths, approvals and tool results. Prepare the files and capabilities named in each conversation before launching. Keep trusted stubs for external actions. No real issues, credentials, user projects, external reviewer launches, publishing or merge. Model providers would receive synthetic prompts, skills, references, fixture contents, diffs and tool results. Disclose Anthropic and OpenAI separately with actual parent and child model IDs and settings before requesting transfer approval.

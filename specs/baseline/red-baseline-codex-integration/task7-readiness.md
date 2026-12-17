@@ -4,7 +4,7 @@
 
 ## Amendment K
 
-**J1 native qualification suspended.** On 17 December 2026 the owner approved this documentation change only under [Plan 132, Task 6 step 7](../../plans/132-codex-integration.md#decisions). Preserve F–J and the original allocation, inputs, paired design and scoring. Both diagnostics remain unrun. Stop setup and unchanged simulations. Reopen only the affected offline assessment when specific new evidence matches the client version and unresolved gate. Neither scheduled diagnostic may test its own prerequisites.
+**J1 native qualification suspended.** On 17 December 2026 the owner approved this documentation change only under [Plan 132, Task 6 step 7](../../plans/completed/132-codex-integration.md#decisions). Preserve F–J and the original allocation, inputs, paired design and scoring. Both diagnostics remain unrun. Stop setup and unchanged simulations. Reopen only the affected offline assessment when specific new evidence matches the client version and unresolved gate. Neither scheduled diagnostic may test its own prerequisites.
 
 The 17 December offline inspection of local help, feature names and generated schemas for the [pinned clients](#offline-evidence) left all three gates unverified for each client. These observations describe the inspected interfaces only. Online verification remains pending.
 
@@ -37,7 +37,7 @@ On 17 December 2026 the owner approved GPT-6.2 Sol and revised isolation for off
 
 **Amendment F approved 17 December 2026.** The existing Claude and OpenAI subscriptions are the only permitted routes. Additional spend must remain $0 separately and in total. The original $111 per provider ($222 combined) and any client-reported dollar equivalents are planning information only. Neither a displayed estimate nor a missing cost field establishes the billing route.
 
-**Authentication Option B (amendment G, 17 December 2026).** For Claude authentication only, combine the owner's dated account and spending checks with a successful single isolated Sonnet response under [Plan 132](../../plans/132-codex-integration.md#decisions). The response cannot identify the account or tier independently. A local parser error left the first attempt inconclusive. The owner separately authorized one replacement. It returned exactly OK in one Sonnet 5.5 turn, with client exit zero. Both permissions are consumed. No repeat is authorized. This one-time check consumes no scheduled slot. Keep all evaluation launches blocked pending separate approval and the remaining isolation and coverage checks below.
+**Authentication Option B (amendment G, 17 December 2026).** For Claude authentication only, combine the owner's dated account and spending checks with a successful single isolated Sonnet response under [Plan 132](../../plans/completed/132-codex-integration.md#decisions). The response cannot identify the account or tier independently. A local parser error left the first attempt inconclusive. The owner separately authorized one replacement. It returned exactly OK in one Sonnet 5.5 turn, with client exit zero. Both permissions are consumed. No repeat is authorized. This one-time check consumes no scheduled slot. Keep all evaluation launches blocked pending separate approval and the remaining isolation and coverage checks below.
 
 | Provider and client | Required parent | Attempts / current maximum | Included route and quota | Transfer |
 |---|---|---:|---|---|

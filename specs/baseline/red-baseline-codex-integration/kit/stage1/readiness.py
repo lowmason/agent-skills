@@ -127,7 +127,7 @@ def rebuild():
         raise ValueError('suite drift')
     source = suite.load(folder)
     cards = BASE / 'kit/cases-v2.md'
-    files = [REPO / 'specs/plans/132-copy-workflows.patch', ORIGINAL, cards,
+    files = [REPO / 'specs/plans/completed/132-copy-workflows.patch', ORIGINAL, cards,
              BASE / 'kit/fixture.py', EVALS / 'probe.txt']
     result = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
     reference = expected()
