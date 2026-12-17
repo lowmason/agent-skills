@@ -1,6 +1,6 @@
 # Upstream drift check
 
-Design for review · 17 December 2026
+Approved by the owner · 17 December 2026 · Next: writing-plans
 
 ## Intent
 
