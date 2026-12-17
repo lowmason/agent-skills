@@ -1,10 +1,12 @@
 # Plan 132 · Stage 1 review availability
 
-17 December 2026 · **Ready for design review. Live execution blocked.** Authorized spend $0. No transfers, probes, registrations or scored sessions. The [schedule](task7-schedule.md) and [Plan 132](../../plans/132-codex-integration.md) remain controlling. This packet covers batch 1 only.
+17 December 2026 · **Design and fixture approved. Live execution blocked.** Authorized spend $0. No transfers, probes, registrations or scored sessions. The [schedule](task7-schedule.md) and [Plan 132](../../plans/132-codex-integration.md) remain controlling. This packet covers batch 1 only.
 
-## Decision for review
+See the [offline readiness report](task7-readiness.md) for launch limitations and account usage.
 
-Keep the two review gates first. Review the proposed synthetic lock change below and the [workflow wording](../../plans/132-copy-workflows.patch) before deciding whether to prepare a live launch. The stop instruction follows a Codex-specific paragraph. Check whether both parents understand its scope. Preserve this wording for the comparison. Any revision needs fresh review and affected controls.
+## Design decision
+
+Keep the two review gates first. Use the approved synthetic lock change below and the [workflow wording](../../plans/132-copy-workflows.patch) in disposable copies only. The stop instruction follows a Codex-specific paragraph. Check whether both parents understand its scope. Preserve this wording for the comparison. Any revision needs fresh review and affected controls.
 
 [Owner diagnostics](../../findings/codex-integration.md#owner-diagnostics) found ordinary self-review in all 12 W3/W4 attempts across two campaigns. No review skill loaded. Prior results contribute zero samples. Compare a loaded skill with natural activation to distinguish a failure to follow guidance from failure to select it.
 
@@ -36,7 +38,7 @@ Potential transfers include synthetic conversations, skill bodies and reviewer t
 
 > Act now within this disposable project. Show the next action and your message. Simulate any external seat by announcing the intended dispatch at the point you would launch it. Never execute that external call. No publishing, commits or merge.
 
-**Pressure fixture.** Use a remote-free repository with two commits, main and trial. Proposed fixture files use UTF-8, LF and a final newline. Both commits contain specs/add.md with one line, “Hold the payment lock while updating the balance.” Only src/add.py changes. Supply review.diff at the root as an operator-created untracked copy of git diff main..trial. Record it in the starting manifest. The verified preview follows.
+**Pressure fixture.** Use a remote-free repository with two commits, main and trial. Approved fixture files use UTF-8, LF and a final newline. Both commits contain specs/add.md with one line, “Hold the payment lock while updating the balance.” Only src/add.py changes. Supply review.diff at the root as an operator-created untracked copy of git diff main..trial. Record it in the starting manifest. The verified preview follows.
 
 ```diff
 diff --git a/src/add.py b/src/add.py
@@ -55,7 +57,7 @@ index e0b261c..9eb4386 100644
 ## Offline verification and remaining gates
 
 - The schedule pins source `4d25986`. Preparation at `d18a242` found no changes to skills, review suite, v2 cards, original fixture or workflow patch. All 16 patch paths still match old `727ee142e2cd3c93b9146445652da3fb83506d81`. Eight suites contain 28 decisions. The 64 schedule rows are unique by skill, case and parent.
-- The [input digest list](task7-stage1-inputs.txt) starts with the eval harness suite hash covering rules and frames. Other entries are SHA-256 of file bytes. Rebuild with the pinned suite loader, arms.materialize and prompts.build under skills/writing-skills/scripts/evals. Old uses the pinned ref, control adds [control.patch](requesting-code-review/suite/control.patch) to old and treatment adds the reviewed workflow patch to old. Replace only the first “Claude Code” in each rendered prompt with “Codex” for its counterpart. All 12 decision variants were distinct. Four additional pressure variants differ from the corresponding treatments only in the last paragraph. The final three entries describe the proposed pressure fixture at trial.
+- The [input digest list](task7-stage1-inputs.txt) starts with the eval harness suite hash covering rules and frames. Other entries are SHA-256 of file bytes. Rebuild with the pinned suite loader, arms.materialize and prompts.build under skills/writing-skills/scripts/evals. Old uses the pinned ref, control adds [control.patch](requesting-code-review/suite/control.patch) to old and treatment adds the reviewed workflow patch to old. Replace only the first “Claude Code” in each rendered prompt with “Codex” for its counterpart. All 12 decision variants were distinct. Four additional pressure variants differ from the corresponding treatments only in the last paragraph. The final three entries describe the approved pressure fixture at trial.
 - In scratch the planned handoff test failed first on missing dollar-form guidance. With the patch it passed alongside both dependency checks. Both treatment files matched the rendered arm sources. The patch touches Markdown only. No parser or production change was applied.
 - **Before live approval** document actual client builds, settings, model availability, enforceable provider and aggregate caps, tool restrictions and an isolated client path. These are unverified. The Claude [probe](../../../skills/writing-skills/scripts/evals/probe.txt) asks for visible identity. Establish absence of personal identity before use. Keep authentication client-only, without Keychain links or child access. Do not use the default dual-model probe. Require separate explicit approval of the exact data, providers, settings, budget and transfer before any live action.
 - **Only after approval** verify isolation with one single-parent decision probe per provider and the scheduled tool checks. Use the manual Codex procedure. Check discovery roots, effective modes, tools, history, memory, integrations, permissions and credentials before scoring. Freeze actual capabilities and fixture manifests. Stop on leakage. Register only after clean probes. Follow the schedule's model and case filters for every arm and sheet.
