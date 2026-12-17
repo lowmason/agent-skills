@@ -123,9 +123,11 @@ def portable_description(description: str) -> str:
 # Match claims about the role, allowing unrelated uses such as "pinned versions".
 CODEX_ROLE_CLAIM = re.compile(
   r'\b(?:'
-  r'(?:haiku|opus|sonnet|model|effort) (?:is )?pinned|pinned to \w+'
+  r'(?:haiku|opus|sonnet|model|effort|role|agent) (?:is )?pinned'
+  r'|you are pinned|pinned to (?:haiku|opus|sonnet|gpt|codex|model|effort)'
   r'|overrides? (?:of )?(?:the )?built ?in explorer?'
-  r'|(?:no|cannot access|can t access|without) edit tools?'
+  r'|(?:no|without|do not have|don t have) (?:access to )?edit tools?'
+  r'|(?:cannot|can t) access edit tools?'
   r'|edit tools? (?:are |is )?(?:unavailable|inaccessible|disabled)'
   r')\b'
 )

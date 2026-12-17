@@ -87,6 +87,42 @@ def test_portable_roles_preserve_contracts():
       assert '# license: ' in rendered and 'LICENSE-superpowers' in rendered
 
 
+@pytest.mark.parametrize('field', ['description', 'body'])
+@pytest.mark.parametrize('claim', [
+  'You have no access to edit tools.',
+  'You do not have access to edit tools.',
+  'This role is pinned to a specific model.',
+  'Pinned to GPT-5.',
+])
+def test_role_claim_access_and_pins(tmp_path, field, claim):
+  sync = load_sync_module()
+  meta, body = sync.read_frontmatter(sync.CANONICAL_AGENTS / 'explore.md')
+  if field == 'description':
+    meta['description'] = claim
+  else:
+    body = claim
+  source = tmp_path / 'explore.md'
+  source.write_text(f'---\n{yaml.safe_dump(meta)}---\n{body}')
+  with pytest.raises(ValueError, match='explore.md'):
+    sync.render_codex_agent(source)
+
+
+@pytest.mark.parametrize('field', ['description', 'body'])
+def test_role_claim_allows_dependency_pins(tmp_path, field):
+  sync = load_sync_module()
+  meta, body = sync.read_frontmatter(sync.CANONICAL_AGENTS / 'security-auditor.md')
+  instruction = 'Check whether dependencies are pinned to exact versions.'
+  if field == 'description':
+    meta['description'] += ' ' + instruction
+  else:
+    body += instruction
+  source = tmp_path / 'security-auditor.md'
+  source.write_text(f'---\n{yaml.safe_dump(meta)}---\n{body}')
+  role = tomllib.loads(sync.render_codex_agent(source))
+  assert role['description'] == meta['description']
+  assert role['developer_instructions'] == body
+
+
 def test_role_claim_diagnostic_names_the_source_and_claim(tmp_path):
   sync = load_sync_module()
   path = tmp_path / 'security-auditor.md'
