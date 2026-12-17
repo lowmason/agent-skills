@@ -1,5 +1,7 @@
 # Skill Usage Subagent Flags Implementation Plan
 
+**Status: COMPLETE (2026-12-16)** — executed via subagent-driven-development; deferred items in specs/deferred_items.md, or specs/completed/deferred_items.md once archived
+
 > **For agentic workers:** REQUIRED SUB-SKILL: implement this plan task-by-task via subagent-driven-development (the default) — or executing-plans when your human partner chose inline execution at the handoff. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** The skill usage scan counts a subagent's load toward a flag when the controller's dispatch prompt did not name the skill, and it reads workflow agent files as subagents.
@@ -72,13 +74,13 @@ None.
 - Consumes: `SessionFile(path, session_id, repo, in_subagent)` and `find_sessions(claude_dir, projects_root, exclude, aliases) -> list[SessionFile]`, unchanged.
 - Produces: `find_sessions` also returns each `<folder>/<session>/subagents/workflows/<run>/agent-*.jsonl` as a `SessionFile` with `in_subagent=True`, the session id of the folder that holds `subagents`, and the repo of that session. Constants `WORKFLOWS_DIR = 'workflows'` and `AGENT_GLOB = 'agent-*.jsonl'`.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - `test_find_sessions_reads_workflow_agent_files`: a tree with `folder-one/sid-1.jsonl` (a `cwd` under `repo-one`) and `folder-one/sid-1/subagents/workflows/wf-1/agent-a.jsonl`; assert `find_sessions` returns `('agent-a.jsonl', 'sid-1', 'repo-one', True)` beside the main file's entry.
   - `test_find_sessions_ignores_workflow_files_that_are_not_agents`: the same tree with `journal.jsonl` and `notes.jsonl` in `wf-1`, and an `agent-b.jsonl` two folders below `workflows`; assert none of the three is returned.
-- [ ] **Step 2: Run** the two tests with `-k workflow`. Expected: FAIL.
-- [ ] **Step 3: Implement** the extra glob in `find_sessions`: `folder.glob(f'*/{SUBAGENTS_DIR}/{WORKFLOWS_DIR}/*/{AGENT_GLOB}')`, where a match's session id is `path.parents[3].name`. Keep the existing direct glob unchanged.
-- [ ] **Step 4: Run** the test command. Expected: all pass.
-- [ ] **Step 5: Commit** `feat(build): read workflow agent files in the skill usage scan`.
+- [x] **Step 2: Run** the two tests with `-k workflow`. Expected: FAIL.
+- [x] **Step 3: Implement** the extra glob in `find_sessions`: `folder.glob(f'*/{SUBAGENTS_DIR}/{WORKFLOWS_DIR}/*/{AGENT_GLOB}')`, where a match's session id is `path.parents[3].name`. Keep the existing direct glob unchanged.
+- [x] **Step 4: Run** the test command. Expected: all pass.
+- [x] **Step 5: Commit** `feat(build): read workflow agent files in the skill usage scan`.
 
 ### Task 2: Stamp each event with a prompt state
 
@@ -94,7 +96,7 @@ None.
   - `named_skills(path: Path, skills: frozenset[str], skipped: list[str] | None = None) -> frozenset[str] | None`: the personal skills that the prompt of the subagent file at `path` names. The prompt is the first user record without `isMeta` true, and its text (`_user_text`) must be non-empty. With no such record or text it raises `ScanError` with `<path>:<line>: subagent file has no readable first user message` when `skipped` is `None` (the line is the record's line, or 1 when the file has no user record). Otherwise it appends that text to `skipped` and returns `None`.
   - `extract_events` sets `prompt_state` on every event: `'main'` for a main file's own record; `'unreadable'` for a record flagged `isSidechain` inside a main file; and, for a subagent file that holds at least one event, `'named'`, `'unnamed'` or `'unreadable'` from `named_skills`.
 
-- [ ] **Step 1: Write the failing tests** in `build/test_skill_usage.py`, using the existing `session_file`, `dispatch`, `record` and `write_jsonl` helpers. Add a helper `subagent_file(tmp_path, prompt_record, events) -> SessionFile` that writes a subagent file whose first record is `prompt_record`.
+- [x] **Step 1: Write the failing tests** in `build/test_skill_usage.py`, using the existing `session_file`, `dispatch`, `record` and `write_jsonl` helpers. Add a helper `subagent_file(tmp_path, prompt_record, events) -> SessionFile` that writes a subagent file whose first record is `prompt_record`.
   - `test_main_session_events_have_the_main_prompt_state`.
   - `test_subagent_event_is_unnamed_when_the_prompt_does_not_name_the_skill`.
   - `test_subagent_event_is_named_when_the_prompt_names_the_skill`.
@@ -107,10 +109,11 @@ None.
   - `test_file_with_no_events_needs_no_prompt`: a subagent file with an unreadable prompt and no skill event returns `[]` under strict mode.
   - `test_sidechain_record_in_a_main_file_is_unreadable`: a main-file record with `isSidechain` true.
   - `test_bad_line_before_the_prompt_is_listed_once_under_lenient`.
-- [ ] **Step 2: Run** the new tests with `-k "prompt or sidechain_record"`. Expected: FAIL (`prompt_state` missing).
-- [ ] **Step 3: Implement** `Event.prompt_state`, `names_skill`, `named_skills` and the stamping. `_record_events` sets `'unreadable'` for an `isSidechain` record in a main file and `'main'` otherwise. `extract_events` then replaces the state of each event of a subagent file once, through `dataclasses.replace`, calling `named_skills` only when the file has events. In lenient mode pass `named_skills` a throwaway list, so a bad line is listed once, by the existing pass.
-- [ ] **Step 4: Run** the test command. Expected: all pass.
-- [ ] **Step 5: Commit** `feat(build): mark subagent skill events by whether the prompt named the skill`.
+- [x] **Step 2: Run** the new tests with `-k "prompt or sidechain_record"`. Expected: FAIL (`prompt_state` missing).
+- [x] **Step 3: Implement** `Event.prompt_state`, `names_skill`, `named_skills` and the stamping. `_record_events` sets `'unreadable'` for an `isSidechain` record in a main file and `'main'` otherwise. `extract_events` then replaces the state of each event of a subagent file once, through `dataclasses.replace`, calling `named_skills` only when the file has events. In lenient mode pass `named_skills` a throwaway list, so a bad line is listed once, by the existing pass.
+  > Deviation: in lenient mode `extract_events` passes `named_skills` a temporary list and copies only the unreadable-prompt line to the real `skipped` list, so a lenient run still names the file whose prompt it could not read; a bad line before the prompt is still listed once. Ledger ruling, Task 2.
+- [x] **Step 4: Run** the test command. Expected: all pass.
+- [x] **Step 5: Commit** `feat(build): mark subagent skill events by whether the prompt named the skill`.
 
 ### Task 3: The flag rule and its two columns
 
@@ -126,7 +129,7 @@ None.
   - For each described session, with no `slash` event for the skill: it is counted when it has at least one counting event; it is `subagent_driven` when every counting event was in a subagent; it is `prompt_named` when it is not counted and holds at least one `dispatch` or `read` event with `prompt_state` `'named'`.
   - The flag table's header order is `repo, skill, counted sessions, subagent-driven sessions, prompt-named sessions, described sessions, last counted, counted since change, described since change`.
 
-- [ ] **Step 1: Write the failing tests.** Extend the `make_event` helper with a `prompt='main'` argument that sets `prompt_state`. Add:
+- [x] **Step 1: Write the failing tests.** Extend the `make_event` helper with a `prompt='main'` argument that sets `prompt_state`. Add:
   - `test_unnamed_subagent_load_counts_and_is_subagent_driven`.
   - `test_named_subagent_load_does_not_count_and_is_prompt_named`.
   - `test_unreadable_subagent_load_neither_counts_nor_is_prompt_named`.
@@ -137,10 +140,11 @@ None.
   - `test_unnamed_subagent_session_counts_in_the_since_change_columns`.
   - `test_flag_table_shows_the_two_new_columns`: render a report and assert the header line and one row's cells in the order above.
   Update the existing tests that build `FlagRow` or read the flag table header so they match the new columns.
-- [ ] **Step 2: Run** the new tests with `-k "subagent_load or prompt_named or flag_table"`. Expected: FAIL.
-- [ ] **Step 3: Implement** the rule in `flag_rows` and the columns in `_flag_section`. A one-line helper `_counts_toward_flag(event) -> bool` holds the rule.
-- [ ] **Step 4: Run** the test command. Expected: all pass.
-- [ ] **Step 5: Commit** `feat(build): count subagent loads that the dispatch prompt did not name`.
+- [x] **Step 2: Run** the new tests with `-k "subagent_load or prompt_named or flag_table"`. Expected: FAIL.
+- [x] **Step 3: Implement** the rule in `flag_rows` and the columns in `_flag_section`. A one-line helper `_counts_toward_flag(event) -> bool` holds the rule.
+  > Deviation: a session is `prompt_named` only when every `dispatch` or `read` event of the skill is `'named'` (and there is at least one), not when it holds at least one named event, because spec lines 88 and 99 count only sessions whose only loads were prompt-named. Ledger ruling, Task 3.
+- [x] **Step 4: Run** the test command. Expected: all pass.
+- [x] **Step 5: Commit** `feat(build): count subagent loads that the dispatch prompt did not name`.
 
 ### Task 4: The footer counts
 
@@ -155,16 +159,16 @@ None.
   - `scan` counts, for each subagent file that holds at least one event: one unreadable file when its events are `'unreadable'`, and one unlisted file when it carries no `skill_listing` attachment (existence only, with no shape check). It counts each event of a main file whose state is `'unreadable'` as a sidechain main event.
   - The footer prints three lines, always, after the read-calls line: `Subagent files with no readable prompt: N`, `Subagent events inside main files, with no prompt of their own: N` and `Subagent files with no skill_listing: N`.
 
-- [ ] **Step 1: Write the failing tests** on a tree built with `make_tree` and `place`:
+- [x] **Step 1: Write the failing tests** on a tree built with `make_tree` and `place`:
   - `test_footer_counts_a_subagent_file_with_no_listing`: one subagent file with a skill event and no listing attachment, one with a listing; assert the third line reads `1`.
   - `test_footer_counts_a_file_without_events_as_nothing`: a subagent file with no event is in no count.
   - `test_footer_counts_sidechain_events_inside_a_main_file`.
   - `test_footer_counts_an_unreadable_prompt_file_under_lenient`.
   - `test_footer_counts_are_zero_when_nothing_applies`: all three lines print `0`.
-- [ ] **Step 2: Run** the new tests with `-k footer`. Expected: FAIL.
-- [ ] **Step 3: Implement** the counters in `scan` and the lines in `_footer_section`.
-- [ ] **Step 4: Run** the test command. Expected: all pass.
-- [ ] **Step 5: Commit** `feat(build): count weak subagent evidence in the skill usage footer`.
+- [x] **Step 2: Run** the new tests with `-k footer`. Expected: FAIL.
+- [x] **Step 3: Implement** the counters in `scan` and the lines in `_footer_section`.
+- [x] **Step 4: Run** the test command. Expected: all pass.
+- [x] **Step 5: Commit** `feat(build): count weak subagent evidence in the skill usage footer`.
 
 ### Task 5: Close out and run on real history
 
@@ -175,9 +179,9 @@ None.
 - Consumes: the scan from Tasks 1-4.
 - Produces: nothing for later tasks.
 
-- [ ] **Step 1: Add the pointer.** Insert this line in `specs/completed/skill-usage-scan.md` directly after its `Status:` line, with a blank line before it: `Amended 2026-12-16 by specs/completed/skill-usage-subagent-flags.md: the flag rule now counts a subagent load that its dispatch prompt did not name.`
-- [ ] **Step 2: Doc check.** Run `grep -n "main-session\|main session" build/CLAUDE.md CLAUDE.md`. Expected: no line that states the old flag rule. If one appears, change only that sentence to match the spec.
-- [ ] **Step 3: Lints.** `uv run --with pyyaml python build/check_conformance.py`, then `bash build/run_commit_lints.sh`. Expected: both pass.
-- [ ] **Step 4: Full suite.** `uv run python build/run_suites.py build`. Expected: no failure. The two `cc_guide` signal tests may fail under load only; rerun them alone with `-k signal` and expect a pass.
-- [ ] **Step 5: Real run.** From the repo root: `uv run python build/skill_usage.py --out /tmp/skill-usage-check.md`. Expected: exit 0 and the printed path. A `ScanError` on real data is a stop: report its message without transcript text, and do not loosen a rule to pass. The report must show the new flag columns and the three new footer lines. Then run `git status --short`: it must show no report and no map in the repo. Delete the file in `/tmp`.
-- [ ] **Step 6: Commit** `docs(specs): point the scan spec at the subagent flag amendment`.
+- [x] **Step 1: Add the pointer.** Insert this line in `specs/completed/skill-usage-scan.md` directly after its `Status:` line, with a blank line before it: `Amended 2026-12-16 by specs/completed/skill-usage-subagent-flags.md: the flag rule now counts a subagent load that its dispatch prompt did not name.`
+- [x] **Step 2: Doc check.** Run `grep -n "main-session\|main session" build/CLAUDE.md CLAUDE.md`. Expected: no line that states the old flag rule. If one appears, change only that sentence to match the spec.
+- [x] **Step 3: Lints.** `uv run --with pyyaml python build/check_conformance.py`, then `bash build/run_commit_lints.sh`. Expected: both pass.
+- [x] **Step 4: Full suite.** `uv run python build/run_suites.py build`. Expected: no failure. The two `cc_guide` signal tests may fail under load only; rerun them alone with `-k signal` and expect a pass.
+- [x] **Step 5: Real run.** From the repo root: `uv run python build/skill_usage.py --out /tmp/skill-usage-check.md`. Expected: exit 0 and the printed path. A `ScanError` on real data is a stop: report its message without transcript text, and do not loosen a rule to pass. The report must show the new flag columns and the three new footer lines. Then run `git status --short`: it must show no report and no map in the repo. Delete the file in `/tmp`.
+- [x] **Step 6: Commit** `docs(specs): point the scan spec at the subagent flag amendment`.

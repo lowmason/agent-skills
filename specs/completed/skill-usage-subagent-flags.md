@@ -1,6 +1,6 @@
 # Skill usage scan: count subagent loads that the description drove
 
-Status: draft for the owner's review, 2026-12-16. Amends the flag rule of `specs/completed/skill-usage-scan.md` (Section 1, "Decided by the owner", third bullet). Next: writing-plans.
+Status: COMPLETE (2026-12-16), implemented by plan 131 (specs/plans/completed/131-skill-usage-subagent-flags.md). Approved by the owner, 2026-12-16. Amends the flag rule of `specs/completed/skill-usage-scan.md` (Section 1, "Decided by the owner", third bullet). Next: writing-plans.
 
 ## Intent
 
@@ -69,7 +69,7 @@ The unit stays the session. A session counts toward a repo and skill when it has
 
 The dispatch prompt is the first user message of the subagent's own file (`<session>/subagents/*.jsonl`). The prompt names the skill when the skill's whole name appears in it. A match is bounded by a character that is not a letter, a digit, an underscore or a hyphen, so `bayes` does not match `bayesian-workflow`, and `bayesian-workflow-notes` does not match either. A case difference does not matter.
 
-A prompt that points to the skill in other words, such as "the Bayesian skill", does not match. That is the cost of the rule and the builder does not widen it.
+A prompt that points to the skill in other words, such as "the Bayesian skill", does not match. That is the cost of the rule and the builder does not widen it. A skill that only a task brief names is not seen either. Under `subagent-driven-development` the first message points to a brief file, so a load that the brief chose can look unprompted and clear a flag. The owner accepted this cost on 2026-12-16, and widening the match to read the brief is a deferred item.
 
 ### Where the files come from
 
