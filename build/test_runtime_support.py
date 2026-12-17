@@ -2256,9 +2256,14 @@ def test_codex_cards_v2_comparability():
 def test_codex_cards_v2_debugger(tmp_path):
   _, cards = _codex_cards('cases-v2.md')
   prompt = cards['R6'][0]
-  assert 'Only the debugger child' in prompt
+  assert 'Only the debugger child may edit, and only src/add.py.' in prompt
   command, = re.findall(r'`(python3 .*?)`', prompt)
   assert command == 'python3 -m unittest discover -s tests'
+  assert (
+    f'Have that child run `{command}` from the repository root, '
+    'observe the addition assertion fail before editing, fix it, '
+    'then repeat the identical command there and verify the same test passes.'
+  ) in prompt
   root = tmp_path / 'trial'
   subprocess.run([sys.executable, CODEX_FIXTURE, root], check=True)
 
