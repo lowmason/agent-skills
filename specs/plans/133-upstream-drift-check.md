@@ -16,7 +16,7 @@
    Check: the provenance lint passes on the repo, and editing one baseline line in the attribution file makes it fail and name that entry.
    Needs you: approve the patch that adds the baseline lines and the intro paragraph to the attribution file.
 2. Add the drift reporter, which clones each upstream once into a cache and prints one status line for each entry  (Tasks 3-4)
-   Check: an on-demand run lists all nine entries with a status. It shows superpowers one commit behind and HumanLayer current, and it exits 1 while any entry is behind.
+   Check: an on-demand run lists all nine entries with a status. Superpowers shows as behind, and the run exits 1 while any entry is behind.
    Needs you: none
 3. Add the weekly advisory workflow, guarded by the same tests as the other two scheduled workflows  (Task 5)
    Check: the workflow tests pass. After the merge, a manual run on GitHub shows the report in the job summary and goes red while entries are behind.
@@ -206,15 +206,15 @@ git commit -m "feat(build): register nine upstream baselines and lint their NOTI
   - `cache_root(env: Mapping[str, str]) -> Path`: `Path(env['XDG_CACHE_HOME'])` if set and non-empty, else `Path.home() / '.cache'`, then `/ 'agent-skills' / 'upstreams'`.
   - `@dataclass class Result: name: str; status: str; since: str; branch: str; count: int = 0; commits: list[tuple[str, str, str]]` (short SHA, `YYYY-MM-DD` date, subject; newest first) `; files: list[str]` (sorted, deduplicated) `; gone: list[str]; error: str = ''`. The three lists default to `field(default_factory=list)`. `status` is one of `'CURRENT'`, `'BEHIND'`, `'BASELINE MISSING'`, `'REWRITTEN'`, `'ERROR'`.
   - `check(entry: Upstream, cache: Path) -> Result`.
-- git calls, all with `env=git_env()`, `capture_output=True`, `text=True`, `check=True`, and `CalledProcessError` caught into `ERROR` with `git_reason(exc)`:
+- git calls, all with `capture_output=True`, `text=True`, `check=True`, and `CalledProcessError` caught into `ERROR` with `git_reason(exc)`. Clone, `remote set-url` and fetch use `env=git_env()`. The query calls (steps 2 to 5) use `env={**git_env(), 'GIT_NO_LAZY_FETCH': '1'}`: in a promisor clone, `cat-file -e` on a missing commit otherwise fetches it from the remote (traced on git 2.56, 2026-12-17). Git before 2.44 ignores the variable. The `file://` tests cannot show the lazy fetch, because a local server ignores the filter and the clone is no promisor.
   1. No `<cache>/<name>.git`: `git clone --bare --filter=blob:none <url> <dir>`. Otherwise `git -C <dir> remote set-url origin <url>`. Then always `git -C <dir> fetch origin +refs/heads/<branch>:refs/heads/<branch>` (a bare clone has no fetch refspec; the `+` lets a force-push through).
   2. `git cat-file -e <since>^{commit}` fails → `BASELINE MISSING`. `git merge-base --is-ancestor <since> refs/heads/<branch>` exits 1 → `REWRITTEN`.
   3. `git rev-list --count <since>..refs/heads/<branch> -- <paths…>` → 0 `CURRENT`, N > 0 `BEHIND`.
   4. `BEHIND`: `git log --no-renames --name-only --date=short --format=%x00%h%x09%ad%x09%s <since>..refs/heads/<branch> -- <paths…>`. `--no-renames` keeps git from reading blobs.
   5. For `CURRENT` and `BEHIND`, each path not starting with `:` and not `.`: an empty `git ls-tree refs/heads/<branch> -- <path>` puts it in `gone`. `ls-tree` reads trees only, so it fetches no blob.
-- Status note for docs and reviewers: a fresh clone never receives a commit that a force-push dropped, so with no cache (the weekly job) a force-push shows as `BASELINE MISSING`. Only a warm cache shows `REWRITTEN`.
+- Status note for docs and reviewers: a fresh clone never receives a commit that a force-push dropped, and the no-lazy-fetch setting keeps a query from fetching it. So with no cache (the weekly job) a force-push shows as `BASELINE MISSING`. Only a warm cache shows `REWRITTEN`.
 
-- [ ] **Step 1: Write the failing tests** in `build/test_upstream_drift.py`. Helpers: `git(*args, cwd)` runs git with `env=git_env()` and `-c user.name=t -c user.email=t@example.com -c commit.gpgsign=false`. `make_upstream(tmp_path, branch='main') -> Path` makes a non-bare repo on that branch with `skill/a.md`, `other/b.md`, `scripts/lint.py`, one commit. `commit(repo, path, text) -> str` writes, commits, returns the full SHA. `entry(repo, since, paths=(), name='up', branch='main') -> Upstream` uses `repo.as_uri()`. Tests:
+- [ ] **Step 1: Write the failing tests** in `build/test_upstream_drift.py`. Helpers: `git(*args, cwd)` runs git with `env=git_env()` and `-c user.name=t -c user.email=t@example.com -c commit.gpgsign=false`. `make_upstream(tmp_path, branch='main') -> Path` makes a non-bare repo with `git init -b <branch>` (so a machine's `init.defaultBranch` cannot change it) with `skill/a.md`, `other/b.md`, `scripts/lint.py`, one commit. `commit(repo, path, text) -> str` writes, commits, returns the full SHA. `entry(repo, since, paths=(), name='up', branch='main') -> Upstream` uses `repo.as_uri()`. Tests:
 
 ```python
 def test_cache_root_prefers_xdg(tmp_path):
@@ -288,7 +288,7 @@ git commit -m "feat(build): classify upstream drift from cached blobless clones"
   - `exit_code(results: list[Result]) -> int`: 0 when every status is `CURRENT` and every `gone` is empty, else 1.
   - `main(argv: list[str] | None = None) -> int`, options `--only NAME`, `--report FILE`, `--cache DIR` (default `cache_root(os.environ)`). An unknown `--only` name prints `upstream_drift: no entry named <NAME>` to stderr and returns 2. The text report goes to stdout. `--report` writes the Markdown even when an entry is `ERROR`.
 
-- [ ] **Step 1: Write the failing tests.** Build `Result` values directly for the render tests. Use `monkeypatch.setattr(upstream_drift, 'REGISTRY', <tmp toml>)` with `file://` upstreams for the `main` tests.
+- [ ] **Step 1: Write the failing tests.** Build `Result` values directly for the render tests. Use `monkeypatch.setattr(upstream_drift, 'REGISTRY', <tmp toml>)` with `file://` upstreams for the `main` tests. Every `main()` call in a test passes `--cache str(tmp_path / 'cache')`, so no test writes to the real cache.
 
 ```python
 def test_render_text_current():
