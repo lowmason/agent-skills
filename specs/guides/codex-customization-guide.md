@@ -33,9 +33,9 @@ reported roots and treat discovery as unverified.
 
 | Read-only `--verify` exit | Next step |
 |---|---|
-| 0 | The requested files agree, including link targets or filtered copy paths and bytes. Check discovery separately. |
-| 1 | Inspect missing or inconsistent content and unexpected copy files. Compare the suggested dry run. Even with matching files, `--no-companions` can suppress a required command and leave its workflow incomplete. Optional omissions are fine. |
-| 2 | Fix the selection or unreadable plan before retrying. |
+| 0 | The requested files agree, including link targets or filtered copy paths and bytes. Extra local entries alone warn and leave the exit status at 0. Check discovery separately. |
+| 1 | Check for missing or inconsistent required content or suppressed required companions. Compare the suggested dry run. Even with matching files, `--no-companions` can suppress a required command and leave its workflow incomplete. Optional omissions are fine. |
+| 2 | Correct an invalid selection or unreadable plan before retrying. |
 
 Run `--check` separately for dangling links into this checkout. The
 [17 December audit](../findings/codex-integration.md) found 46 of 50
@@ -61,6 +61,13 @@ records 182 skipped client trials per CLI, zero passes and zero failures.
 Decision and pressure trials also skipped. Shared workflow changes were
 withheld. Desktop and hosted behavior remain outside the comparison.
 
+The $5,204 budget and GPT-6 proposal belong to that original baseline.
+Keep [owner diagnostics](../findings/codex-integration.md#owner-diagnostics)
+separate from paired results. The [current Stage 1 schedule](../baseline/red-baseline-codex-integration/task7-schedule.md#amendment-j)
+pairs Sonnet with GPT-6.2 Sol for decisions and allows only included
+subscription usage with $0 additional spend. Under [amendment K](../baseline/red-baseline-codex-integration/task7-readiness.md#amendment-k)
+all 98 slots remain blocked, with 87 unrun and 11 unsupported.
+
 | Asset | Local setup and limits |
 |---|---|
 | Shared skills | Supported links and copies in `~/.agents/skills`. Select dispatching-parallel-agents explicitly. Implicit routing and Claude fork behavior remain untested in Codex. |
@@ -73,7 +80,7 @@ withheld. Desktop and hosted behavior remain outside the comparison.
 
 Shared prose can still request Claude aliases or suggest `/deferred`.
 On Codex use the available role and configured model resolution. At the
-aged-backlog gate, suggest `$deferred` and wait. For independent review,
+aged-backlog gate, use `$deferred` and wait for triage. For independent review,
 request a fresh thread without inherited conversation and pass the brief
 and paths explicitly. Stop at a required gate if independence is unavailable.
 Disclose any in-session fallback for optional work such as tech-debt.

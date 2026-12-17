@@ -1,6 +1,10 @@
 # Codex and Claude Code comparison · 17 December 2026
 
-**Unverified.** The owner approved preparation of eight offline suites. The owner chose offline checks only. No external data transfer or spending was authorized. No probes, registrations, live answers or workflow edits. The approved spend is $0.
+**Paired behavior remains unverified.** [Amendment K](red-baseline-codex-integration/task7-readiness.md#amendment-k) suspends qualification at Task 6 step 7. The [current Stage 1 schedule](red-baseline-codex-integration/task7-schedule.md#amendment-j) pairs Sonnet and GPT-6.2 Sol for decisions. All 98 slots remain blocked, with 87 unrun and 11 unsupported. Only included subscription usage is eligible, with $0 additional spend. No launch or transfer is authorized.
+
+**Original record.** The $5,204 budget and GPT-6 proposal below are historical. All 364 original client trials were skipped. [Owner diagnostics](#separate-owner-diagnostics) remain separate from those counts and earn no paired credit.
+
+**Original authorization.** The owner approved preparation of eight offline suites. The owner chose offline checks only. No external data transfer or spending was authorized. No probes, registrations, live answers or workflow edits. The approved spend is $0.
 
 [Trial cards and scoring](red-baseline-codex-integration/kit/cases.md) define exact manual prompts. Each skill's `suite/` defines the decision prompts and verdicts. The fixtures and cases are local work. The control diffs contain excerpts of the repository's MIT skill text, including superpowers adaptations credited in NOTICE and LICENSE-superpowers.
 

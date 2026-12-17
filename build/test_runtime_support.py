@@ -2270,6 +2270,12 @@ def test_codex_operating_guide():
   instructions = (REPO / 'AGENTS.md').read_text()
   assert all(t in guide for t in ('--verify', '--no-companions', 'CODEX_HOME', '$deferred',
                                  'advisory', 'unavailable', 'untested', 'templates/codex'))
+  exits = dict(re.findall(r'^\| ([012]) \| (.*?) \|$', guide, re.M))
+  assert 'Extra local entries alone warn' in exits['0']
+  assert 'missing or inconsistent required content' in exits['1']
+  assert 'suppressed required companions' in exits['1']
+  assert 'unexpected' not in exits['1']
+  assert 'invalid selection or unreadable plan' in exits['2']
   assert 'openai-docs' in instructions and 'codex-manual.md' in instructions
 
 

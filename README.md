@@ -124,7 +124,7 @@ The canonical subagent definitions live in [`agents/`](agents/). Claude Code loa
 directly. The generated Codex TOML and Antigravity Markdown adapters live under
 [`runtimes/`](runtimes/). The adapters keep the same system-prompt body and map `agy`'s tool
 names. They omit Claude pins. Codex uses explicit spawn settings, configured agent
-defaults and then parent fallback. In `agy`
+defaults and then parent fallback. Role overrides apply last. In `agy`
 they install to `~/.gemini/config/agents/`. There the main agent can dispatch them, and
 `agy --agent <name>` starts a session with one. `agy` 1.5.7 does not dispatch an agent from
 `~/.gemini/agents/`, the folder Gemini CLI used.
@@ -446,10 +446,19 @@ root if you use a custom `CODEX_HOME`.
 
 Offline checks cover file consistency, manual invocation policy and synthetic
 hook events. Live discovery, role behavior and enforcement remain untested.
-The [comparison](specs/baseline/red-baseline-codex-integration.md) skipped all
-364 client trials. Shared workflow edits remain withheld. Expect Claude aliases
-and slash handoffs in shared text. Use `$deferred` for backlog triage and skip
-the same-family second opinion in Codex. Installation grants no PR authority.
+
+**Manual Codex handoff.** Shared workflows still mention Claude aliases and
+slash commands. Use available Codex roles. At the backlog gate, use `$deferred`
+and wait for triage. Stop if required independence or technical restrictions
+are unavailable. Skip the same-family second opinion. Installation grants no PR authority.
+
+The [original comparison](specs/baseline/red-baseline-codex-integration.md)
+skipped all 364 client trials. Its $5,204 budget and GPT-6 proposal are historical.
+[Owner diagnostics](specs/findings/codex-integration.md#owner-diagnostics) remain
+separate. [Amendment K](specs/baseline/red-baseline-codex-integration/task7-readiness.md#amendment-k)
+blocks all 98 slots in the [Sonnet and GPT-6.2 Sol schedule](specs/baseline/red-baseline-codex-integration/task7-schedule.md#amendment-j).
+Only included subscription usage is eligible, with $0 additional spending.
+Shared workflow edits remain withheld.
 
 ### Verify
 
