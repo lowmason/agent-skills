@@ -1,0 +1,72 @@
+diff --git a/NOTICE b/NOTICE
+index 6250b39..27d6415 100644
+--- a/NOTICE
++++ b/NOTICE
+@@ -11,6 +11,13 @@ installer) therefore keeps the notice the MIT license requires. The root files
+ are canonical, and build/check_provenance.py checks that every copy is
+ byte-identical to its root file.
+ 
++build/upstreams.toml indexes the upstream commits where the next drift
++review of each adapted source starts. Each entry whose record is this file
++has one "Drift baseline" line in its own paragraph below, and
++build/check_provenance.py checks that the line and the entry agree. A review
++that moves a pin edits both in the same commit. build/upstream_drift.py
++reports the upstream commits since each baseline.
++
+ Two agent definitions are adapted from superpowers: agents/code-reviewer.md and
+ agents/task-reviewer.md. An agent installs as a single file. So each of the
+ two, and each of its generated adapters under runtimes/, carries one
+@@ -53,6 +60,9 @@ bayesian-workflow/
+     the skill on 2026-06-20 (2d99584), after upstream's v1.5 (1959ef6,
+     2026-06-07); which upstream version was ported is not recorded. That
+     LICENSE file is unchanged since upstream's first commit (3681125).
++    Drift baseline (baygent-bayesian-workflow): 59c0449.
++    That is upstream's head on the 2026-06-20 import day. Nobody has
++    reviewed upstream past it.
+     references/model-comparison.md additionally documents four
+     arviz_stats APIs (loo_expectations, loo_metrics, loo_r2,
+     bayes_factor) whose existence was pointed out by the
+@@ -129,6 +139,8 @@ documentation are cited in original wording by author-year/topic, with a
+ locator only where it was checked against the cited text; no book/paper
+ prose, figures, PDFs, or other document copies are bundled. Pinned URLs
+ and the bibliography are in the skill's references/sources.md.
++Drift baseline (causal-planner): 5317ebc.
++Drift baseline (baygent-causal-inference): 18ab0de.
+ 
+ write-with-asd-ste100/ and rules/write-with-asd-ste100.md adapt two MIT
+ licensed skills. Both full upstream notices, with the pinned commits, are in
+@@ -172,12 +184,15 @@ that bears on the skill.
+     skill text. Their Before texts are copied unchanged into
+     specs/baseline/red-baseline-ste-obligation-word/kit/cases.py, as test
+     cases of plan 114's micro-test record.
++    Drift baseline (asd-ste100-skill): 3944283.
++    Drift baseline (asd-ste100-skill-linter): b390edb.
+   - prithivrajmu/asd-ste100 (MIT, Copyright (c) 2026 Dustin Yuchen Teng and
+     Copyright (c) 2026 Prithiv M U; commit
+     d93237679681a74873bdee4f1a7869f728968dbd, 2026-10-17). Adapted: the 80%
+     rule set, the meaning rules, the explain and summarize contracts, the
+     strict-mode limits and the diagram tips. 12 of its 14 eval cases are test
+     cases in the skill's test record, which credits them.
++    Drift baseline (asd-ste100-prithivrajmu): d932376.
+ 
+ Newly written by Lowell Mason (MIT): the audience switch, the always-on rule,
+ the label rule, the document-rewrite procedure and the examples. Not brought
+@@ -329,6 +344,10 @@ licensed, Copyright (c) 2026 Mancuso Lab; the full upstream license text is in
+ LICENSE-coding-skills and modifications are released under the same MIT terms.
+ The `M` prefix is unused in Martin's C/E/F/G/J/N/T scheme, so the two rule
+ families stay distinguishable in citations.
++Drift baseline (mancusolab-coding-skills): 1beb600.
++It covers the four coding-skills skills that this file names, and it is
++upstream's head at the 2026-08 adoption. Nobody has reviewed upstream
++past it.
+ 
+ Changes from upstream:
+   - Scope cut from eleven rules to four, on measured evidence: a RED baseline
+@@ -376,6 +395,7 @@ reproduced, so no license file is added. d8197ba is the baseline for a later
+ comparison. Two things differ from RPI: the owner reviews once, after the
+ whole plan is written, and the Outline is a section of the plan file, not a
+ stage of its own.
++Drift baseline (humanlayer-rpi-outline): d8197ba.
+ 
+ The following skills are adapted from the "superpowers" project
+ (https://github.com/obra/superpowers), MIT licensed, Copyright (c) 2025
