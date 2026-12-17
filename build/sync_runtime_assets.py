@@ -124,7 +124,7 @@ def portable_description(description: str) -> str:
 CODEX_ROLE_CLAIM = re.compile(
   r'\b(?:'
   r'(?:haiku|opus|sonnet|model|effort|role|agent) (?:is )?pinned'
-  r'|you are pinned|pinned to (?:haiku|opus|sonnet|gpt|codex|model|effort)'
+  r'|you are pinned|pinned to (?:claude|haiku|opus|sonnet|gpt|codex|model|effort)'
   r'|overrides? (?:of )?(?:the )?built ?in explorer?'
   r'|(?:no|without|do not have|don t have) (?:access to )?edit tools?'
   r'|(?:cannot|can t) access edit tools?'

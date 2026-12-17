@@ -93,6 +93,8 @@ def test_portable_roles_preserve_contracts():
   'You do not have access to edit tools.',
   'This role is pinned to a specific model.',
   'Pinned to GPT-5.',
+  'Pinned to Claude Haiku.',
+  'Pinned to Claude.',
 ])
 def test_role_claim_access_and_pins(tmp_path, field, claim):
   sync = load_sync_module()
