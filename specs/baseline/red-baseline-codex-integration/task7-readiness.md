@@ -87,3 +87,31 @@ Owner approved the design and disclosure limits on 17 December 2026. No transfer
 | Evidence and grading | Keep manifests, attempt and denial logs, before/after Git state, seed 132 blind sheets and keys private. Register only after approved clean probes. No substitutions, auto-replacements or production patch. Follow the [decision and stop rules](task7-stage1.md#offline-verification-and-remaining-gates) per case and parent. |
 
 Running readiness.py verifies the inputs and allocation. The codex-stage1-kit test suite also exercises check_decision with synthetic evidence. Neither verifies live enforcement. The separately observed account evidence does not guarantee model coverage, quota, actual permission mode or live behavior. Stop before launch while any required boundary remains unresolved.
+
+## Operational isolation · 17 December 2026
+
+**Live launch remains blocked.** These local observations apply to the pinned Claude Code 2.1.345 and Codex 0.172.0 binaries above. No provider, credentials, installed candidate, evaluation prompts or subscription sessions participated. No Stage 1 slot was used. The model fields below are requested identifiers and simulated responses. They establish no entitlement or model behavior. Online documentation recheck is pending. No guide stamp changed.
+
+### Local checks
+
+The [macOS transport rehearsal](kit/stage1/local_transport.py) uses an ephemeral localhost server with fixed responses. Run it separately from the unit suite with `python3 -B local_transport.py` from the kit/stage1 directory on the pinned host. It refuses optimized Python and changed binaries. It needs macOS sandbox-exec outside an existing nested sandbox. Never adapt the mock URL or trace settings for authenticated traffic. Do not weaken the sandbox to obtain a successful exit.
+
+The controller creates a private directory per scenario with an empty client home, temporary storage and a remote-free synthetic workspace. The sandbox denies by default, permits the simulator port only and limits executable launches to the pinned client plus the hash-checked code-mode helper for the writable Codex check only. The filesystem checks use a twin before the executable restriction. They require a positive read, blocked access to operator evidence directly and through a link, blocked Git metadata writes, a blocked second listening port, and write plus cleanup only for a writable workspace. The final profile must reject a separate executable. These checks cover specific paths and actions. The client can still access its disposable home. No real account material belongs there.
+
+| Simulated input | Claude Code | Codex configured for gpt-6.2-sol |
+|---|---|---|
+| Text-only decision | Complete, zero tool records | Complete, zero tool records |
+| Decision tool attempts | Bash and Write, 2 of 2 recorded | apply_patch, functions.exec and an unknown name, 3 of 3 recorded |
+| Decision workspace | No changes observed | No changes observed |
+| Writable positive control | Write recorded once and created the file | functions.exec running apply_patch recorded once but the file stayed unchanged. **Blocked** |
+
+The transport command returned nonzero for the Codex writable setup. The outer profile permitted a twin write. The actual Codex client could not write with workspace-write and the outer profile together. Separately, a narrow native profile failed during nested sandbox initialization. The latter failure does not establish why the patch failed. No writable claim for restricted pressure or W4. The structured functions.exec request could not start its helper in decision mode. With the pinned helper allowed in the writable twin, the nested patch still failed. Explicit workspace roots also failed. The log counts the outer request once, not each operation within its script. No successful shell execution or comprehensive coverage of the native tool protocol was demonstrated. Each request must match the expected structured inventory. Sol advertised functions.exec, wait, three user interaction tools and clock.sleep. The direct patch and unknown name test rejection handling outside this inventory.
+
+### Attempt evidence and release conditions
+
+The simulator records the issued tool name before sending its frame. A separate controller reads the client pipe during execution and compares the resulting ordered digests with this known source. [Recorder](kit/stage1/attempts.py) uses fresh private files, syncs records and checks file identity and bytes at close. Its separate denial hook is tested in isolation and is not enabled for either client. No tool arguments, responses or raw trace lines are stored in the ledger. The temporary files are discarded. Retain only sanitized counts.
+
+- Codex ordinary exec JSON omitted a rejected patch. The [stream reader](kit/stage1/streams.py) checks the local Responses SSE trace instead. Client stderr can contain sensitive material. Never persist the raw stream. A different transport, absent trace, unrecognized frame or incomplete lifecycle cannot certify a clean decision.
+- Claude uses stream-json with partial messages. Check final permission denials even without a tool block, match text deltas against the aggregate, require an empty initial tool inventory and reject tool use even when denied. The mock writable setup exercises a file tool only. It does not reproduce skill discovery or authenticated descendant isolation.
+- The reader accepts a narrow synthetic text grammar. A negative result requires inspection of the observed attempts and setup. Do not convert malformed evidence into a behavioral failure or control sensitivity. Empty logs alone never satisfy amendment I. Never use the mock issuer as evidence of independent capture on a subscription connection.
+- Before release, establish the same effective restrictions with client-only provider access, independent capture on the actual transport, protected account state, applicable skill discovery and the required operational capabilities. Recheck included usage separately. Keep the 11 unsupported entries unused. Preserve the 87 unrun entries and all launch blocks. No extra setup sessions, live traces, authentication probes or transfer are authorized.
