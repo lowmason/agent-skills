@@ -16,10 +16,14 @@ missing, unusable (`Fix an issue.`), or ambiguous (`17 or 18`), ask the user
 for one issue number or URL and stop. Do not look up, list, or search for
 issues to infer a target.
 
-1. **Fetch.** Pass the number or full URL unchanged as a single argument
-   to `gh issue view` (add `--comments` when triage needs
-   the discussion). Stop gracefully, stating the reason, if `gh` is
-   missing or unauthenticated, or the repo has no GitHub remote.
+1. **Fetch.** Pass the validated number or full URL unchanged as a single
+   argument in place of `<arg>`. For the first GitHub lookup, run exactly
+   `gh issue view <arg>` once with no flags or pipeline.
+   If the lookup fails (including missing `gh`, authentication failure,
+   or a missing required remote), report the reason and stop. Do not
+   retry, rewrite the URL, guess, list, or search.
+   Only if the lookup succeeds and the issue body is insufficient for
+   triage, run `gh issue view <arg> --comments` separately for the same target.
 2. **Classify.** Bug-shaped (existing behavior is broken — a regression,
    a crash, a wrong result) → continue. Feature-shaped (new behavior, an
    enhancement, something that never existed) → stop and invoke the

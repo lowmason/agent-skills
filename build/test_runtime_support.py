@@ -353,6 +353,23 @@ def test_fix_issue_requires_one_target_before_lookup(path):
   assert 'Feature-shaped' in after and 'invoke the brainstorming skill' in after
 
 
+@pytest.mark.parametrize('path', [path for path, _ in FIX_ISSUE_COMMANDS])
+def test_fix_issue_first_lookup_and_comments(path):
+  # Check the documented invocation sequence. Only a live trial can verify actual argv.
+  _, body = load_sync_module().read_frontmatter(REPO / path)
+  lookup = ' '.join(body.split()).split('2. **Classify.**')[0]
+  assert re.findall(r'\bgh [^`]+', lookup) == [
+    'gh issue view <arg>',
+    'gh issue view <arg> --comments',
+  ]
+  first, comments = lookup.split('Only if the lookup succeeds and the issue body is insufficient')
+  assert 'first GitHub lookup, run exactly `gh issue view <arg>` once' in first
+  assert 'no flags or pipeline' in first and '--comments' not in first
+  assert 'report the reason and stop' in first
+  assert 'Do not retry, rewrite the URL, guess, list, or search' in first
+  assert 'separately for the same target' in comments
+
+
 def test_codex_command_skill_names_the_dollar_form(tmp_path):
   # Review Focus 1: a Codex user runs `$fix-issue 123`; Codex has no `/fix-issue`.
   sync = load_sync_module()
