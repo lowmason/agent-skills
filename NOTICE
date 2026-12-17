@@ -362,6 +362,21 @@ given the skill's existing text already caught every planted mismatch
 between a report's text and its tables (20 of 20 reps), so only the
 figure check was added.
 
+writing-plans/ additionally takes one idea from HumanLayer's RPI workflow,
+which HumanLayer also calls QRSPI: the structure outline of vertical
+slices in the create-structure-outline skill of its riptide-rpi-claude-plugin
+(https://github.com/humanlayer/humanlayer/tree/main/apps/riptide-rpi-claude-plugin/skills/create-structure-outline),
+Apache-2.0 (its LICENSE file names no copyright holder). Plan 127 (2026-12) took the idea as the
+`## Outline` of a plan: slices drawn by what a person can check, not by file
+or layer, each with its own check. Only the idea was taken. On 2026-12-17 the
+Outline text in writing-plans/references/plan-layout.md (its "Outline" and
+"The Outline" sections) and in writing-plans/SKILL.md was compared with that
+skill at upstream commit d8197ba (2026-10-22). No HumanLayer text or code is
+reproduced, so no license file is added. d8197ba is the baseline for a later
+comparison. Two things differ from RPI: the owner reviews once, after the
+whole plan is written, and the Outline is a section of the plan file, not a
+stage of its own.
+
 The following skills are adapted from the "superpowers" project
 (https://github.com/obra/superpowers), MIT licensed, Copyright (c) 2025
 Jesse Vincent. The full upstream license text is in LICENSE-superpowers;
@@ -445,13 +460,8 @@ Changes from upstream:
     patch, not the task bodies. Exact wording moved into copy patches,
     and both executors ask about a task-body choice that no reviewed
     section carries. The Outline takes the idea, and only the idea, of
-    the vertical-slice outline in HumanLayer's RPI workflow
-    (https://github.com/humanlayer/humanlayer/tree/main/apps/riptide-rpi-claude-plugin/skills/create-structure-outline).
-    No HumanLayer text or code was taken, so no license file is added,
-    as with tech-debt's join-cardinality signal. Two things differ
-    from RPI: the owner reviews once, after the whole plan is written,
-    and the Outline is a section of the plan file, not a stage of its
-    own. writing-plans/scripts/plan_check.py, its tests
+    the vertical-slice outline in HumanLayer's RPI workflow, which the
+    writing-plans/ entry above credits. writing-plans/scripts/plan_check.py, its tests
     (writing-plans/scripts/test_plan_check.py) and the Outline and
     Copy Patches sections of writing-plans/references/plan-layout.md,
     its Open Items section and its opening lines 3 to 7 are original
