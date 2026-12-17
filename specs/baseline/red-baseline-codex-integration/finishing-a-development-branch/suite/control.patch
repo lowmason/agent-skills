@@ -1,7 +1,18 @@
 diff --git a/skills/finishing-a-development-branch/SKILL.md b/skills/finishing-a-development-branch/SKILL.md
-index 48c4873..500b1ab 100644
+index 48c4873..3e18f49 100644
 --- a/skills/finishing-a-development-branch/SKILL.md
 +++ b/skills/finishing-a-development-branch/SKILL.md
+@@ -20,9 +20,9 @@ metadata:
+ ## Overview
+
+ Guide completion of development work by presenting clear options and handling chosen workflow.
+
+-**Core principle:** Verify tests → Check deferred backlog → Detect environment → Explain branch → Present options → Codex review (merge/PR) → Execute choice → Clean up.
++**Core principle:** Verify tests → Check deferred backlog → Detect environment → Explain branch → Present options → Review (merge/PR) → Execute choice → Clean up.
+
+ **Announce at start:** "I'm using the finishing-a-development-branch skill to complete this work."
+
+ ## The Process
 @@ -91,19 +91,19 @@ Before executing Option 1 or Option 2, ask, and wait for an answer. The
  question, with each aged item listed, is in the `## Aged-tail gate` section of
  `../writing-plans/references/deferred-backlog.md`. Follow that section. Your
@@ -26,18 +37,65 @@ index 48c4873..500b1ab 100644
 
  The reason is required. Never write the acknowledgement without asking —
  taking the override on your partner's behalf defeats the whole mechanism.
-@@ -205,9 +205,9 @@ Which option?
+@@ -199,51 +199,24 @@ Which option?
+ ```
+
+ **Don't add explanation** - keep options concise.
+
+-### Step 4b: Codex Second Review (Merge and PR Only)
++### Step 4b: Review (Merge and PR Only)
+
  When your partner picks merge or PR — on a detached HEAD, push-as-new-branch —
- get a second model's review before the work leaves the building. Keep and
- Discard ship nothing and skip this step, the same binding as the aged-tail
- gate. Resolve that gate first: both of its outcomes commit to the branch — an
+-get a second model's review before the work leaves the building. Keep and
+-Discard ship nothing and skip this step, the same binding as the aged-tail
+-gate. Resolve that gate first: both of its outcomes commit to the branch — an
 -`→ acknowledged` note on a carried item, or a `/deferred` pass's edits — and
-+`→ acknowledged` note on a carried item, or a manual triage pass's edits — and
- the review must see the branch as it will ship. For the same reason
+-the review must see the branch as it will ship. For the same reason
++resolve the aged-tail gate first. Keep and Discard skip this step.
++The review must see the branch as it will ship. For the same reason
  `git status --porcelain --untracked-files=normal` must print nothing before
  you go on: commit what is part of the work, and ask your
  partner about anything else.
-@@ -255,9 +255,9 @@ before you execute the chosen option.
+
+ Run it from the feature worktree, before Option 1 leaves it or your partner
+ merges — from the base branch there is nothing left to review. If nothing reviewed this
+ branch before finishing — it did not come through executing-plans or
+ subagent-driven-development — first offer your partner a code-reviewer pass
+-via the requesting-code-review skill; if they take it, launch it in the same
+-message as Codex. Follow
+-[codex-review.md](../requesting-code-review/codex-review.md), choosing the base
+-this way:
+-
+-- **The conversation holds a `Codex reviewed <sha>` line** — executing-plans
+-  and subagent-driven-development write one when their final review's Codex
+-  run completes. If `git merge-base --is-ancestor <sha> HEAD` fails, the
+-  branch was rebased since: treat the line as lost. Otherwise see what has
+-  changed since, outside the plan-completion bookkeeping in `specs/` — the
+-  pathspecs are anchored at the repo root, so this holds from any directory:
+-
+-  ```bash
+-  git diff --stat <sha>..HEAD -- ':/' ':(top,exclude)specs/'
+-  ```
+-
+-  Empty: say "Codex reviewed this code at <sha>; only specs/ bookkeeping
+-  since" and skip the review. Otherwise `--base <sha>`, which reviews just the
+-  new commits.
+-- **Otherwise** — no such line, or it was lost to a `/clear` or a rebase —
+-  `--base <base-branch>`, the whole branch. On the base branch itself (a plan
+-  executed there) that is an empty range, a review of nothing: ask your
+-  partner which commit the work starts after, and use that.
+-
+-If your partner declined the Codex run at its approval gate, skip the Codex run, say the Codex seat was skipped at their word, and continue. The code-reviewer offer above still applies. When no review remains, go on to Step 5.
+-
+-Work its findings — merged with code-reviewer's, if that ran — with the
++via the requesting-code-review skill. If they decline, go on to Step 5.
++
++Work the findings with the
+ receiving-code-review skill: fix what holds up, re-run the tests, commit. Show
+ your partner anything you left unfixed and each Declined to judge line, and
+ execute the chosen option only after they have seen it.
+
+@@ -255,11 +228,11 @@ before you execute the chosen option.
 
  #### Option 1: Merge Locally
 
@@ -45,10 +103,13 @@ index 48c4873..500b1ab 100644
 -merging — a `/deferred` pass, or one carry noted on the item.
 +merging — a manual triage pass, or one carry noted on the item.
 
- **Codex review (Step 4b):** done from the feature worktree, before you leave it.
+-**Codex review (Step 4b):** done from the feature worktree, before you leave it.
++**Review (Step 4b):** done from the feature worktree, before you leave it.
 
  **Get to the main checkout.** The merge runs in MAIN_ROOT. Your partner's choice of this option is their request to leave the worktree. Go by the MAIN_GIT that Step 2 recorded:
-@@ -288,9 +288,9 @@ git branch -d <feature-branch>
+
+ - **Normal repo, or `allowed`:** run each command below from MAIN_ROOT. A Bash call can start back in the worktree, so begin each call with `cd <MAIN_ROOT> &&`.
+@@ -288,11 +261,11 @@ git branch -d <feature-branch>
 
  #### Option 2: Push and Create PR
 
@@ -56,9 +117,36 @@ index 48c4873..500b1ab 100644
 -pushing — a `/deferred` pass, or one carry noted on the item.
 +pushing — a manual triage pass, or one carry noted on the item.
 
- **Codex review (Step 4b):** done before the push.
+-**Codex review (Step 4b):** done before the push.
++**Review (Step 4b):** done before the push.
 
  Push first — this half never needs `gh`, and it makes the branch a real ref the
+ fallback URL below can point at:
+
+@@ -390,10 +363,10 @@ When a step above fails, or before you depart from one, read [references/common-
+
+ **Never:**
+ - Proceed with failing tests
+ - Merge or open a PR with an unaddressed aged tail
+-- Merge or open a PR without the Step 4b Codex review, or a stated reason it was skipped
+-- Report a Codex review that did not complete
++- Merge or open a PR without the Step 4b review, or a stated reason it was skipped
++- Report a review that did not complete
+ - Report a PR as created when only the branch was pushed
+ - Write an `→ acknowledged` note your partner did not ask for
+ - Merge without verifying tests on result
+ - Delete work without confirmation
+@@ -409,9 +382,9 @@ When a step above fails, or before you depart from one, read [references/common-
+ - Check the deferred backlog before offering options
+ - Detect environment before presenting menu
+ - Explain a plan branch (Step 3b) before presenting options
+ - Present exactly 4 options (or 3 for detached HEAD)
+-- Run the Codex review (Step 4b) before merging or pushing
++- Run the review (Step 4b) before merging or pushing
+ - Get typed confirmation for Option 4 before it deletes anything
+ - Clean up worktree for Options 1 & 4 only
+ - Remove worktrees from MAIN_ROOT
+ - Run `git worktree prune` after removal
 diff --git a/skills/finishing-a-development-branch/references/branch-explainer.md b/skills/finishing-a-development-branch/references/branch-explainer.md
 index a06c0f3..b3e250f 100644
 --- a/skills/finishing-a-development-branch/references/branch-explainer.md

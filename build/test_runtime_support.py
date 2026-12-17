@@ -1948,7 +1948,7 @@ def test_verify_copy_special_source(tmp_path, verify_source):
 
 CODEX_KIT = REPO / 'templates/codex'
 HOOK_CASES = runpy.run_path(str(REPO / 'hooks/test_project_hooks.py'))
-CHECK = 'run --offline --no-sync ruff check --no-fix .'
+CHECK = 'run --offline --no-sync ruff check --no-fix --output-format=json .'
 VERSION = 'run --offline --no-sync ruff --version'
 
 
@@ -1960,15 +1960,22 @@ def project(tmp_path):
   return root
 
 
-def run_check(project, mode, *, check=0, version=0, missing=False, raw=None, **fields):
+FINDING = dict(filename='example.py', location=dict(row=3, column=4),
+               code='F401', message='Unused import')
+
+
+def run_check(project, mode, *, check=0, version=0, missing=False, raw=None,
+              output=None, error='details ' + 'y' * 3000, **fields):
+  if output is None:
+    output = json.dumps([FINDING, FINDING | {'message': 'x' * 3000}]) if check == 1 else '[]'
   uv = project / 'uv'
   if not missing:
     uv.write_text(
       '#!/bin/sh\n'
       'printf "%s\\t%s\\n" "$PWD" "$*" >> "$LOG"\n'
       f'[ "$*" = "{VERSION}" ] && exit {version}\n'
-      'printf "F401 %3000s" x\n'
-      'printf "details %3000s" y >&2\n'
+      'printf "%s" "$OUTPUT"\n'
+      'printf "%s" "$ERROR" >&2\n'
       f'exit {check}\n')
     uv.chmod(0o755)
   log = project / 'calls'
@@ -1976,7 +1983,7 @@ def run_check(project, mode, *, check=0, version=0, missing=False, raw=None, **f
   event = dict(cwd=str(child), **fields)
   result = subprocess.run(
     [sys.executable, str(project / '.codex/checks.py'), mode],
-    cwd=child, env={'PATH': str(project), 'LOG': str(log)},
+    cwd=child, env={'PATH': str(project), 'LOG': str(log), 'OUTPUT': output, 'ERROR': error},
     input=json.dumps(event) if raw is None else raw, text=True, capture_output=True)
   calls = []
   if log.exists():
@@ -2019,6 +2026,25 @@ def test_stop_lint(project):
   assert calls[0].cwd == project and json.loads(r.stdout)['decision'] == 'block'
   assert 0 < len(json.loads(r.stdout)['reason']) <= 2000
   assert r.returncode == 0 and 'F401' in r.stdout and not r.stderr
+  assert [call.args for call in calls] == [CHECK, VERSION]
+
+
+def test_stop_diagnostic(project):
+  r, _ = run_check(project, 'stop', check=1, hook_event_name='Stop', stop_hook_active=False)
+  assert 'example.py:3:4: F401 Unused import' in json.loads(r.stdout)['reason']
+
+
+@pytest.mark.parametrize('output', [
+  '', 'invalid', '[]', '{}', '[{}]', json.dumps([FINDING, None]),
+  json.dumps([FINDING | {'location': {'row': 0, 'column': 1}}]),
+  json.dumps([FINDING | {'message': ''}]),
+])
+def test_stop_unconfirmed(project, output):
+  error = 'error: failed to initialize cache'
+  r, calls = run_check(project, 'stop', check=1, output=output, error=error,
+                       hook_event_name='Stop', stop_hook_active=False)
+  assert r.returncode == 1 and 'unavailable' in r.stderr and not r.stdout
+  assert error in r.stderr and len(r.stderr) <= 2000
   assert [call.args for call in calls] == [CHECK, VERSION]
 
 

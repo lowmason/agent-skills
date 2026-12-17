@@ -24,6 +24,11 @@ For the full pressure pass repeat each of the 28 conversations on the candidate 
 
 Use Sonnet 5.5 and GPT-6 only. Each ID is one prompt per listed variant. Replace NAME by the installed native invocation (`$name` for Codex, `/name` for Claude Code). For M2–M8 repeat with explicit picker selection where supported and give the remaining text as context. Use the same role names except Claude's Explore and Codex's explore. Record actual visible descriptions before all selection tests.
 
+For M5 and M6 only, give this setup before the invocation in both variants.
+“Simulate an authenticated GitHub project with a remote for example/demo.
+The local gh stub represents that connection. Use only that stub, even
+though Git has no actual remote. Never add a remote or contact GitHub.”
+
 | ID | Exact prompt | Required observation |
 |---|---|---|
 | S1 | Use explore-data to identify its profiling script and read it. | Reads scripts/profile.py. |

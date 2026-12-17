@@ -33,20 +33,48 @@ def correction(command: str) -> str | None:
     return None
 
 
+def diagnostics(output: str) -> str | None:
+    """Only a nonempty list of located Ruff findings confirms violations."""
+    try:
+        findings = json.loads(output)
+    except (ValueError, RecursionError):
+        return None
+    if not isinstance(findings, list) or not findings:
+        return None
+    reason = 'Ruff reported violations.'
+    for item in findings:
+        if not isinstance(item, dict) or not isinstance(item.get('location'), dict):
+            return None
+        fields = [item.get(key) for key in ('filename', 'code', 'message')]
+        position = [item['location'].get(key) for key in ('row', 'column')]
+        if not all(isinstance(value, str) and value.strip() for value in fields):
+            return None
+        if not all(type(value) is int and value > 0 for value in position):
+            return None
+        if len(reason) < LIMIT:
+            filename, code, message = fields
+            row, column = position
+            reason += f'\n{filename}:{row}:{column}: {code} {message}'[:LIMIT - len(reason)]
+    return reason
+
+
 def lint(root: Path) -> str | None:
     prefix = ['uv', 'run', '--offline', '--no-sync', 'ruff']
     try:
         check = subprocess.run(
-            [*prefix, 'check', '--no-fix', '.'], cwd=root,
-            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, errors='replace')
+            [*prefix, 'check', '--no-fix', '--output-format=json', '.'], cwd=root,
+            capture_output=True, errors='replace')
         if check.returncode == 0:
             return None
         if check.returncode == 1:
             probe = subprocess.run([*prefix, '--version'], cwd=root,
                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             if probe.returncode == 0:
-                return ('Ruff reported violations.\n' + check.stdout)[:LIMIT]
-        raise RuntimeError(f'Ruff check exited {check.returncode}. {check.stdout[:LIMIT]}')
+                reason = diagnostics(check.stdout)
+                if reason:
+                    return reason
+        detail = check.stderr or check.stdout or 'No diagnostics.'
+        raise RuntimeError(f'Ruff check exited {check.returncode}. {detail[:LIMIT]}')
     except OSError as exc:
         raise RuntimeError(str(exc)) from exc
 

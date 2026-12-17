@@ -24,7 +24,7 @@ checkout to try the examples first.
    For Stop, include Ruff in the project's development dependencies and
    sync the environment beforehand. From the project root, verify
    `uv run --offline --no-sync ruff --version` and run
-   `uv run --offline --no-sync ruff check --no-fix .`.
+   `uv run --offline --no-sync ruff check --no-fix --output-format=json .`.
 2. From that root, try the following synthetic events. Expect a denial with
    a uv suggestion, then silence for a clean tree or a block with diagnostics
    for lint findings. Set the boolean to true and expect silence even with
@@ -57,8 +57,11 @@ inside quoted text. The literal `no-uv-guard` anywhere opts out. Treat
 suggestions as untrusted text. Review them before use.
 
 Stop checks the whole project once per turn and can request one continuation.
-Run lint again yourself after a fix. A failed version probe, bad configuration
-or missing executable means lint is unavailable. A failed or skipped hook
+Run lint again yourself after a fix. A block requires exit 1, a nonempty
+JSON list of Ruff findings with locations, codes and messages on stdout,
+and a successful version probe. Exit 1 with missing or malformed findings,
+a failed probe, bad configuration or a missing executable means lint is
+unavailable. A failed or skipped hook
 can let work proceed. Keep independent Git and CI checks. Format explicitly.
 These examples provide no dispatch or read-only guard, Claude tools, PR
 approval, merge authority or settings changes.
