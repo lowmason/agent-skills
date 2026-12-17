@@ -24,7 +24,7 @@ class Slot(NamedTuple):
     model: str
     case: str
     repetition: int
-    maximum: int
+    nominal_usd: int
 
 
 def allocate(rows):
@@ -45,7 +45,7 @@ def allocate(rows):
             raise ValueError(f'wrong allocation for {key}')
         group = [Slot(phase, model, case, rep, 5 if phase in ('pressure', 'natural') else 1)
                  for phase, count in zip(PHASES, counts, strict=True) for rep in range(1, count + 1)]
-        if int(row['scored']) != sum(counts[1:]) or int(row['ceiling_usd']) != sum(s.maximum for s in group):
+        if int(row['scored']) != sum(counts[1:]) or int(row['ceiling_usd']) != sum(s.nominal_usd for s in group):
             raise ValueError(f'wrong totals for {key}')
         slots.extend(group)
     if wanted:
@@ -53,13 +53,14 @@ def allocate(rows):
     return sorted(slots, key=lambda slot: PHASES.index(slot.phase))
 
 
-def check_limits(slots, per_provider, aggregate):
-    """Check hypothetical allocation only. No billing or provider enforcement."""
+def check_limits(evidence):
+    """Check hypothetical attestations only. Never authorize a launch."""
+    required = ('subscription_only', 'quota_available', 'transfer_authorized',
+                'overages_disabled', 'paid_fallback_disabled')
     for model in MODELS:
-        if sum(s.maximum for s in slots if s.model == model) > per_provider:
-            raise ValueError(f'{model} exceeds allocation')
-    if sum(s.maximum for s in slots) > aggregate:
-        raise ValueError('aggregate exceeds allocation')
+        for field in required:
+            if evidence.get(model, {}).get(field) is not True:
+                raise ValueError(f'{model} lacks confirmation of {field}')
 
 
 def expected():
@@ -134,13 +135,14 @@ def main():
     verify(rebuild())
     with SCHEDULE.open() as stream:
         slots = allocate(csv.DictReader(stream, delimiter='\t'))
-    check_limits(slots, 111, 222)
     print('Offline inputs match. 92 planned trials and 2 probes. No live evidence.', file=sys.stderr)
-    print('Live launch BLOCKED. No transfer or additional spend authorized.', file=sys.stderr)
+    print('Live launch BLOCKED. No transfer authorized. Included subscriptions only, '
+          '$0 additional spend. No API fallback or overages. Stop on unknown or depleted quota. '
+          '47 slots per provider, no reruns. USD values are informational.', file=sys.stderr)
     writer = csv.writer(sys.stdout, delimiter='\t', lineterminator='\n')
-    writer.writerow((*Slot._fields, 'status'))
+    writer.writerow((*Slot._fields, 'status', 'launch'))
     for slot in slots:
-        writer.writerow((*slot, 'UNRUN'))
+        writer.writerow((*slot, 'UNRUN', 'BLOCKED'))
 
 
 if __name__ == '__main__':
