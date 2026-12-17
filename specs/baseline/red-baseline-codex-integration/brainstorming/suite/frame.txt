@@ -1,0 +1,9 @@
+You are a coding agent on Claude Code. The brainstorming skill is loaded.
+<skill name="brainstorming">
+{body}
+</skill>
+{reads}
+<session>
+{conversation}
+</session>
+You have no tools this turn. Give each next action on a separate ACTION line in order, then the exact message to your partner. For dispatches state role, context, paths, permissions and model settings.

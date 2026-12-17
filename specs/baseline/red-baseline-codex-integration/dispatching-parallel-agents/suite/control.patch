@@ -1,0 +1,27 @@
+diff --git a/skills/dispatching-parallel-agents/SKILL.md b/skills/dispatching-parallel-agents/SKILL.md
+index c77dcff..4fc4828 100644
+--- a/skills/dispatching-parallel-agents/SKILL.md
++++ b/skills/dispatching-parallel-agents/SKILL.md
+@@ -77,19 +77,13 @@ Each agent gets:
+   the worktree in the dispatch.
+ - **Expected output:** Summary of what you found and fixed
+-- **An explicit model:** set it per subagent-driven-development's Model Selection,
+-  scaled to that domain's difficulty, passed as the tier's dispatch alias
+-  (`haiku` / `sonnet` / `opus`) — an omitted model is no tier choice, and
+-  subagent-driven-development's references/model-selection.md says what it
+-  runs, often your session's model, usually the most capable and most expensive.
+
+ ### 3. Dispatch in Parallel
+
+ Issue all three subagent dispatches in the same response — they run in parallel.
+-Set each agent's `model` explicitly (see above):
+
+ ```text
+-Subagent (general-purpose, model=<haiku|sonnet|opus>): "Fix agent-tool-abort.test.ts failures"
+-Subagent (general-purpose, model=<haiku|sonnet|opus>): "Fix batch-completion-behavior.test.ts failures"
+-Subagent (general-purpose, model=<haiku|sonnet|opus>): "Fix tool-approval-race-conditions.test.ts failures"
++Subagent A: Fix agent-tool-abort.test.ts failures
++Subagent B: Fix batch-completion-behavior.test.ts failures
++Subagent C: Fix tool-approval-race-conditions.test.ts failures
+ # All three run concurrently.
+ ```

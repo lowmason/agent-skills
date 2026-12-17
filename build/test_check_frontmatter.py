@@ -1136,7 +1136,7 @@ def test_the_angle_brackets_flag_gates_only_the_angle_bracket_check(tmp_path):
 
 
 def test_codex_adapter_profile_passes_the_generated_skills(tmp_path):
-    # Q5: the adapter profile skips the angle-bracket rule (fix-issue's `<number|url>`)
+    # Q5: the adapter profile skips the angle-bracket rule
     # and the bundled-path scan, and keeps license and Codex parity.
     generated = sorted(d for d in (REPO / 'runtimes' / 'codex' / 'skills').iterdir() if d.is_dir())
     assert [d.name for d in generated] == ['deferred', 'fix-issue', 'license-audit']
