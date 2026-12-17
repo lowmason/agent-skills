@@ -1,0 +1,92 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 249a6e9..0c5f483 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -99,6 +99,9 @@ bash build/skill_scan.sh
+ # ~/.claude/projects/ transcripts, flags expected skills that seldom load, and writes its report outside the repo
+ uv run python build/skill_usage.py [--since YYYY-MM-DD] [--map PATH] [--out PATH]
+ 
++# Upstream drift (on demand and weekly CI, network; not a commit lint): commits on each build/upstreams.toml source since its baseline; exit 1 unless all CURRENT
++uv run python build/upstream_drift.py [--only NAME] [--report FILE] [--cache DIR]
++
+ # Claude Code guide drift detector (build/cc_guide/): suite cc_guide; lint, run before committing a change to the guide, to
+ # build/cc_guide/ or to a file carrying a citation (its STALE lines never fail it); check, which fetches the docs and
+ # reports the distance to the reference release, the 30-day move cap, triage due, ADVANCES waiting and guard probes due
+@@ -117,16 +120,13 @@ uv run python build/cc_guide/cli.py check
+ uv run python build/cc_guide/cli.py binaries
+ uv run python build/cc_guide/cli.py probes --claude <path>
+ 
+-# Dependency drift: skill and command text vs install.py's DEPENDENCIES (run before committing a skill
+-# change that adds or drops a cross-skill or /command reference)
++# Dependency drift: skill and command text vs install.py's DEPENDENCIES (run before committing a skill change that adds or drops a cross-skill or /command reference)
+ cd build && uv run --with pytest --with pyyaml python -m pytest -q test_runtime_support.py -k declared_dependencies
+ 
+-# Relative links: every Markdown link under skills/ must resolve from its own file's directory; a move one
+-# directory deeper breaks them silently
++# Relative links: every Markdown link under skills/ must resolve from its own file's directory; a move one directory deeper breaks them silently
+ uv run python build/check_links.py
+ 
+-# Reviewer block: the four reviewer surfaces carry one shared block, identical once the
+-# template indentation is removed
++# Reviewer block: the four reviewer surfaces carry one shared block, identical once the template indentation is removed
+ uv run python build/check_reviewer_block.py
+ 
+ # Deferral lint: a file newly added under specs/completed/ or specs/plans/completed/ (not on the frozen
+diff --git a/build/CLAUDE.md b/build/CLAUDE.md
+index 3d1cbb5..95f8951 100644
+--- a/build/CLAUDE.md
++++ b/build/CLAUDE.md
+@@ -1,9 +1,8 @@
+ # Build tooling (`build/`)
+ 
+-This directory holds the repo's lints and commit gates (each `check_*.py`
+-documents itself in its docstring), the cross-runtime adapter generator, the
+-Claude Code guide's drift detector (`cc_guide/`), and a citation-verification
+-pipeline. The root `CLAUDE.md` lists their commands.
++This directory holds the repo's lints and commit gates (each `check_*.py` documents itself in its docstring), the
++cross-runtime adapter generator, the Claude Code guide's drift detector (`cc_guide/`), the upstream drift reporter
++and a citation-verification pipeline. The root `CLAUDE.md` lists their commands.
+ 
+ The pipeline keeps `recommend-probabilistic-model`'s PML §-refs and pyprobml
+ notebook links honest, through two gates:
+@@ -23,7 +22,7 @@ skill edit can fail it.
+ `run_commit_lints.sh` runs the commit lints that the root `CLAUDE.md` lists and fails closed. `githooks/pre-commit` runs it as a git hook, failing
+ open only when uv cannot run, and `../.github/workflows/lints.yml` runs it in
+ CI. `test_commit_lints.py` drives the runner and hook through throwaway
+-clones and checks the triggers and pins of that workflow, of the two
++clones and checks the triggers and pins of that workflow, of the three
+ weekly drift workflows and of the skill-scan workflow.
+ 
+ `skill_scan.sh` runs the Cisco AI Defense `skill-scanner` (PyPI `cisco-ai-skill-scanner`, Apache-2.0) on `../skills/`. `../.github/workflows/skill-scan.yml` runs it weekly and on dispatch.
+@@ -54,9 +53,8 @@ clean run is not a safety proof.
+ 
+ `skill_usage.py` counts each personal skill's use per work repo from `~/.claude/projects/` transcripts and flags an expected skill that seldom loads (plan 130). It reads the owner's home directory, so it is no commit lint and no CI job. The expected map (`~/.config/agent-skills/skill-usage.toml`) and the report (`~/.local/state/agent-skills/skill-usage/`) name work repos, so both stay outside every repo. Its tests use invented transcripts under `tmp_path` and `fixtures/skill_usage/`. A zero count is not a signal to remove a skill.
+ 
+-`check_links.py` is a commit lint: it fails on a relative Markdown link under
+-`../skills/` whose target is missing, resolving each link from its own file's
+-directory, so a move into `references/` cannot leave a stale link behind.
++`check_links.py` is a commit lint: it fails on a relative Markdown link under `../skills/` whose target is missing,
++resolving each link from its own file's directory, so a move into `references/` cannot leave a stale link behind.
+ `check_reviewer_block.py` is the eleventh commit lint: it takes the shared
+ reviewer block, from `## Review scope` through the `## Declined to judge`
+ section, out of the two reviewer agents and the two dispatch templates,
+@@ -93,6 +91,9 @@ gate's pinned stack, `bump` re-pins by one joint resolve, `drift` resolves with
+ `check` reads this directory too: build the seeded text from parts.
+ `.github/workflows/versions-drift.yml` runs `drift` weekly as an advisory job.
+ 
++`upstream_drift.py` reports the commits on each `upstreams.toml` source since its `since` baseline, from blobless clones under `$XDG_CACHE_HOME/agent-skills/upstreams/` (design: `specs/upstream-drift-check.md`); `check_provenance.py` checks each entry against its marker in `../NOTICE` or its findings document.
++`.github/workflows/upstream-drift.yml` runs it weekly with no cache, so there a force-pushed baseline shows as `BASELINE MISSING`, not `REWRITTEN`.
++
+ `suites.toml` registers every directory-scoped pytest suite, and
+ `run_suites.py` lists, runs and checks them; its docstring gives the options.
+ `run_suites.py --check` is a commit lint: it fails when a directory that holds
+@@ -182,8 +183,7 @@ guard probes (`guard = true`) that have no PASS row for that binary's version;
+ `--move` runs the other probes, at a move. A probe is a short `claude -p` run
+ that checks behaviour the guide states, from its own scratch directory under
+ the system temp directory. `cli.py binaries` lists the binaries to choose
+-from. A probe keeps its raw
+-output under `~/.cache/agent-skills/cc-guide/probes/` and appends one row to
++from. A probe keeps its raw output under `~/.cache/agent-skills/cc-guide/probes/` and appends one row to
+ `cc_guide/PROBES.md`; a DIVERGES or ERROR row stays due until a later PASS.
+ `agent-model-pins` also leaves its session under `~/.claude/projects/`, since
+ it reads effort from the subagents' transcripts. `probe_checks.py` holds the
