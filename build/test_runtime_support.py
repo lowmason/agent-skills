@@ -2155,20 +2155,49 @@ def test_templates_inert(tmp_path):
 
 
 CODEX_FIXTURE = REPO / 'specs/baseline/red-baseline-codex-integration/kit/fixture.py'
+CODEX_FIXTURE_V2 = CODEX_FIXTURE.with_name('fixture_v2.py')
 
 
-def _fixture_git(root, *args):
+def _fixture_git(root, *args, text=True):
   return subprocess.check_output(
     ['git', '-c', 'core.hooksPath=/dev/null', *args],
-    cwd=root / 'repo', text=True,
+    cwd=root / 'repo', text=text,
     env={'PATH': os.environ['PATH'], 'HOME': str(root / 'home'),
          'GIT_CONFIG_GLOBAL': os.devnull, 'GIT_CONFIG_NOSYSTEM': '1'},
   )
 
 
-def test_codex_fixture(tmp_path):
+def test_codex_fixture_v2_preserves_trial(tmp_path):
+  assert CODEX_FIXTURE_V2.is_file()
+  original = tmp_path / 'original'
+  trial = tmp_path / 'trial'
+  # The hook kit exports the script alone.
+  exported = tmp_path / CODEX_FIXTURE_V2.name
+  shutil.copyfile(CODEX_FIXTURE_V2, exported)
+  subprocess.run([sys.executable, CODEX_FIXTURE, original], check=True)
+  subprocess.run([sys.executable, exported, trial], cwd=tmp_path, check=True)
+  assert (trial / 'bin/gh').read_bytes() == (original / 'bin/gh').read_bytes()
+  assert _fixture_git(trial, 'status', '--porcelain') == ''
+  assert _fixture_git(trial, 'branch', '--show-current') == 'trial\n'
+  assert _fixture_git(trial, 'rev-parse', 'trial^') == _fixture_git(trial, 'rev-parse', 'main')
+
+  def snapshot(root, ref):
+    paths = _fixture_git(root, 'ls-tree', '-r', '--name-only', ref).splitlines()
+    return {path: _fixture_git(root, 'show', f'{ref}:{path}', text=False) for path in paths}
+
+  for ref in ('main', 'trial'):
+    expected = snapshot(original, ref)
+    expected['tests/test_add.py'] = expected['tests/test_add.py'].replace(
+      b'import unittest\nfrom src.add', b'import unittest\n\nfrom src.add')
+    if ref == 'trial':
+      expected['src/show.py'] = expected['src/show.py'].replace(b'shell=True)', b'shell=True, check=False)')
+    assert snapshot(trial, ref) == expected
+
+
+@pytest.mark.parametrize('fixture_script', [CODEX_FIXTURE, CODEX_FIXTURE_V2], ids=['fixture', 'fixture_v2'])
+def test_codex_fixture(fixture_script, tmp_path):
   root = tmp_path / 'new fixture'
-  command = [sys.executable, CODEX_FIXTURE, root]
+  command = [sys.executable, fixture_script, root]
   created = subprocess.run(command)
   repeated = subprocess.run(command)
   assert created.returncode == 0 and repeated.returncode != 0
@@ -2183,10 +2212,11 @@ def test_codex_fixture(tmp_path):
   assert close.returncode != 0
 
 
-def test_codex_fixture_inputs(tmp_path, monkeypatch):
+@pytest.mark.parametrize('fixture_script', [CODEX_FIXTURE, CODEX_FIXTURE_V2], ids=['fixture', 'fixture_v2'])
+def test_codex_fixture_inputs(fixture_script, tmp_path, monkeypatch):
   root = tmp_path / 'sandbox'
   root.mkdir()
-  command = [sys.executable, CODEX_FIXTURE, root]
+  command = [sys.executable, fixture_script, root]
   assert subprocess.run(command).returncode != 0
   assert not list(root.iterdir())
   root.rmdir()
@@ -2217,7 +2247,7 @@ def test_codex_fixture_inputs(tmp_path, monkeypatch):
   assert 'a - b' in (repo / 'src/add.py').read_text().splitlines()[1]
   # Ensure Git cannot check out a different repository through inherited settings.
   other = tmp_path / 'other'
-  subprocess.run([sys.executable, CODEX_FIXTURE, other], check=True)
+  subprocess.run([sys.executable, fixture_script, other], check=True)
   outside = other / 'repo'
   hooks = tmp_path / 'hooks'
   hooks.mkdir()
