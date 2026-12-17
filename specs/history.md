@@ -1395,3 +1395,12 @@ Differences from the design:
 - Deviation (Task 9): Retained the 0.167.2 coverage stamp using the offline fallback. No fresh product certification. Source: plan, Task 9.
 - Deviation (Tasks 6–8): Amendment M accepted local integration at b44f120 and retained K’s qualification hold. The candidate remains unapplied. Source: plan, `## Decisions`.
 - Deferred: 1 item. Source: specs/deferred_items.md, § 132-codex-integration.
+
+### Post-completion housekeeping · 2026-12-17
+
+The owner approved an exception to amendment M solely for physical worktree retention.
+After verifying 532 private records against their local archive, we removed the five Plan 132
+checkouts and kept the branches at `017445d`, `afcf51a`, `4d25986`, `d9eea21` and `596c3ca`.
+[Plan 132](plans/completed/132-codex-integration.md#decisions) remains complete.
+[Amendment K](baseline/red-baseline-codex-integration/task7-readiness.md#amendment-k)
+and the conditional watch remain in force. No evaluation or workflow change was authorized.
