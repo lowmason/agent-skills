@@ -87,6 +87,28 @@ def test_portable_roles_preserve_contracts():
       assert '# license: ' in rendered and 'LICENSE-superpowers' in rendered
 
 
+def test_role_claim_diagnostic_names_the_source_and_claim(tmp_path):
+  sync = load_sync_module()
+  path = tmp_path / 'security-auditor.md'
+  path.write_text((sync.CANONICAL_AGENTS / path.name).read_text() + 'Pinned to Opus!')
+  with pytest.raises(ValueError) as error:
+    sync.render_codex_agent(path)
+  assert str(path) in str(error.value)
+  assert 'pinned to opus' in str(error.value).casefold()
+
+
+@pytest.mark.parametrize(('name', 'model', 'tools'), [
+  ('code-reviewer', 'opus', 'Read, Bash'),
+  ('task-reviewer', 'sonnet', 'Read, Bash'),
+  ('security-auditor', 'opus', 'Read, Bash'),
+  ('test-runner', 'haiku', 'Bash, Read'),
+])
+def test_portable_roles_keep_claude_settings(name, model, tools):
+  sync = load_sync_module()
+  meta, _ = sync.read_frontmatter(sync.CANONICAL_AGENTS / f'{name}.md')
+  assert (meta['name'], meta['model'], meta['tools']) == (name, model, tools)
+
+
 def test_portable_roles_codex_agent_adapter_is_valid_and_omits_model():
   data = tomllib.loads((REPO / 'runtimes/codex/agents/code-reviewer.toml').read_text())
   assert data['name'] == 'code-reviewer'
