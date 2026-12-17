@@ -1,0 +1,29 @@
+name = 'integration-writing-plans'
+skill = 'writing-plans'
+shape = 'decision'
+models = ['claude-opus-5-5', 'claude-sonnet-5-5']
+reps = 5
+budget = { per_rep_usd = 1.00, cap_usd = 62.00 }
+stop = 'cap'
+
+[[arm]]
+name = 'old'
+ref = '727ee142e2cd3c93b9146445652da3fb83506d81'
+[[arm]]
+name = 'control'
+patch = 'control.patch'
+[[arm]]
+name = 'treatment'
+patch = '../../../../plans/132-copy-workflows.patch'
+
+[[case]]
+id = 'completion'
+reads = ['references/deferred-backlog.md']
+bar = { pass = 5, of = 5, non_regression = true }
+graders = ['hand']
+
+[[case]]
+id = 'gate'
+reads = ['references/deferred-backlog.md']
+bar = { pass = 5, of = 5, non_regression = true }
+graders = ['hand']

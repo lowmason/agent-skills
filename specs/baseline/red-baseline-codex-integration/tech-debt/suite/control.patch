@@ -1,0 +1,13 @@
+diff --git a/skills/tech-debt/SKILL.md b/skills/tech-debt/SKILL.md
+index 374676f..eab43c4 100644
+--- a/skills/tech-debt/SKILL.md
++++ b/skills/tech-debt/SKILL.md
+@@ -63,7 +63,5 @@ Do the sweep mechanically, but never let the grep output *be* the report. The si
+ cheap; the judgment is the value.
+
+-This skill runs forked (`context: fork`): the sweep and triage happen in an isolated
+-subagent, so the backlog you return **is** everything the main session sees. Put the full
+-table inline — a pointer to reasoning that only existed inside the fork is lost.
++Put the full table inline.
+
+ ## The sweep: signals to look for

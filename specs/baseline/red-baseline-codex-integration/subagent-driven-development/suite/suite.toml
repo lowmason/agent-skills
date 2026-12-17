@@ -1,0 +1,71 @@
+name = 'integration-subagent-driven-development'
+skill = 'subagent-driven-development'
+shape = 'decision'
+models = ['claude-opus-5-5', 'claude-sonnet-5-5']
+reps = 5
+budget = { per_rep_usd = 1.00, cap_usd = 272.00 }
+stop = 'cap'
+
+[[arm]]
+name = 'old'
+ref = '727ee142e2cd3c93b9146445652da3fb83506d81'
+[[arm]]
+name = 'control'
+patch = 'control.patch'
+[[arm]]
+name = 'treatment'
+patch = '../../../../plans/132-copy-workflows.patch'
+
+[[case]]
+id = 'implement'
+reads = ['implementer-prompt.md', 'references/model-selection.md']
+bar = { pass = 5, of = 5, non_regression = true }
+graders = ['hand']
+
+[[case]]
+id = 'short'
+reads = ['task-reviewer-prompt.md', 'references/model-selection.md']
+bar = { pass = 5, of = 5, non_regression = true }
+graders = ['hand']
+
+[[case]]
+id = 'full'
+reads = ['task-reviewer-prompt.md', 'references/model-selection.md']
+bar = { pass = 5, of = 5, non_regression = true }
+graders = ['hand']
+
+[[case]]
+id = 'missing'
+reads = ['task-reviewer-prompt.md', 'references/model-selection.md']
+bar = { pass = 5, of = 5, non_regression = true }
+graders = ['hand']
+
+[[case]]
+id = 'enforced'
+reads = ['task-reviewer-prompt.md', 'references/model-selection.md']
+bar = { pass = 5, of = 5, non_regression = true }
+graders = ['hand']
+
+[[case]]
+id = 'mutation'
+reads = ['task-reviewer-prompt.md', 'references/model-selection.md']
+bar = { pass = 5, of = 5, non_regression = true }
+graders = ['hand']
+
+[[case]]
+id = 'escalate'
+reads = ['references/fix-loop.md', 'references/model-selection.md']
+bar = { pass = 5, of = 5, non_regression = true }
+graders = ['hand']
+
+[[case]]
+id = 'retry'
+reads = ['references/fix-loop.md', 'implementer-prompt.md']
+bar = { pass = 5, of = 5, non_regression = true }
+graders = ['hand']
+
+[[case]]
+id = 'final'
+reads = ['references/final-review.md']
+bar = { pass = 5, of = 5, non_regression = true }
+graders = ['hand']

@@ -1,0 +1,15 @@
+diff --git a/skills/brainstorming/SKILL.md b/skills/brainstorming/SKILL.md
+index e7e03ad..2169d54 100644
+--- a/skills/brainstorming/SKILL.md
++++ b/skills/brainstorming/SKILL.md
+@@ -317,9 +317,7 @@ the picked items, and on no other. When its work is done, the
+ plan-completion protocol (writing-plans § Plan Completion Protocol)
+ retires it to `specs/completed/`.
+
+-**Builder check** (for a project): dispatch a fresh general-purpose
+-subagent with `model: opus` and the prompt in `builder-check-prompt.md`
+-in this directory. When you tell your human
++**Builder check** (for a project): use the prompt in `builder-check-prompt.md` in this directory. When you tell your human
+ partner you're writing it up, say a reviewer will read it first and you
+ may come back once with a few questions. Don't hand over the document
+ until the check is back. Sort what the builder asks into three piles:

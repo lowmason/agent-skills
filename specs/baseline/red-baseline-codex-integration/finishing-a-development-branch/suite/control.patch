@@ -1,0 +1,76 @@
+diff --git a/skills/finishing-a-development-branch/SKILL.md b/skills/finishing-a-development-branch/SKILL.md
+index 48c4873..500b1ab 100644
+--- a/skills/finishing-a-development-branch/SKILL.md
++++ b/skills/finishing-a-development-branch/SKILL.md
+@@ -91,19 +91,19 @@ Before executing Option 1 or Option 2, ask, and wait for an answer. The
+ question, with each aged item listed, is in the `## Aged-tail gate` section of
+ `../writing-plans/references/deferred-backlog.md`. Follow that section. Your
+ partner answers for each aged item, one of two:
+
+-- **A `/deferred` pass**, which your partner runs. Then re-run the stats.
++- **A manual triage pass**, which your partner runs. Then re-run the stats.
+ - **One carry**, on your partner's reason. Only an item that has not used its
+   carry can take it. Write `→ acknowledged <YYYY-MM-DD> (<branch>): <reason>`
+   on the item, not in a separate log, and commit the notes with the branch's
+   other completion commits.
+
+ An item on the `Aged, carry unused:` line gets both choices. An item on the
+-`Carry used` line gets only `/deferred`. Your partner may carry some items
+-and send others to `/deferred`. Proceed with the merge or the PR when no
++`Carry used` line gets only manual triage. Your partner may carry some items
++and send others to manual triage. Proceed with the merge or the PR when no
+ other aged item is left: each one is carried in this finish, or a
+-`/deferred` pass changed its state. After the pass, the items you carried show
++manual triage pass changed its state. After the pass, the items you carried show
+ on `Carry used`. That is expected, and they stay cleared for this finish.
+
+ The reason is required. Never write the acknowledgement without asking —
+ taking the override on your partner's behalf defeats the whole mechanism.
+@@ -205,9 +205,9 @@ Which option?
+ When your partner picks merge or PR — on a detached HEAD, push-as-new-branch —
+ get a second model's review before the work leaves the building. Keep and
+ Discard ship nothing and skip this step, the same binding as the aged-tail
+ gate. Resolve that gate first: both of its outcomes commit to the branch — an
+-`→ acknowledged` note on a carried item, or a `/deferred` pass's edits — and
++`→ acknowledged` note on a carried item, or a manual triage pass's edits — and
+ the review must see the branch as it will ship. For the same reason
+ `git status --porcelain --untracked-files=normal` must print nothing before
+ you go on: commit what is part of the work, and ask your
+ partner about anything else.
+@@ -255,9 +255,9 @@ before you execute the chosen option.
+
+ #### Option 1: Merge Locally
+
+ **Aged-tail gate (Step 1b):** if aged items were reported, resolve them before
+-merging — a `/deferred` pass, or one carry noted on the item.
++merging — a manual triage pass, or one carry noted on the item.
+
+ **Codex review (Step 4b):** done from the feature worktree, before you leave it.
+
+ **Get to the main checkout.** The merge runs in MAIN_ROOT. Your partner's choice of this option is their request to leave the worktree. Go by the MAIN_GIT that Step 2 recorded:
+@@ -288,9 +288,9 @@ git branch -d <feature-branch>
+
+ #### Option 2: Push and Create PR
+
+ **Aged-tail gate (Step 1b):** if aged items were reported, resolve them before
+-pushing — a `/deferred` pass, or one carry noted on the item.
++pushing — a manual triage pass, or one carry noted on the item.
+
+ **Codex review (Step 4b):** done before the push.
+
+ Push first — this half never needs `gh`, and it makes the branch a real ref the
+diff --git a/skills/finishing-a-development-branch/references/branch-explainer.md b/skills/finishing-a-development-branch/references/branch-explainer.md
+index a06c0f3..b3e250f 100644
+--- a/skills/finishing-a-development-branch/references/branch-explainer.md
++++ b/skills/finishing-a-development-branch/references/branch-explainer.md
+@@ -34,9 +34,9 @@ every value written out.
+    - `<slug>` is the branch name from `git branch --show-current`, with each character outside `A-Za-z0-9._-`
+      replaced by `-`. On a detached HEAD the command prints nothing, and the slug is `detached-<the first 7
+      characters of HEAD>`.
+
+-6. **Dispatch.** Start a fresh general-purpose subagent. Where the subagent tool takes a model, give it `opus`. Its
++6. **Dispatch.** Its
+    prompt is this text, with each `{…}` field filled in:
+
+    ```text
+    Read {brief} and follow it to write a branch explainer.

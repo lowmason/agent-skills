@@ -1,0 +1,95 @@
+diff --git a/skills/writing-plans/SKILL.md b/skills/writing-plans/SKILL.md
+index d99c39e..3dfe006 100644
+--- a/skills/writing-plans/SKILL.md
++++ b/skills/writing-plans/SKILL.md
+@@ -287,7 +287,7 @@ or `nothing deferred`. Always: the summary keeps the trend legible.
+ When `aged >45d:` is above 0, also run steps 1–4 of the **Triage rubric** in
+ `references/deferred-backlog.md`, which are read-only, and present the
+ proposal in this completion batch, then continue to step 5. Otherwise the
+-full triage waits for `/deferred`, which alone executes a disposition. The
++full triage waits for manual triage, which alone executes a disposition. The
+ triage never blocks completion — the aged tail is gated at
+ finishing-a-development-branch.
+
+diff --git a/skills/writing-plans/references/deferred-backlog.md b/skills/writing-plans/references/deferred-backlog.md
+index c5e5038..af654be 100644
+--- a/skills/writing-plans/references/deferred-backlog.md
++++ b/skills/writing-plans/references/deferred-backlog.md
+@@ -12,7 +12,7 @@ Five callers use this file:
+ - **finishing-a-development-branch** § Step 1b — runs the aged-tail gate;
+   § Step 4b — writes items (schema below) for the review findings the
+   partner carries.
+-- **`/deferred`** — runs the full triage and is the only caller that may
++- **manual triage** — runs the full triage and is the only caller that may
+   execute a disposition. It writes the item notes.
+ - **The archive script** — `/deferred` runs it, at the end of its pass, once
+   the one-time migration is done. No other caller does (see Archive and
+@@ -382,26 +382,26 @@ When `aged >45d:` is 0, report the one-line status and continue.
+ When `aged >45d:` is greater than 0, the branch does not merge or open a PR
+ until each aged item is cleared in one of two ways:
+
+-- **A `/deferred` pass**, which the human runs. Then re-run the stats.
++- **A manual triage pass**, which the human runs. Then re-run the stats.
+ - **One carry**, on the owner's reason. Only an item that has not used its
+   carry can take it.
+
+ **Ask.** Before the merge or the PR, ask, and wait for an answer. The owner
+-answers for each aged item: `/deferred`, or a carry with a reason. An item on
++answers for each aged item: manual triage, or a carry with a reason. An item on
+ the `Aged, carry unused:` line gets both choices. An item on the
+-`Carry used` line gets only `/deferred`. The owner may carry some items and
+-send others to `/deferred`. Fill in the counts, and list each item by
++`Carry used` line gets only manual triage. The owner may carry some items and
++send others to manual triage. Fill in the counts, and list each item by
+ section and first words.
+
+ ```
+ 29 items are aged past the 45-day review horizon. Before I <merge / open the PR>:
+
+ For each of these 25, choose:
+-1. Run `/deferred` on it
++1. Run manual triage on it
+ 2. Carry it — tell me why, and I'll note it on the item
+ <section: first words…, one line per item>
+
+-These 4 already used their one carry. Only `/deferred` clears those:
++These 4 already used their one carry. Only manual triage clears those:
+ <section: first words…, one line per item>
+
+ Which, for each of the 25?
+@@ -410,7 +410,7 @@ Which, for each of the 25?
+ The first block lists the items on the `Aged, carry unused:` line. The
+ second block lists the items on the `Carry used` line. The two counts add
+ up to `aged >45d:`. When there is no `Aged, carry unused:` line, drop the
+-first block and offer only `/deferred`. When there is no `Carry used` line,
++first block and offer only manual triage. When there is no `Carry used` line,
+ drop the second block.
+
+ **First carry.** The owner gives a reason. Write this note on each aged item
+@@ -426,14 +426,14 @@ in a separate log.
+
+ Commit the notes with the branch's other completion commits. Then check every
+ aged item. Each one must be carried in this finish, or have its state changed by
+-a `/deferred` pass. An item that was on the `Carry used` line, or that the owner
+-sent to `/deferred`, is not carried. The merge or the PR waits for the pass on
++a manual triage pass. An item that was on the `Carry used` line, or that the owner
++sent to manual triage, is not carried. The merge or the PR waits for the pass on
+ those items (Second time, below). After the pass, re-run the stats. The items
+ you carried in this finish show on `Carry used` now. That is expected, and they
+ stay cleared for this finish. Proceed with the merge or the PR when no other
+ aged item is left. The notes travel with the branch. The carried items still
+ age, so on any later finish they appear on the `Carry used` line and get only
+-`/deferred`.
++manual triage.
+
+ The reason is required. "Carried deliberately" with no reason is the silent
+ default this gate exists to convert into a conscious one. Never write the
+@@ -441,7 +441,7 @@ acknowledgement without asking — taking the override on your partner's behalf
+ defeats the whole mechanism. The override is deliberately easy to take and
+ impossible to take invisibly.
+
+-**Second time.** An item named on the `Carry used` line gets only `/deferred`.
++**Second time.** An item named on the `Carry used` line gets only manual triage.
+ Do not offer a carry for it, and never write a second `→ acknowledged` note on
+ it. The merge or PR waits until a pass changes the item's state. Those state
+ changes are: done, retired, `→ held`, `→ triggered` and `→ planned`. A

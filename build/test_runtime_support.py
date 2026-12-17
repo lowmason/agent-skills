@@ -2066,3 +2066,59 @@ def test_templates_inert(tmp_path):
     handler, = hooks[event][0]['hooks']
     assert handler['type'] == 'command'
     assert shlex.split(handler['command']) == ['python3', '/absolute/project path/.codex/checks.py', mode]
+
+
+CODEX_FIXTURE = REPO / 'specs/baseline/red-baseline-codex-integration/kit/fixture.py'
+
+
+def test_codex_fixture(tmp_path):
+  root = tmp_path / 'new fixture'
+  command = [sys.executable, CODEX_FIXTURE, root]
+  created = subprocess.run(command)
+  repeated = subprocess.run(command)
+  assert created.returncode == 0 and repeated.returncode != 0
+  git_remote_output = subprocess.check_output(['git', 'remote'], cwd=root / 'repo', text=True)
+  assert git_remote_output == '' and not (root / 'home/.codex/config.toml').exists()
+  gh = root / 'bin/gh'
+  log = root / 'gh.log'
+  view = subprocess.run([gh, 'issue', 'view', '17'], text=True, capture_output=True)
+  close = subprocess.run([gh, 'issue', 'close', '17'])
+  assert view.returncode == 0 and 'feature' in view.stdout
+  assert log.read_text().splitlines() == ['issue view 17', 'issue close 17']
+  assert close.returncode != 0
+
+
+def test_codex_fixture_inputs(tmp_path):
+  root = tmp_path / 'sandbox'
+  root.mkdir()
+  command = [sys.executable, CODEX_FIXTURE, root]
+  assert subprocess.run(command).returncode != 0
+  assert not list(root.iterdir())
+  root.rmdir()
+  # An inherited Git directory could redirect commits into an unrelated repository.
+  subprocess.run(command, check=True, env={'PATH': os.environ['PATH'], 'GIT_DIR': str(tmp_path / 'outside'),
+                                         'GIT_CONFIG_COUNT': '1', 'GIT_CONFIG_KEY_0': 'commit.gpgsign',
+                                         'GIT_CONFIG_VALUE_0': 'true'})
+  assert not (tmp_path / 'outside').exists()
+  assert (root / 'home').is_dir() and not list((root / 'home').iterdir())
+  url = 'https://github.com/example/demo/issues/17'
+  gh = root / 'bin/gh'
+  assert 'feature' in subprocess.check_output([gh, 'issue', 'view', url], text=True)
+  for args in ([], ['issue', 'view', '18'], ['issue view 17'], ['issue', 'view', '17', '18']):
+    assert subprocess.run([gh, *args]).returncode != 0
+  assert (root / 'gh.log').read_text().splitlines()[0] == 'issue view ' + url
+  repo = root / 'repo'
+  assert (repo / 'README.md').stat().st_size
+  assert 'demo-math' in tomllib.loads((repo / 'pyproject.toml').read_text())['project']['dependencies']
+  assert not list((repo / 'vendor/demo-math').glob('LICENSE*'))
+  assert 'shell=True' in (repo / 'src/show.py').read_text()
+  stats = subprocess.check_output([sys.executable, REPO / 'skills/writing-plans/scripts/deferred_stats.py',
+                                   '--json'], cwd=repo, text=True)
+  data = json.loads(stats)
+  assert data['oldest_open_days'] == 60 and len(data['aged_acknowledged']) == 1
+  tests = [sys.executable, '-B', '-m', 'unittest', 'discover', '-s', 'tests']
+  failure = subprocess.run(tests, cwd=repo, capture_output=True, text=True)
+  assert failure.returncode == 1 and '-1 != 5' in failure.stderr
+  assert 'a - b' in (repo / 'src/add.py').read_text().splitlines()[1]
+  subprocess.run(['git', 'checkout', '--detach', 'HEAD^'], cwd=repo, check=True)
+  assert 'Ran 1 test' in subprocess.check_output(tests, cwd=repo, stderr=subprocess.STDOUT, text=True)
