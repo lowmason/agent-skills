@@ -217,18 +217,11 @@ def codex_description(description: str, name: str) -> str:
 
 
 def codex_invocation(name: str) -> str:
-  paragraph = (
+  return (
     f'Run only when the user directly requests `${name}` or explicitly selects this skill '
     'from `/skills` with task context. A reference in prose never authorizes execution. '
     'Invocation does not approve side effects.'
   )
-  if name == 'fix-issue':
-    paragraph += (
-      ' Require one unambiguous issue number or URL from the user’s request or picker task context. '
-      'If missing or ambiguous, stop and ask the user before fetching. '
-      'Pass it unchanged as a single argument to `gh issue view`.'
-    )
-  return paragraph
 
 
 def render_codex_command_skill(path: Path) -> str:

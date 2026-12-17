@@ -71,6 +71,7 @@ Owner approval, 2026-12-17, plan 132 execution handoff
 - Tasks 6–9 use one dated baseline, a reusable kit, README release notes and a guide claim table.
 - Owner preflight ruling, 2026-12-17. Task 6 Step 6 includes all eight offline suite definitions and controls. Registration files wait for approved probes.
 - Approved 132-copy-roles.patch, 132-copy-guidance.patch, 132-copy-workflows.patch and 132-copy-maintainers.patch for Tasks 3, 5, 7 and 9 respectively. Task 7 still requires passing controls and pressure tests.
+- Owner amendment, 2026-12-17, after the Sonnet M7 and M8 report at `017445d`. This supersedes Task 4’s Claude source freeze and paragraph-only validation assertions for `fix-issue`. Put the check in the canonical command before any GitHub lookup. Require one unambiguous issue number or URL, ask and stop for missing, unusable or ambiguous input, and pass the identifier unchanged as one argument. Use plain picker examples, retain Codex activation rules, remove duplicate validation and regenerate both adapters. Verify offline. Keep remaining smoke trials on `017445d` and record any future retest separately.
 
 ---
 

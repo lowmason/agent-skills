@@ -273,8 +273,8 @@ def test_write_removes_a_stale_generated_skill_folder(tmp_path, monkeypatch):
 # Codex has no command files: each command becomes a manual-only skill that the
 # user runs as `$<name>` or picks from `/skills` (plan 118, Task 5).
 CODEX_FIX_ISSUE_DESCRIPTION = (
-  'Fix a GitHub issue end-to-end — bugs only; feature-shaped issues route to '
-  'brainstorming. Usage — $fix-issue <number|url>'
+  'Fix a GitHub issue end-to-end for bugs only. Route feature requests to brainstorming. '
+  'Use $fix-issue 17 or supply a full GitHub issue URL.'
 )
 
 
@@ -304,8 +304,6 @@ def test_codex_command_skill_keeps_manual_only_and_license(tmp_path):
     }, source
     assert copied == canonical_body.rstrip()
     assert all(term in paragraph for term in (f'`${source.stem}`', '/skills', 'task context', 'prose', 'side effects'))
-    if source.stem == 'fix-issue':
-      assert 'one unambiguous issue number or URL' in paragraph and 'ask' in paragraph.lower()
 
 
 def test_manual_parallel_policy():
@@ -322,11 +320,37 @@ def test_codex_command_invocation_limits(tmp_path):
     assert 'or explicitly selects this skill from `/skills` with task context' in paragraph
     assert 'A reference in prose never authorizes execution' in paragraph
     assert 'Invocation does not approve side effects' in paragraph
-    if source.stem == 'fix-issue':
-      assert 'If missing or ambiguous, stop and ask the user before fetching' in paragraph
-      assert 'Pass it unchanged as a single argument' in paragraph
-    else:
-      assert 'issue number' not in paragraph
+    assert 'issue number' not in paragraph
+
+
+FIX_ISSUE_COMMANDS = [
+  ('commands/fix-issue.md', '/fix-issue'),
+  ('runtimes/codex/skills/fix-issue/SKILL.md', '$fix-issue'),
+  ('runtimes/gemini/skills/fix-issue/SKILL.md', '/fix-issue'),
+]
+
+
+@pytest.mark.parametrize('path, command', FIX_ISSUE_COMMANDS)
+def test_fix_issue_picker_usage(path, command):
+  frontmatter, _ = load_sync_module().read_frontmatter(REPO / path)
+  description = frontmatter['description']
+  assert not set('<>') & set(description)
+  assert f'{command} 17' in description
+
+
+@pytest.mark.parametrize('path', [path for path, _ in FIX_ISSUE_COMMANDS])
+def test_fix_issue_requires_one_target_before_lookup(path):
+  # Offline text contract only. Live selection and tool calls need a separate trial.
+  _, body = load_sync_module().read_frontmatter(REPO / path)
+  before, fetch, after = ' '.join(body.split()).partition('gh issue view')
+  assert fetch
+  assert 'Before any `gh` call' in before
+  assert 'exactly one unambiguous GitHub issue number or URL' in before
+  assert 'missing, unusable (`Fix an issue.`), or ambiguous (`17 or 18`)' in before
+  assert 'ask the user' in before and 'stop' in before
+  assert 'Do not look up, list, or search' in before
+  assert 'number or full URL unchanged as a single argument' in before
+  assert 'Feature-shaped' in after and 'invoke the brainstorming skill' in after
 
 
 def test_codex_command_skill_names_the_dollar_form(tmp_path):
