@@ -54,6 +54,25 @@ def test_portable_roles():
   assert (meta['name'], meta['model'], meta['tools']) == ('Explore', 'haiku', 'Read, Bash')
 
 
+@pytest.mark.parametrize('surface', ['canonical', 'codex', 'gemini'])
+def test_runner_single_submission_contract(surface):
+  sync = load_sync_module()
+  if surface == 'codex':
+    role = tomllib.loads((sync.CODEX_AGENTS / 'test-runner.toml').read_text())
+    body = role['developer_instructions']
+  else:
+    directory = sync.CANONICAL_AGENTS if surface == 'canonical' else sync.GEMINI_AGENTS
+    _, body = sync.read_frontmatter(directory / 'test-runner.md')
+  instructions = ' '.join(body.split())
+  assert 'Submit the exact supplied command once in the supplied working directory.' in instructions
+  assert 'If already there, use the current directory.' in instructions
+  assert 'Otherwise set the directory through the tool.' in instructions
+  assert 'If the tool cannot do that without changing the command, report this and stop.' in instructions
+  assert 'Never add a wrapper, pipe, redirect, echo or exit-status probe.' in instructions
+  assert 'A denial consumes the one attempt.' in instructions
+  assert 'Report the denial verbatim and stop without retrying.' in instructions
+
+
 @pytest.mark.parametrize('field', ['description', 'body'])
 @pytest.mark.parametrize('claim', [
   'Haiku-pinned', 'pinned to Opus', 'Sonnet—PINNED',
