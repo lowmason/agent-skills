@@ -101,6 +101,10 @@ their own, and it covers one or more tasks.
   `→ dropped:` marker.
 - The `**Scope:**` block holds the in-scope and out-of-scope lines.
 
+Credit: the Outline takes the idea, not the text, of the vertical-slice
+structure outline in HumanLayer's RPI workflow (Apache-2.0). `NOTICE` at
+the repository root records the source.
+
 ## Open Items
 
 Settle your calls before you write the Outline. A call is a value, rule,
