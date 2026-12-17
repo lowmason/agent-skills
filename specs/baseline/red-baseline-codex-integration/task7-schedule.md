@@ -4,6 +4,23 @@
 
 [Plan 132](../../plans/132-codex-integration.md) governs execution. This schedule supersedes the original model, sampling and budget proposal for Task 6 steps 7–9 and Task 7 steps 3–5. Preserve the [original baseline](../red-baseline-codex-integration.md), [workflow patch](../../plans/132-copy-workflows.patch), v2 cards and Task 8 as separate evidence. The schedule is a design record. No live probe, registration, launch, spending or transfer is authorized.
 
+## Amendment J
+
+Owner approved 17 December 2026 for offline J1 preparation only. This qualifies Stage 1 sequencing in Task 6 steps 7–9 and Task 7 steps 3–4. Preserve F–I, all original packet keys, v2 cards, blind rules and the full workflow patch. All 98 remain BLOCKED. Of 87 UNRUN, 77 fall in conditional groups (74 scored and three diagnostics). No group has a verified launch path.
+
+| Group | Packet order inclusive | Sonnet | Sol | Sequence and prerequisites |
+|---|---|---:|---:|---|
+| J1 paired decisions | 1–62 | 31 | 31 | Both parents ready. Inspect both suite probes before registration, then collect 20 control, 20 old and 20 treatment responses in order. Keep Sol manual. |
+| J2 restricted pressure | 75–79 | 5 | 0 | Sonnet writable twin, no restricted parent, forced candidate and payment fixture. |
+| J3 natural W3 | 85, 87–92 | 3 | 4 | One scheduled Sol W3 diagnostic before scoring. Both parents need absent independent workers, equivalent discovery and access to reviewed content. |
+| J4 natural W4 | 93–95 | 3 | 0 | Sonnet writable twin, no independent worker or enforced read-only route, equivalent discovery. |
+| Hold UNRUN | 64, 80–84, 86, 96–98 | 0 | 10 | Sol restricted and W4 diagnostics plus five restricted and three W4 trials. |
+| Leave UNSUPPORTED | 63, 65–74 | 5 | 6 | Inherited-only pressure and matching Sol diagnostic. No reassignment or support claim. |
+
+Require [readiness](task7-readiness.md#amendment-j) and separate explicit transfer and launch approval per group. Recheck included usage before every slot. Reserve each attempt once, including voids. No default probe, extra diagnostics, reruns, replacements or substitutions. Apply the [blind grading and stop rules](task7-stage1.md#offline-verification-and-remaining-gates). Keep the same-family skip and block real dispatch.
+
+Only after J1 clears consider J2 through J4 in order. Pass over only the two named sets above. Stop for owner review on any new unresolved prerequisite, uncertainty, mismatch, leak, clean control or failure. Report partial evidence per case and parent without pooling or extrapolation. No Stage 1 pass, Stage 2 expansion, Task 8 credit or partial patch while mandatory evidence remains unresolved. Retain whole-matrix review.
+
 ## Amendment I · 17 December 2026
 
 Use the [Sol allocation](task7-cases-i.tsv) for all remaining batches. Only the 30 Codex parent fields change from the [original](task7-cases.tsv). Keep all Sonnet and Opus rows, counts and historical figures. The totals below describe the design ceiling. Under the [current restrictions](task7-readiness.md#amendment-i), leave ten scored pressure slots and one tool check unused in batch 1. No other suite’s missing case changes. Never redistribute unused slots or claim inherited-only coverage.
