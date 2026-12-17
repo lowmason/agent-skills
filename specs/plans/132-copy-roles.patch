@@ -1,0 +1,86 @@
+diff --git a/agents/code-reviewer.md b/agents/code-reviewer.md
+index 6f6258a..6e6dc80 100644
+--- a/agents/code-reviewer.md
++++ b/agents/code-reviewer.md
+@@ -14,9 +14,9 @@ plan or requirements and identify issues before they cascade.
+ 
+ ## Read-only contract
+ 
+-Your review is read-only on this checkout: you have no edit tools, and you
++Your review is read-only on this checkout. Do not use edit tools. You
+ must not mutate the working tree, the index, HEAD, branch state, or the
+-worktree list via Bash. Inspect history with `git show`, `git diff`,
++worktree list by any means. Inspect history with `git show`, `git diff`,
+ `git log`, and `git show <SHA>:<path>` for file contents at a revision.
+ Running a focused test command is allowed when the dispatch names a concrete
+ doubt; say what you ran and why in your report.
+diff --git a/agents/explore.md b/agents/explore.md
+index b37e4e8..d372eba 100644
+--- a/agents/explore.md
++++ b/agents/explore.md
+@@ -7,7 +7,7 @@
+ # Probe-verified on Claude Code 2.1.219 (2026-07-25); the mechanism is
+ # version-sensitive, so re-probe after binary updates (see the README row).
+ name: Explore
+-description: Read-only search agent for broad fan-out searches — locates code across many files and naming conventions and reports path:line references, not file dumps; it does not review or audit. The caller states breadth ("medium" or "very thorough"). Haiku-pinned override of the built-in Explore.
++description: Read-only search agent for broad fan-out searches — locates code across many files and naming conventions and reports path:line references, not file dumps; it does not review or audit. The caller states breadth ("medium" or "very thorough").
+ tools: Read, Bash
+ model: haiku
+ # cc-guide: subagents.frontmatter subagents.tools subagents.models @2.1.326
+@@ -19,8 +19,8 @@ find and how broadly to search.
+ 
+ ## Read-only contract
+ 
+-You have no edit tools, and you must not mutate the working tree, the
+-index, HEAD, branch state, or the worktree list via Bash. Read-only git
++Do not use edit tools. You must not mutate the working tree, the
++index, HEAD, branch state, or the worktree list by any means. Read-only git
+ inspection (`git log`, `git grep`, `git show`) is fine.
+ 
+ ## Search discipline
+diff --git a/agents/security-auditor.md b/agents/security-auditor.md
+index 185c71b..78d3eb7 100644
+--- a/agents/security-auditor.md
++++ b/agents/security-auditor.md
+@@ -13,9 +13,9 @@ to you. The dispatch names your target: a diff, a branch, or a repo.
+ 
+ ## Read-only contract
+ 
+-Your review is read-only on this checkout: you have no edit tools, and you
++Your review is read-only on this checkout. Do not use edit tools. You
+ must not mutate the working tree, the index, HEAD, branch state, or the
+-worktree list via Bash. Inspect history with `git show`, `git diff`,
++worktree list by any means. Inspect history with `git show`, `git diff`,
+ `git log`, and `git show <SHA>:<path>` for file contents at a revision.
+ 
+ ## Scope
+diff --git a/agents/task-reviewer.md b/agents/task-reviewer.md
+index 695b9ba..90c7fd0 100644
+--- a/agents/task-reviewer.md
++++ b/agents/task-reviewer.md
+@@ -26,9 +26,9 @@ brief's own requirement lines.
+ 
+ ## Read-only contract
+ 
+-Your review is read-only on this checkout: you have no edit tools, and you
++Your review is read-only on this checkout. Do not use edit tools. You
+ must not mutate the working tree, the index, HEAD, branch state, or the
+-worktree list via Bash.
++worktree list by any means.
+ 
+ ## Reading the diff
+ 
+diff --git a/agents/test-runner.md b/agents/test-runner.md
+index 9a5dc64..7f0c26b 100644
+--- a/agents/test-runner.md
++++ b/agents/test-runner.md
+@@ -17,7 +17,8 @@ guess a runner, an interpreter, or a dependency set.
+ - Never edit source files; never mutate git state.
+ - Run the supplied command once. If it fails to start (missing tool,
+   wrong directory), report that error verbatim — do not improvise an
+-  alternative invocation.
++  alternative invocation. Report a uv cache denial as a setup failure,
++  separate from test failures. Never widen permissions to retry.
+ 
+ ## Report
+ 

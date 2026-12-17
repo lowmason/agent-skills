@@ -1,0 +1,450 @@
+diff --git a/skills/brainstorming/SKILL.md b/skills/brainstorming/SKILL.md
+index e7e03ad..3f48754 100644
+--- a/skills/brainstorming/SKILL.md
++++ b/skills/brainstorming/SKILL.md
+@@ -318,8 +318,12 @@ plan-completion protocol (writing-plans § Plan Completion Protocol)
+ retires it to `specs/completed/`.
+ 
+ **Builder check** (for a project): dispatch a fresh general-purpose
+-subagent with `model: opus` and the prompt in `builder-check-prompt.md`
+-in this directory. When you tell your human
++subagent with the prompt in `builder-check-prompt.md` in this directory.
++Use `model: opus` on Claude Code. In Codex use an available general role
++with configured model resolution, a fresh thread without inherited history,
++and only the brief, spec path and relevant project paths. Require no edits.
++Compliance is advisory in a writable parent. If independence or required
++technical isolation is unavailable, report the block and stop here. When you tell your human
+ partner you're writing it up, say a reviewer will read it first and you
+ may come back once with a few questions. Don't hand over the document
+ until the check is back. Sort what the builder asks into three piles:
+diff --git a/skills/dispatching-parallel-agents/SKILL.md b/skills/dispatching-parallel-agents/SKILL.md
+index c77dcff..d4c9227 100644
+--- a/skills/dispatching-parallel-agents/SKILL.md
++++ b/skills/dispatching-parallel-agents/SKILL.md
+@@ -76,7 +76,11 @@ Each agent gets:
+   edits, or its own git worktree when the sets overlap. Name the file set or
+   the worktree in the dispatch.
+ - **Expected output:** Summary of what you found and fixed
+-- **An explicit model:** set it per subagent-driven-development's Model Selection,
++- **Codex:** use an available role with configured model resolution for each
++  domain. Supply its brief and paths. For independent checks use a fresh
++  thread without inherited conversation. Stop at a required check if that
++  context is unavailable.
++- **On Claude Code, an explicit model:** set it per subagent-driven-development's Model Selection,
+   scaled to that domain's difficulty, passed as the tier's dispatch alias
+   (`haiku` / `sonnet` / `opus`) — an omitted model is no tier choice, and
+   subagent-driven-development's references/model-selection.md says what it
+@@ -85,7 +89,7 @@ Each agent gets:
+ ### 3. Dispatch in Parallel
+ 
+ Issue all three subagent dispatches in the same response — they run in parallel.
+-Set each agent's `model` explicitly (see above):
++Claude Code example with explicit models:
+ 
+ ```text
+ Subagent (general-purpose, model=<haiku|sonnet|opus>): "Fix agent-tool-abort.test.ts failures"
+diff --git a/skills/executing-plans/references/final-review.md b/skills/executing-plans/references/final-review.md
+index 29ecbbd..39d443a 100644
+--- a/skills/executing-plans/references/final-review.md
++++ b/skills/executing-plans/references/final-review.md
+@@ -29,7 +29,8 @@ partner confirmed.
+    word if it has one, and a pointer to the ledger's `Ruling:` lines, as
+    `[PLAN_OR_REQUIREMENTS]` (the reviewer checks each
+    Review Focus line deliberately), BASE as `[BASE_SHA]`, and the capable
+-   model tier (opus), as for any final whole-branch review.
++   model tier (opus on Claude Code). On Codex follow the template's
++   configured model resolution and skip the same-family second opinion.
+ 
+    No per-task reviewer read this run's mutant step, so this review does.
+    Add to `[PLAN_OR_REQUIREMENTS]` the ledger's `mutants: none: <why>`
+diff --git a/skills/finishing-a-development-branch/SKILL.md b/skills/finishing-a-development-branch/SKILL.md
+index 48c4873..303241c 100644
+--- a/skills/finishing-a-development-branch/SKILL.md
++++ b/skills/finishing-a-development-branch/SKILL.md
+@@ -92,17 +92,17 @@ question, with each aged item listed, is in the `## Aged-tail gate` section of
+ `../writing-plans/references/deferred-backlog.md`. Follow that section. Your
+ partner answers for each aged item, one of two:
+ 
+-- **A `/deferred` pass**, which your partner runs. Then re-run the stats.
++- **A manual pass (`$deferred` in Codex, `/deferred` in Claude Code)**, which your partner runs. Then re-run the stats.
+ - **One carry**, on your partner's reason. Only an item that has not used its
+   carry can take it. Write `→ acknowledged <YYYY-MM-DD> (<branch>): <reason>`
+   on the item, not in a separate log, and commit the notes with the branch's
+   other completion commits.
+ 
+ An item on the `Aged, carry unused:` line gets both choices. An item on the
+-`Carry used` line gets only `/deferred`. Your partner may carry some items
+-and send others to `/deferred`. Proceed with the merge or the PR when no
++`Carry used` line gets only the manual pass. Your partner may carry some items
++and send others to that pass. Proceed with the merge or the PR when no
+ other aged item is left: each one is carried in this finish, or a
+-`/deferred` pass changed its state. After the pass, the items you carried show
++manual pass changed its state. After the pass, the items you carried show
+ on `Carry used`. That is expected, and they stay cleared for this finish.
+ 
+ The reason is required. Never write the acknowledgement without asking —
+@@ -202,11 +202,14 @@ Which option?
+ 
+ ### Step 4b: Codex Second Review (Merge and PR Only)
+ 
++When running in Codex, report the same-family skip. Keep the offer of a
++primary review below. Never write a second-opinion stamp for a skip.
++
+ When your partner picks merge or PR — on a detached HEAD, push-as-new-branch —
+ get a second model's review before the work leaves the building. Keep and
+ Discard ship nothing and skip this step, the same binding as the aged-tail
+ gate. Resolve that gate first: both of its outcomes commit to the branch — an
+-`→ acknowledged` note on a carried item, or a `/deferred` pass's edits — and
++`→ acknowledged` note on a carried item, or a manual pass's edits — and
+ the review must see the branch as it will ship. For the same reason
+ `git status --porcelain --untracked-files=normal` must print nothing before
+ you go on: commit what is part of the work, and ask your
+@@ -256,7 +259,7 @@ before you execute the chosen option.
+ #### Option 1: Merge Locally
+ 
+ **Aged-tail gate (Step 1b):** if aged items were reported, resolve them before
+-merging — a `/deferred` pass, or one carry noted on the item.
++merging — a manual pass, or one carry noted on the item.
+ 
+ **Codex review (Step 4b):** done from the feature worktree, before you leave it.
+ 
+@@ -289,7 +292,7 @@ git branch -d <feature-branch>
+ #### Option 2: Push and Create PR
+ 
+ **Aged-tail gate (Step 1b):** if aged items were reported, resolve them before
+-pushing — a `/deferred` pass, or one carry noted on the item.
++pushing — a manual pass, or one carry noted on the item.
+ 
+ **Codex review (Step 4b):** done before the push.
+ 
+diff --git a/skills/finishing-a-development-branch/references/branch-explainer.md b/skills/finishing-a-development-branch/references/branch-explainer.md
+index a06c0f3..f8f4dac 100644
+--- a/skills/finishing-a-development-branch/references/branch-explainer.md
++++ b/skills/finishing-a-development-branch/references/branch-explainer.md
+@@ -35,7 +35,10 @@ every value written out.
+      replaced by `-`. On a detached HEAD the command prints nothing, and the slug is `detached-<the first 7
+      characters of HEAD>`.
+ 
+-6. **Dispatch.** Start a fresh general-purpose subagent. Where the subagent tool takes a model, give it `opus`. Its
++6. **Dispatch.** Start a fresh general-purpose subagent. Use `opus` on Claude Code.
++   In Codex use an available general role with configured model resolution
++   and no inherited conversation. Supply the brief and paths below. If
++   required independence is unavailable, report the block and stop. Its
+    prompt is this text, with each `{…}` field filled in:
+ 
+    ```text
+diff --git a/skills/requesting-code-review/SKILL.md b/skills/requesting-code-review/SKILL.md
+index 0bcc78f..878cadd 100644
+--- a/skills/requesting-code-review/SKILL.md
++++ b/skills/requesting-code-review/SKILL.md
+@@ -44,18 +44,22 @@ HEAD_SHA=$(git rev-parse HEAD)
+ **2. Dispatch code reviewer subagent:**
+ 
+ Dispatch a `code-reviewer` subagent if that agent type is defined in your
+-environment (it carries no edit tools and operates under an explicit
+-read-only contract); otherwise dispatch `general-purpose`. Either way, fill
++environment (it has a no-edit contract); otherwise dispatch `general-purpose`. Either way, fill
+ the template at [code-reviewer.md](code-reviewer.md).
+ 
+-**Set its model explicitly.** Choose the tier per subagent-driven-development's
++**On Claude Code set its model explicitly.** Choose the tier per subagent-driven-development's
+ Model Selection: a small mechanical diff reviews at **standard**; a subtle or
+ risky change — and the final whole-branch review — at **capable**. An omitted
+ model is never a tier choice: on Claude Code a defined `code-reviewer` runs at
+ its pin whatever the diff, and `general-purpose` resolves as
+ subagent-driven-development's references/model-selection.md says (often your
+-session's model, usually the most capable and most expensive). Every agent on
+-Codex and Gemini inherits your session's model.
++session's model, usually the most capable and most expensive). Gemini inherits the session model.
++In Codex use the available reviewer or an available general role with the
++full prompt. Use configured model resolution. Start a fresh thread without
++inherited history and supply the brief and paths. No edits are allowed.
++Compliance in a writable parent is advisory. Fail any mutation. For enforced
++read-only work require a restricted parent. If that requirement or independent
++review cannot be met, report the block and stop at the required gate.
+ 
+ **Placeholders:**
+ - `[DESCRIPTION]` - Brief summary of what you built
+diff --git a/skills/requesting-code-review/code-reviewer.md b/skills/requesting-code-review/code-reviewer.md
+index 54b816b..4f032a7 100644
+--- a/skills/requesting-code-review/code-reviewer.md
++++ b/skills/requesting-code-review/code-reviewer.md
+@@ -6,16 +6,10 @@ Use this template when dispatching a code reviewer subagent.
+ 
+ ```
+ Subagent (code-reviewer if defined, else general-purpose):
+-  # Choose the model explicitly — an omitted model is never a tier choice: on
+-  # Claude Code a defined code-reviewer runs at its pin whatever the diff, and
+-  # general-purpose resolves as subagent-driven-development's
+-  # references/model-selection.md says (often the session default, usually the
+-  # most capable and most expensive), and every agent on Codex and Gemini
+-  # inherits it. Pick the tier per
+-  # subagent-driven-development's Model Selection: a small mechanical diff reviews
+-  # at standard, a subtle or risky change at capable, and the final whole-branch
+-  # review is always capable.
+-  model: <sonnet | opus>   # reviews floor at standard (sonnet); final whole-branch review is always opus
++  # Codex: use configured model resolution and omit the model line.
++  # Start an independent thread with only the brief and paths. Stop if
++  # unavailable or if required enforcement lacks a read-only parent.
++  model: <sonnet | opus>   # Claude Code only, per Model Selection. Final review uses opus.
+   description: "Review code changes"
+   prompt: |
+     You are a Senior Code Reviewer with expertise in software architecture,
+diff --git a/skills/subagent-driven-development/SKILL.md b/skills/subagent-driven-development/SKILL.md
+index e5782cc..a73a7e5 100644
+--- a/skills/subagent-driven-development/SKILL.md
++++ b/skills/subagent-driven-development/SKILL.md
+@@ -155,12 +155,21 @@ the work, then spread — is in
+ [references/model-selection.md](references/model-selection.md); read it before
+ the first dispatch of a plan.
+ 
+-**Tiers** (each tier is its dispatch alias; the version behind an alias depends on your provider and settings):
++**Codex dispatch.** Use the available role for the task. A permitted explicit
++model choice takes precedence over configured defaults and then parent
++fallback. Omit Claude aliases and the template model field in Codex. Give
++independent reviewers a fresh thread without inherited conversation, the
++brief and explicit file paths. Require no edits. Compliance in a writable
++parent is advisory. Any mutation fails review. If independence is unavailable
++or required read-only enforcement lacks a restricted parent, report the
++block and stop at the gate.
++
++**Claude Code tiers** (each tier is its dispatch alias; the version behind an alias depends on your provider and settings):
+ - **cheap** — Haiku (dispatch alias `haiku`)
+ - **standard** — Sonnet (dispatch alias `sonnet`)
+ - **capable** — Opus (dispatch alias `opus`)
+ 
+-**Always specify the model explicitly when dispatching** — pass the tier's
++**Always specify the model explicitly on Claude Code** — pass the tier's
+ dispatch alias (`haiku` / `sonnet` / `opus`), not the version ID, which the
+ dispatch tool's model parameter does not accept. An omitted model is never a
+ tier choice: [references/model-selection.md](references/model-selection.md)
+@@ -169,7 +178,7 @@ says what it runs.
+ When nothing clearly fires, default to **standard**. **Reviews** floor at
+ **standard** and scale up with the diff: a small mechanical diff reviews at
+ **standard**, a subtle or risky change at **capable**. The **final whole-branch
+-review is always capable** — dispatch it explicitly, not on the session default.
++review is always capable** — on Claude Code dispatch that tier explicitly. In Codex use the resolution above.
+ 
+ ## Handling Implementer Status
+ 
+diff --git a/skills/subagent-driven-development/implementer-prompt.md b/skills/subagent-driven-development/implementer-prompt.md
+index e8959e5..f310047 100644
+--- a/skills/subagent-driven-development/implementer-prompt.md
++++ b/skills/subagent-driven-development/implementer-prompt.md
+@@ -5,9 +5,7 @@ Use this template when dispatching an implementer subagent.
+ ```
+ Subagent (general-purpose):
+   description: "Implement Task N: [task name]"
+-  model: [MODEL — REQUIRED: choose per SKILL.md Model Selection; an omitted
+-         model resolves as references/model-selection.md says, often to the
+-         session's most expensive one]
++  model: [Claude Code only, required per SKILL.md Model Selection. Omit in Codex.]
+   prompt: |
+     You are implementing Task N: [task name]
+ 
+diff --git a/skills/subagent-driven-development/references/final-review.md b/skills/subagent-driven-development/references/final-review.md
+index b3d0f63..ab243b7 100644
+--- a/skills/subagent-driven-development/references/final-review.md
++++ b/skills/subagent-driven-development/references/final-review.md
+@@ -4,7 +4,9 @@ Read this when the last task's review resolves, before you dispatch the final wh
+ 
+ ## Final whole-branch review
+ 
+-- The final whole-branch review has two seats, launched in the same message:
++- In Codex skip the same-family second opinion. Record the skip, omit
++  the review stamp and wait only for the required independent code reviewer.
++- When both seats are available and approved, launch them in the same message:
+   the code-reviewer subagent (requesting-code-review's code-reviewer.md) and
+   the Codex second opinion in requesting-code-review's
+   [codex-review.md](../../requesting-code-review/codex-review.md), `--base` at
+diff --git a/skills/subagent-driven-development/references/fix-loop.md b/skills/subagent-driven-development/references/fix-loop.md
+index a7f7b0f..c66eb3a 100644
+--- a/skills/subagent-driven-development/references/fix-loop.md
++++ b/skills/subagent-driven-development/references/fix-loop.md
+@@ -28,8 +28,9 @@ Going fresh at round 4 is the load-bearing half. A resumed implementer carries
+ its own failed attempts as context, which anchors it to the approach that is not
+ working; a fresh one does not. Escalate in the order context, then effort, then
+ model, and stop when there is no headroom. Which rungs remain depends on the
+-tier **this implementer was dispatched at** — not on your own session's model,
+-which it never inherited. An implementer below **capable** still has the model
++model this implementer actually ran. In Codex use only confirmed,
++permitted increases in effort or capability. Skip unavailable rungs and
++never send Claude aliases. The tier ladder below is for Claude Code. An implementer below **capable** still has the model
+ rung. One already at **capable** has fresh context and higher reasoning effort,
+ then one last model rung: when round 4 was a thorough attempt that still
+ failed, where the runtime offers `fable`, dispatch round 5 at `fable`. Where
+diff --git a/skills/subagent-driven-development/references/model-selection.md b/skills/subagent-driven-development/references/model-selection.md
+index be6d383..fbd7035 100644
+--- a/skills/subagent-driven-development/references/model-selection.md
++++ b/skills/subagent-driven-development/references/model-selection.md
+@@ -3,7 +3,7 @@
+ The signal order behind a dispatch-tier choice, and the cost reasoning that
+ sets the defaults.
+ 
+-SKILL.md § Model Selection carries what must hold on **every** dispatch: the
++SKILL.md § Model Selection carries what must hold on **every Claude Code** dispatch: the
+ three tiers and their aliases, the requirement to name a model explicitly, the
+ `standard` default, and the review floors. Read this file alongside it before
+ the first dispatch of a plan.
+@@ -40,7 +40,7 @@ ladder ends at **capable**, and a task that still fails goes to adjudication.
+ 
+ ## What an omitted model runs
+ 
+-An omitted model is never a tier choice, and it silently defeats SKILL.md §
++On Claude Code an omitted model is never a tier choice, and it silently defeats SKILL.md §
+ Model Selection. On Claude Code a subagent's model resolves in this order: the
+ dispatch's `model`, then the agent's `model` pin, then
+ `CLAUDE_CODE_SUBAGENT_MODEL`, then your session's model. So with no dispatch
+@@ -49,8 +49,10 @@ runs at `CLAUDE_CODE_SUBAGENT_MODEL` when it is set, else at your session's mode
+ — usually the most capable and most expensive. The variable alone overrides
+ neither a dispatch's model nor a pin. `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1`
+ applies the variable over pins and dispatch models alike, so a tier choice has
+-no effect while it is set. The Codex and Gemini adapters drop the pins, so there
+-every omission inherits.
++no effect while it is set. Gemini adapters drop the pins and inherit.
++Codex adapters omit the model. In Codex use an authorized spawn choice,
++then configured defaults, then the parent model. The Claude tiers and
++aliases here apply only to Claude Code.
+ 
+ On Claude Code, `hooks/dispatch-model-guard.py` (the agent-skills repo's) denies
+ a dispatch with no model to an unpinned agent, once installed. It cannot tell
+diff --git a/skills/subagent-driven-development/task-reviewer-prompt.md b/skills/subagent-driven-development/task-reviewer-prompt.md
+index b6bf247..1622529 100644
+--- a/skills/subagent-driven-development/task-reviewer-prompt.md
++++ b/skills/subagent-driven-development/task-reviewer-prompt.md
+@@ -17,10 +17,7 @@ inline). The Placeholders section at the bottom applies to both forms.
+ ```
+ Subagent (task-reviewer):
+   description: "Review Task N (spec + quality)"
+-  model: [MODEL — REQUIRED: choose per SKILL.md Model Selection; an omitted
+-         model runs at this agent's pin, the review floor, on Claude Code —
+-         never escalated for a risky diff — and inherits the session's model
+-         on Codex and Gemini]
++  model: [Claude Code only, required per SKILL.md Model Selection. Omit in Codex.]
+   prompt: |
+     Review one task's implementation. Your agent definition carries the
+     review contract; this dispatch carries the task.
+@@ -86,9 +83,7 @@ Subagent (task-reviewer):
+ ```
+ Subagent (general-purpose):
+   description: "Review Task N (spec + quality)"
+-  model: [MODEL — REQUIRED: choose per SKILL.md Model Selection; an omitted
+-         model resolves as references/model-selection.md says, often to the
+-         session's most expensive one]
++  model: [Claude Code only, required per SKILL.md Model Selection. Omit in Codex.]
+   prompt: |
+     You are reviewing one task's implementation: first whether it matches its
+     requirements, then whether it is well-built. This is a task-scoped gate,
+diff --git a/skills/tech-debt/SKILL.md b/skills/tech-debt/SKILL.md
+index 374676f..b54bfd4 100644
+--- a/skills/tech-debt/SKILL.md
++++ b/skills/tech-debt/SKILL.md
+@@ -21,6 +21,11 @@ metadata:
+ 
+ # Tech Debt (research & data codebases)
+ 
++In Codex the Claude fork setting gives no isolation guarantee. When permitted,
++use a fresh thread with just the brief and target paths. If optional isolation
++is unavailable, disclose that the audit will run in this session. If the user
++requires isolation, stop and report the block.
++
+ ## Why this skill exists
+ 
+ Research code is *supposed* to accrete cruft. You try fifteen approaches, fourteen die,
+diff --git a/skills/writing-plans/SKILL.md b/skills/writing-plans/SKILL.md
+index d99c39e..3a2fde7 100644
+--- a/skills/writing-plans/SKILL.md
++++ b/skills/writing-plans/SKILL.md
+@@ -287,7 +287,7 @@ or `nothing deferred`. Always: the summary keeps the trend legible.
+ When `aged >45d:` is above 0, also run steps 1–4 of the **Triage rubric** in
+ `references/deferred-backlog.md`, which are read-only, and present the
+ proposal in this completion batch, then continue to step 5. Otherwise the
+-full triage waits for `/deferred`, which alone executes a disposition. The
++full triage waits for the manual command (`$deferred` in Codex, `/deferred` in Claude Code), which alone executes a disposition. The
+ triage never blocks completion — the aged tail is gated at
+ finishing-a-development-branch.
+ 
+diff --git a/skills/writing-plans/references/deferred-backlog.md b/skills/writing-plans/references/deferred-backlog.md
+index c5e5038..ac8df15 100644
+--- a/skills/writing-plans/references/deferred-backlog.md
++++ b/skills/writing-plans/references/deferred-backlog.md
+@@ -12,7 +12,7 @@ Five callers use this file:
+ - **finishing-a-development-branch** § Step 1b — runs the aged-tail gate;
+   § Step 4b — writes items (schema below) for the review findings the
+   partner carries.
+-- **`/deferred`** — runs the full triage and is the only caller that may
++- **`/deferred` (Claude Code) or `$deferred` (Codex)** — runs the full triage and is the only caller that may
+   execute a disposition. It writes the item notes.
+ - **The archive script** — `/deferred` runs it, at the end of its pass, once
+   the one-time migration is done. No other caller does (see Archive and
+@@ -382,26 +382,27 @@ When `aged >45d:` is 0, report the one-line status and continue.
+ When `aged >45d:` is greater than 0, the branch does not merge or open a PR
+ until each aged item is cleared in one of two ways:
+ 
+-- **A `/deferred` pass**, which the human runs. Then re-run the stats.
++- **A manual pass (`$deferred` in Codex, `/deferred` in Claude Code)**, which the human runs. Then re-run the stats.
+ - **One carry**, on the owner's reason. Only an item that has not used its
+   carry can take it.
+ 
+ **Ask.** Before the merge or the PR, ask, and wait for an answer. The owner
+-answers for each aged item: `/deferred`, or a carry with a reason. An item on
++answers for each aged item: the manual pass, or a carry with a reason. An item on
+ the `Aged, carry unused:` line gets both choices. An item on the
+-`Carry used` line gets only `/deferred`. The owner may carry some items and
+-send others to `/deferred`. Fill in the counts, and list each item by
+-section and first words.
++`Carry used` line gets only the manual pass. The owner may carry some items and
++send others to the manual pass. Fill in the counts, and list each item by
++section and first words. Replace `<command>` with `$deferred` in Codex or
++`/deferred` in Claude Code before presenting the question.
+ 
+ ```
+ 29 items are aged past the 45-day review horizon. Before I <merge / open the PR>:
+ 
+ For each of these 25, choose:
+-1. Run `/deferred` on it
++1. Run `<command>` on it
+ 2. Carry it — tell me why, and I'll note it on the item
+ <section: first words…, one line per item>
+ 
+-These 4 already used their one carry. Only `/deferred` clears those:
++These 4 already used their one carry. Only `<command>` clears those:
+ <section: first words…, one line per item>
+ 
+ Which, for each of the 25?
+@@ -410,7 +411,7 @@ Which, for each of the 25?
+ The first block lists the items on the `Aged, carry unused:` line. The
+ second block lists the items on the `Carry used` line. The two counts add
+ up to `aged >45d:`. When there is no `Aged, carry unused:` line, drop the
+-first block and offer only `/deferred`. When there is no `Carry used` line,
++first block and offer only the manual pass. When there is no `Carry used` line,
+ drop the second block.
+ 
+ **First carry.** The owner gives a reason. Write this note on each aged item
+@@ -426,14 +427,14 @@ in a separate log.
+ 
+ Commit the notes with the branch's other completion commits. Then check every
+ aged item. Each one must be carried in this finish, or have its state changed by
+-a `/deferred` pass. An item that was on the `Carry used` line, or that the owner
+-sent to `/deferred`, is not carried. The merge or the PR waits for the pass on
++a manual pass. An item that was on the `Carry used` line, or that the owner
++sent to the manual pass, is not carried. The merge or the PR waits for the pass on
+ those items (Second time, below). After the pass, re-run the stats. The items
+ you carried in this finish show on `Carry used` now. That is expected, and they
+ stay cleared for this finish. Proceed with the merge or the PR when no other
+ aged item is left. The notes travel with the branch. The carried items still
+ age, so on any later finish they appear on the `Carry used` line and get only
+-`/deferred`.
++the manual pass.
+ 
+ The reason is required. "Carried deliberately" with no reason is the silent
+ default this gate exists to convert into a conscious one. Never write the
+@@ -441,7 +442,7 @@ acknowledgement without asking — taking the override on your partner's behalf
+ defeats the whole mechanism. The override is deliberately easy to take and
+ impossible to take invisibly.
+ 
+-**Second time.** An item named on the `Carry used` line gets only `/deferred`.
++**Second time.** An item named on the `Carry used` line gets only the manual pass.
+ Do not offer a carry for it, and never write a second `→ acknowledged` note on
+ it. The merge or PR waits until a pass changes the item's state. Those state
+ changes are: done, retired, `→ held`, `→ triggered` and `→ planned`. A
