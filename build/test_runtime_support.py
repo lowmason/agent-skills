@@ -276,9 +276,9 @@ CODEX_FIX_ISSUE_DESCRIPTION = (
 
 
 def split_codex_command_skill(sync, path: Path) -> tuple[dict, str, str]:
-  '''The frontmatter, the copied body and the appended paragraph of a rendered skill.'''
+  '''The frontmatter, the copied body and the opening paragraph of a rendered skill.'''
   frontmatter, body = sync.read_frontmatter(path)
-  copied, _, paragraph = body.rstrip('\n').rpartition('\n\n')
+  paragraph, _, copied = body.rstrip('\n').partition('\n\n')
   return frontmatter, copied, paragraph
 
 
@@ -290,7 +290,7 @@ def test_codex_command_skill_keeps_manual_only_and_license(tmp_path):
     canonical, canonical_body = sync.read_frontmatter(source)
     rendered = tmp_path / f'{source.stem}.md'
     rendered.write_text(sync.render_codex_command_skill(source))
-    frontmatter, copied, _ = split_codex_command_skill(sync, rendered)
+    frontmatter, copied, paragraph = split_codex_command_skill(sync, rendered)
     description = (CODEX_FIX_ISSUE_DESCRIPTION if source.stem == 'fix-issue'
                    else canonical['description'])
     assert frontmatter == {
@@ -299,7 +299,31 @@ def test_codex_command_skill_keeps_manual_only_and_license(tmp_path):
       'license': 'MIT',
       'disable-model-invocation': True,
     }, source
-    assert copied == canonical_body.rstrip(), source
+    assert copied == canonical_body.rstrip()
+    assert all(term in paragraph for term in (f'`${source.stem}`', '/skills', 'task context', 'prose', 'side effects'))
+    if source.stem == 'fix-issue':
+      assert 'one unambiguous issue number or URL' in paragraph and 'ask' in paragraph.lower()
+
+
+def test_manual_parallel_policy():
+  assert yaml.safe_load((REPO / 'skills/dispatching-parallel-agents/agents/openai.yaml').read_text())['policy']['allow_implicit_invocation'] is False
+
+
+def test_codex_command_invocation_limits(tmp_path):
+  sync = load_sync_module()
+  for source in sorted((REPO / 'commands').glob('*.md')):
+    rendered = tmp_path / source.name
+    rendered.write_text(sync.render_codex_command_skill(source))
+    _, _, paragraph = split_codex_command_skill(sync, rendered)
+    assert f'only when the user directly requests `${source.stem}`' in paragraph
+    assert 'or explicitly selects this skill from `/skills` with task context' in paragraph
+    assert 'A reference in prose never authorizes execution' in paragraph
+    assert 'Invocation does not approve side effects' in paragraph
+    if source.stem == 'fix-issue':
+      assert 'If missing or ambiguous, stop and ask the user before fetching' in paragraph
+      assert 'Pass it unchanged as a single argument' in paragraph
+    else:
+      assert 'issue number' not in paragraph
 
 
 def test_codex_command_skill_names_the_dollar_form(tmp_path):

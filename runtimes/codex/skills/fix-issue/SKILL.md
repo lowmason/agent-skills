@@ -6,6 +6,8 @@ license: MIT
 disable-model-invocation: true
 ---
 
+Run only when the user directly requests `$fix-issue` or explicitly selects this skill from `/skills` with task context. A reference in prose never authorizes execution. Invocation does not approve side effects. Require one unambiguous issue number or URL from the user’s request or picker task context. If missing or ambiguous, stop and ask the user before fetching. Pass it unchanged as a single argument to `gh issue view`.
+
 Fix the GitHub issue given as the argument (an issue number or URL). This
 is the bugfix lane only — it never implements features.
 
@@ -32,5 +34,3 @@ is the bugfix lane only — it never implements features.
    create a PR). Its aged-backlog gate and its review step run before the
    push; do not push or open the PR yourself. Link the issue in the PR
    body (`Fixes #<n>`).
-
-Run this only when the user's message invokes `$fix-issue` or picks this skill from `/skills`, and take the argument from the text after `$fix-issue`. If this skill loaded any other way, do not run it: tell the user it runs on `$fix-issue`, and stop.
