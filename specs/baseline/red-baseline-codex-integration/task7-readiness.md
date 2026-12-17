@@ -1,10 +1,12 @@
 # Stage 1 offline readiness · 17 December 2026
 
-**Design approved. Live execution blocked.** The owner approved the [diagnostic record](../red-baseline-codex-integration.md#separate-owner-diagnostics), [Stage 1 design and fixture](task7-stage1.md) and offline preparation. No spending, transfers, client launches, probes or registrations. All 92 scored slots and both decision probes remain unrun.
+**Design approved. Live execution blocked.** The owner approved the [diagnostic record](../red-baseline-codex-integration.md#separate-owner-diagnostics), [Stage 1 design and fixture](task7-stage1.md) and offline preparation. No additional spending, evaluation transfers, evaluation launches, scheduled probes or registrations. All 92 scored slots and both decision probes remain unrun.
 
 ## Subscription-only preflight
 
 **Amendment F approved 17 December 2026.** The existing Claude and OpenAI subscriptions are the only permitted routes. Additional spend must remain $0 separately and in total. The original $111 per provider ($222 combined) and any client-reported dollar equivalents are planning information only. Neither a displayed estimate nor a missing cost field establishes the billing route.
+
+**Authentication Option B (amendment G, 17 December 2026).** For Claude authentication only, combine the owner's dated account and spending checks with a successful single isolated Sonnet response under [Plan 132](../../plans/132-codex-integration.md#decisions). The response cannot identify the account or tier independently. The one attempt was consumed. A local parser error left the result unverified. No repeat is authorized. This one-time check consumes no scheduled slot. Keep all evaluation launches blocked pending separate approval and the remaining isolation and coverage checks below.
 
 | Provider and client | Required parent | Slots attempted / scheduled | Included route and quota | Transfer |
 |---|---|---:|---|---|
