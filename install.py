@@ -686,10 +686,14 @@ def verify_codex(
   suppressed: list[str], copy: bool, argv: list[str],
 ) -> int:
   expected = codex_expectations(home, skills, commands, companions)
+  # In copy mode even the diagnostics must stop at the chosen home.
+  # Resolving a managed component could expose a linked directory's contents.
   for root in RUNTIME_DIRECTORIES['codex']:
-    print(f'root {(home / root).resolve()}')
+    location = home.resolve() / root if copy else (home / root).resolve()
+    print(f'root {location}')
   configured = os.environ.get('CODEX_HOME')
-  if configured and Path(configured).expanduser().resolve() != (home / '.codex').resolve():
+  config_path = Path.absolute if copy else Path.resolve
+  if configured and config_path(Path(configured).expanduser()) != config_path(home / '.codex'):
     print(f'CODEX_HOME={configured} differs from {home / ".codex"}; discovery unverified',
           file=sys.stderr)
   # argparse also accepts unambiguous long-option prefixes.

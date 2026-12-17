@@ -1778,8 +1778,8 @@ def test_verify_copy_missing_and_wrong_kind(tmp_path):
   assert f'wrong kind {path}' in verify_twice(tmp_path, *flags)[0].stdout
 
 
-@pytest.mark.parametrize('parent', ['.agents', '.agents/skills', '.codex/agents'])
-def test_verify_copy_linked_parent(tmp_path, parent):
+@pytest.mark.parametrize('parent', ['.agents', '.agents/skills', '.codex', '.codex/agents'])
+def test_verify_copy_linked_parent(tmp_path, parent, monkeypatch):
   home = tmp_path / 'home'
   flags = ('--copy', '--skill', PARALLEL, '--companions')
   assert run_install(home, 'codex', *flags, skills=()).returncode == 0
@@ -1787,8 +1787,15 @@ def test_verify_copy_linked_parent(tmp_path, parent):
   outside = tmp_path / 'outside'
   path.rename(outside)
   path.symlink_to(outside)
+  if parent in ('.agents', '.codex'):
+    child = outside / ('skills' if parent == '.agents' else 'agents')
+    child.rename(tmp_path / 'sentinel')
+    child.symlink_to(tmp_path / 'sentinel')
+  monkeypatch.setenv('CODEX_HOME', str(outside))
   r = verify_twice(home, *flags)[0]
   assert r.returncode == 1 and 'wrong kind' in r.stdout
+  assert 'sentinel' not in r.stdout and 'outside' not in r.stdout
+  assert 'discovery unverified' in r.stderr
 
 
 def test_verify_copy_special_source(tmp_path, verify_source):
