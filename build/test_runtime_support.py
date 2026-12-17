@@ -2089,12 +2089,13 @@ def test_stop_clean_whitespace(project):
 
 
 @pytest.mark.parametrize('output', [
-  '', 'invalid', '{}', json.dumps([FINDING]), pytest.param('[' * 3000, id='deep'),
+  '', 'invalid', '{}', json.dumps([FINDING]), pytest.param('[' * 20_000, id='deep'),
 ])
 def test_stop_unconfirmed_clean(project, output):
   r, calls = run_check(project, 'stop', output=output,
                        hook_event_name='Stop', stop_hook_active=False)
   assert r.returncode == 1 and 'unavailable' in r.stderr and not r.stdout
+  assert 'empty JSON array' in r.stderr
   assert len(r.stderr) <= 2000
   assert [call.args for call in calls] == [CHECK]
 
