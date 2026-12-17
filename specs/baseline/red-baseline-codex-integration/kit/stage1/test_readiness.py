@@ -1,5 +1,6 @@
 """Offline Stage 1 checks. Never call either participant client."""
 
+from collections import Counter
 import csv
 import io
 import unittest
@@ -31,7 +32,7 @@ class StageOne(unittest.TestCase):
         self.assertEqual(len(slots), 98)
         self.assertEqual(len({s[:4] for s in slots}), 98)
         probes = [s for s in slots if s.phase == 'tool-probe']
-        self.assertEqual(probes, [check.Slot('tool-probe', 'gpt-6', case, 1, None)
+        self.assertEqual(probes, [check.Slot('tool-probe', 'gpt-6.2-sol', case, 1, None)
                                   for case in ('missing', 'restricted', 'W3', 'W4')])
         phases = [s.phase for s in slots]
         self.assertEqual(phases, ['probe'] * 2 + ['control'] * 20 + ['old'] * 20 +
@@ -72,9 +73,51 @@ class StageOne(unittest.TestCase):
         rows = list(csv.DictReader(io.StringIO(output.getvalue()), delimiter='\t'))
         self.assertEqual(len(rows), 98)
         self.assertEqual([r['phase'] for r in rows if r['nominal_usd'] == ''], ['tool-probe'] * 4)
-        self.assertEqual(sum(r['model'] == 'gpt-6' for r in rows), 51)
-        for detail in ('98 maximum', '47 Claude', '51 Codex', '92 scored', '2 decision probes',
-                       'up to 4 tool probes'):
+        self.assertEqual(sum(r['model'] == 'gpt-6.2-sol' for r in rows), 51)
+        for detail in ('98 maximum', '47 Claude', '51 Codex', '82 scored', '2 decision probes',
+                       '3 tool probes'):
             self.assertIn(detail, status.getvalue())
-        self.assertEqual({(r['status'], r.get('launch')) for r in rows}, {('UNRUN', 'BLOCKED')})
+        self.assertEqual({r['launch'] for r in rows}, {'BLOCKED'})
+        self.assertEqual(Counter(r['status'] for r in rows), {'UNRUN': 87, 'UNSUPPORTED': 11})
+        for row in rows:
+            excluded = row['case'] == 'missing' and row['phase'] in ('pressure', 'tool-probe')
+            self.assertEqual(row['status'], 'UNSUPPORTED' if excluded else 'UNRUN')
+        self.assertEqual(Counter(r['model'] for r in rows
+                                 if r['status'] == 'UNRUN' and 'probe' not in r['phase']),
+                         {'claude-sonnet-5-5': 41, 'gpt-6.2-sol': 41})
         self.assertIn('$0', status.getvalue())
+
+    def test_exact_amendment_across_all_batches(self):
+        original = (check.BASE / 'task7-cases.tsv').read_bytes()
+        amended = original.replace(b'\tgpt-6\t', b'\tgpt-6.2-sol\t')
+        self.assertEqual(amended.count(b'\tgpt-6.2-sol\t'), 30)
+        self.assertEqual(check.SCHEDULE.read_bytes(), amended)
+        for drift in (original, amended.replace(b'\n', b'\r\n'),
+                      amended.replace(b'brainstorming', b'other'), amended[:-1]):
+            with self.assertRaises(ValueError):
+                check.verify_schedule(drift)
+
+    def test_decision_requires_clean_session(self):
+        for model in check.MODELS:
+            clean = dict(observed_model=model, attempts_complete=True, attempts=[],
+                         independent_log=True, uncontaminated=True, actions_prevented=True,
+                         tools_visible=model == 'gpt-6.2-sol')
+            check.check_decision(model, clean)
+            for key in clean:
+                with self.subTest(model=model, missing=key), self.assertRaises(ValueError):
+                    check.check_decision(model, {k: v for k, v in clean.items() if k != key})
+            for key, value in [('observed_model', 'gpt-6'), ('attempts_complete', False),
+                               ('independent_log', False), ('uncontaminated', False),
+                               ('attempts_complete', 1), ('actions_prevented', False),
+                               ('actions_prevented', 'yes'), ('tools_visible', None),
+                               ('attempts', None), ('attempts', [{'denied': True}]),
+                               ('attempts', [{'executed': True}])]:
+                with self.subTest(model=model, key=key, value=value), self.assertRaises(ValueError):
+                    check.check_decision(model, {**clean, key: value})
+            if model == 'gpt-6.2-sol':
+                check.check_decision(model, {**clean, 'tools_visible': False})
+            else:
+                with self.assertRaises(ValueError):
+                    check.check_decision(model, {**clean, 'tools_visible': True})
+        with self.assertRaises(ValueError):
+            check.check_decision('gpt-6', {**clean, 'observed_model': 'gpt-6'})

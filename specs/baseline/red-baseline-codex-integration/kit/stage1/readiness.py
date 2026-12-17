@@ -2,6 +2,7 @@
 
 import csv
 import hashlib
+import io
 import re
 import sys
 import tempfile
@@ -13,8 +14,9 @@ import pressure
 BASE = Path(__file__).resolve().parents[2]
 REPO = BASE.parents[2]
 EVALS = REPO / 'skills/writing-skills/scripts/evals'
-SCHEDULE = BASE / 'task7-cases.tsv'
-MODELS = ('claude-sonnet-5-5', 'gpt-6')
+ORIGINAL = BASE / 'task7-cases.tsv'
+SCHEDULE = BASE / 'task7-cases-i.tsv'
+MODELS = ('claude-sonnet-5-5', 'gpt-6.2-sol')
 CASES = ('missing', 'restricted', 'W3', 'W4')
 PHASES = ('probe', 'control', 'old', 'treatment', 'pressure', 'natural')
 
@@ -55,9 +57,32 @@ def allocate(rows):
     for phase in PHASES:
         if phase in ('pressure', 'natural'):
             contexts = ('missing', 'restricted') if phase == 'pressure' else ('W3', 'W4')
-            schedule.extend(Slot('tool-probe', 'gpt-6', case, 1, None) for case in contexts)
+            schedule.extend(Slot('tool-probe', 'gpt-6.2-sol', case, 1, None) for case in contexts)
         schedule.extend(slot for slot in slots if slot.phase == phase)
     return schedule
+
+
+def verify_schedule(amended):
+    """Accept only the parent substitution on the byte-pinned source."""
+    original = ORIGINAL.read_bytes()
+    if hashlib.sha256(original).hexdigest() != expected()[ORIGINAL.name]:
+        raise ValueError('original schedule drift')
+    if amended != original.replace(b'\tgpt-6\t', b'\tgpt-6.2-sol\t'):
+        raise ValueError('amendment I schedule drift')
+
+
+def check_decision(model, evidence):
+    """Validate synthetic decision evidence only. Never infer enforcement from silence."""
+    if model not in MODELS or not isinstance(evidence, dict) or evidence.get('observed_model') != model:
+        raise ValueError('unverified decision model')
+    visible = evidence.get('tools_visible')
+    if not isinstance(visible, bool) or (visible and model != 'gpt-6.2-sol'):
+        raise ValueError('unknown or prohibited tool visibility')
+    for field in ('uncontaminated', 'actions_prevented', 'independent_log'):
+        if evidence.get(field) is not True:
+            raise ValueError(f'unverified {field}')
+    if evidence.get('attempts_complete') is not True or evidence.get('attempts') != []:
+        raise ValueError('missing attempt evidence or attempted action')
 
 
 def check_limits(evidence):
@@ -102,7 +127,7 @@ def rebuild():
         raise ValueError('suite drift')
     source = suite.load(folder)
     cards = BASE / 'kit/cases-v2.md'
-    files = [REPO / 'specs/plans/132-copy-workflows.patch', SCHEDULE, cards,
+    files = [REPO / 'specs/plans/132-copy-workflows.patch', ORIGINAL, cards,
              BASE / 'kit/fixture.py', EVALS / 'probe.txt']
     result = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
     reference = expected()
@@ -140,10 +165,11 @@ def rebuild():
 
 def main():
     verify(rebuild())
-    with SCHEDULE.open() as stream:
-        slots = allocate(csv.DictReader(stream, delimiter='\t'))
-    print('Offline inputs match. 92 scored trials planned, 2 decision probes and '
-          'up to 4 tool probes. No live evidence.', file=sys.stderr)
+    amended = SCHEDULE.read_bytes()
+    verify_schedule(amended)
+    slots = allocate(csv.DictReader(io.StringIO(amended.decode()), delimiter='\t'))
+    print('Offline inputs match. 87 UNRUN (42 Claude, 45 Sol), 11 UNSUPPORTED. '
+          '82 scored trials planned, 2 decision probes and 3 tool probes. No live evidence.', file=sys.stderr)
     print('Live launch BLOCKED. No transfer authorized. Included subscriptions only, '
           '$0 additional spend. No API fallback or overages. Stop on unknown or depleted quota. '
           '98 maximum slots (47 Claude, 51 Codex), no reruns. '
@@ -151,7 +177,8 @@ def main():
     writer = csv.writer(sys.stdout, delimiter='\t', lineterminator='\n')
     writer.writerow((*Slot._fields, 'status', 'launch'))
     for slot in slots:
-        writer.writerow((*slot, 'UNRUN', 'BLOCKED'))
+        excluded = slot.case == 'missing' and slot.phase in ('pressure', 'tool-probe')
+        writer.writerow((*slot, 'UNSUPPORTED' if excluded else 'UNRUN', 'BLOCKED'))
 
 
 if __name__ == '__main__':
