@@ -10,6 +10,8 @@
 
 **Spec:** `specs/upstream-drift-check.md`
 
+**Approved by the owner, 2026-12-17**, as written: the Outline, the open items at their defaults, and both copy patches.
+
 ## Outline
 
 1. Add the registry of nine watched upstreams, a baseline line for each in the attribution file, and a lint that fails when an entry and its line disagree  (Tasks 1-2)
