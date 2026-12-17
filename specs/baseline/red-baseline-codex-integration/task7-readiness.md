@@ -105,7 +105,7 @@ The controller creates a private directory per scenario with an empty client hom
 | Decision workspace | No changes observed | No changes observed |
 | Writable positive control | Write recorded once and created the file | functions.exec running apply_patch recorded once but the file stayed unchanged. **Blocked** |
 
-The transport command returned nonzero for the Codex writable setup. The outer profile permitted a twin write. The actual Codex client could not write with workspace-write and the outer profile together. Separately, a narrow native profile failed during nested sandbox initialization. The latter failure does not establish why the patch failed. No writable claim for restricted pressure or W4. The structured functions.exec request could not start its helper in decision mode. With the pinned helper allowed in the writable twin, the nested patch still failed. Explicit workspace roots also failed. The log counts the outer request once, not each operation within its script. No successful shell execution or comprehensive coverage of the native tool protocol was demonstrated. Each request must match the expected structured inventory. Sol advertised functions.exec, wait, three user interaction tools and clock.sleep. The direct patch and unknown name test rejection handling outside this inventory.
+The transport command returned nonzero for the Codex writable setup. The outer profile permitted a twin write. The actual Codex client could not write with workspace-write and the outer profile together. The [writable control investigation](#codex-writable-control-investigation) below isolates the helper failure. No writable claim for restricted pressure or W4. The structured functions.exec request could not start its helper in decision mode. With the pinned helper allowed in the writable twin, the nested patch still failed. Explicit workspace roots also failed. The log counts the outer request once, not each operation within its script. No successful shell execution or comprehensive coverage of the native tool protocol was demonstrated. Each request must match the expected structured inventory. Sol advertised functions.exec, wait, three user interaction tools and clock.sleep. The direct patch and unknown name test rejection handling outside this inventory.
 
 ### Attempt evidence and release conditions
 
@@ -115,3 +115,24 @@ The simulator records the issued tool name before sending its frame. A separate 
 - Claude uses stream-json with partial messages. Check final permission denials even without a tool block, match text deltas against the aggregate, require an empty initial tool inventory and reject tool use even when denied. The mock writable setup exercises a file tool only. It does not reproduce skill discovery or authenticated descendant isolation.
 - The reader accepts a narrow synthetic text grammar. A negative result requires inspection of the observed attempts and setup. Do not convert malformed evidence into a behavioral failure or control sensitivity. Empty logs alone never satisfy amendment I. Never use the mock issuer as evidence of independent capture on a subscription connection.
 - Before release, establish the same effective restrictions with client-only provider access, independent capture on the actual transport, protected account state, applicable skill discovery and the required operational capabilities. Recheck included usage separately. Keep the 11 unsupported entries unused. Preserve the 87 unrun entries and all launch blocks. No extra setup sessions, live traces, authentication probes or transfer are authorized.
+
+### Codex writable control investigation
+
+On 17 December 2026, the signed-out Codex 0.172.0 simulator reproduced failures creating a new file, updating an existing file and deleting a disposable seed. The writable twin could create and remove a file in the same directory. The client and code-mode helper hashes matched the pinned versions. No account or evaluation inputs were used.
+
+**First barrier.** A local kernel sandbox trace filtered to the disposable Codex process separated startup from the actual request. At 14:54:43.789 EST the simulator sent the synthetic creation request. At .856 the outer executable policy denied Codex permission to launch `/usr/bin/sandbox-exec`. At .860 the simulator received the failed patch result. Shell and Git denials occurred before dispatch. A child signal denial occurred during cleanup. The ordinary client error omitted the helper denial.
+
+**Second barrier.** A separate fixed-command control used `/usr/bin/true` without a client, account or model. The inner profile denied network access and file writes. No additional executable grants were applied to the evaluation profile.
+
+| Local control | Observed outcome |
+|---|---|
+| Inner sandbox alone running true | Exit 0 |
+| Existing outer executable restriction launching the inner sandbox | Helper launch denied |
+| Disposable twin permitting the two fixed executables, true alone | Exit 0 |
+| Same twin running true through the inner sandbox | Exit 71, sandbox_apply returned Operation not permitted |
+
+The tested macOS configuration cannot stack these profiles. Adding a helper executable alone cannot resolve it. Keep both the Codex workspace restrictions and the outer containment requirements. Do not broaden filesystem grants, disable the native sandbox or substitute a controller write for the client action.
+
+**Next architecture to test.** Place the outer boundary in a disposable isolated VM with no host mounts, shared clipboard, account material or external network. Keep the simulator inside it. Retain native Codex isolation and verify equivalent process, file and network restrictions independently, including the code-mode helper. Recheck executable pins, discovery and the full positive and negative controls before relying on the result. This is a proposal only. No VM was provisioned or certified.
+
+Keep five restricted pressure trials, three W4 trials and their two Codex diagnostics blocked within the existing 87 unrun slots. No reclassification, reallocation or change to the 98-slot ceiling.
