@@ -1,6 +1,8 @@
 import importlib.util
 import os
 import re
+import shlex
+import shutil
 import subprocess
 import sys
 import tomllib
@@ -1505,3 +1507,152 @@ def test_pointed_licenses_stops_a_name_before_a_file_suffix(tmp_path, monkeypatc
   source = tmp_path / 'x.md'
   source.write_text('---\n# license: MIT. See LICENSE-demo.md and LICENSE-two.toml.\n---\n')
   assert install.pointed_licenses(source) == ['LICENSE-demo', 'LICENSE-two']
+
+
+def test_verify_audit(tmp_path):
+    def call(*args):
+        return run_install(tmp_path, 'codex', *args, skills=())
+    assert call().returncode == 0
+    missing = ['.codex/agents/LICENSE-superpowers'] + [
+        '.agents/skills/' + n for n in ('deferred', 'license-audit', 'fix-issue')]
+    for path in missing:
+        (tmp_path / path).unlink()
+    assert call('--check').returncode == 0
+    result = call('--verify')
+    assert result.returncode == 1
+    assert 'present=46 missing=4' in result.stdout
+    assert all(f'missing {tmp_path / p}' in result.stdout for p in missing)
+    assert call().returncode == call('--verify').returncode == 0
+
+def test_verify_suppressed(tmp_path):
+    flags = ('--skill', 'writing-plans', '--no-companions')
+    assert run_install(tmp_path, 'codex', *flags, skills=()).returncode == 0
+    r = run_install(tmp_path, 'codex', *flags, '--verify', skills=())
+    assert r.returncode == 1
+    assert 'files=match' in r.stdout and 'incomplete writing-plans -> deferred' in r.stdout
+
+
+@pytest.fixture
+def verify_source(tmp_path, monkeypatch):
+  root = tmp_path / 'source'
+  for name in ('agents', 'commands', 'runtimes/codex', 'skills/dispatching-parallel-agents'):
+    shutil.copytree(REPO / name, root / name)
+  for path in (REPO / 'skills').iterdir():
+    if (path / 'SKILL.md').is_file() and path.name != 'dispatching-parallel-agents':
+      (root / 'skills' / path.name).symlink_to(path)
+  for name in ('install.py', 'LICENSE-superpowers'):
+    shutil.copy(REPO / name, root)
+  monkeypatch.setattr(sys.modules[__name__], 'INSTALL', root / 'install.py')
+  return root
+
+
+@pytest.mark.parametrize('source', [
+  'runtimes/codex/agents/explore.toml', 'runtimes/codex/skills/deferred',
+  'runtimes/codex/skills/deferred/agents/openai.yaml',
+  'runtimes/codex/skills/fix-issue/SKILL.md',
+  'skills/dispatching-parallel-agents/agents/openai.yaml', 'LICENSE-superpowers',
+])
+def test_verify_absent_source(tmp_path, verify_source, source):
+  home = tmp_path / 'home'
+  assert run_install(home, 'codex', skills=()).returncode == 0
+  path = verify_source / source
+  if path.is_dir():
+    shutil.rmtree(path)
+  else:
+    path.unlink()
+  r = run_install(home, 'codex', '--verify', skills=())
+  assert r.returncode == 1 and 'expected=50' in r.stdout and 'missing input' in r.stdout
+  assert 'present=49' in r.stdout and source in r.stdout
+
+
+@pytest.mark.parametrize('state', ['dangling', 'wrong target', 'wrong kind'])
+def test_verify_link_state(tmp_path, state):
+  path = tmp_path / '.agents/skills/brainstorming'
+  path.parent.mkdir(parents=True)
+  if state == 'wrong kind':
+    path.write_text('my file')
+    assert run_install(tmp_path, 'codex').returncode == 1
+    assert path.read_text() == 'my file'
+  else:
+    path.symlink_to(tmp_path if state == 'wrong target' else tmp_path / 'gone')
+  before = path.lstat()
+  r = run_install(tmp_path, 'codex', '--verify')
+  after = path.lstat()
+  assert r.returncode == 1 and state in r.stdout and before == after
+
+
+@pytest.mark.parametrize('runtime, flags, error', [
+  ('codex', ['--check'], '--check'),
+  ('codex', ['--dry-run'], '--dry-run'),
+  ('claude', [], 'codex'), ('all', [], 'codex'), ('gemini', [], 'codex'),
+  ('codex', ['--skill', 'bogus'], 'unknown skill'),
+  ('codex', ['--rule', 'bogus'], 'unknown rule'),
+  ('codex', [], 'decode'),
+])
+def test_verify_invalid(tmp_path, verify_source, runtime, flags, error):
+  home = tmp_path / 'missing'
+  if error == 'decode':
+    (verify_source / 'agents/explore.md').write_bytes(b'\xff')
+  r = run_install(home, runtime, '--verify', *flags, skills=())
+  assert r.returncode == 2 and not home.exists()
+  assert error in r.stderr and 'unrecognized arguments' not in r.stderr
+
+
+def test_verify_roots(tmp_path, monkeypatch):
+  home = tmp_path / 'a home'
+  monkeypatch.setenv('CODEX_HOME', str(tmp_path / 'other'))
+  flags = ('--rule', 'write-with-asd-ste100')
+  assert run_install(home, 'codex', *flags, skills=()).returncode == 0
+  r = run_install(home, 'codex', *flags, '--verify', skills=())
+  assert r.returncode == 0 and 'discovery unverified' in r.stderr and 'dependencies only' in r.stderr
+  assert str(home.resolve() / '.codex/agents') in r.stdout and '--dry-run' in r.stdout
+  assert str(home.resolve() / '.agents/skills') in r.stdout
+  assert shlex.join(['codex', '--home', str(home), *flags, '--dry-run']) in r.stdout
+
+
+def test_verify_full_suppression(tmp_path):
+  flags = ('--no-companions',)
+  assert run_install(tmp_path, 'codex', *flags, skills=()).returncode == 0
+  r = run_install(tmp_path, 'codex', *flags, '--verify', skills=())
+  assert r.returncode == 1 and 'files=match' in r.stdout
+  for name in ('executing-plans', 'writing-plans', 'finishing-a-development-branch',
+               'subagent-driven-development', 'derive-roadmap'):
+    assert f'incomplete {name} -> deferred' in r.stdout
+
+
+def test_verify_repeat_optional(tmp_path):
+  assert run_install(tmp_path, 'codex', '--no-companions').returncode == 0
+  root = tmp_path / '.agents/skills'
+  (root / 'other').symlink_to('absent')
+  link = root / 'brainstorming'
+  link.unlink()
+  link.symlink_to(os.path.relpath(REPO / 'skills/brainstorming', root))
+  for _ in range(2):
+    r = run_install(tmp_path, 'codex', '--verify', '--no-companions')
+    assert r.returncode == 0 and 'expected=1 present=1' in r.stdout
+    assert 'other' not in r.stdout
+
+
+def test_verify_selective_required(tmp_path):
+  flags = ('--skill', 'executing-plans')
+  assert run_install(tmp_path, 'codex', *flags, skills=()).returncode == 0
+  (tmp_path / '.agents/skills/deferred').unlink()
+  r = run_install(tmp_path, 'codex', *flags, '--verify', skills=())
+  assert r.returncode == 1 and f'missing {tmp_path}/.agents/skills/deferred' in r.stdout
+
+
+def test_verify_companions_license_from_canonical(tmp_path, verify_source):
+  home = tmp_path / 'home'
+  assert run_install(home, 'codex', '--companions').returncode == 0
+  canonical = verify_source / 'agents/explore.md'
+  canonical.write_text('# license: LICENSE-extra\n' + canonical.read_text())
+  (verify_source / 'LICENSE-extra').write_text('extra')
+  r = run_install(home, 'codex', '--companions', '--verify')
+  assert r.returncode == 1 and f'missing {home}/.codex/agents/LICENSE-extra' in r.stdout
+  assert f'present {home}/.agents/skills/fix-issue' in r.stdout
+
+
+def test_verify_replay_abbreviation(tmp_path):
+  r = run_install(tmp_path, 'codex', '--ver')
+  assert r.returncode == 1 and '--dry-run' in r.stdout
+  assert not (tmp_path / '.agents').exists()

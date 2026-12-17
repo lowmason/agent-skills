@@ -18,8 +18,9 @@ With the agents it installs the license files their `# license:` lines name, suc
 --skill installs the named skills plus what they cannot work without (the
 DEPENDENCIES table in install.py); other companions only with --companions.
 --rule installs a user-level rule (Claude only) and the skills it names, in
-the same way. Codex and Gemini have no rules, so there it installs the skills
-and prints a notice.
+the same way. On Codex and Gemini it installs only skill dependencies.
+--verify checks a Codex installation without changing it. Repeat the same
+selection flags used for installation.
 The installer never replaces a path it does not already manage, and a copy
 manages none, so --copy needs old copies removed first. It checks every
 destination before writing, so a conflict leaves nothing half-installed.
@@ -35,6 +36,7 @@ import argparse
 import fnmatch
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -582,6 +584,89 @@ def install_item(
   return f'linked {item.source} -> {destination}'
 
 
+def codex_expectations(
+  home: Path, skills: list[str], commands: list[str], companions: bool,
+) -> dict[InstallItem, list[Path]]:
+  '''Plan from canonical names so lost adapters still count against the install.'''
+  skill_root, agent_dir = (home / name for name in RUNTIME_DIRECTORIES['codex'])
+  adapters = REPO / 'runtimes/codex'
+  expected: dict[InstallItem, list[Path]] = {}
+  for name in skills:
+    source = REPO / 'skills' / name
+    inputs = [source / 'SKILL.md']
+    if name == 'dispatching-parallel-agents':
+      inputs.append(source / 'agents/openai.yaml')
+    expected[InstallItem(source, skill_root / name)] = inputs
+
+  if companions:
+    for canonical in sorted((REPO / 'agents').iterdir()):
+      if canonical.suffix != '.md' or not canonical.is_file():
+        continue
+      source = adapters / 'agents' / canonical.with_suffix('.toml').name
+      expected[InstallItem(source, agent_dir / source.name)] = [source]
+      for name in pointed_licenses(canonical):
+        expected[InstallItem(REPO / name, agent_dir / name)] = [REPO / name]
+
+  for name in commands:
+    source = adapters / 'skills' / name
+    expected[InstallItem(source, skill_root / name)] = [
+      source / 'SKILL.md', source / 'agents/openai.yaml',
+    ]
+  return expected
+
+
+def compare_item(item: InstallItem, copy: bool) -> tuple[str, list[str]]:
+  if copy:
+    raise InstallError('copy verification is unavailable')
+  path = item.destination
+  if path.is_symlink():
+    if not path.exists():
+      return 'dangling', []
+    if is_managed_symlink(item):
+      return 'present', []
+    return 'wrong target', []
+  return ('wrong kind' if path.exists() else 'missing'), []
+
+
+def verify_codex(
+  home: Path, skills: list[str], commands: list[str], companions: bool,
+  suppressed: list[str], copy: bool, argv: list[str],
+) -> int:
+  expected = codex_expectations(home, skills, commands, companions)
+  for root in RUNTIME_DIRECTORIES['codex']:
+    print(f'root {(home / root).resolve()}')
+  configured = os.environ.get('CODEX_HOME')
+  if configured and Path(configured).expanduser().resolve() != (home / '.codex').resolve():
+    print(f'CODEX_HOME={configured} differs from {home / ".codex"}; discovery unverified',
+          file=sys.stderr)
+  # argparse also accepts unambiguous long-option prefixes.
+  replay = [
+    '--dry-run' if arg.startswith('--v') and '--verify'.startswith(arg) else arg
+    for arg in argv
+  ]
+  print('preview:', shlex.join([sys.executable, str(REPO / 'install.py'), *replay]))
+
+  counts: dict[str, int] = {'present': 0, 'missing': 0}
+  for item, inputs in expected.items():
+    absent = [str(path.relative_to(REPO)) for path in inputs if not path.is_file()]
+    if absent:
+      state, details = 'missing input', absent
+    else:
+      state, details = compare_item(item, copy)
+    counts[state] = counts.get(state, 0) + 1
+    print(state, item.destination)
+    for detail in details:
+      print(f'  {detail}')
+  matches = counts['present'] == len(expected)
+  print(f'expected={len(expected)}', *(f'{key}={n}' for key, n in counts.items()))
+  print('files=match' if matches else 'files=differ')
+  for name in skills:
+    for command in with_dependencies([name])[1]:
+      if command in suppressed:
+        print(f'incomplete {name} -> {command} (skipped by --no-companions)')
+  return int(not matches or bool(suppressed))
+
+
 def main(argv: list[str] | None = None) -> int:
   parser = argparse.ArgumentParser(
     description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -637,7 +722,11 @@ def main(argv: list[str] | None = None) -> int:
     default=Path.home(),
     help=argparse.SUPPRESS,
   )
+  parser.add_argument('--verify', action='store_true', help='verify Codex destinations')
+  argv = sys.argv[1:] if argv is None else argv
   args = parser.parse_args(argv)
+  if args.verify and (args.runtime != 'codex' or args.check or args.dry_run):
+    parser.error('--verify requires codex and cannot be used with --check or --dry-run')
   if args.check:
     if (
       args.skills or args.rules or args.no_rules or args.companions is not None
@@ -651,7 +740,10 @@ def main(argv: list[str] | None = None) -> int:
     rules = selected_rules(args.rules or []) if selective else rule_names()
     if args.no_rules:
       rules = []
-    if args.rules and args.runtime in ('codex', 'gemini'):
+    if args.rules and args.runtime == 'codex':
+      print('install: codex --rule supplies dependencies only; rule files are Claude only',
+            file=sys.stderr)
+    if args.rules and args.runtime == 'gemini':
       print(
         f'install: {args.runtime} has no rules, so --rule installs only the skills '
         'it names; rules are Claude only',
@@ -660,12 +752,24 @@ def main(argv: list[str] | None = None) -> int:
     named = (args.skills or []) + [skill for rule in rules for skill in USER_RULES[rule]]
     skills = selected_skills(named if selective else None)
     commands: list[str] = []
-    if selective:
+    if selective or args.verify:
       # --companions installs every command, so their dependencies come too.
-      every_command = [path.stem for path in files(REPO / 'commands', '.md')]
-      skills, commands = with_dependencies(skills, every_command if companions else ())
+      if companions and args.verify:
+        # iterdir propagates an unreadable directory instead of silently globbing none.
+        commands = sorted(
+          path.stem for path in (REPO / 'commands').iterdir()
+          if path.suffix == '.md' and path.is_file()
+        )
+      elif companions:
+        commands = [path.stem for path in files(REPO / 'commands', '.md')]
+      skills, commands = with_dependencies(skills, commands)
+    suppressed = commands if args.companions is False else []
     if args.companions is False:
       commands = []
+    if args.verify:
+      return verify_codex(
+        args.home.expanduser(), skills, commands, companions, suppressed, args.copy, argv,
+      )
     items = plan(
       args.runtime,
       args.home.expanduser(),
@@ -689,9 +793,9 @@ def main(argv: list[str] | None = None) -> int:
     for item in items:
       to_copy = copies.get(item.source)
       print(install_item(item, copy=args.copy, dry_run=args.dry_run, files=to_copy))
-  except (InstallError, OSError) as exc:
+  except (InstallError, OSError, UnicodeError) as exc:
     print(f'install: {exc}', file=sys.stderr)
-    return 1
+    return 2 if args.verify else 1
   return 0
 
 
