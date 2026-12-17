@@ -1653,6 +1653,16 @@ def test_verify_companions_license_from_canonical(tmp_path, verify_source):
 
 
 def test_verify_replay_abbreviation(tmp_path):
-  r = run_install(tmp_path, 'codex', '--ver')
+  home = tmp_path / 'absent'
+  r = run_install(home, 'codex', '--ver')
   assert r.returncode == 1 and '--dry-run' in r.stdout
-  assert not (tmp_path / '.agents').exists()
+  assert not home.exists()
+
+
+def test_verify_copy_unavailable_before_source_checks(tmp_path, verify_source):
+  (verify_source / 'skills/dispatching-parallel-agents/agents/openai.yaml').unlink()
+  home = tmp_path / 'absent'
+  r = run_install(home, 'codex', '--no-companions', '--verify', '--copy',
+                  skills=('dispatching-parallel-agents',))
+  assert r.returncode == 2 and 'copy verification is unavailable' in r.stderr
+  assert not home.exists()

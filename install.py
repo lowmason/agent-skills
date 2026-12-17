@@ -616,8 +616,6 @@ def codex_expectations(
 
 
 def compare_item(item: InstallItem, copy: bool) -> tuple[str, list[str]]:
-  if copy:
-    raise InstallError('copy verification is unavailable')
   path = item.destination
   if path.is_symlink():
     if not path.exists():
@@ -632,6 +630,8 @@ def verify_codex(
   home: Path, skills: list[str], commands: list[str], companions: bool,
   suppressed: list[str], copy: bool, argv: list[str],
 ) -> int:
+  if copy:
+    raise InstallError('copy verification is unavailable')
   expected = codex_expectations(home, skills, commands, companions)
   for root in RUNTIME_DIRECTORIES['codex']:
     print(f'root {(home / root).resolve()}')
