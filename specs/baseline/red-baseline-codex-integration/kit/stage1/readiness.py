@@ -24,7 +24,7 @@ class Slot(NamedTuple):
     model: str
     case: str
     repetition: int
-    nominal_usd: int
+    nominal_usd: int | None
 
 
 def allocate(rows):
@@ -50,7 +50,14 @@ def allocate(rows):
         slots.extend(group)
     if wanted:
         raise ValueError(f'missing rows {sorted(wanted)}')
-    return sorted(slots, key=lambda slot: PHASES.index(slot.phase))
+    # Amendment H adds unpriced context probes outside the pinned allocation.
+    schedule = []
+    for phase in PHASES:
+        if phase in ('pressure', 'natural'):
+            contexts = ('missing', 'restricted') if phase == 'pressure' else ('W3', 'W4')
+            schedule.extend(Slot('tool-probe', 'gpt-6', case, 1, None) for case in contexts)
+        schedule.extend(slot for slot in slots if slot.phase == phase)
+    return schedule
 
 
 def check_limits(evidence):
@@ -135,10 +142,12 @@ def main():
     verify(rebuild())
     with SCHEDULE.open() as stream:
         slots = allocate(csv.DictReader(stream, delimiter='\t'))
-    print('Offline inputs match. 92 planned trials and 2 probes. No live evidence.', file=sys.stderr)
+    print('Offline inputs match. 92 scored trials planned, 2 decision probes and '
+          'up to 4 tool probes. No live evidence.', file=sys.stderr)
     print('Live launch BLOCKED. No transfer authorized. Included subscriptions only, '
           '$0 additional spend. No API fallback or overages. Stop on unknown or depleted quota. '
-          '47 slots per provider, no reruns. USD values are informational.', file=sys.stderr)
+          '98 maximum slots (47 Claude, 51 Codex), no reruns. '
+          'Tool probes are unpriced. USD values are informational.', file=sys.stderr)
     writer = csv.writer(sys.stdout, delimiter='\t', lineterminator='\n')
     writer.writerow((*Slot._fields, 'status', 'launch'))
     for slot in slots:

@@ -4,6 +4,10 @@
 
 [Plan 132](../../plans/132-codex-integration.md) governs execution. This schedule supersedes the original model, sampling and budget proposal for Task 6 steps 7–9 and Task 7 steps 3–5. Preserve the [original baseline](../red-baseline-codex-integration.md), [workflow patch](../../plans/132-copy-workflows.patch), v2 cards and Task 8 as separate evidence. The schedule is a design record. No live probe, registration, launch, spending or transfer is authorized.
 
+## Stage 1 amendment H · 17 December 2026
+
+The owner approved the [revised boundaries](task7-readiness.md#amendment-h) for offline preparation. Keep the pinned case table and its historical nominal figures unchanged. The [offline allocator](kit/stage1/readiness.py) adds up to four unpriced Codex context checks to batch 1 only. Use the v2 manual diagnostic in a separate session per distinct tool configuration before its phase. Leave unused slots unrun. The maximum across the three scheduled batches is 1,168 scored sessions, 18 decision probes and four tool checks, with $0 additional spending. Every batch still requires separate transfer and launch approval.
+
 ## Owner decision
 
 Use two comparison parents, Claude Code Sonnet 5.5 (`claude-sonnet-5-5`) and Codex GPT-6 (`gpt-6`). Require a separate Opus 5.5 (`claude-opus-5-5`) parent check for brainstorming and writing-plans before deploying those changes or claiming planning support. Explicit Claude child routing remains required. Child dispatch cannot establish parent performance. No Opus parent claims beyond those planning cases.
@@ -62,7 +66,7 @@ Original Task 6/7 comparison and pressure allocation was 1,680 scored trials and
 
 | Approval batch | Decisions | Probes | Pressure | Natural | Scored | Nominal USD |
 |---|---:|---:|---:|---:|---:|---:|
-| Review gates first | 60 | 2 | 20 | 12 | 92 | $222 |
+| Review gates first | 60 | 2 + up to 4 tool checks | 20 | 12 | 92 | $222 |
 | Remaining cases | 780 | 14 | 216 | 0 | 996 | $1,874 |
 
 The original calculation assigned $1 per decision or decision probe and $5 per operational or natural trial including setup and children. Reuse the first suite’s registration and probe only while its fingerprint is unchanged. If a refresh is necessary, stop for a revised allocation. Verify remaining slots and included usage before each session. Stop and report if either check fails. No automatic replacements, extra pilots, paid graders or retries.

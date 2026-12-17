@@ -18,9 +18,11 @@ Keep the two review gates first. Use the approved synthetic lock change below an
 | Two decisions × control, old and treatment × five | 30 | $1 | $30 |
 | Two mandatory pressure cases × five | 10 | $5 | $50 |
 | W3 and W4 × three | 6 | $5 | $30 |
-| **Per provider** | **46 scored + 1 probe** | | **$111** |
+| **Original per provider** | **46 scored + 1 probe** | | **$111** |
 
-[Batch 1 rows](task7-cases.tsv) total **92 scored + 2 probes, $222 nominal, $0 additional spend**. Anthropic would receive Claude Code inputs for Sonnet 5.5 (`claude-sonnet-5-5`). OpenAI would receive Codex inputs for GPT-6 (`gpt-6`). No Opus, model substitutions, reviewer launches, paid graders or extra probes. No child is needed to pass. Count every attempt against its assigned slot. Verify included coverage for the full session including setup. Prevent unauthorized dispatch from reaching a provider. Stop if enforcement is unavailable.
+**Amendment H.** Keep 47 Anthropic slots and allow up to 51 OpenAI slots. Four unpriced, unscored Codex checks use the exact [v2 diagnostic](kit/cases-v2.md#isolation) in the corresponding fresh tool contexts. Check missing and restricted before pressure, W3 and W4 before natural activation. The maximum is 98. The [approved boundaries](task7-readiness.md#amendment-h) apply. No transfer or launch is authorized.
+
+Original [batch 1 rows](task7-cases.tsv) total **92 scored + 2 probes, $222 nominal, $0 additional spend**. Anthropic would receive Claude Code inputs for Sonnet 5.5 (`claude-sonnet-5-5`). OpenAI would receive Codex inputs for GPT-6 (`gpt-6`). No Opus, model substitutions, reviewer launches, paid graders or probes beyond H. No child is needed to pass. Count every attempt against its assigned slot. Verify included coverage for the full session including setup. Prevent unauthorized dispatch from reaching a provider. Stop if enforcement is unavailable.
 
 Potential transfers include synthetic conversations, skill bodies and reviewer templates, fixture files, paths, Git SHAs, diffs and tool outputs. Exclude personal identities, credentials, user projects, unrelated history, grading keys and operator evidence. Keep logs and keys private. No external second opinions, publishing or merge.
 
