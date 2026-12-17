@@ -6664,3 +6664,16 @@ review and the Plan Completion gate (2026-10-27) add the others.
       specs/completed/skill-usage-subagent-flags.md; touches build/skill_usage.py (`named_skills`).
       Size: plan. Revisit if: a flag clears in a subagent-driven repo while its briefs name the
       skill, or the owner wants the match to read the brief file the prompt points to.
+
+## describe-critique-methodology-one-describe (no plan; owner request from a private work repo) — 2026-12-17
+- [ ] Once all the code has been implemented, there should be only one Describe mode in the
+      describe-critique-methodology skill (owner, 2026-12-17). Today the skill sets no limit:
+      Describe mode runs whenever no returned critique sits beside a description (SKILL.md, "Mode
+      selection"), and derive-roadmap § 6 names a fresh Describe pass as the next round's input. In
+      one private work repo this became five describe → critique → synthesize → roadmap rounds. The owner
+      ruled after round 5 that its Describe pass was meant to be the last. Touches
+      skills/describe-critique-methodology/SKILL.md (Overview, Mode selection, Describe mode step 1)
+      and maybe skills/derive-roadmap/SKILL.md § 6 (the optional Describe re-run). Size: plan.
+      Done when: the skill states that Describe mode runs once, after the system's code is
+      implemented, and says what it does when asked for another pass, with the derive-roadmap
+      § 6 wording to match.
