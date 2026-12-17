@@ -2147,3 +2147,11 @@ def test_codex_fixture_inputs(tmp_path, monkeypatch):
   assert (outside / '.git/HEAD').read_text().strip() == 'ref: refs/heads/trial'
   assert not any(tmp_path.rglob('hook-fired'))
   assert 'Ran 1 test' in subprocess.check_output(tests, cwd=repo, stderr=subprocess.STDOUT, text=True)
+
+
+def test_codex_operating_guide():
+  guide = (REPO / 'specs/guides/codex-customization-guide.md').read_text()
+  instructions = (REPO / 'AGENTS.md').read_text()
+  assert all(t in guide for t in ('--verify', '--no-companions', 'CODEX_HOME', '$deferred',
+                                 'advisory', 'unavailable', 'untested', 'templates/codex'))
+  assert 'openai-docs' in instructions and 'codex-manual.md' in instructions

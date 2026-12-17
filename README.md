@@ -20,7 +20,7 @@ the task, or when you invoke the skill explicitly.
 >   - a short history of what each plan built and where it differed from its design, appended to `specs/history.md`
 >
 >   If your projects do not use that layout, these skills start to build it.
-> - **The review steps can send code to OpenAI.** `executing-plans`, `subagent-driven-development`, and `finishing-a-development-branch` offer a read-only second-opinion review with the Codex CLI (`codex exec review`) when `codex` is on your `PATH`. The review runs only with your approval. The agent asks once per session before the first run, unless the request or the repo's `CLAUDE.md` already approves Codex review for that repository. If you decline, the review continues without Codex. The Codex review is agentic. It sends the branch diff to OpenAI under your Codex login, *and* every repository file and command output that Codex reads during the review. Where code egress is governed, decline the run, or keep `codex` off that machine.
+> - **The review steps can send code to OpenAI.** `executing-plans`, `subagent-driven-development`, and `finishing-a-development-branch` offer a read-only second-opinion review with the Codex CLI (`codex exec review`) when `codex` is on your `PATH`. Codex skips this same-family second opinion. Elsewhere the review runs only with your approval. The agent asks once per session before the first run, unless the request or the repo's `CLAUDE.md` already approves Codex review for that repository. If you decline, the review continues without Codex. The Codex review is agentic. It sends the branch diff to OpenAI under your Codex login, *and* every repository file and command output that Codex reads during the review. Where code egress is governed, decline the run, or keep `codex` off that machine.
 > - **The data and modeling skills assume my stack.** That stack is Polars (not pandas), NumPyro + JAX (not PyMC), Python 3.13, and Altair, matplotlib, and plotly for charts. Three skills are specific to US federal statistics. `bls-data-context` covers the BLS (Bureau of Labor Statistics) employment programs. `classification-codes` covers the NAICS, SOC, and Census occupation and industry codes. `geographic-codes` covers FIPS and CBSA geography. `validate-data` is tuned to the BLS side.
 
 ## Layout
@@ -44,9 +44,9 @@ agent-skills/
 
 The canonical skill bodies are portable. The runtimes use different file formats and tool names,
 so `build/sync_runtime_assets.py` generates the Codex and Antigravity agent files from
-[`agents/`](agents/). It also turns each command in [`commands/`](commands/) into an Antigravity
-skill, because a skill is `agy`'s slash command. The
-hooks and rules stay specific to Claude Code. See [Installation](#installation) and the
+[`agents/`](agents/). It converts [commands](commands/) to skills for both runtimes.
+Claude hooks and rules stay with Claude. Optional [Codex examples](templates/codex/)
+require manual setup. See [Installation](#installation) and the
 compatibility notes below.
 
 ## Skills
@@ -112,9 +112,9 @@ Beyond that cleanup, I rewired the planning and execution skills around the spec
 | [`test-driven-development`](skills/test-driven-development/) | Write tests before implementation for any feature or bugfix. |
 | [`systematic-debugging`](skills/systematic-debugging/) | Diagnose bugs and test failures methodically before you propose fixes. |
 | [`verification-before-completion`](skills/verification-before-completion/) | Run the verification and check its output before you claim that work is done. |
-| [`requesting-code-review`](skills/requesting-code-review/) | Get work reviewed when you complete a feature or before you merge. It also carries the recipe for the Codex CLI second-opinion review (`codex-review.md`). The plan executors run that review beside `code-reviewer`, and branch finishing runs it before a merge or a PR. It runs only with your approval, and a decline skips it. Where the `codex` CLI is absent, the review is skipped with a notice. |
+| [`requesting-code-review`](skills/requesting-code-review/) | Get work reviewed when you complete a feature or before you merge. It also carries the recipe for the Codex CLI second-opinion review (`codex-review.md`). Outside Codex the plan executors run that review beside `code-reviewer`, and branch finishing runs it before a merge or a PR. It runs only with your approval, and a decline skips it. Where the `codex` CLI is absent, the review is skipped with a notice. |
 | [`receiving-code-review`](skills/receiving-code-review/) | Handle review feedback with rigor instead of blind agreement. |
-| [`finishing-a-development-branch`](skills/finishing-a-development-branch/) | Decide how to integrate completed work: merge, PR, or cleanup. Before a merge or a PR, it runs the Codex second-opinion review, unless you decline it. |
+| [`finishing-a-development-branch`](skills/finishing-a-development-branch/) | Decide how to integrate completed work: merge, PR, or cleanup. Outside Codex it offers the Codex second-opinion review before a merge or a PR. |
 | [`using-git-worktrees`](skills/using-git-worktrees/) | Create an isolated workspace for feature work. |
 | [`writing-skills`](skills/writing-skills/) | Create, edit, and verify agent skills. |
 
@@ -123,7 +123,8 @@ Beyond that cleanup, I rewired the planning and execution skills around the spec
 The canonical subagent definitions live in [`agents/`](agents/). Claude Code loads these files
 directly. The generated Codex TOML and Antigravity Markdown adapters live under
 [`runtimes/`](runtimes/). The adapters keep the same system-prompt body and map `agy`'s tool
-names. They inherit the active runtime model instead of carrying Claude model names. In `agy`
+names. They omit Claude pins. Codex uses explicit spawn settings, configured agent
+defaults and then parent fallback. In `agy`
 they install to `~/.gemini/config/agents/`. There the main agent can dispatch them, and
 `agy --agent <name>` starts a session with one. `agy` 1.5.7 does not dispatch an agent from
 `~/.gemini/agents/`, the folder Gemini CLI used.
@@ -134,9 +135,15 @@ Five agents are read-only: `code-reviewer`, `task-reviewer`, `security-auditor`,
 - **Claude Code:** their `tools:` lists hold no `Write` or `Edit`. The read-only agent guard, once
   you install it (see [Hooks](#hooks)), denies Bash commands that change files or git state. The
   guard is a guardrail against drift from the contract, not a sandbox.
-- **Codex:** only the contract in each agent's instructions keeps it from editing. A subagent inherits the parent session's sandbox and approval settings. The Codex docs say that a custom agent file cannot override them, so the adapters set no `sandbox_mode` (docs read on 2026-11-12, not probed). No documented agent-file key makes one agent read-only. To enforce read-only, start the parent session with `codex --sandbox read-only`. That mode also blocks uv's cache (`~/.cache/uv`), so `test-runner` cannot run the documented suites under it. A probe with `codex sandbox` on 2026-11-01 showed that the workspace-write mode blocks that cache too. In those modes `test-runner` can run only commands that write no cache, unless you start Codex with a wider mode.
+- **Codex** inherits the parent sandbox and approval settings. In a writable session,
+  no-edit instructions are advisory. If enforcement is required, use a separately
+  restricted parent or report the review blocked. Report uv cache denial as unavailable
+  setup and leave the sandbox intact.
 - **Antigravity CLI:** each adapter lists `run_command` with no restriction. `agy`'s permission
   rules apply to it as to any other command.
+
+Model pins, tool lists and the Explore override below describe Claude Code only.
+Codex uses `explore` alongside `explorer`.
 
 | Agent | Description |
 |-------|-------------|
@@ -336,7 +343,9 @@ runtime's supported agents and commands:
 
 ```bash
 cd ~/agent-skills
+python3 install.py codex --dry-run
 python3 install.py codex
+python3 install.py codex --verify
 python3 install.py gemini   # Antigravity CLI (agy)
 python3 install.py claude
 # or: python3 install.py all
@@ -426,6 +435,21 @@ For Claude Code, use `~/.claude/skills/` instead. To scope a skill to one projec
 mkdir -p .agents/skills
 ln -s ~/agent-skills/skills/bayesian-workflow .agents/skills/bayesian-workflow
 ```
+
+### Codex release limits · 17 December 2026
+
+Repeat selection, companion and copy options with `--verify`. It checks expected
+destinations, while `--check` only finds dangling Codex links into this checkout.
+Start a fresh session and test explicit selection and role dispatch using the
+[operating guide](specs/guides/codex-customization-guide.md). Check the agent
+root if you use a custom `CODEX_HOME`.
+
+Offline checks cover file consistency, manual invocation policy and synthetic
+hook events. Live discovery, role behavior and enforcement remain untested.
+The [comparison](specs/baseline/red-baseline-codex-integration.md) skipped all
+364 client trials. Shared workflow edits remain withheld. Expect Claude aliases
+and slash handoffs in shared text. Use `$deferred` for backlog triage and skip
+the same-family second opinion in Codex. Installation grants no PR authority.
 
 ### Verify
 
