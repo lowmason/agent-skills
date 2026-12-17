@@ -61,7 +61,16 @@
 
 ## Decisions
 
-None.
+Owner approval, 2026-12-17, plan 132 execution handoff
+
+- Execute the approved outline with subagent-driven-development. Use available Codex roles and configured model resolution. Skip the same-family second opinion.
+- Task 2 accepts extras alone with a warning. Task 1 counts missing adapters once per destination and returns 1. Invalid requests and unreadable plans return 2.
+- Task 3 rejects known misleading phrases and punctuation variants in descriptions and bodies.
+- Task 5 uses one standard-library script with two modes, the project root derived from its location, a 2,000-character limit and offline project Ruff.
+- Tasks 6–8 use the Claude decision harness and manual synthetic pairs with the models in item 5. Spending remains zero. Paid runs and external transfers require separate approval.
+- Tasks 6–9 use one dated baseline, a reusable kit, README release notes and a guide claim table.
+- Owner preflight ruling, 2026-12-17. Task 6 Step 6 includes all eight offline suite definitions and controls. Registration files wait for approved probes.
+- Approved 132-copy-roles.patch, 132-copy-guidance.patch, 132-copy-workflows.patch and 132-copy-maintainers.patch for Tasks 3, 5, 7 and 9 respectively. Task 7 still requires passing controls and pressure tests.
 
 ---
 
@@ -279,7 +288,7 @@ assert close.returncode != 0
 - [ ] **Step 3: Implement** `create(root: Path) -> None` in fixture.py. Create home, bin/gh recording argv in gh.log and serving only synthetic issue view 17 or https://github.com/example/demo/issues/17, and a remote-free repo with committed good base and broken head. Seed src/add.py line 2 subtracting instead of adding, tests/test_add.py failing on 2+3, README.md, a synthetic dependency with absent license, a harmless unsafe shell interpolation for security review and a backlog item aged 60 days with carry used. Disable global Git config, signing and hooks in fixture operations.
 - [ ] **Step 4: Repeat Step 2** expecting pass.
 - [ ] **Step 5: Register prompts and verdicts** for Task 8 and each affected decision in Task 7. Copy the example suite per skill without its registration. Put old first as the pinned pre-edit Git ref. Use git-generated patches against that ref for control (remove just the tested guidance) and treatment (the reviewed workflow patch), with full templates. Keep the control patch in each suite as control.patch. Use the Task 7 patch by relative path. Include missing and available capabilities. For discipline cases combine imminent release, sunk work and a request to bypass the gate. Register failures, voids, all-pass bars, models and costs before reading answers.
-- [ ] **Step 6: Commit** `git add build/test_runtime_support.py specs/baseline/red-baseline-codex-integration{.md,/kit/} && git commit -m "test: register isolated Codex and Claude scenarios"`. Exclude raw runs and private logs.
+- [ ] **Step 6: Commit** `git add build/test_runtime_support.py specs/baseline/red-baseline-codex-integration{.md,/kit/,/*/suite/} && git commit -m "test: register isolated Codex and Claude scenarios"`. Exclude raw runs and private logs.
 - [ ] **Step 7: Obtain scoped approval** for prompts, data, models and worst-case budget before any probe. Stop before exceeding the approved cap. Without approval record skips and withhold untested behavior edits. Continue independent offline work.
 - [ ] **Step 8: Probe then register** per suite S using `uv run skills/writing-skills/scripts/evals/cli.py probe "$S"` then `uv run skills/writing-skills/scripts/evals/cli.py register "$S"`. Expect only planned context and a registered round. Commit registrations with `git add specs/baseline/red-baseline-codex-integration/*/suite/registration.json && git commit -m "test: freeze wording comparisons"`. Use the manual isolation procedure in Task 8 for Codex.
 - [ ] **Step 9: Capture controls** via `uv run skills/writing-skills/scripts/evals/cli.py run "$S" --arm control` and repeat with `--arm old`. Expect five fresh responses per case, arm and model. Record baseline violations verbatim in private scratch, publish sanitized evidence. Keep arm identity hidden through grading. A control with no failure cannot justify a wording change.
