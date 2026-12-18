@@ -1,6 +1,6 @@
 # Document rewrite safety under offline checks
 
-Plan 134 · 2026-12-17 · Candidate `a1395e6e1045b4f17e58e60d015ce7c19af699b3` against `bfa962f`
+Plan 134 · 2026-12-17 · Initial candidate `a1395e6e1045b4f17e58e60d015ce7c19af699b3` against `bfa962f`
 
 The helper selected `docs/guide.ste.md` for the tracked link to an edited
 `docs/manual.md`. The fixture retained the author's edits. **Agent behavior
@@ -65,6 +65,22 @@ mutations at `745194b` and 13/13 CLI and verification mutations at `15d5240`.
 None survived or were invalid. Reverting Tasks 1 and 2 separately prevented
 test collection because imports were missing. Reverting Task 3 produced 18
 failures and 19 errors. These checks measure sensitivity to selected faults.
+
+## Final review and amendment F
+
+The final offline candidate is `e5daf7c4cfc4534e683bd9fe1b0fcac15aef40b5`.
+The helper now includes the physical working directory in the protected
+path check. Four new direct and linked cases under agent and command
+directories failed before the fix. All four detected its removal on
+revert and in the additional mutation check. The same two suites above
+passed 143 skill tests and 350 runtime tests with zero skips.
+
+All four Bash examples passed argument capture with shell metacharacters
+in a literal filename. Unset and empty required values stopped execution.
+These were local command substitutes. The three approved patches replayed
+in order against the base and reproduced both instruction files exactly.
+All nine temporary installation comparisons and Codex verification passed
+again. The offline and behavioral limits above still apply.
 
 ## R5 release gate
 
