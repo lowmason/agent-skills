@@ -1380,6 +1380,20 @@ Differences from the design:
 - Ruling (Task 3): a session is prompt-named only when every load of the skill was a named subagent load, as spec lines 88 and 99 say. The plan's text said "at least one named event" — a session mixing a named and an unreadable load would have shown in the wrong column.
 - Deferred: 1 item. Source: specs/deferred_items.md, § 131-skill-usage-subagent-flags.
 
+## 134-document-rewrite-safety — 2026-12-17
+Plan: specs/plans/completed/134-document-rewrite-safety.md · Spec: specs/completed/document-rewrite-safety.md (retired)
+
+The offline candidate at `e5daf7c` selects a destination, rechecks it before
+editing and verifies the original after a copy. [Offline findings](findings/document-rewrite-safety.md)
+record 143 skill and 350 runtime passes. Deployment and behavioral qualification
+remain outside this delivery. The earlier obligations remain open.
+
+Differences from the design:
+- Deviation (Task 1): The orphan-file check required applying the approved wording in Task 1. Source: plan, Task 1.
+- Decision D10 (spec amendment): Owner-approved E uses uv run for the helper, with Python 3.11+, Git and POSIX support. Source: plan, Task 3 and Decisions.
+- Deviation (Task 4): Replayed the earlier patches and recorded integration evidence. Source: plan, Task 4.
+- Final review: D11 added literal argument handling under amendment F. R1 now checks protected working directories before reading. Source: plan, Decisions and final review findings.
+
 ## 132-codex-integration — 2026-12-17
 Plan: specs/plans/completed/132-codex-integration.md · Spec: specs/completed/codex-integration.md (retired)
 
@@ -1404,17 +1418,3 @@ checkouts and kept the branches at `017445d`, `afcf51a`, `4d25986`, `d9eea21` an
 [Plan 132](plans/completed/132-codex-integration.md#decisions) remains complete.
 [Amendment K](baseline/red-baseline-codex-integration/task7-readiness.md#amendment-k)
 and the conditional watch remain in force. No evaluation or workflow change was authorized.
-
-## 134-document-rewrite-safety — 2026-12-17
-Plan: specs/plans/completed/134-document-rewrite-safety.md · Spec: specs/completed/document-rewrite-safety.md (retired)
-
-The offline candidate at `e5daf7c` selects a destination, rechecks it before
-editing and verifies the original after a copy. [Offline findings](findings/document-rewrite-safety.md)
-record 143 skill and 350 runtime passes. Deployment and behavioral qualification
-remain outside this delivery. The earlier obligations remain open.
-
-Differences from the design:
-- Deviation (Task 1): The orphan-file check required applying the approved wording in Task 1. Source: plan, Task 1.
-- Decision D10 (spec amendment): Owner-approved E uses uv run for the helper, with Python 3.11+, Git and POSIX support. Source: plan, Task 3 and Decisions.
-- Deviation (Task 4): Replayed the earlier patches and recorded integration evidence. Source: plan, Task 4.
-- Final review: D11 added literal argument handling under amendment F. R1 now checks protected working directories before reading. Source: plan, Decisions and final review findings.
