@@ -173,6 +173,8 @@ def tally(s: suite.Suite, sheet_dir: Path, alt: tuple[str, Path, Path] | None = 
 
 
 def _checked_stamp(result: dict) -> dict:
+    if not isinstance(result, dict):
+        raise ReportError('invalid result: expected an object')
     stamp = result.get('stamp', {})
     if not isinstance(stamp, dict):
         raise ReportError('invalid stamp: expected an object')
@@ -190,9 +192,22 @@ def load_results(path: Path) -> dict:
     return result
 
 
+def _rep_cell(rep: dict) -> tuple[str, str, str]:
+    if not isinstance(rep, dict):
+        raise ReportError('invalid rep record: expected an object')
+    for field in ('case', 'arm', 'model'):
+        if not isinstance(rep.get(field), str):
+            raise ReportError(f'invalid repetition field {field}: expected text')
+    if type(rep.get('rep')) is not int or rep['rep'] < 1:
+        raise ReportError('invalid repetition field rep: expected a positive integer')
+    return rep['case'], rep['arm'], rep['model']
+
+
 def _validate_inputs(results: list[dict], s: suite.Suite) -> list[str]:
     """Check all available identities before pooling reps across the selected runs."""
     inventory = {(case.id, arm.name, model) for case in s.cases for arm in s.arms for model in s.models}
+    if len(inventory) != len(s.cases) * len(s.arms) * len(s.models):
+        raise ReportError('duplicate planned cell: case IDs, arm names and model names must be unique')
     expected_hash = suite.suite_hash(s.dir)
     rounds, run_ids = set(), set()
     incomplete = False
@@ -213,9 +228,11 @@ def _validate_inputs(results: list[dict], s: suite.Suite) -> list[str]:
             run_ids.add(run_id)
         if not run_id or any(stamp.get(key) is None for key in ('suite', 'suite_hash', 'round')):
             incomplete = True
+        if not isinstance(result.get('reps'), list):
+            raise ReportError('invalid reps: expected a list')
         seen = set()
         for rep in result['reps']:
-            cell = rep['case'], rep['arm'], rep['model']
+            cell = _rep_cell(rep)
             if cell not in inventory:
                 raise ReportError(f'cell outside suite: {cell!r}')
             key = cell, rep['rep']

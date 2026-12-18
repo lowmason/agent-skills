@@ -674,3 +674,66 @@ def test_malformed_identity(tmp_path, capsys, stamp, reason, route):
         out, err = capsys.readouterr()
         assert not out and len(err.splitlines()) == 1 and reason in err
         assert _snapshot(tmp_path) == before
+
+
+def _expect_report_refusal(s, data, route, reason, capsys):
+    if route == 'direct':
+        with pytest.raises(report.ReportError, match=reason):
+            report.report([data], s)
+    else:
+        root = s.dir.parent / 'round1' / 'run7'
+        root.mkdir(parents=True)
+        (root / 'results.json').write_text(json.dumps(data))
+        before = _snapshot(s.dir.parent)
+        assert cli.main(['report', str(s.dir), '--run', str(root)]) == 2
+        out, err = capsys.readouterr()
+        assert not out and len(err.splitlines()) == 1 and reason in err
+        assert _snapshot(s.dir.parent) == before
+
+
+@pytest.mark.parametrize('route', ['direct', 'cli'])
+@pytest.mark.parametrize('dimension', ['case', 'arm', 'model'])
+def test_duplicate_inventory(tmp_path, capsys, dimension, route):
+    folder = build_suite(tmp_path)
+    path = folder / 'suite.toml'
+    text = path.read_text()
+    if dimension == 'case':
+        text += text[text.index('[[case]]'):text.index('[aids]')]
+    elif dimension == 'arm':
+        text = text.replace('treatment', 'control')
+    else:
+        text = text.replace(SONNET, OPUS)
+    path.write_text(text)
+    data = _result({('control', OPUS): 'PPPPP'})
+    _expect_report_refusal(suite.load(folder), data, route, 'duplicate planned cell', capsys)
+
+
+@pytest.mark.parametrize('route', ['direct', 'cli'])
+@pytest.mark.parametrize('data, reason', [
+    ([], 'invalid result'),
+    ({}, 'invalid reps'),
+    ({'reps': {}}, 'invalid reps'),
+    ({'reps': [None]}, 'invalid rep record'),
+])
+def test_invalid_result_structure(tmp_path, capsys, route, data, reason):
+    _expect_report_refusal(suite.load(build_suite(tmp_path)), data, route, reason, capsys)
+
+
+@pytest.mark.parametrize('route', ['direct', 'cli'])
+@pytest.mark.parametrize('field', ['case', 'arm', 'model', 'rep'])
+@pytest.mark.parametrize('problem', ['missing', 'list'])
+def test_invalid_rep_identity(tmp_path, capsys, route, field, problem):
+    data = _result({('control', OPUS): 'PP'})
+    rep = data['reps'][1]
+    if problem == 'missing':
+        del rep[field]
+    else:
+        rep[field] = [rep[field]]
+    _expect_report_refusal(suite.load(build_suite(tmp_path)), data, route, f'invalid repetition field {field}', capsys)
+
+
+@pytest.mark.parametrize('number', [True, 0, -1, 1.5, '1'])
+def test_invalid_rep_number(tmp_path, capsys, number):
+    data = _result({('control', OPUS): 'P'})
+    data['reps'][0]['rep'] = number
+    _expect_report_refusal(suite.load(build_suite(tmp_path)), data, 'direct', 'invalid repetition field rep', capsys)
