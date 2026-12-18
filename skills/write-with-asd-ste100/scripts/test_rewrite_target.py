@@ -388,3 +388,17 @@ def test_git_unexpected_output(repo, command, monkeypatch):
 def test_git_missing_commit_on_link(tracked_link):
     Path('.git/refs/heads/fixture').write_text('f' * 40 + '\n')
     assert select('docs/guide.md')['decision'] == 'STOP'
+
+
+def test_git_ancestor_access_denied(repo, monkeypatch):
+    lstat = Path.lstat
+    marker = Path.cwd() / '.git'
+
+    def deny_marker(path):
+        if path == marker:
+            raise PermissionError
+        return lstat(path)
+
+    monkeypatch.setattr(Path, 'lstat', deny_marker)
+    result = select('docs/manual.md')
+    assert (result['decision'], result['destination']) == ('STOP', None)
