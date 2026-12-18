@@ -172,8 +172,22 @@ def tally(s: suite.Suite, sheet_dir: Path, alt: tuple[str, Path, Path] | None = 
     return summary
 
 
+def _checked_stamp(result: dict) -> dict:
+    stamp = result.get('stamp', {})
+    if not isinstance(stamp, dict):
+        raise ReportError('invalid stamp: expected an object')
+    for key, label in (('suite', 'suite name'), ('suite_hash', 'suite hash'), ('run_id', 'run ID')):
+        if stamp.get(key) is not None and not isinstance(stamp[key], str):
+            raise ReportError(f'invalid {label}: expected text')
+    if stamp.get('round') is not None and type(stamp['round']) is not int:
+        raise ReportError('invalid round: expected an integer')
+    return stamp
+
+
 def load_results(path: Path) -> dict:
-    return _load_json(path, RESULTS_FILE)
+    result = _load_json(path, RESULTS_FILE)
+    _checked_stamp(result)  # The CLI reads the round before it calls report().
+    return result
 
 
 def _validate_inputs(results: list[dict], s: suite.Suite) -> list[str]:
@@ -183,7 +197,7 @@ def _validate_inputs(results: list[dict], s: suite.Suite) -> list[str]:
     rounds, run_ids = set(), set()
     incomplete = False
     for result in results:
-        stamp = result.get('stamp', {})
+        stamp = _checked_stamp(result)
         if stamp.get('suite') is not None and stamp['suite'] != s.name:
             raise ReportError('run suite name differs from the loaded suite')
         if stamp.get('suite_hash') is not None and stamp['suite_hash'] != expected_hash:

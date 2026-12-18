@@ -647,3 +647,30 @@ def test_unstamped_identical_runs(tmp_path):
     table = report.report([data, deepcopy(data)], s)
     assert table.count('identity incomplete') == 1
     assert '2/2 PP' in table
+
+
+@pytest.mark.parametrize('stamp, reason', [
+    (None, 'invalid stamp'),
+    ([], 'invalid stamp'),
+    ({'run_id': ['run7']}, 'invalid run ID'),
+    ({'run_id': 7}, 'invalid run ID'),
+    ({'round': {}}, 'invalid round'),
+    ({'round': True}, 'invalid round'),
+    ({'suite': ['demo']}, 'invalid suite name'),
+    ({'suite_hash': 12}, 'invalid suite hash'),
+])
+@pytest.mark.parametrize('route', ['direct', 'cli'])
+def test_malformed_identity(tmp_path, capsys, stamp, reason, route):
+    s, root = make_run(tmp_path, reps=1)
+    data = _results(root)
+    data['stamp'] = stamp
+    if route == 'direct':
+        with pytest.raises(report.ReportError, match=reason):
+            report.report([data], s)
+    else:
+        (root / 'results.json').write_text(json.dumps(data))
+        before = _snapshot(tmp_path)
+        assert cli.main(['report', str(s.dir), '--run', str(root)]) == 2
+        out, err = capsys.readouterr()
+        assert not out and len(err.splitlines()) == 1 and reason in err
+        assert _snapshot(tmp_path) == before
