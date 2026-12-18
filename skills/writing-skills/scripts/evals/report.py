@@ -225,20 +225,21 @@ def _bar_text(case: suite.Case) -> str:
     return f'{bar.passes} of {bar.of}' + (' non-regression' if bar.non_regression else '')
 
 
-def _meets(case: suite.Case, passes: int, n: int) -> bool:
-    return n == case.bar.of and passes >= case.bar.passes
-
-
-def _verdict(case: suite.Case, arm_is_control: bool, passes: int, n: int, control_passes: int, control_n: int) -> str:
-    if case.bar.non_regression and arm_is_control:
-        return RECORDED_ONLY
-    if n != case.bar.of:
+def _verdict(case: suite.Case, arm_is_control: bool, cell: Counts, control: Counts) -> str:
+    if cell.valid == 0:
+        return 'unavailable'
+    if cell.excess:
+        return 'excess'
+    if not cell.complete:
         return INCOMPLETE
-    if case.bar.non_regression and control_n != case.bar.of:
-        return INCOMPLETE
-    if case.bar.non_regression and control_passes < case.bar.passes:
-        return DOES_NOT_BIND
-    return MET if passes >= case.bar.passes else MISSED
+    if case.bar.non_regression:
+        if arm_is_control:
+            return RECORDED_ONLY
+        if not control.complete:
+            return INCOMPLETE
+        if control.passed < case.bar.passes:
+            return DOES_NOT_BIND
+    return MET if cell.passed >= case.bar.passes else MISSED
 
 
 def report(results: list[dict], s: suite.Suite) -> str:
@@ -258,7 +259,7 @@ def report(results: list[dict], s: suite.Suite) -> str:
                 passes, n = cell.passed, cell.valid
                 pattern = _pattern([r['verdict'] for r in reps if not r.get('void') and r.get('verdict') in (P, F)])
                 is_control = arm.name == control
-                verdict = _verdict(case, is_control, passes, n, c_pass, c_n)
+                verdict = _verdict(case, is_control, cell, counts[control])
                 interval = '[{:.2f}, {:.2f}]'.format(*wilson(passes, n)) if n else '-'
                 cost = sum(r.get('cost_usd') or 0 for r in reps)
                 complete = 'yes' if cell.complete else 'no'
@@ -271,7 +272,7 @@ def report(results: list[dict], s: suite.Suite) -> str:
                 if not is_control and n and c_n:
                     fisher.append(f'Fisher one-sided, {arm.name} above {control}, {case.id} {model}: '
                                   f'p={fisher_one_sided(passes, n, c_pass, c_n):.3f}')
-                if is_control and not case.bar.non_regression and _meets(case, passes, n):
+                if is_control and not case.bar.non_regression and cell.complete and cell.failed == 0:
                     flags.append(f'{case.id} {model}: control shows no failure: nothing to fix.')
     lines = [COLUMNS, RULER, *rows, '', 'Observed = 0 means no supplied observations.', '']
     lines += fisher + ([''] if fisher else [])

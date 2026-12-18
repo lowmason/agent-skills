@@ -382,3 +382,69 @@ def test_void_without_verdict_counts_toward_cost_and_observations(tmp_path):
     assert row[3] == '4/4 PPPP'
     assert row[7:9] == ['$2.25', '1']
     assert row[9:] == ['5', '5', '4', '4', '0', '0', '1', '0', 'no']
+
+
+def _opus_row(table, arm='control'):
+    return next(r for r in _rows(table) if r[1:3] == [arm, OPUS])
+
+
+def test_control_failures(tmp_path):
+    s = _suite_with_bar(tmp_path, False)
+    four_table = report.report([_result({('control', OPUS): 'PPPPF'})], s)
+    five_table = report.report([_result({('control', OPUS): 'PPPPP'})], s)
+    three_table = report.report([_result({('control', OPUS): 'PPPFF'})], s)
+    four = _opus_row(four_table)
+    three = _opus_row(three_table)
+    assert four[5] == 'met' and four[13] == '1'
+    assert 'control shows no failure' not in four_table
+    assert 'control shows no failure' in five_table
+    assert three[5] == 'missed' and three[13] == '2'
+
+
+def test_insufficient_evidence(tmp_path):
+    s = _suite_with_bar(tmp_path, False)
+    void = _result({('control', OPUS): [None] * 5})
+    for rep in void['reps']:
+        rep['void'] = ['LEAK']
+    absent = _opus_row(report.report([_result({})], s))
+    all_void = _opus_row(report.report([void], s))
+    pending = _opus_row(report.report([_result({('control', OPUS): ['P'] * 5 + [None]})], s))
+    one = _opus_row(report.report([_result({('control', OPUS): 'P'})], s))
+    six = _opus_row(report.report([_result({('control', OPUS): 'PPPPPP'})], s))
+    assert absent[5] == all_void[5] == 'unavailable'
+    assert pending[5] == one[5] == 'incomplete'
+    assert six[5] == 'excess'
+
+
+def test_non_regression_coverage(tmp_path):
+    s = _suite_with_bar(tmp_path, True)
+    table = report.report([_result({('control', OPUS): 'PPPP', ('treatment', OPUS): 'PPPPP'})], s)
+    control = _opus_row(table)
+    treatment = _opus_row(table, 'treatment')
+    assert control[5] == treatment[5] == 'incomplete'
+
+
+def test_pending_control_cannot_warn_or_bind(tmp_path):
+    data = _result({('control', OPUS): ['P'] * 5 + [None], ('treatment', OPUS): 'PPPPP'})
+    ordinary = report.report([data], _suite_with_bar(tmp_path / 'ordinary', False))
+    assert 'control shows no failure' not in ordinary
+    assert _opus_row(ordinary, 'treatment')[5] == 'met'
+    comparison = report.report([data], _suite_with_bar(tmp_path / 'comparison', True))
+    assert _opus_row(comparison)[5] == _opus_row(comparison, 'treatment')[5] == 'incomplete'
+
+
+def test_non_regression_evidence_precedence(tmp_path):
+    s = _suite_with_bar(tmp_path, True)
+    for pattern, expected in [([None], 'unavailable'), ('P', 'incomplete'), ('PPPPPP', 'excess')]:
+        data = _result({('control', OPUS): pattern, ('treatment', OPUS): 'PPPPP',
+                        ('control', SONNET): 'PPPFF', ('treatment', SONNET): pattern})
+        rows = {(r[1], r[2]): r for r in _rows(report.report([data], s))}
+        assert rows['control', OPUS][5] == rows['treatment', SONNET][5] == expected
+        assert rows['treatment', OPUS][5] == 'incomplete'
+
+
+def test_non_regression_control_at_threshold_binds(tmp_path):
+    s = _suite_with_bar(tmp_path, True)
+    table = report.report([_result({('control', OPUS): 'PPPPF', ('treatment', OPUS): 'PPPFF'})], s)
+    assert _opus_row(table)[5] == 'recorded only'
+    assert _opus_row(table, 'treatment')[5] == 'missed'
