@@ -369,13 +369,15 @@ def test_git_isolation(repo, monkeypatch):
     assert select('a.md')['decision'] == 'IN_PLACE'
 
 
-@pytest.mark.parametrize('command', ['ls-files', 'ls-tree', 'cat-file'])
+@pytest.mark.parametrize('command', ['ls-files', 'ls-tree', 'cat-file', 'bad-stage'])
 def test_git_unexpected_output(repo, command, monkeypatch):
     run = subprocess.run
 
     def corrupt(args, **kwargs):
         result = run(args, **kwargs)
-        if command in args:
+        if command == 'bad-stage' and 'ls-files' in args:
+            result.stdout = result.stdout.replace(b' 0\t', b' 2\t')
+        elif command in args:
             result.stdout *= 2
         return result
 
