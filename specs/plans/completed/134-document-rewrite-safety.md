@@ -1,5 +1,7 @@
 # Document Rewrite Safety Implementation Plan
 
+**Status: COMPLETE (2026-12-17)** — executed via subagent-driven-development; nothing deferred
+
 > **For agentic workers:** REQUIRED SUB-SKILL: implement this plan task-by-task via subagent-driven-development (the default) — or executing-plans when your human partner chose inline execution at the handoff. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Preserve the author's uncommitted work when an agent rewrites a document.
@@ -8,7 +10,7 @@
 
 **Tech Stack:** Python 3.13 for development, standard library, local Git and pytest.
 
-**Spec:** [specs/document-rewrite-safety.md](../document-rewrite-safety.md)
+**Spec:** [specs/document-rewrite-safety.md](../../completed/document-rewrite-safety.md)
 
 Approved for isolated offline execution with local commits · 2026-12-17 · Base bfa962f. No deployment, merge or push.
 
@@ -57,7 +59,7 @@ Approved for isolated offline execution with local commits · 2026-12-17 · Base
 
 - **D11** (owner, final review, 2026-12-17): Approved amendment F. Pass literal values as separate arguments or through the environment with required nonempty Bash expansions. Retain the two earlier patches. The final review also found that R1 protection needs to include the physical working directory. Applied in: Tasks 1, 4 and 5.
 
-- **D10** (owner, execution, 2026-12-17): Approved E. Invoke the helper with uv run, declare Python 3.11+ and an empty dependency list, and state uv, Git and POSIX requirements. Leave the vendored linter unchanged. The orphan-file check required applying the first approved patch in Task 1. The portability check requires the second in Task 3. Applied in: Tasks 1, 3 and 4.
+- **D10** (owner, execution, 2026-12-17): Approved E. Invoke the helper with uv run, declare Python 3.11+ and an empty dependency list, and state uv, Git and POSIX requirements. Leave the vendored linter unchanged. The orphan-file check required applying the first approved patch in Task 1. The portability check requires the second in Task 3. Applied in: Task 1, Task 3 (spec amendment), Task 4.
 
 - **D9** (owner, plan review, 2026-12-17): Approved the spec, plan, defaults A–D in order above, exact copy patch and isolated offline execution with local commits including disposable fixtures. Applied in: Global Constraints and Tasks 1–5.
 
@@ -87,7 +89,7 @@ Run each command from the repository root unless grouped. Each test example defi
 - Consumes: R1–R2 and the precedence defaults.
 - Produces: `inspect_source(path: str) -> Source`, `copy_path(path: str) -> str` and `Unsafe(ValueError)`. Source holds the inspected facts required by R3. Only the copy branch checks sibling occupancy.
 
-- [ ] **Step 1: Write filesystem tests.** Use tmp_path as the working directory. Build docs/manual.md with a local edit and docs/guide.md pointing to manual.md. Include a hard link. Test direct and linked paths from inside protected directories before any content read. Parametrize suffixes, bad sources and every occupied sibling kind in R2.
+- [x] **Step 1: Write filesystem tests.** Use tmp_path as the working directory. Build docs/manual.md with a local edit and docs/guide.md pointing to manual.md. Include a hard link. Test direct and linked paths from inside protected directories before any content read. Parametrize suffixes, bad sources and every occupied sibling kind in R2.
 
 ```python
 def test_link(manual_link):
@@ -107,10 +109,12 @@ def test_unsafe(bad_source):
         inspect_source(bad_source)
 ```
 
-- [ ] **Step 2: Run the suite.** Expect collection failure on the missing helper.
-- [ ] **Step 3: Implement the interfaces.** Inspect components with lstat, use no-follow opens and compare descriptor and entry identities. Reject protected paths before content access. Include a test double for unreadable paths, special files, parent links, escapes, chains and protected aliases. Never open a FIFO for reading.
-- [ ] **Step 4: Run the suite.** Expect all path tests and existing linter tests to pass.
-- [ ] **Step 5: Review the two files.** Suggested authorized commit subject: feat(ste): classify document paths and guard sibling names.
+- [x] **Step 2: Run the suite.** Expect collection failure on the missing helper.
+- [x] **Step 3: Implement the interfaces.** Inspect components with lstat, use no-follow opens and compare descriptor and entry identities. Reject protected paths before content access. Include a test double for unreadable paths, special files, parent links, escapes, chains and protected aliases. Never open a FIFO for reading.
+- [x] **Step 4: Run the suite.** Expect all path tests and existing linter tests to pass.
+- [x] **Step 5: Review the two files.** Suggested authorized commit subject: feat(ste): classify document paths and guard sibling names.
+
+> Deviation: The orphan-file check required applying the approved wording in Task 1.
 
 ### Task 2: Make Git decisions without changing the repository
 
@@ -122,7 +126,7 @@ def test_unsafe(bad_source):
 - Consumes: Task 1 Source, Unsafe and copy_path.
 - Produces: `select(path: str) -> dict` with the R3 decision fields. Task 3 adds fingerprints and CLI handling.
 
-- [ ] **Step 1: Add Git fixtures and assertions.** Rebuild the Plan 114 tracked link and dirty target from scratch. Parametrize every R2 Git state including missing Git, corrupt metadata, conflicts, altered mode, hidden index flags, clean normalized content, unborn HEAD, hard links and no repository. Pair literal names with a clean decoy. Use traps to detect filter or monitor execution.
+- [x] **Step 1: Add Git fixtures and assertions.** Rebuild the Plan 114 tracked link and dirty target from scratch. Parametrize every R2 Git state including missing Git, corrupt metadata, conflicts, altered mode, hidden index flags, clean normalized content, unborn HEAD, hard links and no repository. Pair literal names with a clean decoy. Use traps to detect filter or monitor execution.
 
 ```python
 def test_tracked_link(tracked_link):
@@ -139,10 +143,10 @@ def test_literal(dirty_literal):
     assert select(dirty_literal)['decision'] == 'COPY'
 ```
 
-- [ ] **Step 2: Run the suite.** Expect failure for missing select.
-- [ ] **Step 3: Implement select.** Use subprocess argument arrays, literal pathspecs, no optional locks, no lazy fetching, disabled monitors and prompts, no inherited Git overrides. Validate command status and exact records. Compare index with HEAD via ls-tree and raw bytes via cat-file. Read metadata only for a link entry. On uncertainty return STOP with no destination. Avoid status commands that can execute filters.
-- [ ] **Step 4: Run the suite.** Expect all state cases to pass with no trap fired.
-- [ ] **Step 5: Review the two files.** Suggested authorized commit subject: feat(ste): distinguish clean files from protected local work.
+- [x] **Step 2: Run the suite.** Expect failure for missing select.
+- [x] **Step 3: Implement select.** Use subprocess argument arrays, literal pathspecs, no optional locks, no lazy fetching, disabled monitors and prompts, no inherited Git overrides. Validate command status and exact records. Compare index with HEAD via ls-tree and raw bytes via cat-file. Read metadata only for a link entry. On uncertainty return STOP with no destination. Avoid status commands that can execute filters.
+- [x] **Step 4: Run the suite.** Expect all state cases to pass with no trap fired.
+- [x] **Step 5: Review the two files.** Suggested authorized commit subject: feat(ste): distinguish clean files from protected local work.
 
 ### Task 3: Verify the decision and detect changed originals
 
@@ -157,7 +161,7 @@ def test_literal(dirty_literal):
 - Consumes: Task 2 select and R3.
 - Produces: `main(argv: list[str]) -> int`, the three invocation modes and JSON responses in the spec.
 
-- [ ] **Step 1: Add subprocess and mutation tests.** Define cli to return exit code and parsed stdout. Cover stale source content, same-byte replacement, parent replacement, link swap, index-only change, newly occupied destination and both malformed and conflicting options. Snapshot HEAD, index bytes, directory entries, identities, links and contents. In an isolated Python subprocess observe write opens and filesystem mutation events with an audit hook. Allow only inspected read-only Git calls. Prove the observer detects an intentional write followed by restoration in a disposable positive control.
+- [x] **Step 1: Add subprocess and mutation tests.** Define cli to return exit code and parsed stdout. Cover stale source content, same-byte replacement, parent replacement, link swap, index-only change, newly occupied destination and both malformed and conflicting options. Snapshot HEAD, index bytes, directory entries, identities, links and contents. In an isolated Python subprocess observe write opens and filesystem mutation events with an audit hook. Allow only inspected read-only Git calls. Prove the observer detects an intentional write followed by restoration in a disposable positive control.
 
 ```python
 def test_stale(selection, change):
@@ -178,10 +182,12 @@ def test_read_only(observed):
     assert observed.before == observed.after
 ```
 
-- [ ] **Step 2: Run the suite.** Expect failure on missing CLI output.
-- [ ] **Step 3: Implement the CLI.** Hash canonical length-delimited or sorted JSON fields per R3. Reject invalid digests, stale observations and simultaneous modes. Include null source_fingerprint on STOP. Check verification independently of normal sibling occupancy. Exercise valid copy, absent or aliased sibling and altered original. Ensure no traceback or document text in failures.
-- [ ] **Step 4: Run the suite.** Require passing assertions in all modes and the positive control. Python audit events do not cover Git internals. Keep the Git command checks and state snapshots.
-- [ ] **Step 5: Review the two files.** Suggested authorized commit subject: feat(ste): recheck rewrite decisions and verify copy preservation.
+- [x] **Step 2: Run the suite.** Expect failure on missing CLI output.
+- [x] **Step 3: Implement the CLI.** Hash canonical length-delimited or sorted JSON fields per R3. Reject invalid digests, stale observations and simultaneous modes. Include null source_fingerprint on STOP. Check verification independently of normal sibling occupancy. Exercise valid copy, absent or aliased sibling and altered original. Ensure no traceback or document text in failures.
+- [x] **Step 4: Run the suite.** Require passing assertions in all modes and the positive control. Python audit events do not cover Git internals. Keep the Git command checks and state snapshots.
+- [x] **Step 5: Review the two files.** Suggested authorized commit subject: feat(ste): recheck rewrite decisions and verify copy preservation.
+
+> Deviation: Owner-approved amendment E added the uv runner patch to satisfy the portability check.
 
 ### Task 4: Integrate the isolated wording candidate
 
@@ -194,9 +200,9 @@ def test_read_only(observed):
 - Consumes: Task 3 CLI.
 - Produces: One isolated skill candidate with the reviewed instructions and helper.
 
-- [ ] **Step 1: Replay the approved patches.** In a disposable export of the two skill files at bfa962f, check and apply 134-copy.patch then 134-copy-runner.patch then 134-copy-arguments.patch with git apply --check and git apply. Stop on mismatch. Confirm the checkout serves no live skill link.
-- [ ] **Step 2: Compare both files.** Require cmp equality with the isolated candidate. Record the integration checks in this plan. No live control or treatment is authorized.
-- [ ] **Step 3: Check packaging.** From the root run the following in a subshell. Expect success for each fresh temporary home. No client starts.
+- [x] **Step 1: Replay the approved patches.** In a disposable export of the two skill files at bfa962f, check and apply 134-copy.patch then 134-copy-runner.patch then 134-copy-arguments.patch with git apply --check and git apply. Stop on mismatch. Confirm the checkout serves no live skill link.
+- [x] **Step 2: Compare both files.** Require cmp equality with the isolated candidate. Record the integration checks in this plan. No live control or treatment is authorized.
+- [x] **Step 3: Check packaging.** From the root run the following in a subshell. Expect success for each fresh temporary home. No client starts.
 
 ```bash
 (
@@ -219,8 +225,10 @@ def test_read_only(observed):
 )
 ```
 
-- [ ] **Step 4: Run** `uv run python build/run_suites.py build -- test_runtime_support.py`. Expect exit 0 and no dependency drift. Report skips.
-- [ ] **Step 5: Review both files.** Suggested authorized commit subject: docs(ste): require explicit rewrite destination checks.
+- [x] **Step 4: Run** `uv run python build/run_suites.py build -- test_runtime_support.py`. Expect exit 0 and no dependency drift. Report skips.
+- [x] **Step 5: Review both files.** Suggested authorized commit subject: docs(ste): require explicit rewrite destination checks.
+
+> Deviation: Replayed two earlier patches and recorded the integration evidence. Final review added the approved third patch and repeated packaging.
 
 **Offline integration at `15d5240`.** In a disposable export of both files from `bfa962f`, `git apply --check` and `git apply` succeeded for `134-copy.patch` followed by `134-copy-runner.patch`. Both files matched the isolated candidate byte for byte. The three live skill links pointed to the primary checkout. Both instructions require the helper before reading and again before writing. The detailed procedure also requires exclusive copy creation and a separate preservation check.
 
@@ -235,7 +243,7 @@ The Step 3 copy installs in fresh Claude, Codex and Gemini homes produced nine r
 - Consumes: Tasks 1–4 candidate and checks.
 - Produces: Revision-specific evidence and open behavioral criteria under R4–R5.
 
-- [ ] **Step 1: Verify scope.** Run `git diff --exit-code bfa962f -- skills/write-with-asd-ste100/scripts/ste-lint.py specs/baseline/red-baseline-ste-obligation-word.md specs/baseline/red-baseline-ste-obligation-word`. Expect no diff. Inspect `git status --short` for extra files.
-- [ ] **Step 2: Run the skill suite again and run** `bash build/run_commit_lints.sh` **offline.** Expect zero exits. Record unavailable dependencies, failures, warnings and skips separately. Never fetch to resolve a miss.
-- [ ] **Step 3: Write findings.** Record the candidate revision and changes, commands, counts, mutation observer coverage and limits, race window, packaging checks and outstanding gates. Cite R5 and the original retrospective. Distinguish 7/14 attempted from 3/10 counted. List both five-run model groups as unrun and the zero-write target as unverified. Do not mark either deferred item complete.
-- [ ] **Step 4: Review evidence against R1–R5 and run** `git diff --check`. Expect exit 0. Inspect new files separately. Suggested authorized commit subject: docs(ste): record offline rewrite checks and qualification limits. Stop before deployment.
+- [x] **Step 1: Verify scope.** Run `git diff --exit-code bfa962f -- skills/write-with-asd-ste100/scripts/ste-lint.py specs/baseline/red-baseline-ste-obligation-word.md specs/baseline/red-baseline-ste-obligation-word`. Expect no diff. Inspect `git status --short` for extra files.
+- [x] **Step 2: Run the skill suite again and run** `bash build/run_commit_lints.sh` **offline.** Expect zero exits. Record unavailable dependencies, failures, warnings and skips separately. Never fetch to resolve a miss.
+- [x] **Step 3: Write findings.** Record the candidate revision and changes, commands, counts, mutation observer coverage and limits, race window, packaging checks and outstanding gates. Cite R5 and the original retrospective. Distinguish 7/14 attempted from 3/10 counted. List both five-run model groups as unrun and the zero-write target as unverified. Do not mark either deferred item complete.
+- [x] **Step 4: Review evidence against R1–R5 and run** `git diff --check`. Expect exit 0. Inspect new files separately. Suggested authorized commit subject: docs(ste): record offline rewrite checks and qualification limits. Stop before deployment.
