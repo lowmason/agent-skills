@@ -299,3 +299,67 @@ def test_report_refuses_runs_from_different_rounds(tmp_path, capsys):
     err = capsys.readouterr().err.strip().splitlines()
     assert len(err) == 1 and 'more than one round' in err[0]
     assert cli.main(['report', str(s.dir), '--run', str(root)]) == 0
+
+
+def test_inventory(tmp_path):
+    s = _suite_with_bar(tmp_path, False)
+    table = report.report([_result({('treatment', OPUS): 'P'})], s)
+    rows = {(r[1], r[2]): r for r in _rows(table)}
+    assert len(rows) == 4
+    partial = rows['treatment', OPUS]
+    absent = rows['control', SONNET]
+    assert partial[9:] == ['5', '1', '1', '1', '0', '0', '4', '0', 'no']
+    assert absent[9:] == ['5', '0', '0', '0', '0', '0', '5', '0', 'no']
+    assert 'no supplied observations' in table
+    header, ruler = table.splitlines()[:2]
+    assert header.endswith('| Planned | Observed | Valid | Passed | Failed | Ungraded | Missing valid | Excess | Complete |')
+    assert ruler == '|---' * len(partial) + '|'
+
+
+def test_pending_and_void(tmp_path):
+    s = _suite_with_bar(tmp_path, False)
+
+    def sixth(void):
+        data = _result({('treatment', OPUS): 'PPPPP'})
+        data['reps'].append(dict(data['reps'][0], rep=6, verdict=None, void=void))
+        return next(r for r in _rows(report.report([data], s)) if r[1:3] == ['treatment', OPUS])
+
+    pending = sixth([])
+    replaced = sixth(['LEAK'])
+    assert pending[9:] == ['5', '6', '5', '5', '0', '1', '0', '0', 'no']
+    assert replaced[8:] == ['1', '5', '6', '5', '5', '0', '0', '0', '0', 'yes']
+
+
+def test_accounting():
+    from itertools import product
+
+    for passed, failed, void, pending in product(range(7), range(7), range(2), range(2)):
+        reps = _result({('control', OPUS): 'P' * passed + 'F' * failed})['reps']
+        if void:
+            reps.append({'rep': 57, 'void': ['LEAK'], 'verdict': 'P'})
+        if pending:
+            reps.append({'rep': 80})
+        c = report._counts_for_cell(reps, 5)
+        assert (c.planned, c.observed) == (5, len(reps))
+        assert (c.passed, c.failed, c.void, c.ungraded) == (passed, failed, void, pending)
+        assert c.valid == c.passed + c.failed
+        assert c.observed == c.valid + c.void + c.ungraded
+        assert (c.missing, c.excess) == (max(5-c.valid, 0), max(c.valid-5, 0))
+        assert c.complete == (c.valid == 5 and c.ungraded == 0)
+
+
+@pytest.mark.parametrize('grade', ['?', '', False, []])
+def test_unknown_grade(tmp_path, grade):
+    s = _suite_with_bar(tmp_path, False)
+    data = _result({('treatment', OPUS): [grade]})
+    with pytest.raises(report.ReportError):
+        report.report([data], s)
+
+
+def test_sparse_scores_follow_rep_order(tmp_path):
+    s = suite.load(build_suite(tmp_path, reps=6))
+    data = _result({('control', OPUS): 'FPF'})
+    data['reps'][0]['rep'] = 10
+    row = next(r for r in _rows(report.report([data], s)) if r[1:3] == ['control', OPUS])
+    assert row[3] == '1/3 PFF'
+    assert row[9:] == ['6', '3', '3', '1', '2', '0', '3', '0', 'no']

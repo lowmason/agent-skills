@@ -10,6 +10,7 @@ import json
 import math
 import re
 from collections import defaultdict
+from dataclasses import dataclass
 from pathlib import Path
 
 import suite
@@ -25,8 +26,9 @@ SHEET_ROUND = re.compile(r'^(round\d+)-')
 RUNS_DIR = 'runs'
 RESULTS_FILE = 'results.json'
 CENTS = 2
-COLUMNS = '| Case | Arm | Model | Score | Bar | Verdict | Wilson 95% | Cost | VOID |'
-RULER = '|---|---|---|---|---|---|---|---|---|'
+COLUMNS = ('| Case | Arm | Model | Score | Bar | Verdict | Wilson 95% | Cost | VOID |'
+           ' Planned | Observed | Valid | Passed | Failed | Ungraded | Missing valid | Excess | Complete |')
+RULER = '|---' * (COLUMNS.count('|') - 1) + '|'
 FOOTNOTE = 'Bars are counts. The interval is context: on 5 reps it is wide.'
 MET, MISSED, INCOMPLETE = 'met', 'missed', 'incomplete'
 RECORDED_ONLY = 'recorded only'
@@ -184,9 +186,38 @@ def _cell_reps(results: list[dict]) -> dict[tuple, list[dict]]:
     return cells
 
 
-def _tot(reps: list[dict]) -> tuple[int, int, str]:
-    scored = [r for r in reps if not r.get('void') and r.get('verdict') in (P, F)]
-    return sum(r['verdict'] == P for r in scored), len(scored), _pattern([r['verdict'] for r in scored])
+@dataclass(frozen=True)
+class Counts:
+    planned: int
+    observed: int
+    valid: int
+    passed: int
+    failed: int
+    void: int
+    ungraded: int
+    missing: int
+    excess: int
+    complete: bool
+
+
+def _counts_for_cell(reps: list[dict], planned: int) -> Counts:
+    passed = failed = void = ungraded = 0
+    for rep in reps:
+        grade = rep.get('verdict')
+        if rep.get('void'):
+            void += 1
+        elif grade == P:
+            passed += 1
+        elif grade == F:
+            failed += 1
+        elif grade is None:
+            ungraded += 1
+        else:
+            raise ReportError(f'unknown verdict {grade!r}')
+    valid = passed + failed
+    return Counts(planned, len(reps), valid, passed, failed, void, ungraded,
+                  missing=max(planned - valid, 0), excess=max(valid - planned, 0),
+                  complete=valid == planned and ungraded == 0)
 
 
 def _bar_text(case: suite.Case) -> str:
@@ -218,19 +249,23 @@ def report(results: list[dict], s: suite.Suite) -> str:
     all_pass: dict[tuple, list[bool]] = defaultdict(list)
     for case in s.cases:
         for model in s.models:
-            c_pass, c_n, _ = _tot(cells.get((case.id, control, model), []))
+            counts = {arm.name: _counts_for_cell(cells.get((case.id, arm.name, model), []), case.bar.of)
+                      for arm in s.arms}
+            c_pass, c_n = counts[control].passed, counts[control].valid
             for arm in s.arms:
-                reps = cells.get((case.id, arm.name, model))
-                if not reps:
-                    continue
-                passes, n, pattern = _tot(reps)
+                reps = cells.get((case.id, arm.name, model), [])
+                cell = counts[arm.name]
+                passes, n = cell.passed, cell.valid
+                pattern = _pattern([r['verdict'] for r in reps if not r.get('void') and r.get('verdict') in (P, F)])
                 is_control = arm.name == control
                 verdict = _verdict(case, is_control, passes, n, c_pass, c_n)
                 interval = '[{:.2f}, {:.2f}]'.format(*wilson(passes, n)) if n else '-'
                 cost = sum(r.get('cost_usd') or 0 for r in reps)
-                void = sum(1 for r in reps if r.get('void'))
+                complete = 'yes' if cell.complete else 'no'
                 rows.append(f'| {case.id} | {arm.name} | {model} | {passes}/{n} {pattern} | {_bar_text(case)} '
-                            f'| {verdict} | {interval} | ${cost:.{CENTS}f} | {void} |')
+                            f'| {verdict} | {interval} | ${cost:.{CENTS}f} | {cell.void} |'
+                            f' {cell.planned} | {cell.observed} | {n} | {passes} | {cell.failed} | {cell.ungraded} |'
+                            f' {cell.missing} | {cell.excess} | {complete} |')
                 if n:
                     all_pass[(arm.name, model)].append(passes == n)
                 if not is_control and n and c_n:
@@ -238,7 +273,7 @@ def report(results: list[dict], s: suite.Suite) -> str:
                                   f'p={fisher_one_sided(passes, n, c_pass, c_n):.3f}')
                 if is_control and not case.bar.non_regression and _meets(case, passes, n):
                     flags.append(f'{case.id} {model}: control shows no failure: nothing to fix.')
-    lines = [COLUMNS, RULER, *rows, '']
+    lines = [COLUMNS, RULER, *rows, '', 'Observed = 0 means no supplied observations.', '']
     lines += fisher + ([''] if fisher else [])
     rates = [f'All-pass rate, {arm} {model}: {sum(flags_)}/{len(flags_)}' for (arm, model), flags_ in sorted(all_pass.items())]
     lines += rates + ([''] if rates else [])
