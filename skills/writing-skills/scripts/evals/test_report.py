@@ -528,3 +528,18 @@ def test_non_regression_comparisons_and_descriptive_rates(tmp_path):
     assert f'All-pass rate, treatment {OPUS}: 1/1' in table
     assert f'All-pass rate, control {OPUS}: 0/1' in table
     assert f'Fisher one-sided, treatment above control, K1 {SONNET}: p=0.917' in table
+
+
+def test_void_only_coverage_and_comparison(tmp_path):
+    s = _suite_with_bar(tmp_path, False)
+    data = _result({('control', OPUS): 'PPPPF', ('treatment', OPUS): [None] * 5})
+    for rep in _cell(data, 'treatment', OPUS):
+        rep['void'] = ['LEAK']
+    table = report.report([data], s)
+    row = _opus_row(table, 'treatment')
+    assert row[8] == '5'
+    assert row[3] == row[6] == '-'
+    assert f'Coverage, treatment {OPUS}: 0/1 (incomplete 0, unavailable 1, excess 0)' in table
+    assert f'All-pass rate, treatment {OPUS}: unavailable' in table
+    assert f'K1 {OPUS} treatment above control: comparison withheld (treatment unavailable)' in table
+    assert 'Fisher one-sided' not in table
