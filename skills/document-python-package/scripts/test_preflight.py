@@ -540,3 +540,29 @@ def test_repair_preserves_prior(cached, bare, tmp_path, monkeypatch, capsys, out
             backup.rename(dest)
     assert snapshot(dest if outcome == 'restored' else backup) == original
     assert snapshot(sibling) == prior_sibling
+
+
+@pytest.mark.parametrize('remote', ['./vendor.git', 'vendor.git'])
+def test_relative_remote_is_bound_to_project(pkg, tmp_path, bare, capsys, monkeypatch, remote):
+    other = tmp_path / 'other'
+    other.mkdir()
+    for root in (pkg, other):
+        lock(root, '0.17.0')
+        (root / 'great-docs.yml').write_text('parser: numpy\n')
+    git('clone', '--quiet', '--bare', str(bare), 'vendor.git', cwd=pkg)
+    work = tmp_path / 'work'
+    (work / 'skills/great-docs/SKILL.md').write_text('different source\n')
+    git('commit', '-am', 'other', cwd=work)
+    git('tag', '-f', TAG, cwd=work)
+    git('clone', '--quiet', '--bare', str(work), 'vendor.git', cwd=other)
+    assert git('rev-parse', 'HEAD', cwd=work) != (tmp_path / 'expected').read_text()
+
+    code, lines = run(capsys, '--remote', remote)
+    assert code == 0 and lines[-1] == 'next: ready'
+    before = snapshot(cache_dir(tmp_path))
+    monkeypatch.setattr(preflight, '_git', lambda *args: pytest.fail('unexpected Git call'))
+    assert run(capsys, '--remote', remote) == (code, lines)
+    monkeypatch.chdir(other)
+    code, lines = run(capsys, '--remote', remote)
+    assert code == 1 and lines[-1].startswith(STOP_FETCH)
+    assert snapshot(cache_dir(tmp_path)) == before

@@ -130,6 +130,16 @@ def _require_directory(path: Path) -> None:
         raise FetchError('expected a real directory')
 
 
+def _source(remote: str) -> str:
+    """Bind local paths to the caller without contacting the repository."""
+    if not remote:
+        raise FetchError('empty repository source')
+    # Git treats a colon before the first slash as URL or scp-like syntax.
+    if ':' in remote.partition('/')[0] or os.path.isabs(remote):
+        return remote
+    return str(Path(remote).absolute())
+
+
 def _manifest(root: Path, tag: str, commit: str, remote: str) -> dict:
     _require_directory(root / 'skills')
     files = {}
@@ -138,7 +148,7 @@ def _manifest(root: Path, tag: str, commit: str, remote: str) -> dict:
         _require_directory(folder)
         path = folder / 'SKILL.md'
         files[path.relative_to(root).as_posix()] = hashlib.sha256(_read_file(path)).hexdigest()
-    return {'remote_sha256': hashlib.sha256(remote.encode()).hexdigest(),
+    return {'remote_sha256': hashlib.sha256(_source(remote).encode()).hexdigest(),
             'tag': tag, 'commit': commit, 'files': files}
 
 
@@ -177,6 +187,7 @@ def fetch_skills(version: str, remote: str) -> Path:
         raise FetchError('unsupported release')
     dest = cache_root() / version
     try:
+        remote = _source(remote)
         try:
             dest.lstat()
         except FileNotFoundError:
