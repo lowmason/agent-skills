@@ -57,7 +57,7 @@ This order follows the source’s safety-first priorities with one exception. St
 
 Use the first unticked stage with satisfied inputs. A later independent stage can be ready while another input is unavailable. Reconcile changed dependencies and material changes with the owner before handoff. A finding authorizes no rollout. Do not treat private notes, open deferrals or tentative choices as approval.
 
-- [ ] Stage 1: Report evaluation results faithfully
+- [x] Stage 1: Report evaluation results faithfully
       Objective: Repair the measurement used by later behavior trials.
       Spec: §3 (R6)
       Gap closed: R6
@@ -65,6 +65,9 @@ Use the first unticked stage with satisfied inputs. A later independent stage ca
       Produces: Tested counts and verdicts.
       Exit: 4/5 shows a failure and incomplete 1/5 adds no perfect case.
       ROUTING: writing-plans
+
+> Stage 1: COMPLETE (2026-12-18) — implemented by plan 135 (specs/plans/completed/135-evaluation-reporting-integrity.md). Its Handoff section names what Stages 2–4, 6, 10, 12, 15–19, 21 and 24–25 consume.
+> Next: resume the roadmap.
 
 - [ ] Stage 2: Prevent leaks and false success
       Objective: Correct the three diagnostic helpers with synthetic fixtures.
