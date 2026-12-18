@@ -55,6 +55,8 @@ Approved for isolated offline execution with local commits · 2026-12-17 · Base
 
 ## Decisions
 
+- **D11** (owner, final review, 2026-12-17): Approved amendment F. Pass literal values as separate arguments or through the environment with required nonempty Bash expansions. Retain the two earlier patches. The final review also found that R1 protection needs to include the physical working directory. Applied in: Tasks 1, 4 and 5.
+
 - **D10** (owner, execution, 2026-12-17): Approved E. Invoke the helper with uv run, declare Python 3.11+ and an empty dependency list, and state uv, Git and POSIX requirements. Leave the vendored linter unchanged. The orphan-file check required applying the first approved patch in Task 1. The portability check requires the second in Task 3. Applied in: Tasks 1, 3 and 4.
 
 - **D9** (owner, plan review, 2026-12-17): Approved the spec, plan, defaults A–D in order above, exact copy patch and isolated offline execution with local commits including disposable fixtures. Applied in: Global Constraints and Tasks 1–5.
@@ -85,7 +87,7 @@ Run each command from the repository root unless grouped. Each test example defi
 - Consumes: R1–R2 and the precedence defaults.
 - Produces: `inspect_source(path: str) -> Source`, `copy_path(path: str) -> str` and `Unsafe(ValueError)`. Source holds the inspected facts required by R3. Only the copy branch checks sibling occupancy.
 
-- [ ] **Step 1: Write filesystem tests.** Use tmp_path as the working directory. Build docs/manual.md with a local edit and docs/guide.md pointing to manual.md. Include a hard link. Parametrize suffixes, bad sources and every occupied sibling kind in R2.
+- [ ] **Step 1: Write filesystem tests.** Use tmp_path as the working directory. Build docs/manual.md with a local edit and docs/guide.md pointing to manual.md. Include a hard link. Test direct and linked paths from inside protected directories before any content read. Parametrize suffixes, bad sources and every occupied sibling kind in R2.
 
 ```python
 def test_link(manual_link):
@@ -184,6 +186,7 @@ def test_read_only(observed):
 ### Task 4: Integrate the isolated wording candidate
 
 **Files:**
+- Create: `specs/plans/134-copy-arguments.patch`
 - Modify: `skills/write-with-asd-ste100/SKILL.md`
 - Modify: `skills/write-with-asd-ste100/references/document-rewrite.md`
 
@@ -191,7 +194,7 @@ def test_read_only(observed):
 - Consumes: Task 3 CLI.
 - Produces: One isolated skill candidate with the reviewed instructions and helper.
 
-- [ ] **Step 1: Replay the approved patches.** In a disposable export of the two skill files at bfa962f, check and apply 134-copy.patch then 134-copy-runner.patch with git apply --check and git apply. Stop on mismatch. Confirm the checkout serves no live skill link.
+- [ ] **Step 1: Replay the approved patches.** In a disposable export of the two skill files at bfa962f, check and apply 134-copy.patch then 134-copy-runner.patch then 134-copy-arguments.patch with git apply --check and git apply. Stop on mismatch. Confirm the checkout serves no live skill link.
 - [ ] **Step 2: Compare both files.** Require cmp equality with the isolated candidate. Record the integration checks in this plan. No live control or treatment is authorized.
 - [ ] **Step 3: Check packaging.** From the root run the following in a subshell. Expect success for each fresh temporary home. No client starts.
 

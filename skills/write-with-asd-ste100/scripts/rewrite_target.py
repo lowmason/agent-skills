@@ -67,8 +67,9 @@ def _parts(path, *, link=False):
 
 
 def _protect(parts):
+    directories = (*Path.cwd().parts, *parts[:-1])
     if (parts[-1].casefold() == 'skill.md'
-            or any(p.casefold() in ('agents', 'commands') for p in parts[:-1])):
+            or any(p.casefold() in ('agents', 'commands') for p in directories)):
         raise Unsafe('protected definition')
 
 

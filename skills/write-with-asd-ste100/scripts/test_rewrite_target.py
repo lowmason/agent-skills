@@ -86,9 +86,17 @@ def test_unsafe(bad_source):
         inspect_source(bad_source)
 
 
-@pytest.mark.parametrize('name', ['SKILL.md', 'nested/agents/a.toml', 'commands/x.md'])
+@pytest.mark.parametrize('cwd, name', [
+    ('.', 'SKILL.md'),
+    ('.', 'nested/agents/a.toml'),
+    ('.', 'commands/x.md'),
+    ('AgEnTs/nested', 'a.toml'),
+    ('COMMANDS', 'x.md'),
+])
 @pytest.mark.parametrize('alias', [True, False])
-def test_protected_before_open(name, alias, manual_link, monkeypatch):
+def test_protected_before_open(cwd, name, alias, manual_link, monkeypatch):
+    Path(cwd).mkdir(parents=True, exist_ok=True)
+    monkeypatch.chdir(cwd)
     path = Path(name)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.touch()
