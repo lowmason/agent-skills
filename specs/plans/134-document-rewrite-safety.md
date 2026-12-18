@@ -219,6 +219,10 @@ def test_read_only(observed):
 - [ ] **Step 4: Run** `uv run python build/run_suites.py build -- test_runtime_support.py`. Expect exit 0 and no dependency drift. Report skips.
 - [ ] **Step 5: Review both files.** Suggested authorized commit subject: docs(ste): require explicit rewrite destination checks.
 
+**Offline integration at `15d5240`.** In a disposable export of both files from `bfa962f`, `git apply --check` and `git apply` succeeded for `134-copy.patch` followed by `134-copy-runner.patch`. Both files matched the isolated candidate byte for byte. The three live skill links pointed to the primary checkout. Both instructions require the helper before reading and again before writing. The detailed procedure also requires exclusive copy creation and a separate preservation check.
+
+The Step 3 copy installs in fresh Claude, Codex and Gemini homes produced nine regular, non-symlink files that matched their sources. Codex verification reported one present, zero missing and matching files. The Step 4 runtime suite passed all 350 tests with zero skips and no dependency drift. No live client or behavioral comparison ran.
+
 ### Task 5: Record offline evidence and the remaining release gate
 
 **Files:**
