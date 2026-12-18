@@ -130,6 +130,7 @@ def inspect_source(path: str) -> Source:
         parent = walk(parts[:-1])
         entry = _facts(os.lstat(parts[-1], dir_fd=parent))
         link_text = None
+        target = entry
         target_parent, name = parent, parts[-1]
         if stat.S_ISLNK(entry.mode):
             link_text = os.readlink(name, dir_fd=parent)
@@ -147,7 +148,7 @@ def inspect_source(path: str) -> Source:
             name = relative[-1]
             _protect([*resolved, name])
             target_parent = walk(resolved)
-        target = _facts(os.lstat(name, dir_fd=target_parent))
+            target = _facts(os.lstat(name, dir_fd=target_parent))
         digests = _digests(target_parent, name, target)
         if (_facts(os.lstat(name, dir_fd=target_parent)) != target
                 or _facts(os.lstat(parts[-1], dir_fd=parent)) != entry):

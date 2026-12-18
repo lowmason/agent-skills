@@ -170,3 +170,25 @@ def test_unsupported_checks(manual_link, monkeypatch):
     monkeypatch.delattr(os, 'O_NOFOLLOW')
     with pytest.raises(Unsafe):
         inspect_source('docs/manual.md')
+
+
+def test_replaced_regular_source_never_read(manual_link, monkeypatch):
+    original = Path('docs/manual.md')
+    replacement = Path('docs/replacement')
+    replacement.write_bytes(b'other content')
+    lstat = os.lstat
+
+    def swap_after_inspection(name, **kwargs):
+        info = lstat(name, **kwargs)
+        if name == original.name and replacement.exists():
+            replacement.replace(original)
+        return info
+
+    def reject_read(fd, size):
+        pytest.fail('read replacement before rejecting identity mismatch')
+
+    monkeypatch.setattr(os, 'lstat', swap_after_inspection)
+    monkeypatch.setattr(os, 'read', reject_read)
+    with pytest.raises(Unsafe):
+        inspect_source(str(original))
+    assert not replacement.exists()
