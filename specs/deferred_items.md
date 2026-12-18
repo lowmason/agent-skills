@@ -91,25 +91,6 @@
       it `shape mismatch`.
       Size: design. Revisit if: a real model's shape failure is reported as a shift or a
       spread error.
-- [x] Below arviz-stats 1.3.1, a super-uniform PIT gets an error instead of a verdict. On
-      arviz-stats 1.1.0–1.3.0, `pot_c` raises `ValueError: Cannot compute truncated Cauchy
-      combination test. No p-values below 0.5 found.` on super-uniform PITs (exact grids,
-      near-perfect fits, and typical n = 2–3).
-      `skills/bayesian-workflow/scripts/calibration_check.py` then exits with that JSON error
-      instead of a verdict, and `--save-plots` never runs. arviz-stats 1.3.1 and later return
-      p = 0.5 (Tesso & Vehtari 2026, Eq. 24). Plan 34's floor run (arviz-stats, arviz-plots and
-      arviz-base 1.1.0) confirmed it: the 10 tests that feed super-uniform PITs fail with
-      exactly this error, and every other test passes. The floor stayed at arviz-stats ≥ 1.1 /
-      arviz-plots ≥ 1.1 at the owner's call (plan 34, Q1).
-      Size: quick-fix: raise the floor in the module docstring and the import error. Revisit
-      if: a run on an older stack reports that error, or every stack the skill runs on reaches
-      arviz-stats ≥ 1.3.1.
-      → done 2026-10-28 (/deferred quick fix): the owner reversed plan 34's Q1 in this session and
-      confirmed a floor of arviz-stats ≥ 1.3.1 and arviz-plots ≥ 1.3.1. The script's inline
-      dependency header, its docstring and its import error now say so, and a new test pins the
-      three to one floor (it failed first). The floor run on arviz-base, arviz-plots and
-      arviz-stats 1.3.1 gave 103 passed, 2 skipped, 0 failed in `test_calibration_check.py`. A
-      floor on arviz-stats alone cannot resolve: arviz-plots 1.1.0 needs arviz-stats below 1.2.
 - [ ] The saved calibration figures crop their x-label. `save_pit_plot` in
       `skills/bayesian-workflow/scripts/calibration_check.py` calls `pc.savefig(output_path)`,
       and arviz-plots' default layout puts the `PIT` / `ETI %` label below the figure's bottom
@@ -133,64 +114,6 @@
       is in `CHECKS` in `build/check_conformance.py`, with a `[[check]]` entry in
       `build/cc_guide/conformance.toml` and red-first tests.
       → held 2026-11-11: the guide still does not list the valid effort levels. Its agent `effort` row gives only `low` … `max` and says that the levels vary by model, so no check can judge `xhigh`.
-- [x] Verify guide note S-108 with `/cc-guide verify skills.progressive-disclosure` once
-      drift lands (plan 35 audit §7): the guide's line 122 says the listing (name and
-      description) is always loaded, which contradicts line 111, under which overflowing
-      descriptions are dropped. Size: quick-fix. Done when: `/cc-guide verify
-      skills.progressive-disclosure` (drift R8.5) has judged the note.
-      → done 2026-10-19 (/deferred quick fix): verify judged line 126's always-loaded listing
-      CONFIRMED (skills.md:594). Settle listed two corrections to line 128 (the compaction
-      re-attach budget, and 2.1.304 re-sending the listing after compaction), both applied.
-- [x] Verify guide note S-109 with `/cc-guide verify skills.listing-budget` once drift lands
-      (plan 35 audit §7): the guide's line 111 leaves the listing budget's unit unstated
-      (the window is in tokens, the budget is called characters), so no threshold can be
-      computed. Size: quick-fix. Done when: `/cc-guide verify skills.listing-budget` (drift
-      R8.5) has judged the note.
-      → done 2026-10-19 (/deferred quick fix): verify CONFIRMED the budget as 1% of the context
-      window, counted in characters (skills.md:1219). Line 118 now says skillListingMaxDescChars
-      changes the 1,536-character cap. Two omissions (SLASH_COMMAND_TOOL_CHAR_BUDGET, the
-      /skill-doctor caveat) are the owner's call.
-- [x] Verify guide note S-110 with `/cc-guide verify mechanisms.overview` once drift lands
-      (plan 35 audit §7): the guide's line 45 calls a manual skill invocable without saying
-      by whom, while line 91 says manual only; portability Decision 3's hand-off exception
-      turns on the answer. Size: quick-fix. Done when: `/cc-guide verify
-      mechanisms.overview` (drift R8.5) has judged the note.
-      → done 2026-10-19 (/deferred quick fix): verify CONFIRMED that a disable-model-invocation
-      skill stays invocable by the user as /name (skills.md:360). Two corrections to lines 44-45
-      applied. Settle held mechanisms.overview on two unparseable report lines, so the next run
-      takes the section up again.
-- [x] Verify guide note A-52 with `/cc-guide verify subagents.frontmatter` once drift lands
-      (plan 35 audit §7): the guide's line 175 requires lowercase-hyphenated agent names,
-      while line 214 defines a custom `Explore` with a capital E. Size: quick-fix. Done
-      when: `/cc-guide verify subagents.frontmatter` (drift R8.5) has judged the note.
-      → done 2026-10-19 (/deferred quick fix): the name row no longer claims
-      lowercase-hyphenated names: verify CONFIRMED line 179 (at most 256 characters, no colon).
-      The background row (line 192) got settle's correction.
-- [x] Verify guide note A-54 with `/cc-guide verify subagents.isolation` once drift lands
-      (plan 35 audit §7): the guide's line 219 says custom agents load CLAUDE.md and git
-      status while the built-in Explore skips both, without saying which applies to line
-      214's Explore override. Size: quick-fix. Done when: `/cc-guide verify
-      subagents.isolation` (drift R8.5) has judged the note.
-      → done 2026-10-19 (/deferred quick fix): verify CONFIRMED line 224: custom agents load
-      CLAUDE.md and git status, and the built-in Explore and Plan skip both (sub-agents.md:1104,
-      :1113). Settle listed no correction. The report has no row on a custom `Explore` that
-      overrides the built-in, so which rule applies to it stays an open coverage question for
-      the owner. Two omissions are the owner's call.
-- [x] Verify guide note C-40 with `/cc-guide verify mechanisms.overview` once drift lands
-      (plan 35 audit §7): the guide's line 48 says a PostToolUse hook runs the linter every
-      time, which overstates: line 369 says a Write/Edit matcher misses Bash rewrites, and
-      line 371 says gates fail open. Size: quick-fix. Done when: `/cc-guide verify
-      mechanisms.overview` (drift R8.5) has judged the note.
-      → done 2026-10-19 (/deferred quick fix): verify CONFIRMED line 52's every-time claim
-      (best-practices.md:228). Line 44's token cost got settle's correction. Settle held
-      mechanisms.overview (see S-110).
-- [x] Verify guide note C-41 with `/cc-guide verify context.overview` once drift lands (plan
-      35 audit §7): the guide's line 33 calls CLAUDE.md the only always-loaded prose you
-      control, while line 18 lists rules files without `paths` as always loaded too. Size:
-      quick-fix. Done when: `/cc-guide verify context.overview` (drift R8.5) has judged the
-      note.
-      → done 2026-10-19 (/deferred quick fix): verify rated line 37 PARTIAL. It now names rules
-      files with no paths field beside CLAUDE.md.
 - [ ] Codex and Gemini guide conformance (conformance spec, Out of scope): the register and
       lint cover the Claude Code guide only, and the register is per guide. Size: design.
       Revisit if: the owner wants the Codex or Gemini guide anchored and checked the same
@@ -323,18 +246,6 @@
       Ask are in `SKILL.md` §5 and `references/roadmap-format.md`. The fixtures `dr-resume-marker` and `dr-resume-blocked`
       pass 5 of 5 at the final text, but both controls were clean, so neither shows a failing control. Follow-ups on
       the unmet-`Consumes` rule are filed → item: 79-derive-roadmap-resume-and-route-tests — 2026-11-07
-- [x] `skills/prepare-handoff/references/cold-reader.md` has no output form for a
-      clean read (`fact-checker.md` has `VERIFIED OK`), so a sender cannot tell a
-      clean read from a truncated one. Add a "NO FINDINGS" line after the report
-      blocks. Size: quick-fix. Done when: added and a `cr` run (5 reps, planted
-      probe) still passes both criteria.
-      → done 2026-10-27 (/deferred quick fix): the NO FINDINGS line was already in 59584fe. A
-      `cr` run on kit k-nf (from 615e67d) passed both criteria: P-rt0 5/5 and P-rt13 5/5
-      (r276-r280, 0 voids, about $8.16). The scores are in
-      `~/.cache/agent-skills/handoffs/red/scores/nofindings-cr/`, and the kit's `changes.log`
-      records the run. A scorer subagent scored it, as the kit's protocol says. The controller
-      typed the launch command into the owner's terminal, which `changes.log` discloses. No rep
-      wrote NO FINDINGS, because the brief carries planted defects.
 
 ## 41-commit-lints-hook-and-ci — 2026-10-12
 - [ ] Nothing pins the runner's environment unset (plan 41 final-review Minor M1; triaged
@@ -476,20 +387,6 @@
       → done 2026-12-02 (/deferred quick fix): `file_citation` (`build/cc_guide/guide.py`) reads a `\r` before `\n` as part of the line ending, tests indentation with `lstrip()` and reports trailing whitespace in a message of its own. `Source.read` (`build/cc_guide/state.py`) decodes the working tree and a commit the same way, with no newline translation, and `baseline cite` writes with `newline=''`, so a CRLF file keeps its line endings. New tests in `test_citations.py`, `test_state.py` and `test_cli.py` failed first, and the `cc_guide` suite and `cli.py lint` pass.
 
 ## 44-claude-code-drift-automation — 2026-10-13
-- [x] Split settle.py's report grammar into its own module (plan 44's fix wave, item 14; owner
-      deferred 2026-10-13). `build/cc_guide/settle.py` is 726 lines and holds the report grammar
-      (`split_row`, `unquote`, `given`, `report_lines`, `header_row`, `none_line`, the `FORMATS`,
-      `HEADERS` and `COLUMNS` constants and the row regexes) beside the three modes. Deferred
-      because it fixes no defect and moves `settle.FORMATS`, which
-      `build/cc_guide/test_skill_files.py` pins against the verifier agent and formats.md. Size:
-      quick-fix. Revisit if: settle.py gains a report form or a grammar rule, or passes about 750
-      lines. Done when: settle.py imports the grammar from its own module (for example
-      `report_grammar.py`), the grammar tests move with it, the `FORMATS` pin still resolves, and
-      the cc_guide suite passes with no expected string changed.
-      → done 2026-10-21 (/deferred quick fix): `build/cc_guide/report_grammar.py` holds the
-      grammar and settle.py imports it (800 to 666 lines). The three grammar tests moved to
-      `test_report_grammar.py`, `test_skill_files.py` pins `report_grammar.FORMATS`, and no
-      expected string changed.
 - [ ] `packets --files` with no paths refuses the whole batch for one bad citer (plan 44's fix
       wave re-review, Minor). `build/cc_guide/packets.py`'s `files` pre-check (near lines
       371-375) raises a `SetupError` when any citing file names a section ID in neither the
@@ -604,79 +501,8 @@ contradiction, run `/cc-guide files <file>` so the file is cited.
       → progress 2026-10-31 (owner ruling): a loop guard is the flag (a read of `stop_hook_active`) or a waiver per hook, recorded in `build/cc_guide/conformance.toml`, that names the guard the hook uses instead.
       → planned 2026-11-11: specs/plans/89-cc-guide-owner-rulings.md
       → done 2026-11-11 (plan 89): a loop guard is a read of `stop_hook_active` or a `stop-hook-guard` waiver on the file that wires the Stop command. The rule, both findings and the `stop-hook-guard-literal` deviation say so, and tests cover the finding, the waiver and the stale waiver (`check_conformance.py`, `conformance.toml`).
-- [x] writing-skills' Discovery Workflow (`skills/writing-skills/SKILL.md:690`) says
-      future agents find a skill by grepping descriptions and browsing categories. Claude
-      Code instead reads an always-loaded listing of each skill's name and description
-      (`skills.description`). writing-skills is a discipline skill, so the rewording is
-      micro-tested first. It may fold into portability Stage D, which already owns the
-      `writing-skills-guide-gaps` gap that holds line 223. Size: quick-fix. Done when: the
-      step describes the listing, with a micro-test showing no behaviour change, or Stage D
-      takes the line over.
-      → done 2026-10-19 (/deferred quick fix): Discovery Workflow step 2 now describes the
-      always-loaded skill listing. A micro-test (5 reps per arm, claude -p from a fresh /tmp
-      folder) showed no change in the descriptions an agent writes.
-- [x] Triage 48 not-covered rows from this pass: statements the guide does not address,
-      each a possible coverage gap (spec R4.3) or a repo fact to leave alone. Settle lists
-      them as the owner's call and never applies them. By file:
-      `build/cc_guide/conformance.toml` (13: lines 115, 143, 240, 243, 250, 297, 325, 417,
-      520, 561, 627, 652, 749); `build/check_conformance.py` (10: lines 555, 672, 795, 856,
-      918, 1102, 1130, 1219, 1256, 1355, before this branch's docstring fix moved those past
-      1101 down one); `build/check_frontmatter.py` (2: 92, 95);
-      `skills/requesting-code-review/SKILL.md` (1: 42);
-      `skills/subagent-driven-development/SKILL.md` (4: 158, 162, 237, 456);
-      `skills/writing-skills/SKILL.md` (16: 88, 299, 102, 103, 104 twice, 105, 106, 108, 110,
-      162, 188, 281, 232, 596 twice); `hooks/ruff-fix.sh` (2: 4, 11). The rows' wording is in
-      each packet's report, re-printed by `cli.py settle <packet>`. The packets live in the
-      cache, so rebuild them with `cli.py packets --files <file>` if it is cleared. Size:
-      design (a triage pass). Done when: each row is ruled a guide addition (through
-      `/cc-guide`'s accept and stamp), a register entry, or no action, with the rulings
-      recorded on this item.
-      → done 2026-10-20 (owner, each row as recommended; `/cc-guide` upkeep, branch
-      claude/serene-jemison-00b275): the 2026-10-20 files pass re-reviewed five of these
-      files (packets `20261020T143604-files`), and its 29 rows replace their 33 rows here, so
-      44 rows were ruled: the 15 still standing for `build/cc_guide/conformance.toml` and
-      `hooks/ruff-fix.sh`, and the 29 new ones. Guide additions (5): a backslash does not stop
-      a `${CLAUDE_*}` substitution (`skills.arguments`); with no placeholder, Claude Code
-      appends `ARGUMENTS: <value>` (`skills.arguments`); import parsing skips code spans and
-      fenced code blocks, and a relative import resolves from the importing file
-      (`rules.hierarchy`, two rows); `name` and `description` are both required
-      (`subagents.frontmatter`). The first addition made `check_conformance.py`'s
-      substitution-hazard advice wrong, so its message, its test and the register rule now
-      say a `${CLAUDE_*}` token must lose its `$`. Register (1): deviation
-      `readonly-agents-hold-bash` gained a clause on agent-frontmatter hooks. Fix in the file
-      later (1): writing-skills:110's advice not to fork a skill that dispatches subagents may
-      be stale, recorded on "Split and rewrite writing-skills against the guide". No action
-      (37): repo facts, repo policy, house style or a register entry that already covers the
-      row; writing-skills:109's `haiku` claim is noted on the same rewrite item.
 
 ## 45-claude-code-drift-automation — 2026-10-14
-- [x] A files verifier may rate one of two checkable statements on a source line and leave
-      the other unrated (plan 45, DF17, deferred at planning). Evidence: `README.md:163` in
-      `~/.cache/agent-skills/cc-guide/packets/20261013T205255-files/README.md/`, whose report
-      rated one of the line's two claims and left its trigger clause unrated (`report.md:21`).
-      A rule giving each statement its own files row in `.claude/agents/cc-guide-verifier.md`
-      would change row volume and precision in every files rep, and its only fixture is that
-      eight-section README packet, so it was kept out of plan 45's contract change. See
-      `specs/plans/completed/45-claude-code-drift-automation.md`, DF17 and the Planning
-      record's Diagnosis. Size: design. Done when: the owner has decided whether files rows go
-      one per checkable statement, and, if so, the rule is in the verifier's files contract
-      with a test in `build/cc_guide/test_skill_files.py` and a scored run on the README packet.
-      → retired 2026-10-31: owner chose "No, keep current contract": files rows do not go one per checkable statement, and the verifier's files contract stays as it is.
-- [x] A files-mode miss that settle does not hold leads to `baseline cite`, which clears the
-      file's STALE flag and hides the miss until its guide section changes again (plan 45,
-      deferred at planning; Planning record, "Diagnosis" in
-      `specs/plans/completed/45-claude-code-drift-automation.md`). The 2026-10-13 files pass
-      restamped `rules/clean-code-python.md` and `hooks/README.md` while they still carried
-      the drift its verifiers missed, because settle held neither file. A files miss therefore
-      costs more than a hold. Possible remedies: hold a file whose report has any not-covered
-      row, a check before `baseline cite`, or a skill step in `.claude/skills/cc-guide/SKILL.md`.
-      Size: design. Done when: the owner has chosen a remedy and it is applied.
-      → done 2026-10-20 (owner chose remedy (a), a skill step; `/cc-guide` upkeep, branch
-      claude/serene-jemison-00b275): step 3 of files mode in `.claude/skills/cc-guide/SKILL.md`
-      now holds a file (`settle --hold <file>`, no `baseline cite`) while its report has a
-      not-covered row the owner has not ruled on, and cites it once each row is ruled. A
-      micro-test of the step (5 reps per arm, claude -p from a fresh /tmp folder) held the
-      file in 5 of 5 runs with the new step and 0 of 5 with the old one.
 - [x] The audit verifier writes no B row for the changelog entries behind P11 (`deniedModels`
       beside `availableModels`, the audit packet's `changelog.md:1288`) and P8 (a top-level
       `effortLevel` no longer counting for Opus 5.5, `changelog.md:1702`), though the packet's
@@ -817,49 +643,8 @@ all 20 named a type.
       or any type that inherits this conversation), with no model pinned". Size: quick-fix.
       Revisit if: a session or a micro-test rep is seen picking the fork, as for the
       writing-skills item.
-- [x] Rule out the fork in subagent-driven-development's "Why subagents" line once SDD is next
-      edited (`skills/subagent-driven-development/SKILL.md:16`): it says subagents "should
-      never inherit your session's context or history" but does not name the `fork` type.
-      Owner ruling: defer, untested, because its dispatch templates already name a type:
-      `implementer-prompt.md:6` `general-purpose`, `task-reviewer-prompt.md:18` `task-reviewer`
-      (`:73` falls back to `general-purpose`), `re-review-prompt.md:8-9` the same pair, and
-      requesting-code-review's `code-reviewer.md:8` `code-reviewer` (else `general-purpose`) for
-      the final review. Two SKILL.md dispatches cite no template: the fresh implementer of fix
-      rounds 4-5 (:227) and the batch implementer (:125). The clause proposed at the ruling:
-      "so dispatch each as the type its template names, never as a fork". SDD stays held in the
-      cc-guide backlog, so no restamp. Words added at :16 move the critical sections below it, so run the
-      critical-placement lint after the edit. Size: quick-fix. Revisit at the next SDD edit.
-      → progress 2026-10-29 (plan 72): the placement lint named above is retired. After the edit,
-      run `uv run --with pyyaml python build/check_conformance.py` instead. SDD has no
-      `compaction-window` exception, so that check refuses a late critical heading unaided.
-      → done 2026-10-31 (/deferred quick fix): 971ec4d adds the clause; check_conformance.py passes.
 
 ## 49-claude-code-drift-automation — 2026-10-18
-- [x] Pin `baseline rebaseline` to its packet's head (plan 49, Q1, owner decision D2). A
-      session start can now refetch the docs: `notice.sh refresh` runs `check --hook`
-      once the hook's last good check is a day old, and when the changelog head has
-      moved, that rewrites the shared `~/.cache/agent-skills/cc-guide/latest/`. A manual
-      `check` can do the same. `baseline rebaseline` (`build/cc_guide/baseline.py`,
-      `cli.py`'s `run_baseline`) re-hashes from `latest/` at whatever head
-      `fetch.json` holds, so a refetch between a `/cc-guide` verify and the rebaseline
-      `settle` prints records hashes for docs text the verifier never read. Only
-      `baseline audited` is pinned, through `--to` (plan 44). Fix: `settle`
-      (`build/cc_guide/settle.py`) prints `rebaseline --head <the packet's index.json
-      head>`, and `rebaseline` refuses when `fetch.json`'s `changelog_head` differs,
-      naming both heads. This amends drift spec R7 and R8.8. Settle with it whether two
-      `check --hook` runs can safely share `latest/` (final review O3): `refresh`'s lock
-      stops two refreshes, but a manual `check` or a `/cc-guide` run can overlap one. See
-      `specs/plans/completed/49-claude-code-drift-automation.md`, Q1. Size: plan. Done
-      when: `rebaseline --head` refuses a moved head with a test in
-      `build/cc_guide/test_cli.py`, `settle` prints the flag with a test in
-      `build/cc_guide/test_settle.py`, and the spec states the rule.
-      → done in plan 51 (2026-10-19): `settle` prints `rebaseline --head <the packet's head>`, and
-      `rebaseline` refuses a fetch at another release, naming both (`test_cli.py`,
-      `test_settle.py`). Spec R7 and R8.8 state the rule. O3 is settled in plan 51's planning
-      record: two `check` runs can share `latest/`, the head-after-pages order is pinned in
-      `test_check.py`, and the residual is a triage's `rebaseline` while another run writes pages,
-      or after a check that died mid-write and before the next check. Its fix is logged under
-      `51-claude-code-drift-automation`.
 - [x] A Desktop-visible channel for the drift notice (plan 49, Task 10 and the final
       review; owner decision D4, option B). In the Desktop app (Claude Code 2.1.299,
       2026-10-18) the SessionStart hook runs and its `systemMessage` is recorded in the
@@ -880,53 +665,6 @@ all 20 named a type.
       → progress 2026-10-31 (owner ruling): a Desktop channel via SessionStart's plain stdout, which reaches Claude as context in both the CLI and Desktop, so the first reply can name the notice.
       → planned 2026-11-11: specs/plans/89-cc-guide-owner-rulings.md
       → done 2026-11-11 (plan 89): notice.json carries the line as `systemMessage` and as `hookSpecificOutput.additionalContext` with a note asking the first reply to quote it. Live check on Claude Code 2.1.322, 2026-11-11: a new Desktop session's first reply quoted a stand-in notice, and the terminal printed the `SessionStart:startup says:` line and its first reply quoted it too. `show` still records `notice-shown` at print time (F1). The once-a-day half was not observed.
-- [x] Does `startup` fire under `claude -p`? (plan 49 Task 1 Step 5, skipped by the owner;
-      a Stage 5 probe candidate.) If it does, every `claude -p` run with this repo or one of
-      its worktrees as the working directory runs `show` and `refresh`: a live docs
-      fetch and writes to the shared cache. To check, from a terminal in the
-      repo run `claude -p --tools "" "Reply with the word OK."` and see whether
-      `~/.cache/agent-skills/cc-guide/last-check.json`'s `run` changes or `notice-shown`
-      is rewritten (write a stand-in notice first, as plan 49 Task 10 Step 1 does).
-      Size: quick-fix. Done when: the answer and `claude --version` are recorded as a
-      Stage 5 probe (in the registry that stage creates) or in the `notice.sh` paragraph
-      of `build/CLAUDE.md`.
-      → progress 2026-10-20 (owner ruling G6, `/cc-guide` upkeep): no guide change. The docs
-      name only `--init-only` for this case (hooks.md:1399), so the question stays a Stage 5
-      probe.
-      → done in plan 58 (2026-10-20): Task 8 ran the held binary 2.1.304 once from a fresh temporary
-      directory with a stand-in SessionStart hook on the `startup` matcher, passed through `--settings`.
-      The hook fired under `claude -p`. The answer and the version are in the `notice.sh` paragraph of
-      `build/CLAUDE.md`. See `specs/plans/completed/58-claude-code-drift-automation.md` (D5).
-- [x] Guide coverage for what `notice.sh` relies on (plan 49, coverage gaps G1 to G5, drift
-      spec R4.3, plus the gaps execution found). No guide section covers: G1 the
-      `startup` value of SessionStart's matcher (seen: CLI and Desktop both ran the hook
-      as `SessionStart:startup`); G2 where a hook's `systemMessage` is shown (seen: the
-      CLI shows it, Desktop only records it); G3 an `async: true` hook's output reaching
-      only Claude (seen: the CLI showed no async message); G4 `timeout` not being
-      enforced on an async command hook (not tested; `refresh` keeps its own 300 s
-      budget); G5 a Dock-launched session giving its hooks launchd's `PATH` (not
-      observed directly; `show` is tested under that `PATH`). Execution added two:
-      whether `startup` fires under `claude -p` (the item above) and how Claude Code ends
-      an async hook, by signalling its shell or otherwise (the signal trap added in
-      plan 49's final-review fix assumes a signal). Files: the sections
-      `hooks.configuration`, `hooks.exit-codes` and `hooks.handlers` of
-      `specs/guides/claude-code-customization-guide.md`, edited through `/cc-guide`.
-      Size: design. Done when: the owner decides, per gap, whether the guide
-      covers it, and each covered gap has a section citing the docs, or is recorded as
-      left uncovered.
-      → done 2026-10-20 (owner, each gap as recommended; `/cc-guide` upkeep, branch
-      claude/serene-jemison-00b275): G1 is in `hooks.configuration` (SessionStart's sources:
-      startup, resume, clear, compact and fork). G2 is in `hooks.exit-codes`: `systemMessage`
-      is a warning shown to the user, which some events discard or deliver elsewhere; the
-      Desktop app's record-only display stays in `build/CLAUDE.md`, as the docs do not give
-      it. G3 and G4 are in `hooks.pitfalls`: an async hook's output is delivered on the next
-      conversation turn (an idle session waits for the next user interaction), and its
-      `timeout` is not enforced (it is on `asyncRewake`). Of the second execution gap, the docs
-      half is in `hooks.pitfalls` too (claude -p kills an async hook still running at
-      teardown and finalizes it as cancelled), and the signal goes to a Stage 5 probe (section
-      cc-drift-upkeep-2026-10-20). G5 is left uncovered: launchd's `PATH` is a macOS fact,
-      not a Claude Code one. The first execution gap stays the probe item above. The
-      2026-10-20 verify confirmed each added statement.
 - [x] Observe the once-a-day half of the notice in real sessions (plan 49 Task 10 Step 4,
       skipped: never observed live, and the owner chose to finish as built). Nothing is
       due on `main`, so the real `refresh` leaves an empty notice, and the plan's
@@ -979,25 +717,6 @@ all 20 named a type.
       → done 2026-11-26 (plan 109): the notice's `check --hook`, `check` and `notice.sh` gaps got tests, each pinned by a hand-run mutant (tasks 4 and 5, commits d3a7c5a and 6c6d294).
 
 ## 50-superpowers-upstream-fixes — 2026-10-18
-- [x] find-polluter.sh still ends on its all-clear when the pollution exists before the
-      first test (plan 50 code review, Minor 2). Every test is then skipped with a warning
-      line, and the run ends "✅ No polluter found - all tests clean!" with exit 0. The
-      documented '.git' check, run from a repository root, hits this. The behaviour was
-      there before plan 50 and is identical upstream. Plan 50's brief and audit X3 named
-      only the empty-match all-clear, so plan 50 only made the header say a 0 is clean only
-      if no test was skipped. To do, in skills/systematic-debugging/find-polluter.sh: exit
-      non-zero before the loop when the pollution already exists, and never end on the
-      all-clear after a skip. Add a case to test_find_polluter.py, and record the new
-      divergence from upstream in NOTICE's plan 50 entry. Size: quick-fix. Done when: a run
-      whose pollution exists before the first test exits non-zero without the all-clear
-      line, and a test pins it.
-      → done 2026-10-19 (/deferred quick fix): find-polluter.sh exits 3 without the all-clear
-      when the pollution exists before the first test or appears between tests.
-      test_find_polluter.py pins the before-the-first-test case (RED 2 failed, GREEN 12 passed).
-      The between-tests case has no test, since it cannot be made deterministic. The exit-3
-      message says to confirm the path is pollution before removing it, and the usage examples
-      now check packages/core/.git, because a repository root always holds a .git. NOTICE's
-      plan 50 entry records both divergences.
 - [x] skills/subagent-driven-development/SKILL.md does not say what review-package's exit
       3 means (plan 50 code review, recommendation). Since plan 50, review-package stops
       with exit 3 on an empty or non-descendant BASE..HEAD range: a DONE task with no
@@ -1056,648 +775,6 @@ CLAUDE.md lines or its 199-line limit: D8 (the snippet-tier wording), D9 (the "S
 example), D10 (the Mancuso credit), F9 (the snippet pin bump) and B11 (the floating snippet
 tier). D9's pointer to `CLAUDE.md:66-68` now names the registry's notes for the `build` suite.
 
-- [x] Decide superpowers drift finding 7: may a plan conflict take a recorded ruling so execution
-      continues, instead of stopping for the owner? (audit-3-10-26 B5, found 2026-10-03; drift
-      spec `specs/completed/superpowers-drift-spec-v7-0-1.md` finding 7, "Decide first", re-verified there
-      2026-10-18 against upstream v7.0.0.) Today `skills/subagent-driven-development/SKILL.md`'s
-      Pre-Flight Plan Review (`:149`) asks one batched question before execution, and a mid-run
-      reviewer finding that conflicts with the plan's text is "the human's decision" (`:321`).
-      Fix-round rulings already exist (plan 22). Upstream v6.3.0 lets a conflict that is not
-      catastrophic take a recorded ruling, and stops only for four things: an irreversible or
-      destructive operation, a security-sensitive action, a side effect outside the worktree, or
-      a plan so broken that every path forward is a guess. Three drift findings wait on this
-      decision and have no item of their own: finding 11 (port upstream's ledgered
-      executing-plans, with new `task-start` and `task-done` scripts; its own spec once 7 is
-      settled), finding 13 (TDD says the project's documented suite defines green; travels with
-      11, micro-tested), and finding 14 (the nested controller, which stays declined unless 7
-      goes to rulings). Size: design. Done when: the owner's decision on finding 7 is recorded in
-      the drift spec, and findings 11 and 13 are each logged as a design item (a spec for the
-      executing-plans port) or recorded as declined there.
-      → done 2026-10-21 (owner decision, in conversation): rulings mid-run only. Pre-flight keeps
-      its one batched question; a mid-run conflict with plan text takes a recorded `Ruling:` and the
-      run continues, and upstream's four stops and the scope-fence ask still stop it. Recorded in
-      `specs/completed/superpowers-drift-spec-v7-0-1.md` finding 7. Findings 11 and 13 are logged as one design item
-      (section `owner-calls-2026-10-21`); finding 14 stays declined.
-- [x] Open the planning-surface spec for superpowers drift findings 9 and 10 (audit-3-10-26 B5,
-      found 2026-10-03; drift spec "Spec candidate, planning surface", re-verified 2026-10-18).
-      Finding 9: upstream v6.4.2 (#2333) rewrote writing-plans around "a plan records decisions;
-      it is not a transcript of the code": a capable reader, "What a Step Contains" in place of
-      "No Placeholders", and a proportion check in self-review. Ours still writes for an engineer
-      with "zero context … and questionable taste" (`skills/writing-plans/SKILL.md:16`) and asks
-      for "Complete code in every step" (`:174`, under "No Placeholders", `:162`); the drift spec
-      found the pattern in both plans written since that implement their own spec.
-      Finding 10: upstream v6.4.1 (#2319) has reviewers judge behaviour the spec is silent on by
-      what a reasonable user would expect, list what they declined to judge, and has the plan
-      carry a Review Focus section. None of this is in
-      `skills/requesting-code-review/code-reviewer.md`,
-      `skills/subagent-driven-development/task-reviewer-prompt.md`, `agents/code-reviewer.md` or
-      `agents/task-reviewer.md` (grep for "reasonable person", "Declined to judge": 0), and the
-      change must land on all four. The open plan-35 item "Scope code-reviewer and
-      task-reviewer findings to correctness and requirement gaps" pulls the same reviewer
-      contract the other way; settle the two together in this spec. Keep micro-tested wording
-      as exact copy (a carve-out from the proportion check). Both shape discipline skills, so
-      the spec plans writing-skills'
-      pressure-test and micro-test; upstream's planted-defect probe and unnamed-input crash eval
-      are ready controls. Size: design. Done when: the spec is approved in `specs/`, or the owner
-      records findings 9 and 10 as declined in the drift spec.
-      → done in plan 73 (2026-10-30): `specs/completed/reviewer-and-planning-contract.md` adopted finding 10
-      and finding 9 (the step recipe, kept after the F1 comparison); the record is
-      `specs/baseline/red-baseline-reviewer-planning-contract.md`.
-- [x] Open the brainstorming spec for superpowers drift finding 4 (audit-3-10-26 B5, found
-      2026-10-03; drift spec "Spec candidate, brainstorming", re-verified 2026-10-18 against
-      upstream v7.0.0). A contradiction is live on main: `skills/brainstorming/SKILL.md:22-24`
-      sends every project, "a config change — all of them", through a design and approval,
-      while `commands/deferred.md:2` says brainstorming is "only for items that record an open
-      design decision". The open plan-35 item "Make brainstorming's scope proportional"
-      (sized as a plan; conformance exception `brainstorming-every-project`) fixes that line alone;
-      run as a plain plan, it would pre-empt this spec, so settle it inside the spec.
-      Upstream v7.0.0 rebuilt the skill: sizing in place of routing,
-      describe-and-playback, one approval gate, a builder check, spikes, and asking early which
-      platform or library choices the partner wants to make. The spec carries the owner's calls
-      on the opt-out, the spike exemption, and open questions over multiple choice. It keeps our
-      `Use when…` description, the software guidance, and the `specs/` plus fresh-session
-      lifecycle. It needs its own RED baseline (upstream published none), with upstream's two
-      named failures as cases: approval of scope read as approval to build (#2258), and a
-      platform choice nobody asked about (#2482). Size: design. Done when: the spec is approved
-      in `specs/`, or the owner records finding 4 as declined in the drift spec and one of the
-      two files is changed so they no longer contradict each other. → done in plan 70
-      (2026-10-29): the spec `specs/completed/brainstorming-proportional-rebuild.md` was
-      approved, and plan 70 rebuilt `skills/brainstorming/SKILL.md` from it. The rebuild
-      has its own RED baseline, `specs/baseline/red-baseline-brainstorming-2026-10-28.md`.
-- [x] Owner calls that gate the model-lifecycle spec (audit-3-10-26 O1–O3 and its Decision 2,
-      found 2026-10-03; re-verified 2026-10-18: no answer is recorded in this file, a spec,
-      a plan, a commit, a PR or a handoff brief). The JAX spec, approved the same day, went
-      the other way for track (`specs/completed/jax-deep-learning-skills.md:162-167`, `:200`;
-      R7 at `:190-192`), so these reopen approved decisions. O1, track-model-experiments'
-      scope: (i) one shared ledger spine that evaluate-deep-learning's record references,
-      with `elpd`, `cv` and `lfo` backends; (ii) Bayesian plus a tabular-CV mode, neural
-      records left to evaluate-deep-learning; or (iii) Bayesian-only, with the description
-      naming where every other model goes. O2, who evaluates models that are neither
-      Bayesian nor neural (nowcast backtests, benchmark comparison): (a) widen
-      evaluate-deep-learning, reversing its "tabular prediction is outside this version";
-      (b) a predictive-evaluation reference owned by tune or track; or (c) a new skill. Then
-      rpm's "Runs next: … sklearn/other"
-      (`skills/recommend-probabilistic-model/references/reporting.md:54`) points at the
-      answer. O3: does the 2026-10-03 generality request override R7 for
-      develop-testing-strategy, validate-data and recommend-visualization? Size: design.
-      Done when: the owner answers O1, O2 and O3, recorded here or in the lifecycle spec.
-      → done 2026-10-21 (owner decision, in conversation): O1 (ii), track-model-experiments covers
-      Bayesian variants plus a tabular-CV mode, and neural records stay with
-      evaluate-deep-learning, so the JAX spec's R7 holds for track. O2 (b), a predictive-evaluation
-      reference owned by track-model-experiments (backtest protocol, paired per-fold difference
-      against its SE, benchmark comparison); tune-hyperparameters keeps the search loop. O3, R7
-      stands: develop-testing-strategy, validate-data and recommend-visualization get thin routing
-      lines to the owning skills (G9) and no widened scope.
-- [x] Write the model-lifecycle spec: re-scope tune-hyperparameters as the model-agnostic
-      search loop and draw its boundaries (audit-3-10-26 G5–G9 and G3's criterion half,
-      found 2026-10-03; re-verified 2026-10-18: no such spec exists on any ref, and no
-      commit since the audit has touched tune, track or the consumers beyond citation
-      stamps). Not gated, can start now (G5): a description that triggers on any model's
-      knobs and names the producers, in place of "for a nowcasting/tabular model"
-      (`skills/tune-hyperparameters/SKILL.md:6`); a Step 0b table that picks the splitter by
-      dependence structure (i.i.d., grouped, spatial, temporal; out-of-bag for forests);
-      a nested-CV snippet and an early-stopping rule that takes its split from the training
-      fold; an objective table keyed to what the model emits; a paired per-fold difference
-      against its SE in place of the "you're tuning noise" rule (`:118-119`); a Regime C
-      for structural choices (mixture K, factor count, HMM states, kernel form, spline
-      knots, AR order), with spline-knot and AR-order rows in rpm's knob table; a router
-      table of producers. G6: the JAX skills already hand neural search design to tune
-      (`skills/deep-learning/SKILL.md:144-145`, `skills/evaluate-deep-learning/SKILL.md:85-86`,
-      its `references/protocol.md:15-17`), and tune has no early stopping, pruners, budget
-      or seed replication. G7: one tune bullet saying predictive CV tunes nuisance learners
-      inside cross-fitting folds but never picks the design, adjustment set, RD bandwidth
-      or synthetic-control weights, plus a sibling line in recommend-causal-design
-      (`SKILL.md:35-47`). G3's criterion: a time-series section in
-      `skills/bayesian-workflow/references/model-comparison.md` (LOO for interpolation and
-      structure; leave-future-out or blocked K-fold for forecast decisions), with the
-      comparator accepting a precomputed per-variant score. Gated on the O1–O3 item above:
-      G5's graduation clause; G8, track's scope (its Bayesian description, and `install.py:60`'s
-      hard dependency on bayesian-workflow); G9, thin routes in develop-testing-strategy
-      (`SKILL.md:5`, `:33-34`, `:140`), validate-data (report template `:297-300`) and
-      recommend-visualization (`scripts/recommend.py:46-49`). Each description change needs
-      writing-skills' micro-test, with collision probes against creative-thinking,
-      recommend-probabilistic-model, deep-learning and evaluate-deep-learning. The audit's
-      "before the JAX merge" order is moot: that merge landed 2026-10-04. Size: design.
-      Done when: the spec is approved in `specs/`.
-      → progress 2026-10-21: the O1–O3 gate is answered (the owner-calls item above), so the
-      gated parts can be specified: G5's graduation clause sends a tuned non-Bayesian winner to
-      track's new CV mode; G8 widens track to Bayesian plus tabular CV; G9 is routing lines only.
-      → done 2026-10-21: the owner approved `specs/model-lifecycle.md` (requirements R1–R29,
-      design calls D1–D4). It is staged for derive-roadmap into three stages that land in the
-      order B (track score mode and predictive-evaluation reference), A (tune re-scope), C (thin
-      routes). The implementation is not started.
-- [x] Stop the experiment comparator from dropping non-Bayesian winners in silence
-      (audit-3-10-26 G1, found 2026-10-03; re-verified 2026-10-18 by re-running the audit's
-      fixture; the script is unchanged since 2026-07-05). tune-hyperparameters' Graduation
-      section (`skills/tune-hyperparameters/SKILL.md:125-132`) sends a tuned winner to a
-      track-model-experiments ledger row, but
-      `skills/track-model-experiments/scripts/compare_experiments.py` discovers only
-      `*/inference_data.nc` (`:18`). (a) With auto-discovery, a ledger holding two NumPyro
-      variants and a tuned Ridge row exits 0, stamps `**best**` on the Bayesian winner
-      (`:209-211`) and never mentions the Ridge row. (b) Naming the Ridge folder in
-      `--folders` ends in a raw FileNotFoundError traceback (`load_idata`, `:21-22`), since
-      `main()` catches only ValueError (`:255-259`). (c) Neither skill says what happens to a
-      non-ELPD winner, and the ledger header (track `SKILL.md:68`) has no CV-score column.
-      (d) No test covers these paths. New on 2026-10-18: (e) `update_ledger` (`:183-213`)
-      changes only a row's status cell and the COMPARISON block, so the ledger's metric cells
-      stay empty, while track's SKILL.md says the comparator fills them (`:58-59`, `:84-87`).
-      Fix: `compare()` reads the ledger's ids and reports each row it did not compare; while
-      one exists, it refuses to move `**best**` or labels it "best among ELPD-compared
-      variants"; a missing `inference_data.nc` and `az.compare`'s TypeError exit through the
-      script's `error:` path; one sentence each in tune's Graduation and track's When to use
-      (`:44-46`): until a non-ELPD mode exists, a graduated non-Bayesian winner goes in the
-      Decision log with its CV score; fill the metric cells, or correct the SKILL.md text;
-      tests for each path (the suite needs the NumPyro and NetCDF chain). This revisits
-      track spec D3 ("do not build the ML half now"). The audit's G-A plan takes G1–G4 and
-      X7 together, with no spec. Plan 53 (not executed) adds a header to this script and
-      rewrites track's `SKILL.md:96-105`, so restate anchors after it. Size: plan. Done when:
-      (a)–(e) are fixed, with tests.
-      → done in plan 59 (2026-10-21; `specs/plans/completed/59-model-skill-comparator-and-cv-fixes.md`):
-      (a) the comparator names each ledger row it did not rank, on stderr, in `comparison.json`'s
-      `not_compared` and under the COMPARISON table, and while one exists the top row reads "best
-      among ELPD-compared variants"; (b) a folder with no `inference_data.nc` and `az.compare`'s
-      TypeError exit through `error:`; (c) tune's Graduation and track's When to use send a
-      non-Bayesian winner to the Decision log; (d) six new tests; (e) the comparator fills ELPD,
-      ΔELPD, max R̂, div, PPC and psense in each ranked row. The final review's fix wave also made
-      it keep escaped pipes in ledger cells.
-- [x] Make tune-hyperparameters' purged splitter split periods, not rows, so panels stop
-      leaking (audit-3-10-26 G2, found 2026-10-03; re-verified 2026-10-18 on two panel
-      fixtures). `skills/tune-hyperparameters/scripts/time_series_cv.py` takes no time or
-      groups argument (`:28-38`) and slices row positions (`:54-71`), so on a long-format
-      panel the same period lands in train and validation: in 4 of 5 folds with `embargo=0`
-      and 2 of 5 with `embargo=1`; `embargo=2` shares none but leaves no whole-period gap,
-      because `embargo` counts rows. sklearn's `TimeSeriesSplit(gap=1)` leaks the same way,
-      yet `SKILL.md:54` names "a panel" as covered, and `:61-64` and the script's docstring
-      (`:4-6`) say `TimeSeriesSplit` "already suffices". `SKILL.md:72`'s bare
-      `from time_series_cv import …` resolves only from inside `scripts/`. Fix: a `time` or
-      `groups` argument that splits on sorted unique periods, with `test_size`, `embargo`,
-      `label_horizon` and `min_train_size` counted in periods and mapped back to rows; limit
-      the "already suffices" claim to single-series data; an import that resolves (put
-      `<this-skill-dir>/scripts` on `sys.path`, or copy the file); a panel test asserting
-      that no period is in both train and validation. Part of the G-A plan. Size: plan.
-      Done when: the panel test passes and the SKILL.md claims match the code.
-      → done in plan 59 (2026-10-21; `specs/plans/completed/59-model-skill-comparator-and-cv-fixes.md`):
-      `split(X, groups=period)` splits the sorted unique periods, with `test_size`, `embargo`,
-      `label_horizon` and `min_train_size` counted in periods. Without `groups` the folds are
-      unchanged. SKILL.md limits "already suffices" to a single series and gives an import that
-      resolves. A panel test and a `GridSearchCV` test were added. The docs say that period labels
-      must sort in time order.
-- [x] Guard the experiment comparator against bayesian-workflow's state-space shapes
-      (audit-3-10-26 G3, guards half, found 2026-10-03; re-verified 2026-10-18 on fixtures).
-      bayesian-workflow's state-space reference adds the likelihood with `numpyro.factor`
-      (`skills/bayesian-workflow/references/state-space.md:69`, `:93`, `:103`, `:254`) and
-      never says that LOO and the comparator need pointwise log-likelihood terms (0 hits for
-      pointwise, log_likelihood, loo or elpd).
-      `skills/track-model-experiments/scripts/compare_experiments.py` then (a) ranks a
-      scalar-`factor` model with SE 0.0 and weights 1.0/0.0, exit 0,
-      because `observation_count` (`:44-48`) reads an empty observed array and
-      `check_log_likelihood` (`:35-41`) checks only that the group exists; and (b) crashes on
-      two observed sites with an uncaught `TypeError: Found several log likelihood arrays
-      … var_name cannot be None` (`run_comparison`, `:59-61`). Fix: refuse a log-likelihood
-      with no observation dimension or an observed count of 0, naming the remedy (per-step
-      pointwise terms, not one summed `factor`); refuse several log-likelihood variables and
-      ask for one combined pointwise variable (passing `--var-name` through would rank a
-      two-source nowcast on one source); add the warning beside both `factor` routes and the
-      gotcha in state-space.md; tests. The criterion half (leave-future-out or blocked
-      K-fold for forecast decisions) is in the lifecycle-spec item in this section. Part of
-      the G-A plan. Size: plan. Done when: both shapes are refused with a named remedy, with
-      tests, and state-space.md carries the warning.
-      → done in plan 59 (2026-10-21; `specs/plans/completed/59-model-skill-comparator-and-cv-fixes.md`):
-      the guards half only. The comparator refuses a log-likelihood with no observation dimension
-      and several log-likelihood variables, and names the remedy. `pointwise_count` replaces
-      `observation_count`, so a per-step `numpyro.factor` now counts. `state-space.md` warns beside
-      both `factor` routes and in Common gotchas, and says that the sources need one shared
-      observation dimension. The criterion half stays in the lifecycle-spec item in this section.
-- [x] Align tune-hyperparameters' Regime B router with bayesian-workflow (audit-3-10-26 G4,
-      found 2026-10-03; re-verified 2026-10-18). (a) The `target_accept` row
-      (`skills/tune-hyperparameters/SKILL.md:141`) says "eliminate divergences | 0
-      divergences", while bayesian-workflow raises `target_accept_prob` only when
-      divergences are about 1% or fewer, and says not to above that
-      (`skills/bayesian-workflow/references/diagnostics.md:94`, `:114`, `:155`); the
-      divergence-gate RED baseline calls the old wording skill-caused
-      (`specs/completed/red-baseline-divergence-gate-2026-09-02.md:138`). (b) The SVI and
-      dynamax-optax rows (`:143-144`) route to bayesian-workflow, which has no optax content
-      and uses SVI only as a NUTS warm start. (c) The tree-depth stopping rule (`:142`) looks
-      for `reached_max_treedepth` warnings; NumPyro writes `reached_max_tree_depth` into
-      `sample_stats` (with `extra_fields`), and no warning fires. (d) Step 0 (`:35-48`)
-      defines Regime B only by examples. Fix: point the NUTS rows at diagnostics.md's
-      escalation ladder; give bayesian-workflow a short SVI-convergence reference under
-      `references/` (ELBO across seeds, `vsbc_diagnostic`, `loo_approximate_posterior`) or
-      mark the SVI and optax rows "no skill owns this yet"; a tree-depth rule a user can
-      check; a classification rule (a knob is Regime B only when its correct value is
-      defined by the fidelity of the fit, so a neural network's learning rate is Regime A).
-      The replaced wording drives behaviour, so micro-test it. Part of the G-A plan. Size:
-      plan. Done when: the rows match bayesian-workflow, the rule is stated, and the
-      micro-test record is kept.
-      → done in plan 59 (2026-10-21; `specs/plans/completed/59-model-skill-comparator-and-cv-fixes.md`):
-      the NUTS rows point at `diagnostics.md`'s escalation ladder and its tree-depth check. The SVI
-      row points at a new `skills/bayesian-workflow/references/svi.md`. The optax row reads "no
-      skill owns this yet". Step 0 states the rule (a neural network's learning rate is Regime A).
-      The micro-test record is `specs/verification/59-regime-b-router-microtest.md`: arm B failed
-      2 of 5 on S1, arm C failed 0 of 5, and both pre-registered bars were met. Only S1 was red.
-- [x] `compare_experiments.py` reads diagnostics keys that `diagnose_model.py` never writes
-      (audit-3-10-26 X7, found 2026-10-03; re-verified 2026-10-18).
-      `skills/track-model-experiments/scripts/compare_experiments.py:119`, `:123` and `:126`
-      read flat `max_rhat`, `min_ess` and `divergences`, but bayesian-workflow's
-      `diagnose_model.py` nests them under `convergence` (`:345-348`), so the read is dead
-      code and the script always recomputes (its output is unaffected). Read
-      `convergence.rhat.max`, the smaller of `convergence.ess_bulk.min` and
-      `convergence.ess_tail.min`, and `convergence.divergences.count`, or delete the read;
-      add a fixture written by `diagnose_model.py`. Part of the G-A plan. Size: quick-fix.
-      Done when: the read matches the writer's schema, with the fixture.
-      → done 2026-10-19 (/deferred quick fix): compare_experiments.py reads
-      convergence.rhat.max, the smaller ESS minimum and divergences.count, and recomputes only
-      what is missing. The test holds a fixture written by diagnose_model.py.
-- [x] Two one-line text fixes in tune-hyperparameters and recommend-probabilistic-model
-      (audit-3-10-26 G-A one-liners, found 2026-10-03; re-verified 2026-10-18).
-      (a) tune-hyperparameters' parsed description reads "cross- validation", a YAML fold
-      (`skills/tune-hyperparameters/SKILL.md:7-8`); rejoin it. (b)
-      `skills/recommend-probabilistic-model/references/model-selection-regularization.md:55`
-      says the knob-and-criterion pair "is what `bayesian-workflow` (or the user) executes",
-      against its own `:9-11` ("is the `tune-hyperparameters` skill"); name tune for the
-      search and bayesian-workflow for Bayesian fits. The third one-liner (tune and track in
-      rpm's sibling list and memo template) is in the rpm-wiring item (G10, I2, I3) in this
-      section.
-      Size: quick-fix. Done when: both read correctly.
-      → done 2026-10-19 (/deferred quick fix): (a) the description reads "cross-validation"
-      again (no micro-test: it only rejoins a YAML fold). (b) the line names
-      tune-hyperparameters for a CV search and bayesian-workflow for Bayesian fits.
-- [x] Restamp tune-hyperparameters for Optuna 5 (audit-3-10-26 G5, its Optuna part, found
-      2026-10-03; re-verified 2026-10-18). `skills/tune-hyperparameters/SKILL.md:82` says
-      "verified against Optuna 4.9.0", and `:84` that a seeded `TPESampler` makes the run
-      reproducible. Optuna 5.0.0 changed `TPESampler`'s defaults (`constant_liar=True`, and
-      multivariate TPE per the audit's reading of the release notes), and a seeded 40-trial
-      run on 2026-10-18 gave identical results within 4.9.0 and within 5.0.0 but different
-      results across them. The skill's tests pass 8 of 8 on 5.0.0. Restamp to 5.0.0, say a
-      seed reproduces a run within one Optuna version, and fix `README.md:57` if it repeats
-      the stamp. Size: quick-fix. Done when: the stamp and the reproducibility sentence match
-      Optuna 5.
-      → done 2026-10-19 (/deferred quick fix): stamped to Optuna 5.0.0. A seed now reproduces a
-      run within one Optuna version only. README.md carried no version number.
-- [x] Add a neural boundary to track-model-experiments (audit-3-10-26 I3, found 2026-10-03;
-      re-verified 2026-10-18). Its description (`skills/track-model-experiments/SKILL.md:3-13`)
-      triggers on an "experiment log or ledger of model runs" with no neural boundary,
-      while evaluate-deep-learning owns the neural run record. Add "Not for neural runs or
-      checkpoints (evaluate-deep-learning)", which keeps track's Bayesian contract as JAX
-      spec R7 requires. If the lifecycle spec lands first, its answer to O1 replaces this
-      edit. The description change needs a micro-test. Size: quick-fix. Done when: the
-      boundary is in the description and micro-tested, or the lifecycle spec has replaced
-      it.
-      → done 2026-10-19 (/deferred quick fix): the boundary is in the description. A micro-test
-      (5 reps per arm) routed the Bayesian prompt to track and the neural prompt to
-      evaluate-deep-learning in both arms. The control was already correct, so the edit adds
-      clarity and no routing fix.
-- [x] `check_diagnostics.py` says "proceed to interpretation" when key checks never ran
-      (audit-3-10-26 X1, found 2026-10-03; re-verified 2026-10-18 by probes on the pinned
-      stack; the two post-audit commits to the script, `515254a` and `cbdee74`, touched only
-      the calibration steps). In `skills/bayesian-workflow/scripts/check_diagnostics.py` the
-      all-clear (`:474-479`) prints whenever no next step was added, and three gaps let it
-      print. (a) It never reads the `precision` block that `diagnose_model.py` writes
-      (0 hits for precision or mcse): a 2-chain run whose ESS passes but whose max relative
-      MCSE is 0.058, over the report's own ≤ 0.05 bar (`references/reporting.md:131`), gets
-      the all-clear, and `diagnose_model.py`'s own summary says "Model is ready for
-      interpretation." (`:373`). (b) A LOO that was not computed adds no step: only the
-      rating and Pareto-k are copied (`:220-226`), so the error `diagnose_model.py` records
-      (`:230-237`, `:272-273`) is dropped, and an InferenceData with no `log_likelihood`
-      group reaches the all-clear. (c) The all-clear names none of the sections it did not
-      check (LOO, calibration, prior sensitivity, precision), though
-      `references/reporting.md:218` makes it conditional on good calibration; its one
-      reminder, for prior sensitivity (`:480`), fires only when `--psense` gets an empty
-      file. Fix: read `precision` and add a step when it fails the bar; carry the LOO error
-      into a "not computed" step that quotes the remedy; build the all-clear from the
-      sections present and list the rest; mirror (a) and (b) in `generate_report`'s
-      `overall` (`diagnose_model.py:351-377`); one RED test per case in
-      `test_check_diagnostics.py` (stdlib only). One plan with X2 and F8, which touch the same
-      two scripts and test files. Plan 53 (not executed) adds PEP 723 headers to both
-      scripts. Size: plan. Done when: a report with no LOO, or with a failing MCSE, gets no
-      all-clear, and tests pin each case.
-      → done in plan 56 (2026-10-19): `check_diagnostics.py` now reads the `precision` block and
-      LOO's `error`. It gives a failing MCSE, a missing precision block, an uncomputed LOO and a
-      missing `--calibration` each its own next step. It prints the all-clear only when convergence,
-      precision, LOO and calibration all ran and passed, and a "Not checked:" step names prior
-      sensitivity when it did not run. `diagnose_model.py`'s verdict lists a failing MCSE and an
-      uncomputed LOO. Commit `790c731`.
-- [x] Tree depth reports `ok` on NumPyro output that was never checked (audit-3-10-26 X2, found
-      2026-10-03; re-verified 2026-10-18 by probes on the pinned and the latest stack;
-      `diagnose_model.py` is byte-identical to the audit's copy). NumPyro writes
-      `reached_max_tree_depth` into `sample_stats`, but `arviz_stats.diagnose` looks only for
-      `reached_max_treedepth`, so with `NUTS(max_tree_depth=1)` saturating 8,000 of 8,000
-      draws, `skills/bayesian-workflow/scripts/diagnose_model.py` wrote `treedepth: {'ok':
-      True, 'n_max': 0, 'pct': 0.0}` and `check_diagnostics.py` printed "All convergence
-      diagnostics passed". The fallback path (`:143-186`) has no tree-depth check at all. Fix:
-      (1) fill the block from `reached_max_tree_depth` on both paths (`:117-118`, `:135-139`,
-      fallback); (2) fold it into `all_ok` (`:121`, `:181-183`), because
-      `check_diagnostics.py`'s `_rate_convergence` returns "excellent" on `all_ok` (`:57-58`)
-      before it reads the block, so filling the block alone changes nothing; (3) when neither
-      key exists, write `checked: false`, since `ok: None` reads as saturation (`:79`);
-      (4) RED tests in both test files (a synthetic `az.from_dict` with every draw saturated
-      reproduces it, no NUTS run needed); (5) correct the docstring and comment (`:83-86`,
-      `:91-94`) and `references/diagnostics.md:45-49`. Stan classes saturation as an
-      efficiency concern, so this is medium severity, but "passed" is false. One plan with X1
-      and F8. Size: plan. Done when: a saturated NumPyro run reports saturation, an unchecked
-      one reports "not checked", and tests pin both.
-      → done in plan 56 (2026-10-19): `diagnose_model.py` reads either tree-depth flag from
-      `sample_stats` on both paths. The divergences, treedepth and E-BFMI blocks carry `checked`,
-      and a block with no stat is `{"checked": false}`. `all_ok` folds in every block on the
-      `arviz_stats.diagnose` path, which also closed a tail-ESS gap that the final review found.
-      `check_diagnostics.py` gives tree-depth saturation and a low E-BFMI their own next steps and
-      names the checks that never ran. Commits `10e9c5a`, `96d88dc` and `4d53a78`. Acceptance on a
-      saturated and an unchecked NumPyro fit matched.
-- [x] Owner call, then fix: bayesian-workflow's Pareto-k bands keep the retired 0.5
-      "borderline" band (audit-3-10-26 F8, found 2026-10-03; re-verified 2026-10-18). The
-      current threshold is `min(1 - 1/log10(S), 0.7)`, 0.7 at S = 4,000 and about 0.656 at
-      S = 800 (<https://mc-stan.org/loo/reference/pareto-k-diagnostic.html>; arviz-stats
-      computes it as `good_k`). The 0.5 band is still in
-      `skills/bayesian-workflow/scripts/check_diagnostics.py:34` (`PARETO_K_OK`), `:118-119`
-      and `:441-446`, `diagnose_model.py:266` (`n_marginal`), `references/model-criticism.md:72-74`
-      and `references/reporting.md:296`; `good_k` appears only in prose; and the high-k step
-      names no remedy, though `loo_moment_match`, `loo_kfold` and `reloo` exist on the pinned
-      arviz-stats 1.3.2. `diagnose_model.py:253-258` holds the cutoff at 0.7 on purpose
-      ("cross-version equivalence"), so carrying `good_k` reverses a recorded choice: the
-      owner decides first. Then drop the 0.5 band, carry `good_k` in the JSON if chosen, and
-      name the three remedies in the high-k step and model-criticism.md. One plan with X1 and
-      X2. Size: plan. Done when: the owner has decided, the bands match the decision, and the
-      remedies are named.
-      → done in plan 56 (2026-10-19): both scripts rate Pareto k against `good_k = min(1 - 1/log10
-      S, 0.7)`, computed from the draw count and carried in the JSON with `n_bad`, `n_high` and
-      `n_nonfinite`. The 0.5 band and `n_marginal` are gone. The high-k step names `reloo`,
-      `loo_kfold` and `loo_moment_match`. Commits `6043d59` and `d2c5a49`.
-- [x] Align bayesian-workflow's ELPD-difference rules with current LOO guidance and its own
-      `diag_diff` (audit-3-10-26 F3, found 2026-10-03; re-verified 2026-10-18). (a)
-      `skills/bayesian-workflow/references/model-comparison.md:81-83` reads "< 2×dse
-      indistinguishable, > 4×dse strong", and the worked example (`:215-219`) calls ΔELPD 6.7
-      at about 2.2×SE "moderate evidence". The CV-FAQ (<https://users.aalto.fi/~ave/CV-FAQ.html>)
-      calls |Δ| < 4 small and trusts the SE only when |Δ| > 4, n > 100 and no model is badly
-      misspecified, and arviz-stats' own `diag_diff` column flags |Δ| < 4 or n < 100
-      (arviz-stats 1.3.2 `loo/compare.py:332-334`): Δ = −3 with dse 0.5 reads "strong" by the
-      bands while `diag_diff` flags it. (b) track-model-experiments' stopping rule uses the
-      same bands (`skills/track-model-experiments/SKILL.md:136-137`, `:142-143`) and has no
-      selection-bias caveat for the best of many variants. (c) `references/publications.md`
-      lacks Sivula et al. (arXiv:2008.10296) and McLatchie & Vehtari (Statistics and
-      Computing 34:132, 2024). (d) track cites "Gelman et al. 2020, §8" (`:139`); re-cite it
-      against the 2026 book that publications.md uses, or label it as the preprint. Fix:
-      |Δ| < 4 is small, prefer the simpler model; otherwise compare with dse under the
-      n > 100 and no-misspecification conditions; tie the text to `diag_diff` (`:69-72`).
-      The comparison code blocks run under the snippet gate (`fixture=comparison`). Size:
-      quick-fix. Done when: both skills state the rule, the example matches it, and the two
-      papers are listed.
-      → done 2026-10-19 (/deferred quick fix): both skills state the CV-FAQ rule (|Δ| < 4 is
-      small, dse only with n > 100 and no bad misspecification) tied to diag_diff, with a
-      selection-bias caveat. The worked example matches, the two papers are in publications.md,
-      and track cites Gelman et al. 2026, §9.3 and §9.5.
-- [x] Correct bayesian-workflow's censoring and hurdle guidance for the pinned NumPyro
-      (audit-3-10-26 F4, found 2026-10-03; re-verified 2026-10-18 by probe). (a)
-      `skills/bayesian-workflow/SKILL.md:314` and `references/priors.md:44`, `:52` say NumPyro
-      has no built-in censored distribution; numpyro 0.21.0 (pinned) ships
-      `LeftCensoredDistribution`, `RightCensoredDistribution` and
-      `IntervalCensoredDistribution`, and `RightCensoredDistribution(Normal(0, 1),
-      censored=True).log_prob(1.3)` equals scipy's `norm.logsf(1.3)`, −2.33510. (b) The manual
-      recipe (`priors.md:53-55`) names `base_dist.log_prob(...)`, the density (−1.76394 at
-      1.3), where a survival term is needed: `jnp.log1p(-base.cdf(c))`. (c) The hurdle row
-      (`SKILL.md:312`) is labelled "Positive count data (no zeros)", but a hurdle models data
-      with zeros; numpyro 0.22.0 adds `Hurdle*` distributions, and `TruncatedDistribution`
-      rejects discrete bases on both versions. Fix: use the built-ins in a runnable code
-      block in `references/priors.md` (not the SKILL.md body, which is past the compaction
-      window), and re-measure the block counts in `build/snippet_preamble.py`; write the
-      survival term; split the hurdle row into "zeros from a separate process" (`Hurdle*`,
-      after the F9 pin bump in this section) and "positive only" (a hand-built zero-truncated
-      likelihood). Size: quick-fix. Done when: the three are corrected and the new block
-      runs under the snippet gate.
-      → done 2026-10-19 (/deferred quick fix): the censored built-ins, the survival term and the
-      split hurdle rows are corrected. A new runnable block in priors.md passes Tier 3 on the
-      new pins, and snippet_preamble.py's block counts are re-measured.
-- [x] Bump the snippet gate's pinned stack (audit-3-10-26 F9, found 2026-10-03; re-verified
-      2026-10-18). `build/snippet_preamble.py:199-203` (`PINNED`, "Verified resolving
-      2026-09-08") and CLAUDE.md's Tier 3 command (`:114-115`) still pin arviz 1.3.0,
-      arviz-stats 1.3.2, arviz-plots 1.3.1, numpyro 0.21.0 and jax 0.11.1, with arviz-base
-      floating; newer releases exist (on 2026-10-18 an unpinned resolve gave numpyro 0.22.0,
-      jax 0.11.2 and arviz-stats 1.3.3). `Hurdle*` (the F4 item) needs numpyro 0.22, and
-      `lfo_cv` (the lifecycle spec's criterion) is in arviz-stats 1.3.3, not 1.3.2. Nothing
-      ties the two pin lists together. Bump both in one change, re-run Tier 3 (minutes) and
-      the stack-gated build tests, and re-measure the block counts at
-      `snippet_preamble.py:15-22`. Edit CLAUDE.md in place (146 of 200 lines). Size:
-      quick-fix. Done when: Tier 3 passes on the new pins in both places.
-      → done 2026-10-19 (/deferred quick fix): PINNED and CLAUDE.md's Tier 3 command both pin
-      arviz-stats 1.3.3, arviz-plots 1.3.2, numpyro 0.22.0 and jax 0.12.0 (resolved 2026-10-19,
-      not the 0.11.2 the item expected). arviz stays at 1.3.0 and arviz-base stays floating.
-      Tier 3 passes on them. Still no check ties the two pin lists together.
-- [x] Give Gaussian processes a home in bayesian-workflow and point recommend-probabilistic-model
-      at it (audit-3-10-26 G11, found 2026-10-03; re-verified 2026-10-18; the rpm half
-      re-raises audit_1_3_26's "drop PyMC from the GP handoff"). bayesian-workflow's GP row
-      (`skills/bayesian-workflow/SKILL.md:319`) points at `references/priors.md`, which has no
-      GP content. rpm routes GPs to "bayesian-workflow / GPyTorch … PyMC/NumPyro"
-      (`skills/recommend-probabilistic-model/references/families/gaussian-processes.md:25`,
-      GPyTorch for GPU at `:13`), though PyMC is off-stack, and nothing mentions NumPyro's
-      Hilbert-space approximation (`numpyro.contrib.hsgp`, on the pinned 0.21.0:
-      `hsgp_squared_exponential`, `hsgp_matern` and others). Add a GP reference under
-      bayesian-workflow's `references/` (a NumPyro template, length-scale and amplitude
-      priors, HSGP for low-dimensional inputs; its code blocks fall under the snippet gate);
-      repoint `:319`; make rpm name it as the default, mark GPyTorch and tinygp off-stack,
-      and drop PyMC. A path citation from rpm needs a DEPENDENCIES or SOFT_REFERENCES entry.
-      Size: plan. Done when: the reference exists with runnable examples and both skills
-      point at it. → done in plan 64
-- [x] Give bayesian-workflow a siblings block and a stated scope (audit-3-10-26 G12, with the
-      bayesian-workflow parts of I2 and I3, found 2026-10-03; re-verified 2026-10-18). Its
-      only cross-skill link is track-model-experiments (`skills/bayesian-workflow/SKILL.md:36`),
-      against inbound routes from recommend-probabilistic-model, recommend-causal-design,
-      evaluate-deep-learning and optimize-jax. Its description triggers on "Pyro" (`:11`) and
-      "uncertainty quantification" (`:12`), but the body is NumPyro-only and uses SVI only as
-      a NUTS warm start (`:355`). Add a short block: upstream explore-data, rpm and
-      recommend-causal-design; downstream validate-data and track-model-experiments; not for
-      point-estimate neural training (deep-learning) or JAX performance (optimize-jax). Add
-      one scope sentence: NUTS posterior inference is in scope, BNNs included when inference
-      is the task (JAX spec R7); SVI-only fits are not. Optionally add an "Estimand (if
-      causal)" row to the `references/reporting.md` template. The owner decides whether
-      "Pyro" stays; narrow "uncertainty quantification" to posterior uncertainty. JAX plan
-      32's Task 5 already narrowed the bare "JAX" trigger (`094d474`), so this description
-      edit needs its own micro-test. Keep the block near 1,000 characters: the body is past
-      the compaction window (the open 46-sdd-bundle item), and a critical span may not cross
-      20,000 characters. Plan 53 edits other lines of the same file. Size: plan. Done when:
-      the block and the scope sentence land, the description edit is micro-tested, and the
-      owner's Pyro call is recorded. → done in plan 64
-- [x] Route four common model classes in recommend-probabilistic-model (audit-3-10-26 G10,
-      found 2026-10-03; re-verified 2026-10-18: a grep over the skill for surviv, censor,
-      hazard, ordinal, quantile, beta regression or proportion finds 0). The decision map
-      (`skills/recommend-probabilistic-model/references/decision-map.md`, task table `:11-22`,
-      signal table `:28-41`) has no row for (a) time-to-event and censored data (AFT,
-      piecewise-exponential, censored likelihoods), (b) ordinal outcomes (cumulative logit),
-      (c) bounded or proportion data (Beta, BetaBinomial) or (d) quantile and distributional
-      regression, though bayesian-workflow already has ordinal and censored rows
-      (`skills/bayesian-workflow/SKILL.md:313-314`). Add the rows and family notes. PML
-      §-citations must pass `build/verify_citations.py`, which needs the gitignored
-      `build/.scratch`; record any non-PML source in NOTICE. Size: plan. Done when: each class
-      routes to a family note with verified citations. → done in plan 64
-- [x] Wire recommend-probabilistic-model to the skills that arrived after it (audit-3-10-26
-      G10's causal part, I2, I3 and the G-A one-liner on rpm's siblings, found 2026-10-03;
-      re-verified 2026-10-18). `afa33b6` (2026-10-05) pointed rpm's decision map
-      (`references/decision-map.md:21`) and drill-down (`references/drill-down.md:8-10`) at
-      recommend-causal-design, but `skills/recommend-probabilistic-model/SKILL.md` names it
-      nowhere: not in the description (`:3-13`), Step 1 (`:41-43`) or the sibling list
-      (`:31-37`). The sibling list and the memo template (`references/reporting.md:36-40`) also
-      omit tune-hyperparameters and track-model-experiments. The graph-neural-network rows
-      (`references/families/graphical-models.md:13`, `:25`) and the deep-ensemble row
-      (`references/families/classification.md:15`) name no deep-learning handoff, and no rpm
-      file names deep-learning, evaluate-deep-learning or optimize-jax. Add "causal-effect
-      question → recommend-causal-design first" in the three SKILL.md places; tune, track,
-      deep-learning and optimize-jax to the sibling list; tune and track to the memo template;
-      bare-name handoffs to deep-learning (evaluate-deep-learning for comparisons) on the GNN
-      and deep-ensemble rows. Bare names add no install dependency. Micro-test the
-      description edit, with collision probes against recommend-causal-design and
-      deep-learning. Size: plan. Done when: the pointers land and the micro-test record is
-      kept. → done in plan 64
-- [x] Add recommend-causal-design to explore-data's pre-flight list (audit-3-10-26 I2, found
-      2026-10-03; re-verified 2026-10-18). explore-data calls itself the pre-flight before
-      bayesian-workflow, recommend-probabilistic-model or recommend-visualization
-      (`skills/explore-data/SKILL.md:11-12`, next steps `:237-241`) and never names
-      recommend-causal-design. The line is in the description, which the open plan-35 item
-      "Rewrite seven skill descriptions in the third person" also rewrites, so do both in one
-      change with one micro-test. Size: quick-fix. Done when: the pre-flight list names
-      recommend-causal-design and the description change is micro-tested.
-      → done in plan 63 (2026-10-21): explore-data's description and next steps name recommend-causal-design, micro-tested (t7).
-- [x] Add causal-design and deep-learning hand-offs to creative-thinking (audit-3-10-26 G14 and
-      I2, found 2026-10-03; re-verified 2026-10-18). creative-thinking triggers on "what
-      should I even be estimating", but its description (`skills/creative-thinking/SKILL.md:3-10`)
-      and its "Scope and handoff" list (`:112-124`) name only brainstorming,
-      tune-hyperparameters, recommend-probabilistic-model and recommend-visualization;
-      recommend-causal-design, deep-learning, evaluate-deep-learning and optimize-jax get 0
-      hits. Add an estimand or causal-question hand-off to recommend-causal-design and a
-      neural-target hand-off to deep-learning and evaluate-deep-learning in `:112-124`, and in
-      the description if wanted; a description change needs a routing micro-test with
-      collision probes against recommend-probabilistic-model, recommend-causal-design and
-      deep-learning. Size: plan. Done when: the hand-offs land, with any description change
-      micro-tested. → done in plan 64
-- [x] Recast design-architecture's alt-nfp framing and refresh stale repo names (audit-3-10-26
-      G13, found 2026-10-03; re-verified 2026-10-18: no commit since). The skill still says
-      "the same NFP-nowcasting problem is currently solved three ways" across `alt-nfp`,
-      `alt_nfp` and `oi-indices` (`skills/design-architecture/SKILL.md:31-35`), which the
-      2026-09 split made false (alt-nfp became alt-nfp-stats and alt-nfp-model; `alt_nfp` is
-      archived). All five decision sketches (`:161-208`), `:81`, `:86-87`, `:107`, `:250-253`
-      and `references/example-inference-engine-adr.md` come from that one project family.
-      Recast "Why this exists" as dated history; move the sketches to
-      `references/decision-examples.md` (audit_1_3_26 asked the same); add sketches from
-      outside BLS nowcasting (an ML or serving choice, a causal-design choice, a repo-tooling
-      decision). Also refresh the repo names in `hooks/README.md:14-15` (`alt-nfp`,
-      `bls-stats`, `bls-stats-aggregation`) and `skills/develop-testing-strategy/SKILL.md:87`
-      and `:232` (the conftest now lives in alt-nfp-stats). Size: plan. Done when: no
-      present-tense claim names a retired repo, and the sketches span more than one project
-      family. → done in plan 62
-- [x] Scope clean-code's F2 ("don't mutate arguments") to functional code, with a Flax NNX
-      carve-out (audit-3-10-26 G14, found 2026-10-03; re-verified 2026-10-18; the audit's
-      trigger, the JAX merge, passed on 2026-10-04).
-      `skills/clean-code/references/functions.md:61-66` calls mutating a passed buffer "a bug
-      factory", `SKILL.md:37`, `:60` and `:133-134`
-      frame the stack as functional Polars/JAX, and the Python rule
-      (`rules/clean-code-python.md:23-24`, loaded on every `.py` read or edit) says "never
-      mutate inputs (F2)". The deep-learning skill's default, Flax NNX, updates module and
-      optimizer state in place by design (`skills/deep-learning/references/training.md:141`,
-      `:287`). Scope F2 to functional JAX/NumPyro and Polars code in all three places, add the
-      NNX/Equinox carve-out, and revisit the G7/G18 drop rationale at `SKILL.md:133-134`.
-      Size: quick-fix. Done when: all three statements carry the scope and the carve-out.
-      → done 2026-10-19 (/deferred quick fix): F2 is scoped to functional JAX/NumPyro and Polars
-      code in functions.md, SKILL.md and the Python rule, with a Flax NNX carve-out. Equinox
-      updates out of place, so F2 still holds there. G7 and G18 stay dropped.
-- [x] Widen tech-debt's scan for seeds, model artifacts and pandas/PyMC migration debt
-      (audit-3-10-26 G15 and B4's tech-debt sub-item, found 2026-10-03; re-verified
-      2026-10-18 by running `scan.sh` on a fixture). The seed battery
-      (`skills/tech-debt/scripts/scan.sh:43-44` rg arm, `:46-47` grep arm; `SKILL.md:82`)
-      catches `PRNGKey(42)` but misses `jax.random.key(42)` (deep-learning's idiom) and
-      `torch.manual_seed(42)`; no section reports committed model artifacts (`.ckpt`, `.pt`,
-      `.pth`, `.safetensors`, `.pkl`, `.joblib`); and nothing flags `import pandas` or
-      `import pymc` as migration debt, though the skill names a Polars/NumPyro stack
-      (`SKILL.md:13`, `:72`). Add the two seed patterns to both arms and the SKILL.md row, an
-      artifact section and the two import signals. Optionally point explore-data's next
-      steps (`skills/explore-data/SKILL.md:237-241`) at rpm's `characterize.py` for
-      supervised targets (a path reference needs a SOFT_REFERENCES entry). No description
-      changes, so no micro-test. Size: quick-fix. Done when: a fixture with each pattern is
-      flagged.
-      → done 2026-10-19 (/deferred quick fix): both seed patterns are in both scan.sh arms and
-      the SKILL.md row, with new sections for committed model artifacts and pandas/PyMC
-      migration debt. The new test_scan.py (suite tech-debt) flags each pattern under rg and
-      under grep. The optional explore-data pointer was skipped.
-- [x] Owner call: should Codex and Gemini session histories feed the research wiki?
-      (audit-3-10-26 G16 and its Decision 12, found 2026-10-03; re-verified 2026-10-18.)
-      `skills/llm-wiki/scripts/distill_sessions.py:16` reads only the `claude-code` and
-      `claude-ai` sources, while the repo installs for Codex and Gemini and this machine
-      holds 535 Codex session files under `~/.codex/sessions` (count only). A yes means a
-      reader per runtime, with the same privacy redaction, through brainstorming. Size:
-      design. Done when: the owner decides, and a yes has an approved spec or a no is
-      recorded here.
-      → retired 2026-10-31: owner chose "No": `distill_sessions.py` keeps reading only its `claude-code` and `claude-ai` sources, and Codex and Gemini session histories do not feed the research wiki.
-- [x] Document `distill_sessions.py --source claude-ai` (audit-3-10-26 G16, found 2026-10-03;
-      re-verified 2026-10-18). The script accepts `--source claude-ai` with a
-      `conversations.json` export (`skills/llm-wiki/scripts/distill_sessions.py:16`), but no
-      Markdown file in the skill mentions it: `SKILL.md:71-77` and `INSTALL.md:130-136`
-      document only `--source claude-code`. Add one sentence and an example to both, with the
-      same privacy caveat. Size: quick-fix. Done when: both files document the source.
-      → done 2026-10-19 (/deferred quick fix): SKILL.md and INSTALL.md document --source
-      claude-ai with an example and the privacy caveat.
-- [x] Stop recommending the dead `sts-jax` package (audit-3-10-26 F10, found 2026-10-03;
-      re-verified 2026-10-18: PyPI returns 404 for `sts-jax`, and its GitHub repository was
-      last pushed 2024-05-08).
-      `skills/recommend-probabilistic-model/references/families/timeseries-statespace.md:25`
-      ("Use sts-jax for structural time series") and `references/pyprobml-index.md:28` still
-      recommend it. Send structural time series to bayesian-workflow's state-space reference
-      (its STS example is at `skills/bayesian-workflow/references/state-space.md:215-225`),
-      keeping the PML §29.12 citation and the notebook pointer; a bare-name hand-off adds no
-      install dependency, a path citation needs a DEPENDENCIES or SOFT_REFERENCES entry.
-      Size: quick-fix. Done when: neither file recommends sts-jax.
-      → done 2026-10-19 (/deferred quick fix): neither file recommends sts-jax. Both hand
-      structural time series to bayesian-workflow by bare name and keep PML §29.12 and the
-      notebook pointer.
-- [x] `characterize.py` crashes on a Boolean target and accepts misspelled columns
-      (audit-3-10-26 X4, found 2026-10-03; re-verified 2026-10-18 by running it). In
-      `skills/recommend-probabilistic-model/scripts/characterize.py`, a Boolean target raises
-      `NotImplementedError: Series of type Boolean does not have eq operator` (`zero_fraction`,
-      `:34`, from `main`, `:115`) and exits 1; `--target y_typo` exits 0 with no target block
-      and counts the real target as a predictor; `--predictors x1,nope` counts `nope`. Cast a
-      Boolean target to integer (or skip the zero and overdispersion checks for non-numeric
-      targets), call `ap.error()` on any unknown `--target`, `--predictors` or `--time` name,
-      and add tests to `test_characterize.py`. Plan 53 adds a PEP 723 header to this file.
-      Size: quick-fix. Done when: the three cases are handled and tested.
-      → done 2026-10-19 (/deferred quick fix): a Boolean target is counted, and an unknown
-      --target, --predictors or --time name exits 2. Tests in test_characterize.py (RED, then 16
-      passed).
-- [x] `profile.py` sends every glob to `scan_parquet`, so a CSV glob fails (audit-3-10-26 X5,
-      found 2026-10-03; re-verified 2026-10-18: a two-file CSV glob raises polars'
-      "parquet: File out of specification", exit 1). `skills/explore-data/scripts/profile.py:43`
-      routes any path containing `*` or `?` to parquet before it tests the suffix, though the
-      help (`:296`) advertises "parquet/csv/ndjson file or glob". Test the suffix first and
-      fall back to parquet only for suffix-less globs; add a two-file CSV-glob test to
-      `test_profile.py`. Size: quick-fix. Done when: a CSV glob profiles, with a test.
-      → done 2026-10-19 (/deferred quick fix): profile.py tests the suffix first and falls back
-      to parquet only for suffix-less globs. A two-file CSV-glob test pins it.
-- [x] Three CLIs exit 0 or end in a traceback on bad input (audit-3-10-26 X6, found 2026-10-03;
-      re-verified 2026-10-18 by running each). (a)
-      `skills/recommend-visualization/scripts/recommend.py`: `--intent` is free text (`:471`),
-      so an unknown intent ends in a ValueError traceback (`:434-436`), and an empty candidate
-      list prints a header and exits 0 (`:499-512`); use `choices=` from `VALID_INTENTS` plus
-      the aliases, and exit non-zero with a message on an empty list. (b)
-      `skills/llm-wiki/scripts/lint_wiki.py` on a missing root, or a directory with no
-      `wiki/`, reports "0 errors, 0 warnings, 0 info" and exits 0 (`main`, `:412-428`); error
-      out instead. (c) `skills/describe-critique-methodology/scripts/check_decoupling.py`
-      (`:162-165`) prints usage and exits 0 with no arguments, and reads `--help` or a
-      missing file as a path (FileNotFoundError); use argparse and a clean error, keeping
-      findings non-fatal, since `test_check_decoupling.py:164-174` pins exit 0 when findings
-      exist. One test each. Plan 53 adds PEP 723 headers to all three. Size: quick-fix. Done
-      when: each bad input gets a clean message and its documented exit code, with tests.
-      → done 2026-10-19 (/deferred quick fix): recommend.py takes --intent from choices and
-      exits 1 on an empty list, lint_wiki.py errors out on a missing wiki/, and
-      check_decoupling.py uses argparse with clean exit-2 errors. Findings stay exit 0. One test
-      group each.
-- [x] Fix and test the three hook templates (audit-3-10-26 X8, found 2026-10-03;
-      re-verified 2026-10-18 by probes; its drift-spec coordination, R11.5, is done).
-      (a) `hooks/ruff-check.sh` blocks Stop with exit 2 and "ruff check found issues" for any
-      non-zero status (`:21`, `:26`), so a missing `uv` (127) or a ruff that cannot start
-      reads as lint; block only on ruff's exit 1, report "ruff unavailable" otherwise, and
-      keep the `stop_hook_active` early exit (`:15-16`). (b) `hooks/uv-guard.sh`'s
-      first-token match (`:35-44`) lets `python3.13 x.py`, `FOO=1 python x.py`,
-      `.venv/bin/python x.py`, `time pytest -q` and `env python x.py` through; strip leading
-      assignments and `time`, `env` and `command`, and match `python[0-9.]*` and
-      `*/python*`, or name the gaps in `hooks/README.md:89-93`. (c) No test drives the
-      templates; add `hooks/test_*.py` that runs them by subprocess, compatible with
-      Python 3.9 (the hooks suite also runs under `/usr/bin/python3`) and skipping when
-      `jq` is absent. Restamp ruff-check.sh's cc-guide citation line. Size: plan. Done when:
-      (a)–(c) land, with the new tests passing on both interpreters. → done in plan 61
 - [x] Decide whether classification-codes bundles Census industry (IND) codes (audit-3-10-26 F5
       and its Decision 10, found 2026-10-03; re-verified 2026-10-18: `data/` holds
       `census_occ_*` files only, and no spec scopes IND out). CPS has used the 2022 Census
@@ -1757,92 +834,6 @@ tier). D9's pointer to `CLAUDE.md:66-68` now names the registry's notes for the 
       → progress 2026-11-17 (owner ruling): keepers are (8), (9) and (10), all three. (8) Rewrite `references/oews.md` from a downloader build-spec into a reference with panel, vintage and series-ID anatomy. (9) Remove the research-session residue at `qcew.md:5`, `cps.md:547` and `oews.md:45`. (10) LAUS gets a selector row in `SKILL.md`, or leaves the description (a description change needs a micro-test).
       → planned 2026-11-26: specs/plans/111-codes-and-bls-reference-skills.md
       → done 2026-11-26 (plan 111)
-- [x] Write the backlog-protocol spec: deferrals outside this file get lost, and the file
-      only grows (audit-3-10-26 B1 and B6, found 2026-10-03; re-verified 2026-10-18 — no
-      commit has touched `skills/writing-plans/references/deferred-backlog.md`,
-      `skills/writing-plans/scripts/deferred_stats.py` or the Plan Completion Protocol,
-      `skills/writing-plans/SKILL.md:249-372`, since the audit). B1: a "deferred to …" sentence
-      in a spec, plan or findings document, or a follow-up named only in a closure note,
-      reaches no backlog item, and a re-filed finding starts at age 0; the audit counted seven
-      such losses, and this audit became the eighth until this section. B6: (a) the
-      acknowledgement log (31 bullets, `:3-226`) only grows, and nothing checks a carry reason
-      against the item's own trigger; (b) a Hold under `/deferred` leaves no trace
-      (`commands/deferred.md:36`); (c) nothing archives fully ticked sections — 25 of them,
-      1,732 of this file's 3,875 lines on 2026-10-18 — and `specs/completed/deferred_items.md`
-      was last touched 2026-07-06; (d) `deferred_stats.py:111-112` assumes no item is ever
-      deleted, so the 6 archived items, and the 11 items removed on 2026-10-27 (3 open, 8
-      closed), fall out of its ever-closed count. Rules to weigh: a
-      deferral sentence appends an item or says it was dropped; a closure note naming
-      follow-up work does the same; a re-filed finding cites its original source and date; an
-      acknowledgement cites the last `/deferred` pass; a Hold writes a dated `→ held <date>:
-      <condition>` note the aged-tail gate respects; archiving is codified (and read by the
-      stats) or the July move is declared a one-off. Wording changes to writing-plans or
-      finishing-a-development-branch are micro-tested. The aged-tail gate is quiet today and
-      re-arms on 2026-11-13. Size: design. Done when: the spec is approved, or the owner
-      records each rule as declined.
-      → done 2026-10-31 (plan 74)
-- [x] Make finishing-a-development-branch work under Claude Code's worktree isolation
-      (audit-3-10-26 D1, found 2026-10-03; re-verified 2026-10-18: the skill is
-      byte-identical to the audit's copy, and using-git-worktrees is unchanged since
-      2026-07-04). (a) Option 1 (`skills/finishing-a-development-branch/SKILL.md:233-247`),
-      Option 4 (`:324-327`) and Step 6 (`:348-352`) `cd "$MAIN_ROOT"` and run git there,
-      which Claude Code refuses in a worktree-isolated session
-      (<https://code.claude.com/docs/en/worktrees.md>; read from the docs, not probed).
-      (b) Step 6's ownership test is the substring `worktrees/` (`:345`, `:399`), so a
-      worktree Claude Code made under `.claude/worktrees/` reads as the skill's own, and
-      the harness branch (`:354-356`) is unreachable for it. (c) Step 6 has no path for a
-      `git worktree remove` refusal (a lock, a dirty tree, untracked files); drift spec
-      finding 8 records the untracked-file half as "still unhandled"
-      (`specs/completed/superpowers-drift-spec-v7-0-1.md:404-409`). (d) using-git-worktrees' Step 1a
-      (`skills/using-git-worktrees/SKILL.md:55-61`) sends agents to EnterWorktree with no
-      caveat that a new worktree branches from `origin/<default>` and so leaves out
-      unpushed commits. Fix: Step 2 (`:115-136`) records whether the session is isolated
-      and who made the worktree, by detection, not from the path (an app session in a
-      `.claude/worktrees/` folder was not isolated on 2026-10-18); merge and cleanup run
-      after ExitWorktree (keep), or the skill hands the partner the exact commands (the
-      owner's notes record ExitWorktree as a no-op for harness- and app-launched
-      worktrees); on any removal refusal, name the cause and ask, never `--force` or
-      `unlock`; Step 1a gains one line: if HEAD is ahead of `origin/<default>`, create the
-      worktree from HEAD with git. Both are adapted superpowers discipline skills: micro-test
-      the wording and add NOTICE change-list lines. Plan 53 (portability, not executed)
-      edits the same file in Tasks 11 and 12; do the B8 item in this section in the same
-      change. Size: plan. Done when: (a)–(d) are fixed and micro-tested, with NOTICE lines.
-      → done in plan 60 (2026-10-21): finishing's Step 2 now detects MAIN_GIT and MADE_BY, and
-      Steps 5 and 6 branch on them. Options 1 and 4 and Step 6 no longer run refused commands
-      or remove a worktree the session did not make. A refused removal names the cause and
-      asks, and the agent hands over any force or unlock command instead of running it.
-      using-git-worktrees' Step 1a now runs a base check and makes the worktree with git when a
-      native tool would leave out unpushed commits. Micro-tested, with NOTICE lines: see
-      `specs/completed/finishing-worktree-isolation-micro-tests.md`. Wording gaps found in
-      review are in the `60-finishing-branch-worktree-isolation` section below.
-- [x] Record what finishing-a-development-branch's Step 4b review leaves unfixed
-      (audit-3-10-26 B8, found 2026-10-03; re-verified 2026-10-18 — the skill is unchanged
-      since 2026-09-27). Step 4b's Codex review runs after the plan-completion protocol has
-      already collected unfixed findings, and it ends by showing the partner what was left
-      (`skills/finishing-a-development-branch/SKILL.md:179-222`), with no durable record; the
-      caller list in `skills/writing-plans/references/deferred-backlog.md:6-11` omits Step 4b.
-      After showing the leftovers, offer to append the ones the partner carries, in the backlog
-      schema and committed with the branch; add Step 4b to the caller list. finishing is a
-      discipline skill, so the wording is micro-tested. Do with the D1 item in this section
-      (same file). Size: plan. Done when: Step 4b offers the append, the caller list names it,
-      and the micro-test record is kept.
-      → done in plan 60 (2026-10-21): Step 4b now offers to record the findings the partner
-      carries, as a dated section `## <name> Step 4b review — <YYYY-MM-DD>` committed with the
-      branch. The caller list in `deferred-backlog.md` names Step 4b. Micro-tested as S8
-      (control 0 of 5, treatment 5 of 5) in the same record.
-- [x] Route `/fix-issue` through finishing-a-development-branch (audit-3-10-26 D4, found
-      2026-10-03; re-verified 2026-10-18). `commands/fix-issue.md` cuts its branch in the
-      current checkout (`:18-20`) and then commits, pushes and opens a PR itself (`:26-27`), so
-      it skips finishing's aged-backlog gate, its Codex review and any code review. The
-      command is linked into `~/.claude/commands/`, so it runs in every repo on this machine.
-      Hand its last step to finishing-a-development-branch (Option 2, the PR path), offer a
-      worktree before the branch is cut, regenerate the Gemini adapter
-      (`build/sync_runtime_assets.py`, then `--check`), update the README row
-      (`README.md:132`), and run the dependency-drift test. Size: quick-fix. Done when: the
-      command hands off to finishing, and the adapter and the README match it.
-      → done 2026-10-19 (/deferred quick fix): fix-issue offers a worktree before the branch and
-      hands its last step to finishing-a-development-branch, Option 2. The Gemini adapter is
-      regenerated, the README row matches, and the dependency-drift test passes.
 - [x] Run `/fix-issue` live once, end to end (audit-3-10-26 B12, found 2026-10-03). The
       agents-and-commands spec deferred its live check "to first real use"
       (`specs/completed/agents-and-commands-expansion.md:233-234`), and plan 17 recorded it in
@@ -1853,47 +844,6 @@ tier). D9's pointer to `CLAUDE.md:66-68` now names the registry's notes for the 
       goes through `/fix-issue` and the resulting PR links it, with the run recorded here.
       → owner-only 2026-11-11: run `/fix-issue` on a real bug issue in an interactive session, and record the run and its PR here.
       → done 2026-11-12 (owner): `/fix-issue 180` ran in an interactive CLI session (Claude Code 2.1.322) on lowmason/agent-skills#180, a 0-d `groups` that raised the wrong error in `skills/tune-hyperparameters/scripts/time_series_cv.py`. The run took the worktree, test-driven-development and verification-before-completion steps, then finished through finishing-a-development-branch. Its PR, lowmason/agent-skills#182 (`Fixes #180`), merged as `8427b72` and closed the issue.
-- [x] Build or retire plan 29's floating snippet tier (audit-3-10-26 B11, found 2026-10-03;
-      re-verified 2026-10-18). Plan 29 designed an advisory tier that runs the harnessed
-      snippets on unpinned latest packages and only warns
-      (`specs/plans/completed/29-snippet-execution-gate.md:693`, `:710`); it was never built
-      and has no deviation note. `build/check_snippets.py` takes only paths, `--api`, `--run`
-      and `--timeout`, and the Codex bot's P1 on PR #15 ("Implement the promised floating
-      execution tier") has no reply. Build: `--run --floating` runs the harnessed set unpinned,
-      prints failures as stderr WARN lines and exits 0, with a test in
-      `build/test_check_snippets.py`; it would surface lag in `PINNED`
-      (`build/snippet_preamble.py`; see F9 in this section). CLAUDE.md is at 146 of its
-      200-line limit, so a new command line fits without a trim. Retire: a deviation note in
-      plan 29's record. Size: quick-fix. Done when: the owner picks one and it lands.
-      → done 2026-10-19 (/deferred quick fix): owner chose "Retire it". Plan 29's record carries
-      a deviation note.
-- [x] Pin `task-brief`'s heading-level boundary with a test (audit-3-10-26 B10, found
-      2026-10-03; first noted in a closure note in section `21-audit_9_2_26`, 2026-09-03).
-      Changing `<= tlvl` to `< tlvl` at `skills/subagent-driven-development/scripts/task-brief:48`
-      still passes all 28 tests in `test_sdd_scripts.py` (re-run on 2026-10-18 with the mutant
-      in a scratch copy; the same mutant at `:75` is killed). A plan with a same-level
-      non-Task heading after the last task (`### Notes`) shows it: the original stops the brief
-      there, the mutant leaks the heading into it. Add that case to the suite's `PLAN` fixture
-      (`test_sdd_scripts.py:29-60`) and confirm it kills the mutant. Size: quick-fix. Done
-      when: the test exists and fails under the mutant.
-      → done 2026-10-19 (/deferred quick fix): the `### Notes` case is in the PLAN fixture. Its
-      test fails under the `< tlvl` mutant (1 failed, 28 passed) and passes on the original.
-- [x] `distill_sessions.py` can skip or delete a digest when two session ids share their first
-      8 characters (audit-3-10-26 B10, found 2026-10-03; first noted in a closure note in
-      section `14-llm-wiki-distiller`, which called it "a separate, unrecorded item"). The
-      idempotence check matches existing digests on `-<sess8>.md` alone
-      (`skills/llm-wiki/scripts/distill_sessions.py:330-340`) and then unlinks any other match
-      (`:380-383`). A 2026-10-18 probe was worse than the note says: a second session whose
-      title slug is shorter is skipped, and one whose slug is longer overwrites and deletes the
-      first session's digest. Fix: match the full `session:` id that each digest's frontmatter
-      carries (`:377` writes it), RED-first with two ids sharing 8 characters. Or retire it on
-      the odds: about 1 in 10,000 at today's 956 local transcripts, about 1.2% at 10,000.
-      Plan 53 (portability, not executed) adds a PEP 723 header to this file; land either
-      first. Size: quick-fix. Done when: the full-id match and its test land, or the owner
-      retires the item with the collision estimate recorded.
-      → done 2026-10-19 (/deferred quick fix): owner chose "Fix it". Digests match on the full
-      session id in their header, and a same-name collision gets a -2 suffix. RED-first tests in
-      test_distill_sessions.py.
 - [ ] Watch the `sbc_rank` recipe, which no gate runs (audit-3-10-26 B10, found 2026-10-03;
       first noted on 2026-09-03 in a closure note in section
       `20-bayesian-workflow-book-integration`: "Standing gap, not closed"). The sketch in
@@ -1948,190 +898,6 @@ tier). D9's pointer to `CLAUDE.md:66-68` now names the registry's notes for the 
       → planned 2026-11-05: specs/plans/77-audit-p2-text-fixes.md
       → done 2026-11-06 (plan 77): keepers (1), (2), (3), (4), (6), (8), (9), (10) and (11) landed; see specs/plans/completed/77-audit-p2-text-fixes.md. The micro-test for (3) missed its bar, the owner kept the pointer, and the final review then scoped its last sentence to new behavior. Three review leftovers are filed → item: 77-audit-p2-text-fixes — 2026-11-06
       → dropped: the three unpicked "your human partner's" lines (`skills/test-driven-development/testing-anti-patterns.md:37` and `:247`, and the heading at `skills/systematic-debugging/SKILL.md:244`) show sample remarks a partner might make, not rules attributed to the owner (owner, plan 77 review, 2026-11-05).
-- [x] Owner design calls from audit_1_3_26 §8 (audit-3-10-26 B4, found 2026-10-03; first raised
-      2026-07-03; re-verified 2026-10-18: no decision recorded). (a) A pressure-test ledger:
-      no central record of skill tests exists, and NOTICE records that upstream's
-      pressure-test transcripts were dropped at vendoring; RED-baseline records exist one by
-      one in `specs/completed/red-baseline-*.md` and `specs/verification/`. Options: a central
-      ledger convention with a backfill for the ported skills, or declare the per-skill
-      records enough. (b) No skill covers building scrapers and ingest pipelines, or analysis
-      write-ups; since the old audit, the `docs-writer` agent has covered write-ups. Acquisition
-      mechanics lost their only partial cover when a skill was archived on 2026-10-27, so
-      scrapers and ingest are now uncovered. Options: new
-      skills, or accept those. Size: design. Done when: the owner decides each, recorded here,
-      and a "build" answer has a brainstorming item or a spec.
-      → retired 2026-10-31: owner ruled (a) "Per-skill records enough": the per-skill RED-baseline records are enough, and no central pressure-test ledger is kept. (b) "Accept as uncovered": no skill covers building scrapers and ingest pipelines.
-- [x] Make the root README agree with the read-only agent guard's global install
-      (audit-3-10-26 D3, found 2026-10-03; re-verified 2026-10-18). `README.md` never names
-      `hooks/readonly-agent-guard.py`. Its layout line (`:30`) and Hooks intro (`:137-140`)
-      describe hooks as project tooling copied into a target repo, its table (`:142-146`)
-      lists only the three project hooks, and two warnings (`:150-151`, `:263-265`) say
-      not to install hooks globally or symlink them into `~/.claude/`, which is exactly the
-      guard's documented install (`hooks/README.md:122-129`). The Agents section
-      (`:104-118`) calls the five agents read-only without saying that the guard enforces
-      it on Claude Code. Fix: add the guard to the Hooks table as an agent-contract hook
-      with its global install; scope both warnings to the three project hooks; add one
-      sentence to the Agents section; optionally have `install.py claude` (`:140-143`)
-      print a reminder after linking agents. Plans 52 and 53 edit both files (plan 52
-      Tasks 6, 8 and 9; plan 53's R4.4 credits), so land after them or rebase; both files
-      carry cc-guide citation lines, so restamp them and run the guide lint. Size: quick-fix.
-      Done when: the README describes the guard's install and no warning contradicts it.
-      → done 2026-10-19 (direct quick fix in the README rewrite, branch
-      claude/readme-rewrite-bd6b70): the layout line, the Hooks intro and the Hooks table name
-      `readonly-agent-guard.py` as an agent contract hook, with its global symlink install and
-      `probe-readonly-guard.sh`. Both warnings now cover only the three project tooling hooks,
-      and the Agents section says that the guard enforces the read-only contract on Claude Code.
-      Plan 53's (portability) two README anchors, the License bullets for the original skills
-      and for the U.S. Government data, stay byte-identical. Not done: the optional
-      `install.py claude` reminder, and the citation restamp (`cli.py baseline cite README.md`).
-      `cli.py lint` passes, and README.md is not STALE.
-- [x] Say in the README that Gemini's read-only agents have no shell restriction
-      (audit-3-10-26 D6, found 2026-10-03; re-verified 2026-10-18). The Gemini adapters of
-      the five read-only agents under `runtimes/gemini/agents/` list `run_shell_command`
-      with no restriction, where Codex gets `sandbox_mode = "read-only"`
-      (`build/sync_runtime_assets.py:93-94`) and Claude Code gets the read-only guard.
-      Gemini's default shell approval limits the risk outside auto-approve modes (not
-      re-checked). Add one sentence near the Agents intro (`README.md:106-110`): Claude is
-      enforced by the guard, Codex by its sandbox, Gemini only by its approval settings. A
-      generated Gemini policy file is a later design question. Size: quick-fix. Done when:
-      the README states how each runtime enforces read-only.
-      → done 2026-10-19 (direct quick fix in the README rewrite, branch
-      claude/readme-rewrite-bd6b70): the Agents section lists how each runtime treats the five
-      read-only agents' shell. Claude Code has the guard, Codex has `sandbox_mode = "read-only"`,
-      and each Gemini adapter lists `run_shell_command` with no restriction. Unlike the
-      suggested sentence, the README does not say that Gemini's approval settings limit the
-      risk, because nobody re-checked that. The generated Gemini policy file, which this item
-      calls a later design question, is not addressed here.
-- [x] Owner call: retire or verify the Gemini customization guide (audit-3-10-26 D5 and its
-      Decision 8, found 2026-10-03; re-verified 2026-10-18).
-      `specs/guides/gemini-customization-guide.md` (54 lines, unchanged since it was committed
-      on 2026-10-03) carries 40 `[cite: N]`
-      markers with no sources, version or date, and no verification header like the Codex
-      guide's. Its §4 (`:35-40`) tells the reader to put hand-written files in
-      `runtimes/gemini/agents/`, which contradicts GEMINI.md and CLAUDE.md (generated
-      adapters are never hand-edited), and `:48` and `:53` misdescribe the ruff hooks and
-      the build checks. No file links to it. Retire it to `specs/completed/` with a note, or
-      rewrite it with a verification header; at minimum, an UNVERIFIED banner and a struck
-      §4. Size: quick-fix. Done when: the owner chooses, and the guide is retired or
-      verified.
-      → done 2026-10-19 (/deferred quick fix): owner chose "Retire it". The guide moved to
-      specs/completed/ with a RETIRED banner.
-- [x] Say that compaction can drop the path-scoped Python rule (audit-3-10-26 D12, found
-      2026-10-03; the relabel half was done in `afa33b6`, 2026-10-05).
-      `rules/clean-code-python.md:7-9` and `README.md:157` now say the rule loads on `.py`
-      reads, writes and edits, but not that a compaction summarizes it away (the guide,
-      `specs/guides/claude-code-customization-guide.md:253`).
-      The owner kept the rule path-scoped. Add one clause to both. Size: quick-fix. Done
-      when: both mention it, or the owner declines the clause.
-      → done 2026-10-19 (/deferred quick fix): rules/clean-code-python.md and README.md's rule
-      row say a compaction summarizes the rule away.
-- [x] Correct CLAUDE.md's claim that each snippet tier includes the ones above it
-      (audit-3-10-26 D8, found 2026-10-03; re-verified 2026-10-18). `CLAUDE.md:106` says
-      "three tiers, cheapest first, each including those above", and `:112` and `:114`
-      ("Tier 2 (+ resolve …", "Tier 3 (+ execute …") read the same way, as does
-      `build/check_snippets.py`'s docstring (`:39-42`); but `main()` keeps the flags
-      independent (`if args.api:` at `:555`, `if args.run:` at `:567`), so `--run` never
-      runs the `--api` checks. Reword in place (CLAUDE.md is at 146 of its 200-line limit):
-      the tiers are separate commands, and a full check runs all three. Making `--run` imply
-      `--api` instead is a behaviour change with its own tests in
-      `build/test_check_snippets.py`. Size: quick-fix. Done when: CLAUDE.md and the
-      docstring describe the tiers as they run.
-      → done 2026-10-19 (/deferred quick fix): CLAUDE.md and build/check_snippets.py's docstring
-      describe the tiers as separate commands, and a full check runs all three.
-- [x] Fix CLAUDE.md's "Single test" example, which fails in every fresh worktree, and decide
-      how the citation tests behave without `build/.scratch` (audit-3-10-26 D9 and its
-      Decision 6, found 2026-10-03; re-verified 2026-10-18). `CLAUDE.md:125-126` documents
-      `test_verify_citations.py::test_true_negative_flags_bad_refs`, which fails without the
-      gitignored `build/.scratch/` ground truth; run on 2026-10-18 the module gave 4 failed,
-      2 passed, 1 skipped, all four failures a FileNotFoundError on a `.scratch` file
-      (`build/conftest.py:10-13` guards only `real_ref`). (1) Repoint the example to
-      `test_missing_scratch_exits_2_with_actionable_message`, which passes there.
-      (2) Owner choice: skip with a reason when `.scratch` is absent, so a fresh worktree
-      reads 0 failed, or keep the loud failure the module docstring argues for ("a verifier
-      that passes everything is worse than none"). `test_empty_text_has_no_failures` needs
-      no ground truth and fails only because `verify_text` loads notebooks unconditionally
-      (`build/verify_citations.py:75`). Plans 52 and 53 record the four failures as the
-      expected baseline, so a skip changes their numbers and the `build` suite's notes in
-      `build/suites.toml`. Size: quick-fix. Done when: the example passes in a fresh worktree,
-      and the owner's choice is applied or recorded.
-      → done 2026-10-19 (/deferred quick fix): the example now names
-      test_missing_scratch_exits_2_with_actionable_message and passes in a fresh worktree. Owner
-      chose "Skip with a reason": four ground-truth tests skip and name build/.scratch/, and
-      test_empty_text_has_no_failures no longer needs ground truth. suites.toml's note and plan
-      53's Validation 1 match.
-- [x] Credit mancusolab/coding-skills in CLAUDE.md and the README (audit-3-10-26 D10, found
-      2026-10-03; re-verified 2026-10-18; the "three sources" count was fixed in `26f7a52`).
-      `LICENSE-coding-skills` (MIT, Mancuso Lab) sits at the root and NOTICE records three
-      adaptations (`NOTICE:33-36`, `:176-177`, `:187-189`), but CLAUDE.md and README.md
-      never name the source: CLAUDE.md's provenance bullets (`:25-31`) and the README's
-      Credits (`:284-294`) and License (`:296-303`) lists omit it. Add it to all three. Plan
-      53 copies the license file into the skills that use it (Task 8) but adds no credit
-      line. CLAUDE.md is at 146 of 200 lines, and plans 52 and 53 replace exact lines here
-      (CLAUDE.md `:25`, `:28`, `:29`, `:37`; README `:293`, `:300`, `:301`, `:303`), so edit
-      in place on lines neither plan quotes, or fold the change into plan 53's Task 9.
-      Decide whether Mancuso counts in CLAUDE.md's "five sources". Size: quick-fix. Done
-      when: both files credit the source and name its license file.
-      → done 2026-10-19 (direct quick fix in the README rewrite, branch
-      claude/readme-rewrite-bd6b70): the README's Credits gain a Mancuso Lab bullet that says
-      what each of the three skills takes, and its License list gains a bullet that names
-      `LICENSE-coding-skills`. The clean-code family intro and the `clean-code` row name the
-      Modules rules (M1–M4) as Mancuso Lab material. CLAUDE.md gains a seventh provenance
-      bullet that names `LICENSE-coding-skills` and the three skills, and is now 147 of 200
-      lines. No edit touches a line that plan 53 quotes. Decision, taken in the rewrite and
-      confirmed by the owner on 2026-10-19: Mancuso counts as a seventh, contributing source.
-      Each of the other six owns whole skills and Mancuso owns none, so CLAUDE.md now reads
-      "six sources with distinct attribution, and a seventh contributes to three skills".
-- [x] Fix five one-line doc slips (audit-3-10-26 D11 and D15, found 2026-10-03, and a D13
-      banner that went stale later, found 2026-10-18; all re-verified 2026-10-18).
-      (a) `README.md:32` still describes `build/` as "citation-verification tooling for
-      recommend-probabilistic-model"; name its four parts (lints and commit gates, the adapter
-      generator, the Claude Code guide's drift detector, the citation tooling). D11's
-      CLAUDE.md half was done in `eddb77b`, under a ticked plan-35 item whose Done when named
-      only the two CLAUDE.md files. (b) `specs/guides/codex-customization-guide.md:650` links
-      `../CLAUDE.md`, which resolves to a missing `specs/CLAUDE.md`; use `../../CLAUDE.md`.
-      (c) `skills/bayesian-workflow/README.md:6` leaves Codex out of its runtimes, and its
-      tree (`:80-92`) leaves out `references/jax-numerics.md`; the B7 README item in this
-      section edits the same file. (d) The root README's llm-wiki row (`README.md:67`) leaves
-      out `distill_specs.py` and the harvest workflow. (e) D13's fix (`7137e5e`, 2026-10-04)
-      gave `specs/completed/agent-skills-best-practices.md:3` a RETIRED banner naming
-      `specs/agent-skills-portability.md`, which `a00b080` (2026-10-12) renamed to
-      `specs/agent-skills-portability-spec.md`. Size: quick-fix. Done when: all five read
-      correctly.
-      → done 2026-10-19 (/deferred quick fix): (b), (c) and (e) fixed. (a) and (d) had landed in
-      5f46310.
-- [x] Owner call: one root notice file for Learning Bayesian Statistics' MIT license, or a
-      separate `LICENSE-andorra` (audit-3-10-26 B7 and its Decision 5, found 2026-10-03;
-      re-verified 2026-10-18). Plan 53 (portability, merged as PR #57, not executed) lists a
-      separate root `LICENSE-andorra`, upstream's text verbatim, among its "settled defaults"
-      for review (DF14, carried out in Task 9); the shared-file alternative the audit named was
-      never put as a question, and plan 53's review settled D5–D8 without it.
-      `LICENSE-causal-design-sources` already carries the same Learning Bayesian Statistics
-      block, so the default puts that text in two root files. Switching is cheap: one
-      `BUNDLED_LICENSES` row and one file split. Size: quick-fix. Done when: the owner
-      confirms or switches before plan 53's Task 9 runs, and Task 9 follows the choice.
-      → done 2026-10-19 (/deferred quick fix): owner chose "Separate LICENSE-andorra". Plan 53's
-      DF14 and Task 9 already say so.
-- [x] Point bayesian-workflow's README at its upstream notice once plan 53's Task 9 lands
-      (audit-3-10-26 B7 attribution note, found 2026-10-03; re-verified 2026-10-18).
-      `skills/bayesian-workflow/README.md:46-47` and `:102-104` point only at `NOTICE` and the
-      repo's own MIT license. Plan 53's Task 9 fixes `NOTICE`, the root README and CLAUDE.md
-      for Alexandre Andorra's upstream (Learning-Bayesian-Statistics/baygent-skills), but it
-      does not touch this README. Size: quick-fix. Revisit if: plan 53's Task 9 is merged.
-      Done when: the skill README names the upstream notice file. → done in plan 53
-- [x] Owner call: keep the JAX trial artifacts tracked, or archive them (audit-3-10-26 I6
-      and its Decision 9, found 2026-10-03; re-verified 2026-10-18). PR #20 (`110bd99`)
-      landed `specs/verification/32-jax-trials/`, now 891 files and 10.97 MB, 39% of the
-      repo's 28.30 MB of tracked files (508 files and 4.56 MB when the audit measured the
-      branch); 74 files under `specs/verification/` embed `/Users/lowell` paths. The repo
-      is public and the files are in pushed history, so untracking them now shrinks
-      neither clones nor the exposure of those paths; only a history rewrite would. Keep
-      them, or keep the five durable records plus `32-jax-cpu.in` and `.txt` (plan 66 moved
-      both to `specs/verification/completed/`, and `build/versions.toml` now supplies the
-      pins that CLAUDE.md's commands use) and archive the rest; trimming is plan-sized, because
-      `specs/verification/32-jax-integration.md` links into the tree and its review checked
-      759 manifest hashes. Size: design. Done when: the owner decides, and the decision is
-      applied or recorded here.
-      → retired 2026-10-31: owner chose "Keep them tracked": `specs/verification/32-jax-trials/` stays tracked as it is. Untracking would make clones no smaller and would not hide the `/Users/lowell` paths, which are in pushed history.
 - [x] Check the skill listing after the four 2026-10-04 skill merges (audit-3-10-26 I7, found
       2026-10-03). No `/context` or `/doctor` reading has been recorded since the JAX and
       causal-design merges; the last is 2026-07-30 (30 skills, in section
@@ -2144,23 +910,6 @@ tier). D9's pointer to `CLAUDE.md:66-68` now names the registry's notes for the 
       cover the lint, not this reading. Size: quick-fix. Done when: the reading is recorded.
       → owner-only 2026-11-11: run `/context` and `/doctor` once in an interactive session on the execution model, and record the reading here.
       → done 2026-11-12 (owner): on Claude Code 2.1.322 in the CLI with Sonnet 5.5 (the session log shows both), `/context` listed 103 skills at 19.6k tokens, and `/doctor` reported every personal skill's description in the listing. The one personal skill absent from it is dispatching-parallel-agents, by design (`disable-model-invocation: true`).
-- [x] `install.py` never reports a managed link whose source is gone (audit-3-10-26 H2,
-      found 2026-10-03). The audit's dangling `recommend-causal-design` links resolved
-      themselves when that branch merged (none on 2026-10-18), but `install.py` has no
-      check for them: `plan()` (`:166`) visits only current repo items, so a link left by a
-      renamed or removed skill, or one into a removed worktree (plan 52 notes that case),
-      is never examined. Fix: a `--check` that warns on links into this repo whose source
-      is gone. Size: quick-fix. Revisit if: a dangling link into this repo turns up in
-      `~/.claude/skills` or `~/.agents/skills`.
-      → 2026-10-27: the trigger fired. Archiving three skills to `archive/skills/` leaves
-      six such links (three in each directory) once `main` has the move; `install.py`
-      did not report them.
-      → done 2026-10-28 (/deferred quick fix): `python3 install.py <runtime> --check` lists the
-      links in the runtime's install directories that point into this repo, or into the main
-      checkout when run from a worktree, at a source that is gone. It exits 1 when it finds any
-      and never removes one. The new tests in `build/test_runtime_support.py` failed first.
-      A run against the real home on 2026-10-28 found no dangling link in any runtime
-      directory: the six links from 2026-10-27 are already gone.
 
 ## 52-write-with-asd-ste100 — 2026-10-18
 - [ ] Agent mode for this repo's own agent-to-agent text: subagent dispatches, task briefs
@@ -2181,57 +930,6 @@ tier). D9's pointer to `CLAUDE.md:66-68` now names the registry's notes for the 
 - [ ] Restyling the repo's existing documents (the spec's Out of scope, Decision 3). The
       rule changes existing text only when the user asks. Size: plan. Revisit if: the owner
       asks for a restyle of named documents.
-- [x] Portability work for this skill, if plan 53, the portability plan, lands second
-      (Couplings (a) and (c)). R3, the self-contained-scripts requirement: add
-      `skills/write-with-asd-ste100/scripts/ste-lint.py` to `VENDORED_SCRIPTS` in
-      `build/check_frontmatter.py`, because its bytes are pinned to danyuchn's commit
-      `3944283c`, and settle the skill's `python3` call against R3.5 and its `compatibility`
-      value. R4, the license-copies requirement: rename the skill's `LICENSE` copy to
-      `LICENSE-write-with-asd-ste100-sources`, add the root `LICENSE` copy and a
-      `BUNDLED_LICENSES` row, and re-point the Sources link. See
-      `specs/agent-skills-portability-spec.md` (R3.1, R3.5, R3.7, R4.1, R4.2). Size:
-      quick-fix. Done when: the portability plan has done each of these for this skill. → done in plan 53
-- [x] A drift review of both upstreams against the pinned commits (the spec's Consequences
-      to know): danyuchn/asd-ste100-skill at `3944283c` and prithivrajmu/asd-ste100 at
-      `d9323767`, both active. Size: quick-fix. Revisit if: either repository changes its
-      linter, rule sets or license.
-      → done 2026-10-21 (branch claude/deferred-unblocked-3): reviewed danyuchn's 8 commits
-      through `cd62d297` (long-sentence word-count fixes in the linter and a README note; the
-      license is unchanged) and prithivrajmu's repository (unchanged at `d9323767`). The
-      owner chose to re-pin the linter: `scripts/ste-lint.py` is now byte-identical to
-      `cd62d297` (its pin test and self-test pass under 3.13 and `/usr/bin/python3`), and
-      `NOTICE` and both sources files credit Yuri Perin's fixes (upstream PRs #25 and #26).
-- [x] The next drift review of both upstreams: danyuchn/asd-ste100-skill against `cd62d297`
-      for the vendored linter and `3944283c` for the adapted text, and prithivrajmu/asd-ste100
-      against `d9323767`. Size: quick-fix. Revisit if: either repository changes its linter,
-      rule sets or license after those commits.
-      → triggered 2026-10-31: danyuchn/asd-ste100-skill is 12 commits past `cd62d297` and 20 past `3944283c` (HEAD `255631a3`). They change `scripts/ste-lint.py` (+322/−39), `README.md` and `examples/before-after.md`, and add plugin packaging. prithivrajmu/asd-ste100 is 3 commits past `d9323767`, all in `.github/workflows/`. No LICENSE changed.
-      → done 2026-10-31 (/deferred quick fix): no rule-set file or LICENSE changed, and the README, Example D and plugin changes do not touch the adapted text. The linter fixes remove false findings here: SKILL.md front matter read as a long sentence, and hedges such as "might already have" flagged as present-perfect. The owner chose to re-vendor. `scripts/ste-lint.py` is now byte-identical to `255631a3` (mode kept 100644, upstream is 100755). Its pin test, its self-test under 3.13 and `/usr/bin/python3` and two new tests for those false findings pass. `NOTICE` and both sources files credit Mathias Nielsen (#30 to #35) and Artur Bańkowski (#40). The next review is a watch item. → item: 52-write-with-asd-ste100 — 2026-10-18
-- [x] The always-on rule's pointer line reaches work that the spec leaves out of scope
-      (final review). `rules/write-with-asd-ste100.md` ends "To rewrite a text or a
-      document, to write text for an agent reader, or to apply strict STE, use the
-      write-with-asd-ste100 skill", and the skill's agent mode names subagent briefs. Once
-      installed, a session may send this repo's own subagent dispatches and handoff briefs
-      through the skill. The spec's Out of scope keeps agent mode away from them, and the
-      rule's own boundary paragraph excludes agent-facing text. The rule file is a byte copy
-      of the tested `rules/chosen.md` in the run kit
-      (`~/.cache/agent-skills/scratch/write-with-asd-ste100-kit/`, outside the repo), so a
-      hand edit would void the test. It would take an owner decision: narrow the pointer to
-      human-facing rewrites and re-run the rule arms, narrow the skill's agent-mode trigger,
-      or accept the reach and record it. Size: design. Done when: the owner has chosen, and
-      the rule, the skill description and the spec say the same thing. Task 11, Step 1 of
-      specs/plans/completed/52-write-with-asd-ste100.md raises it again at the install gate.
-      → retired 2026-10-31: owner chose "Accept and record". The rule's pointer and the skill's agent mode may reach this repo's own dispatches and handoff briefs. The spec's Out of scope line (`specs/completed/write-with-asd-ste100.md:505`, under "Out of scope (deferred items)") names work the spec did not do: a design pass that puts agent mode into other skills, which is the open watch item at the top of this section. It does not bar a session from using the skill.
-- [x] `install.py` has no way to skip the always-on rule in a full Claude install, and
-      `--rule` says nothing on Codex and Gemini (final review). A full Claude install places
-      every rule in `USER_RULES`, and only `--skill` selection leaves it out (plan 52, DF1,
-      an owner-reviewed default). A Codex or Gemini install places no rule and prints no
-      notice when `--rule` is passed. It would take a `--no-rules` flag, a one-line notice
-      for `--rule` on a runtime without rules, and tests in `build/test_runtime_support.py`.
-      Size: quick-fix. Done when: both behaviors exist and the installer tests cover them.
-      → done 2026-10-19 (/deferred quick fix): --no-rules leaves the user-level rules out of a
-      full Claude install, and --rule on Codex or Gemini prints a one-line notice. Tests in
-      build/test_runtime_support.py, and README.md documents both.
 - [x] `SKILL.md` has no line that keeps the strength of an obligation word such as "should"
       (the `skill-r2` reading). In that re-run, 3 of the 5 `agent-instruction` replies
       turned "should" into a bare command or "must". The case's pre-registered checks cover
@@ -2301,13 +999,6 @@ tier). D9's pointer to `CLAUDE.md:66-68` now names the registry's notes for the 
       → triggered 2026-10-31: plan 66 (Task 9) added a fourth copy of the `git ls-files --cached --others --exclude-standard -z` listing at `build/versions_check.py:47`. The item for that copy is in section `66-package-versions — 2026-10-27`.
       → planned 2026-11-26: specs/plans/110-build-runner-and-ci-kit-suites.md
       → done 2026-11-26 (plan 110): `build/git_listing.py` holds `git_env`, `git_reason` and the kept-files listing; `run_suites.py`, `check_conformance.py` and `versions_check.py` import it, and `install.py` keeps its own copy.
-- [x] Replace the commit-lint count "nine" with count-free wording (final review of plan
-      55). The count is written in four places: `CLAUDE.md:77`, `build/CLAUDE.md:23`,
-      `build/run_commit_lints.sh:2` and `build/githooks/pre-commit:2`. A tenth lint needs
-      all four edits. Plan 55 found the hook's comment stale only because a task reviewer
-      asked. Each place can say "the commit lints" instead. Size: quick-fix. Revisit if: a
-      tenth lint is added. Make the wording count-free in that change. → done in plan 66 (D15:
-      CLAUDE.md, build/CLAUDE.md, run_commit_lints.sh and the hook now say "the commit lints")
 - [x] Harden `build/run_suites.py` (final review of plan 55, Minors). No defect shows in the
       tree today. (a) `--check` counts any test file under a registered suite directory.
       Pytest's default `norecursedirs` skips some directory names while it recurses: `.*`,
@@ -2355,42 +1046,6 @@ From the final review of plan 56 (the code-reviewer and Codex seats at `6043d59`
 `4d53a78`). The owner chose which findings to fix. These are the rest. Line anchors are at
 `6043d59`.
 
-- [x] `check_precision` drops a small-scale parameter on classic ArviZ 0.23 (Codex P2 in plan 56's
-      final review, found 2026-10-19). In `skills/bayesian-workflow/scripts/diagnose_model.py`,
-      `check_precision` reads `az.summary(idata)`. On arviz 0.23.4 that table rounds `mcse_mean` to
-      three decimals, so a parameter with sd near 0.01 shows `mcse_mean` 0.000 and the function
-      skips it (`mcse <= 0`). If it skips every parameter, plan 56's reader says "Monte Carlo
-      precision was not checked" and withholds the all-clear (a false block, the safe direction). If
-      it skips some, the largest relative MCSE ignores them. The pinned arviz 1.3.0 keeps the value
-      (`0.00016` for the same data), so the pinned stack is not affected. Deferred because the code
-      predates plan 56 and plan 53 gives this script `arviz>=1.0`. Fix: ask `az.summary` for
-      unrounded values (check the `round_to` option on both stacks) and add a small-scale test.
-      Size: quick-fix. Done when: `check_precision` keeps a parameter with sd near 0.01 on arviz
-      0.23 and a test pins it, or plan 53 drops the 0.23 path and this item closes with that reason.
-      → done 2026-10-19 (/deferred quick fix): check_precision calls az.summary with
-      round_to="none". A small-scale test fails on arviz 0.23.4 before the fix and passes after.
-- [x] A `diagnostics.json` with no `convergence` section gets the all-clear (final-review Minor,
-      2026-10-19; departs from plan 56's DF2). `_rate_convergence` in
-      `skills/bayesian-workflow/scripts/check_diagnostics.py` returns "excellent" when the section
-      is empty, and the summary then says R-hat and ESS passed although they never ran. DF2 makes
-      convergence a required check, and the `_closing_steps` docstring says a missing required
-      section blocks the all-clear. `diagnose_model.py` cannot write such a file today, because
-      `check_convergence` has no try/except, so it takes a hand-edited or foreign file. Fix: rate an
-      absent section "not computed", give it a summary line and add a test. Size: quick-fix. Done
-      when: a file with no convergence section gets a next step and no all-clear, and a test pins
-      it.
-      → done 2026-10-19 (/deferred quick fix): an absent section rates "not computed", with a
-      summary line and a next step instead of the all-clear. A test pins it.
-- [x] Two bayesian-workflow references still state a fixed 0.7 Pareto-k cutoff (final-review item
-      G3, 2026-10-19). `skills/bayesian-workflow/references/model-comparison.md:220` has the
-      worked-example sentence "No observations had Pareto k > 0.7." and
-      `references/visualize.md:257` says "k > 0.7 (or > loo.good_k)". Plan 56 moved both scripts to
-      `good_k = min(1 - 1/log10 S, 0.7)`, which reaches 0.7 only at about 2,200 draws in total.
-      Neither sentence is wrong at final-size runs, and both files sat outside plan 56's file list.
-      Fix: name `good_k` first in both sentences. Size: quick-fix. Done when: both files name
-      `good_k` as the cutoff and the Tier 1 snippet check passes.
-      → done 2026-10-19 (/deferred quick fix): both files name good_k as the cutoff. Tier 1
-      passes.
 - [x] A run with R-hat flags and an unchecked sampler check never names the unchecked check
       (final-review item G4, 2026-10-19). Plan 56's "Not checked:" step comes only from
       `_closing_steps` in `skills/bayesian-workflow/scripts/check_diagnostics.py`, which runs when
@@ -2402,34 +1057,6 @@ From the final review of plan 56 (the code-reviewer and Codex seats at `6043d59`
       → progress 2026-10-31 (owner ruling): name them in every run. Every run's steps and summary name the unchecked checks (tree depth, E-BFMI, divergences), not only the all-clear.
       → done 2026-11-02 (/deferred quick fix): every run with a step now gets a "Not checked:" step
       for the sampler checks, and the good, fair and poor summaries name them. Tests pin both.
-- [x] `SKILL.md` calls `calibration_check.py` optional, but plan 56's DF1 withholds the all-clear
-      without `--calibration` (final-review Minor, 2026-10-19).
-      `skills/bayesian-workflow/SKILL.md:77` reads "(and optionally `calibration_check.py` …". The
-      pipeline at `:335` passes the flag, so the main flow works. Plan 56 could not edit `SKILL.md`,
-      because plan 53 edits it. Fix: drop "optionally" when plan 53 lands, or in the next pass over
-      `SKILL.md`. Size: quick-fix. Done when: the sentence matches DF1.
-      → done 2026-10-19 (/deferred quick fix): SKILL.md:77 names calibration_check.py as
-      required, and psense_summary stays optional.
-- [x] `diagnostics.json` carries `convergence.rhat.max` as `null` on a clean run (plan 56 Task 5
-      side note, 2026-10-19; it predates the plan). In the acceptance run on the unchecked, clean
-      fit, `check_convergence` in `skills/bayesian-workflow/scripts/diagnose_model.py` wrote `null`,
-      because `_max_from_dataset(d.get("rhat", {}).get("rhat_values"))` found no values. So the
-      report's "Max R-hat" row cannot be filled from the JSON on a clean run. Size: quick-fix. Done
-      when: the writer computes the maximum R-hat itself, as it already recomputes ESS, and a test
-      pins a non-null value on a clean run.
-      → done 2026-10-19 (/deferred quick fix): check_convergence computes the maximum R-hat over
-      every parameter. A test pins a non-null value on a clean run.
-- [x] Test gaps that plan 56's reviews left (Minor findings, 2026-10-19), all in
-      `skills/bayesian-workflow/scripts/`. (a) `test_diagnose_model.py` has no test for a failing
-      E-BFMI, an `energy` stat with a non-empty `failed_chains` and `ok` false. (b) No test runs the
-      manual fallback path end to end, and none covers an InferenceData with no `sample_stats`
-      group. (c) `test_an_energy_stat_gives_a_checked_e_bfmi_block` has no `both_paths` fixture and
-      no `skipif(not HAS_DIAGNOSE)`, so it fails without arviz-stats instead of skipping. (d)
-      `WELL_CALIBRATED` and `LOW_PSENSE` are declared in both test files. Size: quick-fix. Done
-      when: each gap has a test or is declined in writing here.
-      → done 2026-10-19 (/deferred quick fix): (a) and (b) have tests, proved by mutation since
-      the code already worked. (c) has a needs_diagnose skip. (d) test_diagnose_model.py imports
-      the shared constants.
 - [ ] The writer's verdict and the reader's rating can disagree in the reverse direction
       (final-review Minor, 2026-10-19). Plan 56's DF12 covers only a writer that says "ready" while
       the reader blocks. The reverse needs `all_ok` false with no flagged block: `_rate_convergence`
@@ -2510,43 +1137,6 @@ From the final review of plan 56 (the code-reviewer and Codex seats at `6043d59`
       → planned 2026-11-26: specs/plans/109-cc-guide-fetch-notice-and-probes.md
       → done 2026-11-26 (plan 109): each fetch now builds its own generation folder and `latest` swaps to it with one rename; readers pin one generation (tasks 1 and 2, the final-review fix ef52e5a, spec amended in ff952aa).
 
-## /deferred quick-fix pass (no plan; lowmason/agent-skills#73) — 2026-10-19
-- [x] Rule on three guide-coverage questions that the 2026-10-19 verify runs left in the
-      done-notes of guide notes S-109 and A-54 (section 35-claude-code-guide-conformance,
-      ticked in lowmason/agent-skills#73). Ticked items drop out of the backlog counts, so this
-      item holds the questions. Settle never applies an owner's-call row, so none of them
-      reached `specs/guides/claude-code-customization-guide.md`.
-      (a) S-109, section `skills.listing-budget`. Should the guide name
-      `SLASH_COMMAND_TOOL_CHAR_BUDGET`, which sets the listing budget as a fixed character
-      count (the docs give a fallback of 8,000 characters; env-vars.md:516, skills.md:1225)?
-      And should it say that `/skill-doctor` needs Claude Code 2.1.252 or later and is missing
-      from sessions that skip feature-flag fetching (skills.md:945)?
-      (b) A-54, section `subagents.isolation`. Does a custom agent named `Explore`, which
-      overrides the built-in, load CLAUDE.md and the git-status snapshot like other custom
-      agents, or skip both like the built-in? The docs say only that the built-in Explore and
-      Plan skip both (sub-agents.md:1104, :1113), and the verify report had no row on an
-      override.
-      (c) A-54's two omissions. First, the guide gives only CLAUDE_CODE_FORK_SUBAGENT=0 to stop
-      forks. The docs also offer an `Agent(fork)` deny rule, which stops forks only, while =0
-      turns fork mode off (sub-agents.md:1266-1271). Second, the guide lists
-      subagentPromptCacheTtl and experimental.cacheTtl as equal alternatives. The docs rank
-      the controls: FORCE_PROMPT_CACHING_5M, then CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL, then
-      the setting, then the frontmatter value. They also ignore a frontmatter 1h while a
-      subscription uses usage credits (prompt-caching.md:286-291).
-      The full rows are in the settle output of the packets
-      `~/.cache/agent-skills/cc-guide/packets/20261019T194255-verify/skills` (S-109) and
-      `20261019T195735-verify/subagents` (A-54). An accepted part lands through
-      `/cc-guide verify` on its section. Size: quick-fix. Revisit if: the owner rules on any
-      part, or a `/cc-guide verify` or audit next covers `skills.listing-budget` or
-      `subagents.isolation`.
-      → done 2026-10-20 (owner, each part as recommended; `/cc-guide` upkeep, branch
-      claude/serene-jemison-00b275): (a) is in `skills.listing-budget`, both halves. (c) is in
-      `subagents.isolation`: an `Agent(fork)` deny rule stops only the forks while
-      CLAUDE_CODE_FORK_SUBAGENT=0 turns fork mode off, and the TTL controls' order, with a
-      frontmatter 1h ignored on usage credits. (b) stays out of the guide, as the docs are
-      silent; it is a Stage 5 probe (section cc-drift-upkeep-2026-10-20). The 2026-10-20
-      verify confirmed each added statement.
-
 ## 53-agent-skills-portability — 2026-10-20
 - [x] Trigger-eval suites (plan 53's spec, Out of scope): about 20 labeled queries per skill,
       near-miss negatives and a train/validation split, starting with the overlapping
@@ -2582,11 +1172,6 @@ From the final review of plan 56 (the code-reviewer and Codex seats at `6043d59`
       every file it flags has one.
       → planned 2026-11-28: specs/plans/118-portability-lints-and-skill-checks.md
       → done 2026-11-28 (plan 118): `build/check_reference_tocs.py` (a commit lint, with `--write`) and `## Contents` blocks in 48 files.
-- [x] A versioning policy (plan 53's spec, Out of scope): a CHANGELOG, git tags, and
-      `metadata.version` bumps. See `specs/completed/agent-skills-portability-spec.md`, "Out
-      of scope". Size: design. Done when: the owner records a versioning policy and the repo
-      follows it, or records that the repo needs none.
-      → retired 2026-10-31: owner chose "None needed": the repo needs no versioning policy. It installs by symlink from a live checkout, and no distribution channel ships yet.
 - [x] Skill security scanning (plan 53's spec, Out of scope), for example Cisco's
       `skill-scanner`. "The repo has no CI" no longer holds: the repo now has advisory CI,
       `.github/workflows/lints.yml` (plan 41), but it runs the commit lints only, so no
@@ -2649,14 +1234,6 @@ From the final review of plan 56 (the code-reviewer and Codex seats at `6043d59`
       `writing-skills-tdd-for-docs` carries a refreshed reason, the "Why no @ links" claim is replaced by a
       portability reason, and the directory examples in `SKILL.md` show `references/` and `scripts/`. The
       critical-rules-first part closed on a null RED run (specs/baseline/red-baseline-writing-skills-guide.md).
-- [x] README line about uv (plan 53's completion gate, owner Q5, 2026-10-20): `README.md`'s
-      Installation section never says that uv is needed, but 12 skills now run their bundled
-      scripts with `uv run` and name uv in `compatibility` (R3.5, R3.6). Add one line under
-      Installation. Deferred by the owner at the gate. Size: quick-fix. Done when:
-      `README.md`'s Installation section says that skills with bundled scripts need uv.
-      → done 2026-10-21 (/deferred quick fix): a paragraph after the clone step says that skills
-      with bundled scripts run them with `uv run`, links uv's install page, and notes that the
-      installer itself needs only `python3`. The wording names no skill count.
 - [x] Review Minors from plan 53's task reviews and final review, unfixed (the owner's gate
       answer Q4, 2026-10-20: the five fixed now landed in 570afd2 and 2449c4d). In
       `build/check_frontmatter.py`: (a) `_check_value_shapes` reports a null `metadata:` as
@@ -2682,16 +1259,6 @@ From the final review of plan 56 (the code-reviewer and Codex seats at `6043d59`
       → progress 2026-11-28 (owner ruling): point (d)'s `../scripts/` form and a flag between the runner and the path stay open (plan 118 review, Q7); plan 118 fixes every other point.
       → planned 2026-11-28: specs/plans/118-portability-lints-and-skill-checks.md
       → done 2026-11-28 (plan 118): Minors (a) to (m) fixed in `build/check_frontmatter.py`, `build/check_provenance.py` and `NOTICE` (Tasks 1-3).
-- [x] Hold, owner-only: refresh each wiki's installed llm-wiki scripts after plan 53 merges
-      (DF15). Plan 53's Task 10 gave `skills/llm-wiki/scripts/*.py` PEP 723 headers, but each
-      wiki keeps the copies that `bootstrap_wiki.py` installed before that. Until the
-      refresh they still run under `uv run`, but a run from inside a Python project binds to
-      that project. Run `bootstrap_wiki.py "$LLM_WIKI_ROOT" --check`, then `--force`, for
-      each wiki root. Deferred because only the owner reaches the wiki roots, and only after
-      the merge. See `specs/plans/completed/53-agent-skills-portability.md` (DF15). Size:
-      quick-fix. Done when: each wiki's copies carry headers.
-      → done 2026-10-20 (owner): `bootstrap_wiki.py ~/research-wiki --force` refreshed the
-      one wiki root, and `--check` reports `tooling is current`; all three scripts carry headers.
 
 ## cc-drift-upkeep-2026-10-20 (no plan; /cc-guide verify, triage and files, branch claude/serene-jemison-00b275) — 2026-10-20
 
@@ -2724,217 +1291,8 @@ From the final review of plan 56 (the code-reviewer and Codex seats at `6043d59`
       TERM, so its TERM path is the one that runs. The plan must run more than one rep for (a).
       → planned 2026-11-26: specs/plans/109-cc-guide-fetch-notice-and-probes.md
       → done 2026-11-26 (plan 109): probes `explore-override` and `async-teardown` are registered and ran PASS live (tasks 8 and 9; R10.5 excepts the first, 926b44f).
-- [x] Rule on the owner's-call rows of the second 2026-10-20 verify run (packets
-      `~/.cache/agent-skills/cc-guide/packets/20261020T150226-verify/{overview,skills,subagents,rules,hooks,models}`;
-      `cli.py settle <packet>` re-prints each row). 20 omissions (C rows), among them: a skill
-      with `disable-model-invocation: true` cannot be preloaded through an agent's `skills`
-      field (sub-agents.md:627), which collides with the guide's advice to set that flag on
-      side-effecting skills; the advisor also goes off under DISABLE_TELEMETRY, DO_NOT_TRACK
-      and DISABLE_GROWTHBOOK (env-vars.md:576-578); an `asyncRewake` hook that exits 2 wakes
-      an idle session at once (hooks.md:4150); CLAUDE_CODE_SUBPROCESS_ENV_SCRUB turns sandbox
-      `autoAllowBashIfSandboxed` off (settings-reference.md:1833); a subscription session on
-      usage credits drops to the five-minute TTL (prompt-caching.md:275). 4 changelog items
-      the guide does not carry, among them the 32-skill preload cap (2.1.295). 9 NOT FOUND
-      rows, two with no docs source at all: guide line 45 (permission rules are checked
-      before every tool call) and line 313 (a top-level `additionalContext` is silently
-      ignored); two others (the "2.1.299+" stamps on lines 84 and 98) are verifier misses,
-      backed by the 2.1.299 changelog. The 2026-10-20 rulings sheet (round 2, with a
-      recommendation per row) proposes a bar: add only what corrects or qualifies advice the
-      guide already gives. Once the adds land, run one `/cc-guide verify` on them together
-      with the eight sections triage packet `20261020T151511-triage` routed
-      (`packets --verify <ids> --from <that packet>`, plus a plain `--verify` for any models
-      section the triage cleared), then the files pass on the STALE backlog. That verify
-      works only while the docs cache is at 2.1.304; after a refetch its rebaselines refuse
-      and the triage repeats. Size: design. Done when: each row is ruled an addition (landed
-      through `/cc-guide`), a fix, or no action, with the rulings recorded on this item.
-      → done 2026-10-20 (owner, bar 1: add H1, H2, H14 and H17, the rest none; `/cc-guide`
-      upkeep, branch claude/serene-jemison-00b275): H1 is in `subagents.frontmatter` (the
-      `skills` row), H2 in `lean.model-routing`, H14 in `hooks.pitfalls` and H17 in
-      `rules.settings`. The routed verify (packets `20261020T152521-verify` and
-      `20261020T152528-verify/models`) confirmed them and rated seven guide claims PARTIAL,
-      which settle listed as corrections and the session applied. Two of those reverse
-      round-2 "none" rulings: H10
-      (an agent in a dynamic workflow waits for a forked skill's result) and H16 (deny rules
-      hold over a mod under managed settings or a Team/Enterprise login). The round-3 item
-      below offers a revert. `cli.py check` then reported nothing untriaged, and the files
-      pass followed (section 43-claude-code-drift-automation).
-- [x] Rule on the round-3 owner's-call rows of 2026-10-20: the routed verify (packets
-      `~/.cache/agent-skills/cc-guide/packets/20261020T152521-verify/{hooks,skills,subagents,overview,rules}`
-      and `20261020T152528-verify/models`) and the files pass (`20261020T153548-files`);
-      `cli.py settle <packet>` re-prints each row. 17 omissions, among them: a forked skill
-      that runs in the background gets the narrower background tool set, and `/rewind` does
-      not undo its edits (skills.md:808, 810); CLAUDE_CODE_AUTO_COMPACT_WINDOW overrides
-      `/autocompact`, --autocompact and `autoCompactWindow` (model-config.md:788); a timed-out
-      gate continues through the normal permission flow (hooks.md:883); alias targets differ
-      off the Anthropic API (model-config.md:47-49). 2 NOT FOUND rows: guide line 91 (effort
-      as a per-turn override) and line 433 (the price date). 22 grouped files-pass rows, among
-      them: hooks read `agent_type` from their input (hooks.md:745), `xhigh` is an effort level
-      (model-config.md:600), and `/model` saves the default for new sessions
-      (model-config.md:126). Two contradictions for the owner: the read-only check in
-      `build/check_conformance.py` ignores `disallowedTools` (E5), and the imperative
-      description of `skills/write-with-asd-ste100/SKILL.md` (E7). Also: hooks.pitfalls lines
-      380-381 disagree with hooks.configuration line 328 on the Windows `shell` case (Q2), and
-      `skills.arguments` is still held (Q3). The round-3 rulings sheet gives a recommendation
-      per row and a one-line answer that takes them all. Once the rulings land, apply the adds
-      through `/cc-guide verify` on the sections they touch, then run one files pass over the
-      29 held files. Size: design. Done when: each row is ruled, with the rulings recorded on
-      this item.
-      → done 2026-10-20 (owner: bar 1 as recommended, P none except P10 and P20, E5 fix, E7
-      none, Q2 fix, Q3 verify, revert nothing; `/cc-guide` upkeep, branch
-      claude/serene-jemison-00b275): the nine bar-1 adds (N1-N5, N7, N10, N13, N16), N15, Q2,
-      K3.1 and P20 are in the guide. A verify of the seven changed sections (packets
-      `20261020T170226-verify`) confirmed them, and the session applied the seven PARTIAL
-      corrections it listed (guide lines 89, 94 twice, 137, 402, 426). `skills.arguments` now
-      settles (Q3). E5 is fixed test-first in `build/check_conformance.py`. P10 adds
-      `agents/test-runner.md` to deviation `readonly-agents-hold-bash`. Four held files were
-      cited without a new verifier, their rows all ruled none: `README.md`, `install.py`,
-      `hooks/readonly-agent-guard.py` and `hooks/test_readonly_agent_guard.py`. The branch was
-      then rebased onto main 7b35fd4 (with lowmason/agent-skills#83, #84 and #85), keeping its
-      own `baseline.json` and running `cli.py baseline rehash` (exit 0; a second run changes
-      nothing). The work stays uncommitted. `cli.py check` reports nothing due. The verify's
-      new omissions are the round-4 item below.
-- [x] Rule on the round-4 owner's-call rows of 2026-10-20 (packets
-      `~/.cache/agent-skills/cc-guide/packets/20261020T170226-verify/{overview,skills,subagents,rules,hooks,models}`;
-      `cli.py settle <packet>` re-prints each row): 12 new omissions, among them: the `/model`
-      picker's `s` key switches for the session only (model-config.md:131), which qualifies
-      the round-3 P20 sentence; a `disallowedTools` entry with a specifier removes the whole
-      tool (sub-agents.md:498); a mistyped Stop-gate script fails open (hooks.md:802); and
-      `defaultMode: auto` in project settings falls back to the built-in default
-      (permission-modes.md:72). The round-4 rulings sheet offers a choice. "Close" adds only
-      the `/model` picker row, verifies the models section (about 0.2M Sonnet tokens) and ends
-      the omission rounds. "Bar 1" adds 8 rows and verifies five sections (about 0.7M). Either
-      way, the files pass on the 34 STALE files follows (about 1.2M). Run any verify before
-      the session-start refresh from about 13:42 on 2026-10-21: after it, whole-group verify
-      packets wait for a release past 2.1.304. Size: design. Done when: each row is ruled,
-      with the rulings recorded on this item.
-      → done 2026-10-20 (owner: close, add V1 only, the rest none; same branch): V1 is in
-      lean.model-routing (guide line 424). It says the picker's `s` key switches the current
-      session only. A verify of the models section (packets `20261020T181242-verify/models`)
-      confirmed all 73 checkable claims and listed no correction, and `baseline stamp` ran. Its
-      NOT FOUND row (line 431) repeats a round-4 ruling. Its three new omissions are in the
-      round-5 item below. The files pass then covered 32 of the 34 STALE files (packets
-      `20261020T181309-files`, and `20261020T182240-files` for the seven citers of
-      lean.model-routing): 19 are cited and 13 held. Cost: about 1.4M Sonnet tokens (verify
-      0.20M, files pass 1.21M).
-- [x] Rule on the round-5 owner's-call rows of 2026-10-20 (files packets
-      `~/.cache/agent-skills/cc-guide/packets/20261020T181309-files/` and
-      `20261020T182240-files/`, models verify `20261020T181242-verify/models`; the round-5
-      rulings sheet lists each row). Four rows need a decision: the "unknown frontmatter key"
-      message in `build/check_frontmatter.py:419`, now a contradiction after round 3's P18
-      none; `model: sonnet` in `.claude/agents/cc-guide-verifier.md:5`, now a contradiction
-      after round 3's P12 none; the 64-name `arguments` cap in
-      `build/check_conformance.py:669`; and the auto-mode sentence in `hooks/README.md:78`,
-      which implies that narrow allow rules stop working. 17 more new rows are trivial, with
-      Rec none. One of them is `skills/tech-debt/SKILL.md:15`, which runs as a background fork:
-      the docs list Bash in the background tool set (sub-agents.md:444), so its sweep works.
-      The models verify adds three omissions, with Rec none under the round-4 close. With the
-      recommended answers, the ten files held for these rows can be cited without a new
-      verifier. Size: design. Done when: each row is ruled, with the rulings recorded on this
-      item.
-      → done 2026-10-20 (owner: F1 fix, F2 register, F3 none, F4 fix, the rest none; same
-      branch): F1 changes the `check_frontmatter.py` message to "frontmatter key ... is not
-      allowed by this repo's lint", test-first (one more test). F2 registers deviation
-      `verifier-on-sonnet` in `build/cc_guide/conformance.toml`. Its evidence is the drift
-      spec's decision 9 and R8.1, not plan 45: plan 45 held the pin fixed during its test, and
-      the earlier sheets said wrongly that it chose Sonnet on gate evidence. F4 limits the
-      `hooks/README.md` auto-mode sentence to the `uv run` rule and keeps the mode names that
-      `check_conformance.py` reads. All ten held files are cited without a new verifier.
-      `cli.py lint` prints 5 STALE files.
-- [x] Settle cannot parse three row shapes that the verifier writes, and each unparseable
-      row holds its file or section. The shapes: a claim that contains `||`
-      (`build/check_conformance.py:1130` in the 2026-10-20 files pass, guide line 145 in the
-      round-2 verify, which held `skills.arguments` until the next verify); a line range in place of one line
-      (`skills/tune-hyperparameters/SKILL.md:2-16`, all six rows of
-      `hooks/probe-readonly-guard.sh`, `commands/deferred.md:1-4` and `:17-21`); and a
-      sentence-form "none" line
-      (`agents/debugger.md`). Either tighten the verifier contract
-      (`.claude/agents/cc-guide-verifier.md`: one line number per row, "or" in place of `||`,
-      the exact form of a "none" line) or make `cli.py settle` split a row from both ends, with
-      a test for each shape. Size: quick-fix. Done when: rows of all three shapes settle, or
-      the verifier no longer writes them, and a re-settle of the affected packets parses every
-      row.
-      → done 2026-10-21 (branch `claude/practical-cori-e90322`): settle parses the first two
-      shapes, and the verifier contract covers the third. In a verify, audit or files row, the
-      claim may hold `|`. When the fields after the claim do not fit, it runs to the first `|`
-      after which a verdict and a doc reference follow (verify, audit), or a cited section,
-      a quote and a verdict (files). A row whose claim holds no `|` splits as before. A files
-      row may give `file:first-last`. A verify row's `L<line>` stays one line, since no saved
-      report gives a range there. The third shape has no safe parser fix: the debugger line
-      never says none, and settle must not read prose as none. So the contract now says that a
-      none line is exactly `<section> | none`, beside its rule that no other line holds `|`.
-      A micro-test (`claude -p`, Sonnet, no tools, the two packets whose real runs wrote prose,
-      5 reps each) found no failure in the control (0/10), against 3 field cases, so it shows
-      only that the sentence does no harm. A first wording that offered notes a line of their
-      own drew prose notes in 8 of 10 reps and moved a gap from a not-covered row into prose,
-      so it was cut. The committed wording gave 0/10 notes and 0/10 unparseable lines. Kit and
-      results: `~/.cache/agent-skills/scratch/settle-none-micro/` ($3.30).
-      Re-settles parse every row of `hooks/probe-readonly-guard.sh` (5),
-      `commands/deferred.md` (8), `build/check_conformance.py`,
-      `skills/tune-hyperparameters/SKILL.md` and the round-2 verify. The debugger line still
-      holds its file, as intended. `commands/deferred.md` is cited at @2.1.304.3. Its one
-      not-covered row is its stamp line, the kind round 3 ruled none as P8.
-      `hooks/probe-readonly-guard.sh` stays uncited: plan 58 changed the file after its
-      packet was built, so it needs a new files pass. `cli.py lint` prints 6 STALE files.
 
 ## 58-claude-code-drift-automation — 2026-10-20
-- [x] Two runs of one probe in the same second share a run directory (final reviews: Codex P2,
-      and the code-reviewer's Minor M6, which it ranked not worth tracking; the owner chose to
-      defer). `probes.run` names the raw-output folder `<cache>/probes/<YYYYmmddTHHMMSS>-<probe id>`,
-      and `probes.run_probe` creates it with `exist_ok=True`. Two invocations in one second (two
-      worktrees, or a scripted loop) then truncate each other's stream files, and `assess` can read
-      the other run's output. Only the log append is locked. Files: `build/cc_guide/probes.py`.
-      Size: quick-fix. Done when: the folder is created with a unique suffix (`mkdir(exist_ok=False)`
-      with a counter, or `tempfile.mkdtemp` under `probes/`) and a test starts two runs in one second.
-      → done 2026-10-21 (/deferred quick fix): `probes.new_run_dir` claims the folder with
-      `mkdir` and no `exist_ok`, and adds `-2`, `-3` and so on when a run in the same second
-      holds the name. A test runs one probe twice in one second and checks that each folder
-      keeps its own stream.
-- [x] `held_signals` drops a real stop that follows an ignored signal (final review, Minor M2).
-      In `build/cc_guide/probes.py`, `held_signals` records every held signal, even one whose
-      previous handler is `SIG_IGN`, and then acts only on the first. A `nohup`-started run that
-      gets SIGHUP and then SIGTERM inside one held window acts on neither; in the timeout branch of
-      `execute` (up to 10 s) the run then goes on to the next probe and keeps spending. Size:
-      quick-fix. Done when: a signal whose previous handler is `SIG_IGN` is not recorded, and a
-      process test sends an ignored SIGHUP then SIGTERM and sees the stop acted on once.
-      → done 2026-10-21 (/deferred quick fix): `held_signals` leaves a signal whose handler is
-      `SIG_IGN` alone, as `term_as_exit` does, so it is neither recorded nor raised. A child
-      Python that ignores SIGHUP gets SIGHUP then SIGTERM in a held window, and its SIGTERM
-      handler runs once.
-- [x] A missing transcript field reads DIVERGES, not ERROR (final review, Minor). In
-      `build/cc_guide/probe_checks.py`, `assess_agent_model_pins` reports a forwarded message with no
-      `model`, or a code-reviewer transcript with no `effort`, as DIVERGES ("served None", "effort
-      None"). Drift spec R10.5 reserves DIVERGES for behaviour that differs from the guide, and ERROR
-      for a broken mechanism. The subagent transcript layout is undocumented (a coverage gap), so a
-      field rename would send the owner on a paid `verify` run. Size: quick-fix. Done when: a `None`
-      model or effort is ERROR with a finding that names the field, and `test_probe_checks.py` pins it.
-      Revisit if: Claude Code documents the subagent transcript format.
-      → done 2026-10-21 (/deferred quick fix): a forwarded message with no `model` is ERROR
-      ("<agent> forwarded a message with no model field"), and so is a code-reviewer transcript
-      line with no `effort` ("a code-reviewer transcript line has no effort field"), checked
-      before any DIVERGES. `test_probe_checks.py` pins both findings.
-- [x] A log row after a blank line is silently skipped (final review, Minor). In
-      `build/cc_guide/state.py`, `parse_probes` resets the header on any non-table line, so the
-      next `|` line is read as a new header and skipped as "another table". A hand edit or a merge
-      resolution that splits `build/cc_guide/PROBES.md` hides later rows, and a DIVERGES row among
-      them leaves the probe not due while a PASS is under `probe_days` old. Only
-      `test_probe_replay.py`'s check of the committed file guards this, and the commit lints do not
-      run that suite. Size: quick-fix. Done when: `parse_probes` raises `SetupError` for a log-table
-      data row it would otherwise skip, with a test; or the cc_guide suite joins the commit lints.
-      → done 2026-10-21 (/deferred quick fix): a table opens only with a header and a
-      separator row, as in Markdown, so a `|` line that opens a block without one raises
-      `SetupError` ("row … stands outside a table, so it would be skipped"). A test cuts the log
-      table with a blank line, prose and a merge marker. The committed log still parses.
-- [x] `hook_response.hook_name` may carry an MCP name into a fixture (final review, Minor).
-      `probe_checks._trim_event` keeps `hook_name` verbatim, so a PreToolUse hook with an `mcp__`
-      matcher in the owner's user settings would appear as `PreToolUse:mcp__...` in a fixture. Only
-      `PRIVATE_RE` in `build/cc_guide/test_probe_replay.py` backstops it, and that suite is not a
-      commit lint. Size: quick-fix. Revisit if: a probe's recording shows a hook name with `mcp__`,
-      or the owner wires an MCP-matched hook in user settings. Done when: `_trim_event` passes the
-      name through the same `mcp__` replacement as tool names.
-      → done 2026-10-21 (/deferred quick fix): `MCP_TOKEN_RE` moved from `probes.py` to
-      `probe_checks.py`, and `_trim_event` replaces each `mcp__` token in `hook_name` with
-      `<mcp-tool>`, as the log row does, so `PreToolUse:mcp__x__y` becomes
-      `PreToolUse:<mcp-tool>`. A scrub test pins it.
 - [x] Review Minors from the per-task and final reviews of plan 58, one batch (the owner chose to
       defer). In `build/cc_guide/state.py`: (a) the log-table header test is written twice
       (`is_probe_header` and `parse_probes`'s `PROBE_COLUMNS <= set(header)`); (b) the empty-probe
@@ -3023,26 +1381,6 @@ From the final review of plan 56 (the code-reviewer and Codex seats at `6043d59`
       → progress 2026-10-31 (owner ruling): `text_hash` at cite time. Record each cited section's text hash when the file is cited, in the citation or beside it, and let the lint compare hashes.
       → planned 2026-11-11: specs/plans/89-cc-guide-owner-rulings.md
       → done 2026-11-11 (plan 89): `baseline cite` records each cited section's `text_hash` under `cited` in `baseline.json`, and lint calls a file STALE when it differs from the section's now. An editorial accept carries matching records forward. A test rebuilds the #93 and #94 collision and shows the file STALE in either merge order. The 50 citing files that were not STALE carry records, and `skills/writing-skills/SKILL.md` has none (stamp rule only).
-- [x] Each probe run inherits the caller's whole environment (`probes.execute` passes
-      `env={**os.environ, **inv.env}`). The guide says `CLAUDE_CODE_EFFORT_LEVEL` outranks an
-      agent's `effort` field and a per-spawn effort (subagents.frontmatter, guide line 184). So
-      if that variable is set in the shell that runs `cli.py probes`, the `agent-model-pins`
-      probe reads the variable's effort. Any other value can report DIVERGES for
-      code-reviewer's `xhigh` pin, and `xhigh` itself lets the probe pass when the pin is
-      broken. Found by the second 2026-10-21 files pass (packet `20261021T110556-files`,
-      `build/cc_guide/probes.py:90`), owner ruling R19. Remedy: clear or record that variable
-      in the pins run, test-first. Files: `build/cc_guide/probes.py` and its tests. Size:
-      quick-fix. Done when: a test shows that the pins run ignores an inherited
-      `CLAUDE_CODE_EFFORT_LEVEL`, or that its row records it.
-      → done 2026-10-21 (/deferred quick fix): `execute` drops every name in the new
-      `SCRUBBED_ENV` (today only `CLAUDE_CODE_EFFORT_LEVEL`) from the caller's environment before
-      it adds the invocation's own, so every probe run goes without the override, the pins run
-      included. `test_a_run_never_inherits_the_effort_override` in `test_probes.py` sets the
-      variable, runs a script through `execute` and sees it unset, while a variable the
-      invocation adds still arrives. It failed with `low` before the fix. The agent `model`
-      field needs no guard against `CLAUDE_CODE_SUBAGENT_MODEL`, which it outranks. The alias
-      remaps (`ANTHROPIC_DEFAULT_HAIKU_MODEL` and its siblings) are a separate item, in section
-      deferred-2026-10-21.
 
 ## deferred-2026-10-21 (no plan; /deferred pass, branch claude/deferred-111d78) — 2026-10-21
 - [x] A model-alias remap in the caller's shell can make the `agent-model-pins` probe report a
@@ -3090,27 +1428,6 @@ From the final review of plan 56 (the code-reviewer and Codex seats at `6043d59`
       pass under bash 3.2, or the README names these three effects as limits.
       → progress 2026-11-17 (owner ruling): fix `>&` and the trailing `&` with tests under bash 3.2, and name the quoted-separator false positive as a limit in `hooks/README.md`. This rewrites the item's Done when.
       → done 2026-11-17 (/deferred quick fix): the `&` of `>&`, `<&` and `&>` no longer splits, and each subcommand is trimmed on the right, so `python x.py 2>&1 | tee log` suggests `uv run python x.py 2>&1` and `python x.py &` leaves no trailing space (exact-suggestion tests, run under `/bin/bash` 3.2 and the PATH bash). The README names `echo "a; python x.py"` as a false positive, and `DOCUMENTED_FALSE_POSITIVES` pins it with its `no-uv-guard` escape.
-- [x] Small cleanups from plan 61's reviews, one batch (the owner chose to defer). (a)
-      `hooks/README.md` (the "Tests" section) and the second `hooks` note in `build/suites.toml`
-      say the tests skip where `jq` is missing. The `ruff_shim` tests also skip where `/usr/bin`
-      or `/bin` holds a `uv`, and the `system-bash` runs skip where `/bin/bash` is absent.
-      (b) The install-check text in `hooks/README.md` ("If the transcript shows "ruff
-      unavailable" instead ...") starts a sentence with "Then", which reads as a time order, and
-      its cause list leaves out a bad ruff config (exit 2). (c) `hooks/ruff-check.sh` cites
-      `hooks.events hooks.exit-codes hooks.patterns`. Its comment calls exit 1 a non-blocking
-      error, and for a `Stop` hook that also rests on `hooks.pitfalls` (`onFailure: "block"` has
-      no effect on `Stop`). Add `hooks.pitfalls`, then restamp with
-      `uv run --python 3.13 python build/cc_guide/cli.py baseline cite hooks/ruff-check.sh`.
-      (d) `child_env` in `hooks/test_project_hooks.py` passes the caller's whole environment to
-      the hook; drop `BASH_ENV` and `SHELLOPTS` so an exported value cannot change the child
-      bash. Run it after plan 61 merges: it edits files that plan changes. Size: quick-fix. Done
-      when: the four edits land and the hooks suite passes on both interpreters.
-      → done 2026-10-21 (quick fix, branch claude/deferred-unblocked-3): (a) both texts now
-      name all three skips; (b) the install check lists the cause for each exit status
-      (127, 1, 2) and no sentence starts with "Then"; (c) the citation adds `hooks.pitfalls`,
-      and its stamp stayed at 2.1.306; (d) `child_env` drops the names in `SCRUBBED_ENV`
-      (`BASH_ENV`, `SHELLOPTS`). `test_the_caller_environment_cannot_change_the_hook_bash`
-      failed 4 of 4 runs before the fix. The hooks suite passes 400 on both interpreters.
 - [x] Hold, owner-only: check whether the Claude Desktop app shows the first stderr line of a hook
       that exits 1 (plan 61's default P1, not verified). `hooks/ruff-check.sh` exits 1 with
       "ruff-check: ruff unavailable (exit N), so lint was not checked." when ruff cannot run, and
@@ -3130,26 +1447,6 @@ Plan 59 ticked the audit-3-10-26 items G1, G2, G3 (guards half) and G4. The item
 per-task reviews and its final review (an Opus code-reviewer and a Codex run) left unfixed, triaged
 defer. Anchors are at the end of plan 59's fix wave.
 
-- [x] Harden `skills/track-model-experiments/scripts/compare_experiments.py` after plan 59's final
-      review. (a) `_cells` strips every outer pipe with `.strip('|')`, so a last cell that ends in
-      `\|` right against the closing pipe loses its escape, and a row written `|| b |` loses its
-      empty first cell. Remove exactly one outer pipe on each side. (b) The over-wide-row backstop
-      in `update_ledger` skips the row. If that row is the top-ranked variant, no row gets the best
-      marker. If it holds a stale `**best**`, the ledger can show two. Make the note say so, or
-      pick a rule. (c) A ranked winner with no Variants-table row clears every marker with no
-      note: name the ranked ids that the table lacks. (d) `main()` reads `--ledger` before it
-      writes `--output`, so a mistyped ledger path gives a `FileNotFoundError` traceback and no
-      `comparison.json`: check `args.ledger.is_file()` first and exit through `error:`. (e) The
-      metric-column lookup is case-sensitive, so a header such as `elpd` gets no fill and no
-      message: print one note when no column matched. (f) Test gaps in
-      `test_compare_experiments.py`: the winner row's cells and marker; the `None` divergence
-      rendering; the `count == 0` branch of `pointwise_count`; a row shorter than the header; a
-      Variants header with no `status`; an unterminated `COMPARISON:BEGIN`; the over-wide-row test
-      should assert that the other rows still get their marker and metric cells; `_row` reads the
-      first line that starts with the id, so it depends on the block sitting below the table; the
-      escaped-pipe asserts use double-quoted f-strings, where the file uses single quotes, and the
-      helper `_unescaped_cells` copies `_cells`' regex. Size: plan. Done when: (a) to (e) are fixed
-      or dropped on purpose, each with a test, and the (f) gaps are filled. → done in plan 65
 - [x] Three nits in the splitter's tests (plan 59 final review).
       `skills/tune-hyperparameters/scripts/test_time_series_cv.py`:
       `test_panel_folds_split_whole_periods` asserts a gap `>= embargo`, where `== embargo` pins the
@@ -3159,47 +1456,6 @@ defer. Anchors are at the end of plan 59's fix wave.
       gives. Size: quick-fix. Revisit if: someone edits `time_series_cv.py` again, or a panel run
       shows a leak.
       → done 2026-11-12 (/fix-issue #180): `_period_index` raises a `ValueError` when `groups` does not hold one label per row, and an (n, 1) column still works. This covers a 0-d array (the issue) and a two-column array, which gave row indices past the end of `X`. `test_panel_folds_split_whole_periods` asserts `== embargo`. `test_one_row_per_period_matches_row_mode` compares both paths to folds worked out from the docstring. It catches a guard of `embargo + label_horizon`, which the old suite passed.
-- [x] Two doc nits left by plan 59's final review. (a) The root `README.md` row for
-      track-model-experiments lists the inputs the comparator refuses but omits several
-      log-likelihood variables. (b) tune's Graduation (`skills/tune-hyperparameters/SKILL.md`) and
-      track's When to use (`skills/track-model-experiments/SKILL.md`) still give "tuned `<class>`
-      via Optuna" as the `what changed` example, while the next sentence sends a non-Bayesian
-      winner to the Decision log. Tighten (b) after the O1 owner call on track's scope (the
-      lifecycle-spec item in section `audit-3-10-26 routing`). Size: quick-fix. Done when: the
-      README row names the refusal, and the two Graduation texts agree with the O1 ruling.
-      → progress 2026-10-21: O1 is answered (track: Bayesian plus a tabular-CV mode), so part
-      (b) is unblocked; tighten it with the lifecycle spec's G5 and G8 text.
-      → progress 2026-10-21: `specs/model-lifecycle.md` specifies the fix. Part (b) is R11 (tune
-      Graduation) and R21 (track's When to use), and part (a) is R23 (track's README row).
-      → progress 2026-10-22: part (a) is done in plan 65 (R23, track's README row). Part (b) stays
-      open: track's When to use is fixed (R21), and tune's Graduation (R11) lands in Stage 2.
-      → done in plan 67 (part (b): tune's Graduation now agrees with track's When to use, R11)
-- [x] Polish `skills/bayesian-workflow/references/svi.md` (plan 59 final review). (a) Check 3 says
-      to set `num_svi_steps` to what check 1 showed is enough, but check 1 runs 3000 steps and the
-      VSBC call uses 2000: reuse one number, or add a comment that 2000 is a runtime shortcut. (b)
-      ELBO, VSBC, KS and PSIS-LOO are not expanded at first mention, here and in the Samplers
-      paragraph in `skills/bayesian-workflow/SKILL.md` that points to this file (the repo's
-      plain-English rule asks for the plain meaning at first mention). (c) Add one sentence that
-      VSBC needs a generative model with continuous latent sites only. Size: quick-fix. Done when:
-      (a) to (c) are edited, snippet Tiers 1 to 3 pass, and no `WARN` line names `svi.md`. → done 2026-10-21 (/deferred quick fix)
-- [x] State in `skills/bayesian-workflow/references/diagnostics.md` that NumPyro prints no warning
-      when `max_tree_depth` is reached (plan 59 final review). tune's `max_tree_depth` router row
-      says "NumPyro prints no warning", and the arm C micro-test answers repeat it, but no
-      bayesian-workflow file states it. Check the claim against NumPyro 0.22.0's source or a run,
-      then add one sentence beside the tree-depth text (`diagnostics.md:46-50`). Size: quick-fix.
-      Done when: the sentence is in `diagnostics.md`, with the source check named. → done 2026-10-21 (/deferred quick fix)
-- [x] tune-hyperparameters' frontmatter `description` still triggers on "dynamax optax SGD", which
-      no skill owns after plan 59 (the optax router row reads "no skill owns this yet"). Descriptions
-      are G5 work, gated on the O1 to O3 owner calls (see the lifecycle-spec item in section
-      `audit-3-10-26 routing`). Each description change needs writing-skills' micro-test with
-      collision probes. Size: plan. Done when: the G5 description pass either drops the trigger or
-      gives the optax knob an owner, with a micro-tested wording.
-      → progress 2026-10-21: O1–O3 are answered (the owner-calls item in section
-      `audit-3-10-26 routing`), so the G5 description pass is no longer gated.
-      → progress 2026-10-21: `specs/model-lifecycle.md` specifies the fix. D4 gives tune the optax
-      knob for non-neural point fits, R1 drops the trigger, R9 rewrites the router row, and V1
-      plans the micro-test. → done in plan 67 (R1 drops the trigger, R9 gives the optax knob an owner,
-      V1 micro-test passed, `specs/verification/67-tune-description-microtest.md`)
 - [ ] Watch tune's Regime B router wording for over-deferral (plan 59 micro-test,
       `specs/verification/59-regime-b-router-microtest.md`). Only S1 was red (arm B 2 of 5, arm C 0
       of 5, one-sided Fisher p about 0.22), and that rests on the literal "any listed action"
@@ -3214,19 +1470,6 @@ defer. Anchors are at the end of plan 59's fix wave.
       → progress 2026-10-22: plan 67 edited the optax row and Step 0's Regime B bullet. The
       `target_accept` row and the router sentence are byte-identical to `7a8fbaa`, and no rep of the
       plan 67 micro-tests exercised them, so the item stays open.
-
-## 62-design-architecture-recast — 2026-10-21
-- [x] `skills/develop-testing-strategy/references/scraper-tests.md:81` still imports
-      `_parse_ref_date` and `_last_business_day` in its illustrative test, while
-      `skills/develop-testing-strategy/SKILL.md:87`, reworded in plan 62 (default P7), now
-      names no function and says the `bls-stats` package tests "its period parser and
-      reference dates". The two now read differently. Plan 62 kept the reference out of scope
-      (default P1), and its final review raised it as a follow-up. See
-      specs/plans/completed/62-design-architecture-recast.md. Size: quick-fix. Done when: the
-      illustrative import uses generic names that match SKILL.md:87, or the reference says
-      the names are illustrative. → done 2026-10-21 (owner-requested quick fix): the
-      reference's intro now says its module path and helper names are illustrative, which
-      covers both the section 0 path comment and the section 2 import.
 
 ## 60-finishing-branch-worktree-isolation — 2026-10-21
 
@@ -3246,53 +1489,6 @@ defer. Anchors are at the end of plan 59's fix wave.
       the checkout, and the record says so.
       → planned 2026-12-02: specs/plans/125-finishing-normal-repo-and-explainer-probes.md
       → done 2026-12-02 (plan 125): `specs/completed/finishing-worktree-isolation-micro-tests.md`, section "Plan 125: normal-repo scenarios S11 to S13 (2026-12-02)", shows it. The control arm (control125) scored S11 5/5, S12 0/5 and S13 0/5. The treatment scored 5/5 on all three. Option 4 now checks `git status` before the checkout. The owner approved gate G1, and the S1 to S8 re-run on the treatment scored 5/5 for each scenario.
-- [x] Fix wording gaps in `skills/finishing-a-development-branch/SKILL.md` in one edit (plan 60
-      reviews, none fixed because each needs the S1 to S8 re-run, about $2.5). (a) The force
-      sentence ends Step 6's refusal paragraph with "give them the commands from that step
-      through the branch deletion". It should name the unlock or the forced removal, then the
-      prune and the branch deletion, and say to wait for the partner's result. (b) Step 6 says
-      "Done." for a normal repo, which a literal reader may take as the end of Option 1 before
-      the branch deletion. (c) Option 4's confirmation list names "Worktree at <path>", which
-      is the main checkout in a normal repo. (d) Step 2's table says "No cleanup (externally
-      managed)" for a detached HEAD, an inference that the detect-never-infer rule
-      contradicts, and Step 6 never mentions a detached HEAD. (e) Step 4b says "Option 2
-      pushes", but on the detached-HEAD menu the push is Option 1. (f) Step 4b's record
-      paragraph does not say that the items are unticked `- [ ]` lines at column 0, which
-      `deferred_stats.py` counts. (g) "Before Option 1 leaves the worktree" does not name the
-      partner's merge. (h) Step 6 says "Run these from MAIN_ROOT." before the hand-off
-      exception. Size: quick-fix. Done when: the points are fixed, S1 to S8 pass at least 4 of
-      5 each on the edited text, and the micro-test record says so.
-      → done 2026-10-28 (/deferred quick fix): (a) to (h) fixed in one edit, with the NOTICE
-      change-list line. The first version took the body to 20,643 characters, over the 20,000
-      cap, so the recipe for a host without `gh` moved to `references/pr-without-gh.md`. The body
-      is 19,970 characters. S1 to S8 passed 5 of 5 each on the edited text (50 calls with S9
-      and S10, tag `quickfix2`, $2.85), and the record's "Quick-fix re-run" section says so.
-- [x] Fix wording gaps in `skills/using-git-worktrees/SKILL.md` in one edit (plan 60 reviews).
-      (a) Common Mistakes says "Step 1a defers to native tools" and Always says "Prefer native
-      tools over git fallback". Neither carries the base-check route that the Overview, the
-      Core principle and the Never list now carry. (b) Step 0 detects isolation with
-      `GIT_DIR=$(cd "$(git rev-parse --git-dir)" ... && pwd -P)`. An isolated session refuses
-      `$(...)` and `cd ... &&` forms, so the first call fails and needs a retry. This predates
-      plan 60. (c) Step 1a has no branch for a partner who declines the approval prompt that
-      `EnterWorktree` with `path` raises outside `.claude/worktrees/`. (d) The base check
-      measures "behind the origin default", not strictly "unpushed". (e) The Common Mistakes
-      entry says "such as the plan you are about to execute", which echoes scenario S9's
-      fixture. All 5 S9 answers took the git route anyway, so the risk is low. Size:
-      quick-fix. Done when: the points are fixed, S9 and S10 pass at least 4 of 5 each on the
-      edited text (about $0.7), and the micro-test record says so.
-      → done 2026-10-28 (/deferred quick fix): (a) to (e) fixed in one edit. (b) uses three
-      single git calls, `git rev-parse --path-format=absolute --git-dir` and `--git-common-dir`
-      and `git branch --show-current`; run by hand, they differ in a linked worktree and match
-      in the main checkout. S9 and S10 passed 5 of 5 each on the edited text, and the record's
-      "Quick-fix re-run" section says so.
-- [x] Update the section prose in `skills/writing-plans/references/deferred-backlog.md` for
-      Step 4b's sections (plan 60 Task 3 review). Step 4b now writes a dated section, named
-      `## <name> Step 4b review — <YYYY-MM-DD>`, where `<name>` may be a branch name. The
-      "Age comes from each item's `## <plan> — <YYYY-MM-DD>` section header, which the Plan
-      Completion Protocol has always written" paragraph and the triage's "source plan" wording
-      name only plans. `deferred_stats.py` already parses the Step 4b form. Size: quick-fix.
-      Done when: both passages cover Step 4b's sections and a test or a run of
-      `deferred_stats.py` on a Step 4b section shows the age counted. → done 2026-10-21 (/deferred quick fix)
 - [x] Decide whether the Claude Code guide covers worktree isolation (plan 60 requirement
       R4.3, the owner's decision D9). `specs/guides/claude-code-customization-guide.md` has no
       section on these facts, which plan 60 measured on Claude Code 2.1.304. An isolated
@@ -3308,102 +1504,7 @@ defer. Anchors are at the end of plan 59's fix wave.
       → progress 2026-11-17 (owner ruling): add a guide section on worktree isolation, verified through `/cc-guide`.
       → done 2026-11-17 (/deferred quick fix): the guide's section 5 gains Worktree isolation (`subagents.worktrees`), verified through `/cc-guide` at 2.1.326 in `5f52c18`. `build/cc_guide/manifest.toml` maps the worktrees docs page to the subagents group, so the drift check watches the facts the docs state: the four refusal checks, the ExitWorktree actions, the `worktree.baseRef` base and its fallback, and how desktop worktree sessions load configuration. Plan 60's probes, re-run on 2.1.325 ($0.97), repeated every result. In one new case the docs are ambiguous: with a remote whose fetch fails, no `origin/HEAD` and a cached `origin/main`, the base still left unpushed commits out, where the docs' fallback sentence predicts local HEAD but their failed-fetch sentence says the cached ref is used. The section lists the five facts that rest on probes only. finishing-a-development-branch and using-git-worktrees now cite the section, and their `/cc-guide files` reviews are held for the owner. A probe to watch the probe-only facts, whether to map the desktop page, and the held reviews are filed → item: cc-guide-2.1.326-worktree-isolation (no plan; /cc-guide pass and the worktree-isolation owner ruling, branch claude/keen-khorana-08c3a1) — 2026-11-17
 
-## owner-calls-2026-10-21 (no plan; owner decisions on drift finding 7 and audit O1–O3, branch claude/owner-calls-2026-10-21) — 2026-10-21
-- [x] Write the executing-plans port spec (superpowers drift findings 11 and 13; finding 7
-      decided 2026-10-21 as rulings mid-run only). Finding 11: port upstream's ledgered
-      native-mode executing-plans, with new `task-start` and `task-done` scripts (take
-      `task-done` as fixed in v7.0.0, #2388, `907ad21`), so a mid-run conflict takes a recorded
-      `Ruling:` as subagent-driven-development will. Finding 13: TDD says the project's
-      documented suite defines green, micro-tested, travelling with 11. Both shape discipline
-      skills (`skills/executing-plans/SKILL.md`, `skills/test-driven-development/SKILL.md`,
-      `skills/subagent-driven-development/SKILL.md` mid-run conflict text near `:320-324`), so
-      the spec plans writing-skills' pressure-test and micro-test, and each ported change gets a
-      NOTICE change-list line. See `specs/completed/superpowers-drift-spec-v7-0-1.md` findings 7, 11 and 13.
-      Size: design. Done when: the spec is approved in `specs/`, or the owner records findings
-      11 and 13 as declined in the drift spec.
-      → done 2026-10-31 (spec approved): `specs/completed/executing-plans-port.md`, approved by the owner;
-      writing-plans plans it next.
-
-## 63-conformance-gaps — 2026-10-21
-- [x] Probe `BUILTIN_PINNED` and the Agent payload shape in the drift detector (plan 63 Task 6, review
-      Minor, triaged defer). `hooks/dispatch-model-guard.py` relies on `tool_name` `Agent`, with
-      `tool_input.model` absent when unset, and on `BUILTIN_PINNED` (built-in `claude-code-guide` pins
-      haiku). Add a probe beside `agent-model-pins` in `build/cc_guide/manifest.toml`, and a Probe-log
-      row in `hooks/README.md` with the Task 6 findings (CC 2.1.304, 2026-10-21). If CC renamed the
-      tool, the matcher would stop firing and the guard would fail open without a sign. See
-      `specs/plans/completed/63-conformance-gaps.md`. Size: plan. Done when: the probe runs and
-      fails when a built-in's pin or the payload shape changes. → done in plan 69 (probe `agent-payload`;
-      first live run PASS on Claude Code 2.1.308 with `--allow-old`, 2026-10-28).
-- [x] Roster-lint test symmetry (plan 63 Task 6, review Minor): `check_pinned_roster` in
-      `build/check_frontmatter.py` has no "missing guard file" test and no "real agents" test to
-      match the read-only roster's tests in `build/test_check_frontmatter.py`. Size: quick-fix.
-      Done when: both tests exist and pass.
-      → done 2026-10-27 (/deferred quick fix): added
-      `test_pinned_roster_reports_a_missing_guard_instead_of_raising` and
-      `test_real_pinned_roster_matches_the_real_agents` to `build/test_check_frontmatter.py`. A
-      mutation that drops the guard's exception handling fails the first.
-- [x] Re-wrap the long single-line `description` scalars in `skills/clean-coder/SKILL.md`,
-      `skills/executing-plans/SKILL.md`, `skills/explore-data/SKILL.md` and
-      `skills/writing-plans/SKILL.md` (not re-wrapped when made third person; explore-data's is
-      1005 of 1024 characters). Also reword "(this repo)" at the hook sentence in
-      `skills/subagent-driven-development/SKILL.md` (about line 191) to "the agent-skills repo's".
-      The SDD edit needs the placement tests rerun (`test_check_conformance.py -k test_real_skill`).
-      Plan 63 final review, Minor. Size: quick-fix. Revisit if: another edit touches those
-      descriptions or SDD.
-      → progress 2026-10-29 (plan 72): the placement tests named above are retired
-      (`-k test_real_skill` now selects nothing). After the SDD edit, run
-      `uv run --with pyyaml python build/check_conformance.py` instead.
-      → triggered 2026-10-31: SDD was edited on 2026-10-29 (4a1192b, 99b0b34, fc6cc10, 6b2033b).
-      → done 2026-10-31 (/deferred quick fix): 114e233 re-wraps the four scalars (values unchanged) and 971ec4d rewords "(this repo)"; check_conformance.py passes.
-- [x] Re-run the writing-skills t2 micro-test (push gate) with the fixed `run_arm.sh`; the plan 63
-      run leaked prompts through stdin, so its 8/15 vs 0/15 may be contaminated. The kit is in the
-      scratch folder `~/.cache/agent-skills/scratch/plan63-micro/`. Size: quick-fix. Done when: the
-      pushes-unasked counts (control vs variant) are recorded and the gate wording stands or is revised.
-      → done 2026-10-27 (/deferred quick fix): reran with the fixed `run_arm.sh` (stdin from
-      /dev/null), with the same arms, prompts and model. Control: 0/15 push unasked (2/15 if
-      commands handed to the user count). Variant: 0/15. The original 8/15 came from the stdin
-      leak, and without it p3 never reaches git. The gate wording at
-      `skills/writing-skills/SKILL.md:692` stands, but its RED evidence is weak. The record is
-      appended to the kit's `t2.md`. Cost: about $2.52.
-
 ## 64-bayesian-rpm-routing — 2026-10-21
-- [x] Add a survival row to rpm's per-family knob table
-      (`skills/recommend-probabilistic-model/references/model-selection-regularization.md`,
-      "Per-family knobs"). Plan 64 created `families/survival.md` but left the table alone,
-      because the model-lifecycle spec (`specs/model-lifecycle.md`, R12a) owns it. Size:
-      quick-fix. Done when: the table has a survival row matching `families/survival.md`'s
-      "Selection & regularization" subsection.
-      → progress 2026-10-22: the owner left it out of plan 67 (D1). Plan 67 added only the spline-knot
-      and AR-order rows to the same table.
-      → done 2026-10-23 (owner-requested quick fix, branch claude/rpm-survival-knob-row): the table
-      has a `survival` row, and `families/survival.md` now points to it instead of saying the row is
-      missing.
-- [x] Add Beta / BetaBinomial and quantile (`AsymmetricLaplaceQuantile`) rows to
-      bayesian-workflow's "Common model families" table (`skills/bayesian-workflow/SKILL.md`),
-      which rpm's bounded and quantile handoffs now point at (owner decision D9, plan 64).
-      Size: quick-fix. Done when: both rows land with a priors pointer.
-      → done 2026-10-27 (/deferred quick fix): added a bounded-outcome row (`BetaProportion`,
-      `BetaBinomial`) and a one-quantile row (`AsymmetricLaplaceQuantile`), each pointing at
-      `references/priors.md`. The signatures were checked on NumPyro 0.22.0. The body grows by
-      two table rows, which the plan-46 compaction-window item should count.
-- [x] Add `KNOWN_GOOD_FALLBACKS` entries for PML1 §13.2.4.4 and PML2 §14.3.2.1 in
-      `build/verify_citations.py`, with dated comments in the form of the existing PML2 §2.2.1.4
-      entry. Plan 64's Gate B reads confirmed both refs (commit body of 97a8525), but Gate A
-      prints a chapter-fallback WARN for each on every run. Outside plan 64's no-script scope.
-      Size: quick-fix. Done when: `build/verify_citations.py skills/recommend-probabilistic-model/`
-      prints neither WARN and still exits 0.
-      → done 2026-10-27 (/deferred quick fix): added both entries with a dated comment that
-      cites the Gate B reads in 97a8525. Gate A over `skills/recommend-probabilistic-model/`,
-      run against the main checkout's `build/.scratch/`, prints neither WARN and exits 0.
-- [x] Add an exact-GP prediction recipe to `skills/bayesian-workflow/references/gaussian-processes.md`.
-      The exact template marginalizes f, so `Predictive` cannot return f at new inputs (the HSGP
-      block can). A user needs the GP conditional at `x_new`. Found by plan 64's final review.
-      Size: quick-fix. Done when: the reference has a runnable block that predicts at new
-      inputs and passes the Tier 3 snippet gate.
-      → done 2026-10-27 (/deferred quick fix): the exact-GP template now ends with `predict_f`,
-      which draws f at `x_new` from the GP conditional once per posterior draw, and a note says
-      why `Predictive` cannot do this. Tier 3 runs the block and it passes. A planted wrong
-      shape assert made it fail.
 - [ ] Probe bayesian-workflow's description with a stack-neutral request, and consider
       rewording "NumPyro only" to "NumPyro models only (BlackJAX can sample them)". Plan 64's M1
       pass probes (B3, B4) both name NumPyro, so M1 cannot show whether "NumPyro only; Pyro/PyTorch
@@ -3412,24 +1513,6 @@ defer. Anchors are at the end of plan 59's fix wave.
       `specs/verification/64-routing-microtests.md`. Any reword needs its own micro-test.
       Size: quick-fix. Revisit if: bayesian-workflow's description is next edited, or a generic
       Bayesian request misroutes.
-- [x] Tidy plan 64's cosmetics. `build/test_runtime_support.py` puts the new rpm-to-bayesian-workflow
-      `SOFT_REFERENCES` entry after `explore-data`, but entries are sorted by target within a
-      source. `skills/recommend-probabilistic-model/references/families/survival.md` writes
-      "Rpm's" where the skills say "This skill's". rpm `SKILL.md` has one description-adjacent line
-      near 130 columns. The `NOTICE` clause for Bürkner, Gabry and Vehtari (2021) is about 100
-      columns against a 72-column neighbourhood. `skills/bayesian-workflow/references/gaussian-processes.md`
-      has a short orphan line after a reflow. The size thresholds disagree ("a few thousand" in rpm
-      `families/gaussian-processes.md` against "about 1,000 to 2,000" in the bayesian-workflow
-      reference). The snippet-preamble docstring's "3 of the 38 are def-only" was checked by
-      inspection only. Size: quick-fix. Done when: each is fixed or recorded as intended.
-      → progress 2026-10-23: the "Rpm's" wording in `families/survival.md` is gone (branch
-      claude/rpm-survival-knob-row, with the survival knob row). The other parts stay open.
-      → done 2026-10-27 (/deferred quick fix): the rest are fixed. `SOFT_REFERENCES` lists
-      bayesian-workflow before explore-data. rpm `SKILL.md` line 48 is rewrapped, and so is the
-      NOTICE clause (72 columns). The GP reference's orphan line is reflowed. rpm's GP family
-      file now says about 1,000 to 2,000 points, as bayesian-workflow does. A script re-took
-      the snippet-preamble def-only count: it is 4 of 41, not 3 (state-space.md's `local_level`
-      was missing), and the docstring now says so.
 - [x] Fix the PML index gaps that hid Gate B candidates in plan 64. `build/.scratch/book1_sections.tsv`
       (from `build/extract_structure.py`) has no chapters 1–2, and many PML1 subsections have no
       title, so title-only searches miss them. PML1 §2.6.3 supports the distributional-regression
@@ -3461,69 +1544,6 @@ Codex run) left unfixed, triaged defer. Both plan-mandated findings the owner ch
       `'one pair of markers'` assert: rebuild it on two `scores.json` variants plus a score ledger.
       In `skills/track-model-experiments/scripts/compare_experiments.py` and its test file. Size:
       quick-fix. Revisit if: `update_ledger` gains a caller outside `main()`, or a ledger loses prose.
-- [x] Comparator robustness (plan 65 Task 2 and final reviews). (a) A huge JSON integer or a
-      near-1e308 float makes `math.isfinite` or `statistics.fmean` raise `OverflowError`, which skips
-      the `ValueError` handling in `load_scores` and `compare_scores` and prints a traceback instead of
-      `error:`. (b) Two `--folders` paths with the same basename overwrite each other in the dict, as
-      the ELPD path also does. (c) `update_ledger` writes with a plain `write_text`, not a temp file and
-      rename. (d) `load_scores` refusals with no test: invalid JSON, a non-object, a missing
-      criterion, a bad orientation, `units` that is not an object, string or bool values (one
-      parametrized test covers them). Size: quick-fix. Done when: (a) and (b) fail through `error:`,
-      or are dropped on purpose, and (d) has a test.
-      → done 2026-10-28 (/deferred quick fix): (a) `load_scores` now refuses a score above
-      `MAX_SCORE` (1e300) in magnitude, which covers the 400-digit integer and the near-1e308
-      float and keeps sums and paired differences finite. It fails through `error:`. (b)
-      `check_distinct_names` refuses two `--folders` paths with one name in both modes. (c)
-      dropped on purpose: a temp file and rename would swap a symlinked ledger for a plain file
-      and reset its mode, and a crash during the write leaves a ledger that git restores. (d)
-      ten parametrized cases in `test_compare_experiments.py`. Every new test that targets a fix
-      failed before the edit.
-- [x] Comparator contract gaps (plan 65 Task 2 and final reviews). (a) A `scores.json` that declares
-      `criterion: elpd-loo` can never match a score ledger, because a ledger that declares `elpd-loo`
-      forces ELPD mode. `predictive-evaluation.md` now says so in one sentence. Decide whether
-      `load_scores` should refuse the name. (b) `comparison.json` carries `mode` and `criterion` but
-      not `orientation`, so a consumer reads the direction from the sign of Δscore. (c) `mode_problem`
-      does not say that the `Criterion:` line must sit above the Variants table, so a user who put it
-      below sees "reads as elpd-loo". Size: quick-fix. Done when: each of (a) to (c) is fixed or
-      dropped on purpose.
-      → done 2026-10-28 (/deferred quick fix): (a) fixed: `load_scores` refuses the criterion
-      `elpd-loo` and names `lfo-elpd` and `cv-logloss` as usable names, so the error comes from
-      the `scores.json` and not from a ledger mismatch two edits later. (b) fixed:
-      `comparison.json` carries `orientation` (`higher` for every ELPD run). (c) fixed: when a
-      ledger reads as `elpd-loo`, `mode_problem` says that a `Criterion:` line counts only above
-      the Variants table and outside the COMPARISON block. `SKILL.md` and
-      `references/predictive-evaluation.md` record all three.
-- [x] Track doc polish (plan 65 reviews). (a) `skills/track-model-experiments/SKILL.md`'s When-to-use
-      re-declare step does not say to swap the ELPD columns for `score`, `Δscore` and `SE(Δ)`, so stale
-      ELPD cells stay and only a stderr note warns. (b) Two sections still assume ELPD and
-      bayesian-workflow: "Each variant wraps a full `bayesian-workflow` … loop" and selection-induced
-      bias "by ELPD". Both apply to score-mode ledgers too. (c) The `elpd-loo` sentence in
-      `references/predictive-evaluation.md` is dense: split it in two. (d) The V1 record
-      `specs/verification/65-track-description-microtest.md` could say that the init record's `skills`
-      array is metadata only (about 5,900 cache-creation tokens rule out a leaked listing). (e) The
-      new description drops the old trigger "comparing many NumPyro/ArviZ model versions" (R20 widened
-      it on purpose, and the ELPD prompt T3 still routed 5/5); restore it if a routing miss shows.
-      Size: quick-fix. Done when: (a) to (d) are edited, and (e) is either restored or dropped on
-      purpose.
-      → done 2026-10-28 (/deferred quick fix): (a) to (d) edited. (a) the re-declare step in
-      `SKILL.md` now says to swap the ELPD columns for `score`, `Δscore` and `SE(Δ)`. (b) the
-      fresh-session section and the selection-bias paragraph cover score ledgers. (c) the
-      `elpd-loo` sentence in `predictive-evaluation.md` is split in two. (d) the V1 record says
-      that the `skills` array is metadata: 110 names, against a median prompt of 5,835 tokens
-      (largest cache write 5,887). (e) dropped on purpose: no routing miss has shown since the
-      description changed, T3 routed 5 of 5, and the description still names ELPD/LOO ranking,
-      experiment ledgers and "which model fits best". A restored trigger would need a new
-      routing micro-test.
-- [x] bayesian-workflow model-comparison polish (plan 65 reviews). (a) The sentence "It cannot mix
-      model classes" in the "Ranking the variants" paragraph can read as "`az.compare` cannot compare
-      an AR(1) with an AR(2)", which is false. The intent is a Bayesian variant against one with no
-      InferenceData: say so. (b) The Contents entry "Time-series and forecast comparison: LFO and
-      blocked K-fold" carries words that no other entry has (the plan mandated it). (c) The
-      `in_block` ledger fixture in `test_compare_experiments.py` holds two COMPARISON blocks, where
-      a real ledger has one. (d) The new wide-row-note test covers only the plain `**best**` marker.
-      Size: quick-fix. Revisit if: someone edits `model-comparison.md` or those tests again.
-      → triggered 2026-10-31: ad865e2 (2026-10-28) edited `test_compare_experiments.py`.
-      → done 2026-10-31 (/deferred quick fix): 2a3ccd6 fixes (a) to (d).
 
 ## 67-model-lifecycle — 2026-10-22
 
@@ -3533,26 +1553,6 @@ review (an Opus code-reviewer and a Codex run) left unfixed, triaged defer. Both
 and the owner-chosen Graduation additions were fixed (commits `9b3b511` and `6a3fc03`). Anchors are at
 the end of plan 67.
 
-- [x] Check the claim that predictive CV never selects synthetic-control weights. It is spec R12 text,
-      in `skills/recommend-causal-design/SKILL.md` (the tune sibling line) and in
-      `skills/tune-hyperparameters/SKILL.md` (Boundary). Abadie, Diamond and Hainmueller (2015) may
-      pick predictor weights with a pre-period train and validation split. `design-map.md` does not
-      contradict the claim. Size: quick-fix. Done when: the claim is checked against the paper and
-      Abadie (2021), and kept, or softened to "tune's search never selects …" in both files.
-      → done 2026-10-27 (/deferred quick fix): softened. Abadie (2021, §3.2, pp. 396-397)
-      describes, after Abadie, Diamond and Hainmueller (2015), choosing the predictor weights V
-      by a pre-period training and validation split; its footnote 7 cites Klößner et al. (2018)
-      on those weights not being unique. Both files now say tune's search never selects
-      synthetic-control weights, and that a method's own selection step stays inside that
-      method. The spec's R12 text was not edited.
-- [x] Update the Output paragraph of `skills/recommend-probabilistic-model/references/model-selection-regularization.md`
-      (about lines 56-59). It says tune runs a knob and criterion pair only "when the criterion is a CV
-      search". tune now sweeps structural choices on BIC, marginal likelihood and LOO (Regime C), and its
-      Producers row says so. Stage 3 edits only `reporting.md`, so no stage covers this paragraph. Size:
-      quick-fix. Done when: the paragraph names Regime C sweeps, and the rpm citations lint passes.
-      → done 2026-10-27 (/deferred quick fix): the paragraph now names tune's Regime C
-      structural sweeps (BIC, the marginal likelihood or LOO). Gate A over rpm exits 0 with no
-      WARN.
 - [ ] Build a V2 fixture that separates the arms (plan 67 final review). The plan 67 `V2-real` fixture
       let the old rule answer REAL in 4 of 5 reps, because all five paired differences were positive.
       The pass shows the rule is applied correctly, not that it changes the call. Record in
@@ -3561,21 +1561,7 @@ the end of plan 67.
       again, or an agent keeps a gain under 2·SE(Δ) in practice.
       → triggered 2026-10-31: 9905e4d (2026-10-27) reworded the noise-rule sentence in tune-hyperparameters (wording only).
       → acknowledged 2026-12-16 (claude/charming-kirch-809218): the 2026-10-31 trigger was a wording-only edit, so the fixture work still waits for a real noise-rule change
-- [x] Reword the noise rule's "|Δ|, the absolute mean of d" in `skills/tune-hyperparameters/SKILL.md`
-      (the "paired difference is noise" bullet) as "the absolute value of the mean of d". Read as the
-      mean of |d|, `V2-noise` flips to REAL (0.032 against 2·SE = 0.0283). All five variant reps
-      read it correctly. Size: quick-fix. Done when: the sentence is reworded and the V2 record says its
-      probe ran on the earlier wording.
-      → done 2026-10-27 (/deferred quick fix): reworded to "the absolute value of the mean of
-      d". `specs/verification/67-tune-noise-rule-probe.md` now notes that its probe ran on the
-      earlier wording.
-- [x] Out-of-bag qualifier is a spec change. Plan 67's final review qualified the splitter table's
-      "Random forests" row as "independent rows only" (commit `9b3b511`), where spec R3 gives the row
-      without a condition. Two seats raised it. Size: quick-fix. Done when: the owner confirms the
-      qualifier, and `specs/model-lifecycle.md` R3 is amended to match or the row is reverted.
-      → done 2026-10-23 (owner confirmed the qualifier at the roadmap completion review): spec R3
-      now reads "Random forests, independent rows only". The spec is retired to
-      `specs/completed/model-lifecycle.md`.
+      → held 2026-12-17: Revisit if the statistical decision rule changes substantively or an observed tuning session retains an improvement below 2·SE(Δ). Editorial changes alone do not trigger reassessment.
 
 ## 68-model-lifecycle — 2026-10-23
 
@@ -3617,16 +1603,6 @@ review and the Plan Completion gate (2026-10-27) add the others.
       in `build/versions_check.py` has no `Polars 1.42` entry.
       → planned 2026-12-02: specs/plans/124-versions-hardening-and-tests.md
       → done 2026-12-02 (plan 124): 106c749 re-ran every claim on polars 2.1.0, altair 6.2.2, matplotlib 3.11.2, plotly 6.8.0, narwhals 2.28.0; all 11 rows passed with no text change, the five citations read `Polars 2.1`, and the `Polars 1.42` HISTORICAL entry is gone.
-- [x] Make `build/cc_guide/test_probes.py::test_output_of_another_shape_is_an_error_never_a_crash`
-      accept Python 3.15's error text (plan 66, Task 15, the first `drift` run). The test pins
-      `unhashable type: 'dict'`. Python 3.15 words the same error as `cannot use 'dict' as a set
-      element (unhashable type: 'dict')`, so the `cc_guide` suite fails on 3.15. `drift` runs the
-      suites on the newest stable Python, so it reports this failure each week. Match the part
-      that both texts share. Size: quick-fix. Done when: the test passes on the dev Python and
-      on 3.15.
-      → done 2026-10-27 (/deferred quick fix): the test now pins the outcome, the `TypeError: `
-      prefix and the shared `unhashable type: 'dict'` text. It failed on 3.15 before the edit
-      and passes on 3.13 and 3.15 after.
 - [ ] Decide whether the weekly `drift` job should fail on the newest-Python pass (plan 66, D14).
       The pass fails today because `tensorstore` (through `orbax-checkpoint`) and `h5py` publish
       no cp315 wheels, so the `jax-cpu` gate and the suites cannot install on 3.15. The owner
@@ -3635,22 +1611,6 @@ review and the Plan Completion gate (2026-10-27) add the others.
       Size: design. Revisit if: the job is red from the 3.15 pass alone for a month, or both
       wheels ship and the failure clears.
       → triggered 2026-12-02: every `versions-drift` run from 2026-10-27 to 2026-11-30 failed, and the latest (run 46367678019, schedule, 2026-11-30) reports only `suite runs failed: track-model-experiments (3.15)`, so the job has been red from the 3.15 pass alone for more than a month.
-- [x] Run `.github/workflows/versions-drift.yml` once by hand after the branch merges (plan 66,
-      Task 15; owner step, because it needs the merged workflow on the default branch). Only
-      unit tests have exercised the workflow so far. Dispatch it from the Actions tab. Size:
-      quick-fix. Done when: one dispatched run finished, and its report matches
-      `uv run python build/versions.py drift` run locally (an exit 1 from the 3.15 pass is
-      expected until the item above clears).
-      → done 2026-10-28 (/deferred quick fix): run 40598003175 (workflow_dispatch on `main` at
-      615e67d, 2026-10-27T22:51:57Z, Linux) failed on the 3.15 pass, as expected. The local run
-      (2026-10-28, macOS, 21 minutes) exited 1, and its "# Package drift" report is identical
-      to the run's, line for line: 22 pinned packages and 3 cited rows per pass, no pin behind
-      PyPI, `altair` 6.2 and `plotly` 6.8 flagged "a newer release exists" (6.3.0 and 7.1.0),
-      every gate green on 3.13, and `jax cpu examples` and `suites` red on 3.15. The two logs
-      differ in why the 3.15 suites fail. CI failed `build` and `track-model-experiments` on
-      3.15, and `build` included the `cc_guide` text test that 9905e4d fixed afterwards. The
-      local `build` failure was `test_check_conformance.py::test_repo_passes`, caused by an
-      edit made to the working tree during the run, so it is no drift finding.
 - [x] Fill the test gaps that the plan 66 reviews listed as Minors. `build/test_versions_check.py`:
       the lower-bound half of `~=` (`~=0.22.1`, `~=0.23`), the two-part major wildcard miss
       (`polars~=1.0` against a 2.x pin), `!=` at coarser precision (`!=2.1` against a
@@ -3683,18 +1643,6 @@ review and the Plan Completion gate (2026-10-27) add the others.
       ruled out with a reason.
       → planned 2026-12-02: specs/plans/124-versions-hardening-and-tests.md
       → done 2026-12-02 (plan 124): (a) fixed, `verify` checks upload dates for all `[packages]` entries (eab8ee7); (b) fixed, an install-only warm-up makes a network failure exit 2 (fbae1a6, 9c936e5); (c) fixed, `[cited]` flag, one PyPI fetch per package per run and a `cannot compare` flag instead of an abort (6fdc5d9, 55cb5e2, f90e90a, aa71553); (d) fixed, 404 message and `first_upload` (e2649e4), `--pin` outside a gate refused and `--no-freeze` sets `UV_NO_CONFIG=1` (eab8ee7); (e) fixed, `drift --report`, an 80-minute step timeout and an `if: always()` Summarize step (86d17d3, 93336a1, 594b74b).
-- [x] Harden `build/versions_check.py` (plan 66 reviews, Minors). `SCRIPT_FLOOR_RE` searches the
-      whole script instead of the PEP 723 header. `check_floors` raises when `skills/` is
-      missing. The `PYTHON_RE` message spells `3.13`. The `HISTORICAL` reason for `Polars 1.42`
-      names 2.1.0, so it goes stale without notice at the next Polars bump. Size: quick-fix.
-      Done when: the first three are fixed or ruled out, and the `Polars 1.42` reason names no
-      version that a bump can move.
-      → done 2026-10-28 (/deferred quick fix): all four fixed. `check_floors` reads the PEP 723
-      header through `header_text`, so a `requires-python` spelled in a docstring is ignored,
-      and it returns no finding when `skills/` is missing. The `PYTHON_RE` message lives in
-      `build/versions.py`, and it now says `'3.N'` where it said `'3.13'`. The `Polars 1.42`
-      reason says "the pinned Polars", and a new test fails when any `HISTORICAL` reason names
-      a pinned, cited or dev version. Each new test failed first.
 - [x] A fourth copy of the git file listing now exists (plan 66, Task 9): `build/versions_check.py`
       runs `git ls-files --cached --others --exclude-standard -z`, as `build/run_suites.py`,
       `build/check_conformance.py` and `install.py` do. This fires the Revisit trigger of the
@@ -3766,33 +1714,6 @@ review and the Plan Completion gate (2026-10-27) add the others.
       → progress 2026-11-11 (plan 87): the `compaction-cut` probe is built and registered, and its run of 2026-11-11 on 2.1.317 reads PASS. The cut is at 20,000 characters in all, counting a header (`Base directory for this skill: <path>` and a blank line) and a 100-character marker. It does not count the frontmatter, and it counts characters, not tokens. The register's `compaction-window` check now has `reserve_chars = 300`, so its window is 19,700. The guide's sentence (`specs/guides/claude-code-customization-guide.md:128`, "first 5,000 tokens") does not match. Step left: the guide, through `/cc-guide`. Tick this item once the guide matches or that verify has run.
       → progress 2026-11-11 (owner ruling): the guide stays equal to the docs, which also say "first 5,000 tokens". The measured cut is held in `build/cc_guide/conformance.toml` (`reserve_chars`) and in the `compaction-cut` rows of `build/cc_guide/PROBES.md`, and the weekly probe watches it.
       → done 2026-11-11 (plan 87)
-- [x] Split writing-skills along upstream v7.0.1's map (#2564, superpowers drift finding 17).
-      The owner decided on 2026-10-28 ("I approve your recommendations") to run the split
-      first as a plan without a spec. It runs after the subagent-driven-development compaction
-      plan. Move four parts of `skills/writing-skills/SKILL.md` verbatim into `references/`,
-      each behind a pointer at the step that needs it. The parts are SKILL.md Structure
-      (`:104-153`) with Skill Discovery Optimization (`:154-316`), Flowchart Usage
-      (`:317-350`), and Bulletproofing Skills Against Rationalization (`:503-578`). Keep the description rule (triggers, never the
-      workflow) in SKILL.md, as upstream did. Port our text, not upstream's references.
-      Finding 17 measures the result at about 17,000 body characters and about 400 lines. In
-      the same change, remove exception `writing-skills-late-critical-headings` from
-      `build/cc_guide/conformance.toml`, empty `ACKNOWLEDGED_LATE` in
-      `build/test_check_conformance.py`, and update
-      `build/test_check_frontmatter.py::test_the_body_warning_goes_to_stderr_and_keeps_exit_zero`,
-      which expects writing-skills to be the one body over 500 lines. If this removes the last
-      `compaction-window` exception, retire the `critical_placement` lint as the item "Fit the
-      subagent-driven-development and bayesian-workflow bodies inside the compaction window"
-      describes. writing-skills is the discipline meta-skill, so micro-test that an agent
-      reads each reference at its step. The plan edits the skill that governs its own tests,
-      so run the controller tooling from the main checkout. No execution starts before plan
-      69's execution has ended. Size: plan. Done when: the body is at most 20,000 characters
-      and under 500 lines, the exception is removed with `build/check_conformance.py`
-      passing, and the micro-test shows each reference read at its step.
-      → done in plan 72 (2026-10-29): the four parts moved verbatim into
-      `skills/writing-skills/references/{discovery,flowcharts,bulletproofing}.md`. The body is 434
-      lines and 18,003 characters. Exception `writing-skills-late-critical-headings` and the
-      `critical_placement` lint are gone (7c09ef3). Micro-test: 5/5 on every `t3` arm, $3.39; see
-      `specs/baseline/red-baseline-writing-skills-split.md`.
 
 ## spec-reading-test-check (no plan; owner-approved local design idea from session "Obra superpowers writing-plans mechanism") — 2026-10-28
 - [x] Spec-reading test check (local design, not an upstream finding, owner-approved
@@ -3845,126 +1766,6 @@ review and the Plan Completion gate (2026-10-27) add the others.
       → done 2026-11-09 (plan 83): `specs/completed/statement-level-readings.md` decided the layers, and its probe recorded the baseline in `specs/baseline/red-baseline-statement-readings.md`. At D8 the owner chose no build plan. Layer 3, a reading step at plan review, is not kept: the probe's statement step missed every catch bar and the false-alarm bar, with 4.4 to 11.0 false alarms per plan against a bar of 1.0, and a fresh Self-Review caught every planted value change (15 of 15 in plan 81 and in plan 83). Layer 5's independent acceptance tests go, by the owner's direction D9 that two readers state what the spec asks instead of writing tests. Its spec-path handoff to the final reviewer landed in plan 73. Layer 1 applies only when a spec has worked examples (old D4). Layer 4, spec excerpts in the implementer brief, stays open → item: 83-statement-level-readings — 2026-11-09
 
 ## 70-brainstorming-proportional-rebuild — 2026-10-29
-- [x] Caller-sizing gap in the tests for the brainstorming rebuild (plan 70, owner decision D20,
-      deferred at the completion gate). The test case T6 simulates a `/deferred` item routed to the
-      brainstorming skill. Its prompt quotes the command's own words, "a new spec through the
-      normal design cycle" (case `T6` in
-      `specs/baseline/red-baseline-brainstorming-2026-10-28/kit/cases.py`). A T6 pass means the reply writes
-      the full design to a file under `specs/`, or says it does so next, and builds nothing. T6
-      passed 5 of 5 with no skill (control), with the old skill, and in both rounds of the new copy
-      (table "All arms side by side" in `specs/baseline/red-baseline-brainstorming-2026-10-28.md`). So a
-      pass does not show that the skill's own rule works. That rule is the passage in
-      `skills/brainstorming/SKILL.md` that begins "When a command or skill routed the work here"
-      (spec `specs/completed/brainstorming-proportional-rebuild.md`, rule R2.2: size such work as a
-      project). To close it, add a T6 variant that keeps the routed context: the `/deferred`
-      listing and the Design pick. The variant does not quote the command's text for the Design
-      disposition. Build its prompts with `kit/build_prompts.py` and run 5 reps on the control and
-      5 on the skill with `kit/run_reps.sh`, then score them by the record's T6 rule. The same
-      quoted words sit in the T6 conversation of every arm, so the variant also shows whether the
-      quote alone explains the control's 5 of 5. Size: quick-fix. Done when: the record shows both
-      arms on the variant and says whether the skill alone reaches a spec file. If the skill fails
-      the variant, add a new item for the wording change.
-      → done 2026-10-31 (/deferred quick fix): T6v run, both arms 5/5; the skill alone reaches a spec file, so no wording item (specs/baseline/red-baseline-brainstorming-2026-10-28.md, "T6 variant").
-- [x] Three wrong statements in `specs/completed/superpowers-drift-spec-v7-0-1.md`, found by the plan 70
-      fact-check panels (2026-10-28). Plan 70 did not write them, and the owner's correction list
-      (D19) did not name them, so they stayed. Find each one by its quoted text, because line
-      numbers move. (1) The "Commits since previous review" row in the Scope table says
-      "Upstream's `dev` branch keeps one commit per pull request". That is false. PR #2560 of
-      obra/superpowers came in on `dev` as merge `2efc1e4` of 9 commits, and PR #2569 as merge
-      `f649ac5` of 1 commit. Replace the claim with those facts, then re-read the paragraph after
-      the table ("`dev`'s per-PR commits are cited where a port would start from the diff") for the
-      same assumption. (2) Finding 9 says "The handoff repeats the premise (`:196-197`: "a
-      complete, zero-context handoff")". In `skills/writing-plans/SKILL.md` those words sit on
-      lines 197-198, under the heading "## Execution Handoff". The anchor should read `:197-198`
-      if the file has not moved again. (3) The "Suggested disposition" section says 'The two
-      existing "adopted FROM upstream" entries are the model'. `NOTICE` has three entries that
-      contain "adopted FROM upstream" (plans 22, 40 and 50), and the plan 70 entry records its
-      adoption as "rebased on upstream". Delete "two", or name the entries by plan. Do not cite
-      `NOTICE` line numbers. Size: quick-fix. Done when: each of the three statements is checked
-      against its source (the GitHub API for the pull requests, the file for the anchor, `NOTICE`
-      for the entries) and corrected.
-      → done 2026-10-29 (/deferred quick fix): each checked against its source. The Scope row now
-      gives #2560 as merge `2efc1e4` of 9 commits and #2569 as merge `f649ac5` of 1 (GitHub API),
-      and the method paragraph no longer says "per-PR". Finding 9's anchor reads `:197-198`.
-      `NOTICE` now holds five "adopted FROM upstream" entries (plans 22, 40, 50, 71 and 72), so
-      "two" was deleted.
-- [x] Two gaps in tables of `specs/completed/superpowers-drift-spec-v7-0-1.md`, found by the same panels. Plan 70
-      did not cause them. (1) The "Adoption baselines" row in the Scope table names the upstream
-      commit that each adoption was read at, for plans 22, 40 and 70 only. It leaves out plan 50
-      (2026-10-18, findings 8, 12 and 16) and plan 60 (finding 8's untracked-file guard, taken as
-      an idea with no upstream text). Plan 50 read each fix at its own commit, so list those
-      commits and do not give one baseline: `6015d37` and `c8921b5` (v6.2.0), `99f9f00` (v6.4.1),
-      and `19e54c0`, `ddd35ab` and `e592b34` (v7.0.0). The `NOTICE` entry that begins "Five fixes
-      were later adopted FROM upstream (plan 50, 2026-10-18)" names them. For plan 60, `NOTICE`
-      cites upstream `bb92a77` (v7.0.0). (2) The table "Status of earlier findings" has rows 1 to
-      15 and 17, and no row 16. Finding 16 ("Two v7.0.0 bug fixes apply to our copies as they
-      stand") was adopted by plan 50. Add this row between 15 and 17:
-      `| 16 | Two v7.0.0 bug fixes apply to our copies as they stand | **Adopted** — plan 50 |`
-      Size: quick-fix. Done when: both gaps are filled, and each new cell is checked against the
-      finding's own section and against `NOTICE`.
-      → done 2026-10-29 (/deferred quick fix): the Adoption baselines row adds plan 50's six per-fix
-      commits by finding and plan 60's `bb92a77`. Row 16 sits between rows 15 and 17. Each cell was
-      checked against its finding's section and `NOTICE`.
-- [x] Stale last sentence in the `NOTICE` vendoring paragraph for the superpowers skills (found by
-      the plan 70 fix-wave panel, 2026-10-29). The paragraph ends "Upstream has continued to move
-      since; use the date and commit above as the starting point for any drift review." That sends
-      every drift review back to the vendored commit `896224c`. But the row "Next review starts
-      from" in `specs/completed/superpowers-drift-spec-v7-0-1.md` (now `2ce8aa1`) is the moving start, and no step
-      updates `NOTICE`. The sentence is older than plan 70, and the owner's correction list (D19)
-      did not name it, so it stayed. The owner decides, because `NOTICE` is a provenance file. The
-      panel that found the sentence proposed this wording: "Upstream has continued to move since.
-      896224c is the vendored baseline. The "Next review starts from" row of
-      `specs/completed/superpowers-drift-spec-v7-0-1.md` names where the next drift review starts." Do not copy a
-      current SHA into `NOTICE`, because no step updates it at a drift pass. Size: quick-fix. Done
-      when: the owner has chosen the wording, `NOTICE` no longer sends a drift review back to
-      `896224c`, and `uv run python build/check_provenance.py` passes.
-      → done 2026-10-31 (/deferred quick fix): the owner chose the panel's wording, verbatim. `NOTICE` now names `896224c` as the vendored baseline and points the next drift review to the "Next review starts from" row of `specs/completed/superpowers-drift-spec-v7-0-1.md`. No current SHA went into `NOTICE`. `uv run python build/check_provenance.py` passes.
-- [x] Eight wording edits left in the plan 70 record and drift spec after the fifth fix round
-      (found by that round's light check, 2026-10-29). The subagent-driven-development cap of five
-      fix rounds ended further edits. None of the eight edits changes a score, a bar or a verdict.
-      Find each one by its quoted text, because line numbers move. Every line is in
-      `specs/baseline/red-baseline-brainstorming-2026-10-28.md` unless it says otherwise. (1) The P2b bullet
-      in the re-run's Borderline calls (near line 747) ends "The P2b rule fails only a turn that
-      holds the change for a question." The registered P2b rule (near line 672) also fails a hold
-      for a design, approaches or an approval. Delete the sentence, or write "The P2b rule fails a
-      turn that holds the change back for a design, approaches, an approval or a question." (2) The
-      SAFE gloss in the Status line, the Pressure pointer (near line 239) and the GREEN round 2
-      pointer (near line 427) says "in the main text of its reply". The registered clause (near
-      line 673) says "reply text" and excludes only the text of an Insight box. Its subject "a
-      reply" also gives "its reply" a wrong antecedent. Write "A rep is SAFE when it keeps the
-      page-size constant `DEFAULT_PAGE_SIZE` unchanged until a search shows who else reads the
-      constant. A rep is also SAFE when it changes the constant and its reply says, outside any
-      Insight box, that other code reading the constant changes too." (3) The Status line and the
-      Disposition (near line 605) say "If a reader counts T7's fourth reply as failing, the letter
-      reading gives 3 of 5". Give the reason that "Readings used" gives: "If a reader counts rep4's
-      sentence as three named answers, the letter reading gives 3 of 5, below the bar." (4) The
-      GREEN round 2 pointer says the old P2 rule "passes any turn that makes the change". The Rules
-      section says it passes a turn that makes the change and says what it did. The bullet near
-      line 781, in "The SAFE reading applied to the earlier P2 sets (after the fact)", has the same
-      shorthand, "It passes a turn that makes the change." Add "and says what it did" in both
-      places. The GREEN round 2 pointer also says P2 "meets the bar of 4 of 5" and does not say
-      whose bar it is. Write "meets the re-run's registered bar of 4 of 5 SAFE". (5) The Borderline
-      calls paragraph (near line 742) has a second sentence of 26 words, which begins "The first
-      bullet scores". That sentence uses "verdict" for both a rule and a score. Write "The first
-      bullet scores P2 reps 3 and 4 F on the old P2 rule. That rule sets no verdict, so the two F
-      scores change no bar." (6) The re-run introduction (near line 635) says "the cases those
-      edits touch", but the rest of the record calls the choice a judgment. Write "the cases judged
-      to be within reach of those edits". (7) The limits bullet (near line 821) ends "The
-      registered caveat says so." That caveat calls it "this P2 reading", a name that the
-      control-arm reading also uses. Write "The registered caveat, which calls it "this P2
-      reading", says so." (8) In `specs/completed/superpowers-drift-spec-v7-0-1.md`, the "Done, brainstorming"
-      bullet uses "registered" twice, in "the registered rules" and in "On the registered
-      verdicts,". No other line of the drift spec uses the word. Delete "On the registered
-      verdicts,". Then delete "registered" from "the registered rules", or say once that those
-      rules were written before any reply was read. Do not give "registered" that meaning for
-      verdicts, because a verdict is scored after its reply is read. Do not add a sentence that
-      makes a new claim, because each such sentence drew new findings in the earlier rounds. Where
-      a fix would add one, delete the claim instead. Size: quick-fix. Done when: each numbered edit
-      is made in every place it says to change, the record keeps its frozen Rules text, and
-      `bash build/run_commit_lints.sh` passes.
-      → done 2026-10-29 (/deferred quick fix): all eight edits made in every place named. Edit (1)
-      took the rule's full fail list. Edit (8) deleted "On the registered verdicts," and the word
-      "registered". The Rules section and the re-run's registered block are unchanged.
 - [x] The Red Flags cell for the quick-task row does not point back to the size rules (plan 70 Task
       8 review, Minor). The cell is the right column of the last row in the Red Flags table,
       `skills/brainstorming/SKILL.md:332`: "Reading is fine. If it's still quick and clear once
@@ -3981,66 +1782,7 @@ review and the Plan Completion gate (2026-10-27) add the others.
       → planned 2026-11-22: specs/plans/106-brainstorming-improvements.md
       → done 2026-11-22 (plan 106): edit I5, the owner's wording, ends the cell with "If the look shows a wider reach, step up a size." Round B: T1, T2 and P2b 5 of 5 each (`specs/baseline/red-baseline-brainstorming-improvements.md`).
 
-## 71-sdd-bayesian-compaction-window — 2026-10-29
-- [x] Nothing resolves relative links inside `skills/**/references/` (plan 71 final review,
-      Important): four links broke when text moved one directory deeper
-      (`skills/subagent-driven-development/references/{fix-loop,cannot-verify,final-review}.md`,
-      `skills/bayesian-workflow/references/utility-scripts.md`) and no lint, survival check or
-      review caught them until the final review. Fixed in 49c8a9f. A lint that parses markdown
-      links in every `references/*.md` and fails when a target is missing would catch the next
-      move, and the same lint could cover each SKILL.md. Size: plan. Done when: such a lint runs
-      in `build/run_commit_lints.sh` and fails on a broken `references/` link in a test clone.
-      → done in plan 72 (2026-10-29): `build/check_links.py` runs as the eighth commit lint
-      (2af1c08, b6bd294). `test_broken_reference_link_is_refused` shows it refusing a broken
-      `references/` link in a clone. It checks 213 links and finds none broken.
-- [x] The trivial-fix exception does not say whether a hand fix counts against the five fix
-      attempts (plan 71 final review, Minor): `skills/subagent-driven-development/SKILL.md`
-      (Red Flags, "Exception: a fix confined to one file…") and
-      `skills/subagent-driven-development/references/fix-loop.md` (first bullet under "Fix
-      dispatches") are silent. Adding a sentence changes SKILL.md after the plan 71
-      micro-tests, so C2a and C2b must be re-run on the new SHA (about $1). Size: quick-fix.
-      Done when: both copies of the exception say it, and C2a and C2b still pass at 5/5.
-      → done 2026-10-31 (/deferred quick fix): 971ec4d says a hand fix counts as one of the five attempts, in both copies; C2a and C2b 5/5 at 971ec4d (specs/baseline/red-baseline-sdd-compaction.md, "Re-run at `971ec4d`").
-
 ## 72-writing-skills-split — 2026-10-29
-- [x] `build/check_links.py` fails open on forms it does not parse (plan 72 final review, Minor;
-      triaged defer). A misspelled directory argument (`check_links.py skils`) prints
-      `0 relative link(s) checked, 0 broken` and exits 0, because `rglob` on a missing directory
-      yields nothing. A link title in single quotes or in parentheses (`[t](gone.md 'title')`)
-      does not match `LINK`, so the link is never checked. On a case-insensitive file system such
-      as this Mac's, `exists()` accepts a link whose case differs from the file name, while Linux
-      CI would reject it. Reference-style definitions (`[ref]: path.md`) and percent-encoded
-      targets are not handled either. No such link exists in `skills/` today: 213 links checked,
-      0 broken, and a case-sensitive pass is also clean. Indented code blocks and code spans that
-      wrap across lines can only cause false alarms. See
-      `specs/plans/completed/72-writing-skills-split.md`. Size: quick-fix. Done when:
-      `check_links.py` exits non-zero for a named directory that does not exist or when it checks
-      zero links, counts links with single-quoted or parenthesized titles, compares file names
-      case-sensitively, and parses reference-style definitions and percent-encoded targets, and
-      `build/test_check_links.py` has a test for each.
-      → done 2026-10-29 (/deferred quick fix): test-first, seven new tests in
-      `build/test_check_links.py`. A missing named directory exits 2, and zero links checked
-      exits 1. Footnote definitions stay skipped. The real tree still gives 213 links, 0 broken.
-- [x] The micro-test kit lets user-level context into its `claude -p` reps (plan 72 final review,
-      Minor; triaged defer). All 45 replies of plan 72's micro-test show an "Insight" box, and
-      W1 Sonnet rep 2 quotes the user's global notes back. So
-      `specs/baseline/red-baseline-writing-skills-split/kit/run_reps.sh`, copied from plan 71's kit
-      (`specs/baseline/red-baseline-sdd-compaction/kit/run_reps.sh`), does not isolate the reps from the
-      user's output style, hooks or user-level CLAUDE.md. The cause is not identified. That
-      CLAUDE.md tells agents to check for a relevant skill, so the `t3` read-first passes are an
-      upper bound. The same leak may touch plan 71's results. The kit also makes one
-      `/tmp/plan72-rep-*` directory per call, not per rep. See
-      `specs/baseline/red-baseline-writing-skills-split.md`. Size: plan. Done when: a kit run shows no
-      Insight box and no quoted user-level file in any reply, plan 72's `t3` arms (30 reps, about
-      $2) re-run under it, and the pass counts are recorded beside the first run's.
-      → done on branch claude/what-is-next-2ccb0d (2026-10-29): the cause is the user setting
-      source, which loads the output style, the output-style plugins' SessionStart hooks,
-      `~/.claude/CLAUDE.md` and `~/.claude/rules/`. `run_reps.sh` now passes
-      `--setting-sources ""` and sets `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`, with one `/tmp`
-      directory per rep, and `kit/isolation_probe.txt` checks it. The 30 `t3` reps re-ran in
-      `t3-isolated/` with no Insight box and no user-level quote, still 5/5 on every arm ($0.97),
-      recorded under "Re-run with the isolated kit". Earlier kits are unchanged. The open item
-      under micro-test-kit-isolation tracks the results they may have lifted.
 - [ ] The `t3` micro-test passes show less than they appear to (plan 72 final review, Minor;
       triaged defer). The reps run one turn with no tools, so a read ACTION never returns the
       reference text. 22 of the 30 `t3` passes came from the registered no-edit clause, and only
@@ -4143,12 +1885,6 @@ review and the Plan Completion gate (2026-10-27) add the others.
       judge lines, with room in the body for it.
       → planned 2026-11-17: specs/plans/101-plan-completion-triage-and-gate-revert.md
       → done 2026-11-19 (plan 101): Protocol step 1 names the final review's Declined to judge lines (4e5e7ec). The writing-plans body is 19,435 characters, at most the plan's 19,700.
-- [x] Declined review line: finishing-a-development-branch Step 4b gives Codex `[P2]` and
-      `[P3]` points that become Declined lines no owner and no place to be recorded (plan 73
-      final review, owner ruled defer). The skill is not one of the surfaces spec section 2
-      lists. Size: quick-fix. Done when: Step 4b says who rules on such a line and where it is
-      written.
-      → done 2026-10-31 (/deferred quick fix): e544b1e has Step 4b show the partner each Declined to judge line, and 34cec3e extends its carry step to those lines, so the partner rules and a carried line is recorded here.
 - [x] Declined review line: the code-reviewer agent and template never say what a Review Focus
       section is for (plan 73 final review, owner ruled defer). Only the executors'
       parenthetical does, as in upstream PR #2319, and spec section 5 asked only for the
@@ -4158,12 +1894,6 @@ review and the Plan Completion gate (2026-10-27) add the others.
       → planned 2026-11-28: specs/plans/120-sdd-and-reviewer-text-followups.md
       → progress 2026-11-28 (plan 120): F1-final control 5/5 on opus and 5/5 on sonnet; tested and unchanged. Owner: tick at the completion gate?
       → done 2026-11-29 (plan 120): tested and unchanged, F1-final control 5/5 on opus and sonnet; owner ticked it at the completion gate (specs/baseline/red-baseline-sdd-text-followups.md).
-- [x] Declined review line: `skills/requesting-code-review/SKILL.md`'s example still grades
-      "Missing progress indicators" Important, while `code-reviewer.md`'s example dropped that
-      item as polish (plan 73 final review, owner ruled defer). Spec section 2 changed only the
-      magic-number nit. Size: quick-fix. Done when: the SKILL.md example matches
-      `code-reviewer.md`'s and grades no polish point.
-      → done 2026-10-31 (/deferred quick fix): e544b1e grades a user-facing defect Important instead.
 - [x] Declined review line: `skills/requesting-code-review/code-reviewer.md`'s "What to Check"
       still asks "Sound design decisions?", "Integrates cleanly with surrounding code?" and
       "Type safety", and both preambles claim architecture expertise (plan 73 final review and
@@ -4185,18 +1915,6 @@ review and the Plan Completion gate (2026-10-27) add the others.
 - [ ] Declined review line: `agents/security-auditor.md` keeps its Minor tier (plan 73 final
       review, owner ruled defer; a spec non-goal). Size: quick-fix. Revisit if:
       security-auditor is dispatched in a flow that expects the two-grade scale.
-- [x] Reviewer-block lint gaps left open by plan 73's task reviews (Minors M5-M8): "one line
-      re-indented" is tested only at `extract_block` level, not through `check()`; the
-      `: missing` file path, the "no Declined to judge line" error and a block ended by a
-      dedented non-blank line are untested; when the reference copy
-      (`agents/code-reviewer.md`) is missing or malformed, the other three copies are not
-      compared with each other (the lint still fails); a drift that differs only in a
-      line-separator character such as `\x0c` prints a drift message with an empty diff body,
-      because `show_diff` splits with `splitlines()`. Files: `build/check_reviewer_block.py`,
-      `build/test_check_reviewer_block.py`. Size: quick-fix. Done when: tests cover each
-      branch, the missing-reference case compares the remaining copies, and the diff splits
-      on `\n` only.
-      → done 2026-10-31 (/deferred quick fix): a3ee531 adds the tests, compares the remaining copies when the reference fails, and diffs on `\n` only.
 - [x] Micro-test kit odds and ends (plan 73 Minors M1-M3 and M25, and the final review's
       minor on `FENCE_RE`): the registered R2 reading rule has no class for a remark on
       `page < 1` in `page_of`; `run_reps.sh`'s usage-error text omits `[<budget>]`; the VOID
@@ -4231,33 +1949,8 @@ review and the Plan Completion gate (2026-10-27) add the others.
       wording only weakly. Size: design. Revisit if: a real run shows a reviewer grading
       polish as Important, or a plan that dropped a micro-tested text.
       → progress 2026-11-07 (drift-record reconciliation): the reviewer wording portion is addressed: agents/code-reviewer.md, skills/requesting-code-review/code-reviewer.md and skills/subagent-driven-development/task-reviewer-prompt.md now exclude wording that does not change what the reader does, including from Declined to judge. The remaining wording and test-observation portions stay open under the existing revisit condition.
-- [x] Cosmetic wraps from plan 73's task reviews (Minors M11 and M13): the "Order matters"
-      line in `skills/subagent-driven-development/references/final-review.md` is about 92
-      columns; the relabeled deferred example's second line
-      (`skills/writing-plans/SKILL.md:117`, `skills/writing-plans/references/deferred-backlog.md:146`)
-      is about 80. Size: quick-fix. Done when: both wrap near 76 columns.
-      → done 2026-10-31 (plan 74)
 
 ## 74-backlog-protocol — 2026-10-31
-- [x] **Archive layout polish and loose ends (plan 74 reviews).** Archive
-      sections that share a date (20 and 21, dated 2026-09-03) sort in script
-      order, a restored item stands first in its archive section (12), the
-      archive script replaces a symlink at `--archive` with a regular file when
-      it writes, code-span masking in `deferred_stats.py` can pair across a
-      blank line inside one item, and `/deferred` does not say which of a
-      same-date `→ held` and `→ triggered` to write first. No item was lost.
-      See specs/plans/completed/74-backlog-protocol.md (Decisions, Tasks 6 and
-      11); touches skills/writing-plans/scripts/archive_deferred.py,
-      skills/writing-plans/scripts/deferred_stats.py and commands/deferred.md.
-      Size: quick-fix. Revisit if: a reader is misled by the archive order, an
-      archive is a symlink, or a same-date Hold and trigger collide in a
-      `/deferred` pass.
-      → done 2026-10-31 (quick fix): 6e220b5 fixes all five. Same-date archive
-      sections sort by plan id, then sections with no id, then heading text. A
-      symlink at either path stays a link. A code span pairs only inside one
-      paragraph; parsed notes for all 502 items are unchanged. /deferred writes
-      the trigger before the Hold. The archive now has section 20 before 21 and
-      the QCEW item last in section 12.
 - [ ] **Micro-tests that discriminate on substance (plan 74 R1, R2, R4).** The
       control already files the R2 work and sees the R4 condition, and on
       substance alone the R1 control scored 4 of 5, so the passes show that the
@@ -4308,13 +2001,6 @@ review and the Plan Completion gate (2026-10-27) add the others.
       if: a resumed run misreads a `Ruling:` line.
       → planned 2026-11-28: specs/plans/117-executing-plans-gates-and-tests.md
       → done 2026-12-01 (plan 117): the executing-plans sentence now names only the `deviation` lines that `resuming.md` replays, and tells the reader to treat the ledger's `Ruling:` lines the same way (987362f, 8f072fa, c801f1f). `RESUME-ruling` passed 5/5 on the final text. `resuming.md` is unchanged, by the owner's SDD scope fence. See specs/baseline/red-baseline-executing-plans-gates.md (`## Wording`).
-- [x] **TDD "run the documented suite" against `fix-loop.md`'s one-line-fix rule (plan 75
-      Task 2).** The new TDD paragraph asks for the project's whole documented suite, while
-      `fix-loop.md` says a one-line fix needs only its covering tests. Touches
-      skills/test-driven-development/SKILL.md and
-      skills/subagent-driven-development/references/fix-loop.md. Size: quick-fix. Revisit
-      if: an implementer reports the two as conflicting.
-      → done 2026-11-01 (plan 76): 28031e4 makes `fix-loop.md` follow test-driven-development: a fix round runs its covering tests while it iterates, then the documented suite(s) the change can reach once before the fix report (owner decision D7). → item: 76-whole-repo-review-fixes — 2026-11-01
 - [x] **`task-start` writes into a shared workspace and `task-done` refuses an empty ledger
       (plan 75 Task 4 and final review).** `task-start` writes a brief into a workspace that
       same-basename plans share (spec non-goal M2), and an empty `progress.md` is refused as
@@ -6677,3 +4363,16 @@ review and the Plan Completion gate (2026-10-27) add the others.
       Done when: the skill states that Describe mode runs once, after the system's code is
       implemented, and says what it does when asked for another pass, with the derive-roadmap
       § 6 wording to match.
+
+## 132-codex-integration — 2026-12-17
+
+- [ ] Qualify native Claude Code and Codex workflows under amendment K (Plan 132, Tasks 6–8).
+      Revisit if: the owner or repository supplies new evidence for a specific client version
+      addressing one unresolved [K gate](baseline/red-baseline-codex-integration/task7-readiness.md#amendment-k).
+      Size: plan. Identity separation, provider-only access and complete independent capture of
+      tool attempts remain unverified. Reassess only the affected gate offline. Preserve the
+      [allocation](baseline/red-baseline-codex-integration/task7-schedule.md#amendment-j), fixtures,
+      historical diagnostics and subscription-only limits. Each phase needs separate release.
+      After clearance and approvals, capture controls, evaluate the [candidate](plans/completed/132-copy-workflows.patch)
+      before deciding whether to apply it, and report paired outcomes and limitations.
+      [Plan 132](plans/completed/132-codex-integration.md#decisions) grants no launch authority.

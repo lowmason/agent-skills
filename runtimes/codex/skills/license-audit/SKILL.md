@@ -6,6 +6,8 @@ license: MIT
 disable-model-invocation: true
 ---
 
+Run only when the user directly requests `$license-audit` or explicitly selects this skill from `/skills` with task context. A reference in prose never authorizes execution. Invocation does not approve side effects.
+
 Audit licensing and attribution in the current repo. Read-only: report
 findings; never edit files.
 
@@ -35,5 +37,3 @@ license.
 
 Report findings grouped by layer, each with file references and a
 proposed resolution; end with an overall verdict.
-
-Run this only when the user's message invokes `$license-audit` or picks this skill from `/skills`, and take the argument from the text after `$license-audit`. If this skill loaded any other way, do not run it: tell the user it runs on `$license-audit`, and stop.

@@ -219,8 +219,8 @@ SHIPPED = SkillProfile(True, True, True, True)
 # A skill under .claude/skills/, which is Claude-only and never installs (plan 118, Q6).
 PROJECT_LOCAL = SkillProfile(False, False, True, True)
 # A generated Codex command skill under runtimes/codex/skills/ (plan 118, Q5): its
-# description keeps the command's `<number|url>` usage, which is Anthropic's upload
-# rule and not Codex's, and its body is a command body with no bundled files.
+# body has no bundled files. Anthropic's upload rule on angle brackets does
+# not apply to this profile.
 CODEX_ADAPTER = SkillProfile(license=True, codex_parity=True, bundled_paths=False, angle_brackets=False)
 
 

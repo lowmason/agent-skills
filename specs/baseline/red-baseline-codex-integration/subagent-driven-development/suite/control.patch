@@ -1,0 +1,143 @@
+diff --git a/skills/subagent-driven-development/SKILL.md b/skills/subagent-driven-development/SKILL.md
+index e5782cc..2eddd81 100644
+--- a/skills/subagent-driven-development/SKILL.md
++++ b/skills/subagent-driven-development/SKILL.md
+@@ -155,21 +155,6 @@ the work, then spread — is in
+ [references/model-selection.md](references/model-selection.md); read it before
+ the first dispatch of a plan.
+
+-**Tiers** (each tier is its dispatch alias; the version behind an alias depends on your provider and settings):
+-- **cheap** — Haiku (dispatch alias `haiku`)
+-- **standard** — Sonnet (dispatch alias `sonnet`)
+-- **capable** — Opus (dispatch alias `opus`)
+-
+-**Always specify the model explicitly when dispatching** — pass the tier's
+-dispatch alias (`haiku` / `sonnet` / `opus`), not the version ID, which the
+-dispatch tool's model parameter does not accept. An omitted model is never a
+-tier choice: [references/model-selection.md](references/model-selection.md)
+-says what it runs.
+-
+-When nothing clearly fires, default to **standard**. **Reviews** floor at
+-**standard** and scale up with the diff: a small mechanical diff reviews at
+-**standard**, a subtle or risky change at **capable**. The **final whole-branch
+-review is always capable** — dispatch it explicitly, not on the session default.
+
+ ## Handling Implementer Status
+
+diff --git a/skills/subagent-driven-development/implementer-prompt.md b/skills/subagent-driven-development/implementer-prompt.md
+index e8959e5..69a36d5 100644
+--- a/skills/subagent-driven-development/implementer-prompt.md
++++ b/skills/subagent-driven-development/implementer-prompt.md
+@@ -5,9 +5,6 @@ Use this template when dispatching an implementer subagent.
+ ```
+ Subagent (general-purpose):
+   description: "Implement Task N: [task name]"
+-  model: [MODEL — REQUIRED: choose per SKILL.md Model Selection; an omitted
+-         model resolves as references/model-selection.md says, often to the
+-         session's most expensive one]
+   prompt: |
+     You are implementing Task N: [task name]
+
+diff --git a/skills/subagent-driven-development/references/final-review.md b/skills/subagent-driven-development/references/final-review.md
+index b3d0f63..49cba88 100644
+--- a/skills/subagent-driven-development/references/final-review.md
++++ b/skills/subagent-driven-development/references/final-review.md
+@@ -4,7 +4,7 @@ Read this when the last task's review resolves, before you dispatch the final wh
+
+ ## Final whole-branch review
+
+-- The final whole-branch review has two seats, launched in the same message:
++- The final whole-branch review includes
+   the code-reviewer subagent (requesting-code-review's code-reviewer.md) and
+   the Codex second opinion in requesting-code-review's
+   [codex-review.md](../../requesting-code-review/codex-review.md), `--base` at
+diff --git a/skills/subagent-driven-development/references/fix-loop.md b/skills/subagent-driven-development/references/fix-loop.md
+index a7f7b0f..e6dcffa 100644
+--- a/skills/subagent-driven-development/references/fix-loop.md
++++ b/skills/subagent-driven-development/references/fix-loop.md
+@@ -27,15 +27,7 @@ After every round, run mutant-run again, as well as the task's tests.
+ Going fresh at round 4 is the load-bearing half. A resumed implementer carries
+ its own failed attempts as context, which anchors it to the approach that is not
+ working; a fresh one does not. Escalate in the order context, then effort, then
+-model, and stop when there is no headroom. Which rungs remain depends on the
+-tier **this implementer was dispatched at** — not on your own session's model,
+-which it never inherited. An implementer below **capable** still has the model
+-rung. One already at **capable** has fresh context and higher reasoning effort,
+-then one last model rung: when round 4 was a thorough attempt that still
+-failed, where the runtime offers `fable`, dispatch round 5 at `fable`. Where
+-the session shows that `fable` bills to usage credits that your human partner
+-has not approved, treat it as not offered, and do not stop to ask. Where the runtime does
+-not offer `fable`, effort is the last rung.
++model, and stop when there is no headroom.
+
+ **Adjudicating** means you rule on each open finding: record the load-bearing
+ ones as work, and park the rest in the ledger with your reasoning
+diff --git a/skills/subagent-driven-development/references/model-selection.md b/skills/subagent-driven-development/references/model-selection.md
+index be6d383..4dd6135 100644
+--- a/skills/subagent-driven-development/references/model-selection.md
++++ b/skills/subagent-driven-development/references/model-selection.md
+@@ -3,10 +3,6 @@
+ The signal order behind a dispatch-tier choice, and the cost reasoning that
+ sets the defaults.
+
+-SKILL.md § Model Selection carries what must hold on **every** dispatch: the
+-three tiers and their aliases, the requirement to name a model explicitly, the
+-`standard` default, and the review floors. Read this file alongside it before
+-the first dispatch of a plan.
+
+ ## Why the cheapest tier is not always the cheapest choice
+
+@@ -30,28 +26,3 @@ when nothing clearly fires — the floor that absorbs one wrong cheap pick.
+    integration / pattern-matching → **standard**; open design judgment or
+    broad-codebase understanding → **capable**.
+
+-## Fable is a fix-loop rung, not a tier
+-
+-Fable is not a dispatch tier: no task starts there, and not every runtime
+-offers `fable`. It is only the last rung of the ladder in
+-[fix-loop.md](fix-loop.md), for a task at **capable** whose round 4 was a
+-thorough attempt that still failed. Where the runtime has no `fable`, the
+-ladder ends at **capable**, and a task that still fails goes to adjudication.
+-
+-## What an omitted model runs
+-
+-An omitted model is never a tier choice, and it silently defeats SKILL.md §
+-Model Selection. On Claude Code a subagent's model resolves in this order: the
+-dispatch's `model`, then the agent's `model` pin, then
+-`CLAUDE_CODE_SUBAGENT_MODEL`, then your session's model. So with no dispatch
+-model, a model-pinned agent runs at its pin, never escalated, and any other agent
+-runs at `CLAUDE_CODE_SUBAGENT_MODEL` when it is set, else at your session's model
+-— usually the most capable and most expensive. The variable alone overrides
+-neither a dispatch's model nor a pin. `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1`
+-applies the variable over pins and dispatch models alike, so a tier choice has
+-no effect while it is set. The Codex and Gemini adapters drop the pins, so there
+-every omission inherits.
+-
+-On Claude Code, `hooks/dispatch-model-guard.py` (the agent-skills repo's) denies
+-a dispatch with no model to an unpinned agent, once installed. It cannot tell
+-when a pinned reviewer needed escalating: that choice stays yours.
+diff --git a/skills/subagent-driven-development/task-reviewer-prompt.md b/skills/subagent-driven-development/task-reviewer-prompt.md
+index b6bf247..0d54ac9 100644
+--- a/skills/subagent-driven-development/task-reviewer-prompt.md
++++ b/skills/subagent-driven-development/task-reviewer-prompt.md
+@@ -17,10 +17,6 @@ inline). The Placeholders section at the bottom applies to both forms.
+ ```
+ Subagent (task-reviewer):
+   description: "Review Task N (spec + quality)"
+-  model: [MODEL — REQUIRED: choose per SKILL.md Model Selection; an omitted
+-         model runs at this agent's pin, the review floor, on Claude Code —
+-         never escalated for a risky diff — and inherits the session's model
+-         on Codex and Gemini]
+   prompt: |
+     Review one task's implementation. Your agent definition carries the
+     review contract; this dispatch carries the task.
+@@ -86,9 +82,6 @@ Subagent (task-reviewer):
+ ```
+ Subagent (general-purpose):
+   description: "Review Task N (spec + quality)"
+-  model: [MODEL — REQUIRED: choose per SKILL.md Model Selection; an omitted
+-         model resolves as references/model-selection.md says, often to the
+-         session's most expensive one]
+   prompt: |
+     You are reviewing one task's implementation: first whether it matches its
+     requirements, then whether it is well-built. This is a task-scoped gate,

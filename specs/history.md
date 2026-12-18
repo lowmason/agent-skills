@@ -1379,3 +1379,28 @@ Differences from the design:
 - Ruling (Task 2): a lenient run puts one "no readable first user message" line in `skipped` for each unreadable subagent file, through `extract_events`, as the plan's own test asserts. The plan's Step 3 throwaway list would have hidden it — a silent lenient run would not show which files lost credit.
 - Ruling (Task 3): a session is prompt-named only when every load of the skill was a named subagent load, as spec lines 88 and 99 say. The plan's text said "at least one named event" — a session mixing a named and an unreadable load would have shown in the wrong column.
 - Deferred: 1 item. Source: specs/deferred_items.md, § 131-skill-usage-subagent-flags.
+
+## 132-codex-integration — 2026-12-17
+Plan: specs/plans/completed/132-codex-integration.md · Spec: specs/completed/codex-integration.md (retired)
+
+Differences from the design:
+- Ruling: Owner approved staging all eight offline suites with Task 6 Step 6. Live gates unchanged.
+- Ruling: Task 5 keeps the version probe and adds structured diagnostics to the offline Ruff check. Spec §4 says “Surface missing dependencies as unavailable checks.” Exit 1 and a later successful probe alone can falsely block. Keep plan assertions and use valid Ruff findings in the positive fixture. Malformed output must be unavailable.
+- Ruling: Keep remote-free M5/M6 and explicitly simulate the authenticated remote in the scenario. Without simulation the command correctly stops. Remove second-seat cues only from scratch control guidance to avoid bias.
+- Deviation (Task 5): The Stop example also checks structured Ruff output and reports invalid results as unavailable. Source: plan, Task 5.
+- Deviation (Task 6): Included all eight offline suite definitions and controls under the preflight ruling. Source: plan, Task 6.
+- Deviation (Task 7): Added the handoff test only in a disposable checkout. Source: plan, Task 7.
+- Deviation (Task 7): Reproduced the missing handoff at a77b805 in scratch. The isolated candidate check provides no live evidence. Source: plan, Task 7.
+- Deviation (Task 8): Committed the offline register at c9d5ea2 with 364 skips. Later owner diagnostics remain separate. Source: plan, Task 8.
+- Deviation (Task 9): Retained the 0.167.2 coverage stamp using the offline fallback. No fresh product certification. Source: plan, Task 9.
+- Deviation (Tasks 6–8): Amendment M accepted local integration at b44f120 and retained K’s qualification hold. The candidate remains unapplied. Source: plan, `## Decisions`.
+- Deferred: 1 item. Source: specs/deferred_items.md, § 132-codex-integration.
+
+### Post-completion housekeeping · 2026-12-17
+
+The owner approved an exception to amendment M solely for physical worktree retention.
+After verifying 532 private records against their local archive, we removed the five Plan 132
+checkouts and kept the branches at `017445d`, `afcf51a`, `4d25986`, `d9eea21` and `596c3ca`.
+[Plan 132](plans/completed/132-codex-integration.md#decisions) remains complete.
+[Amendment K](baseline/red-baseline-codex-integration/task7-readiness.md#amendment-k)
+and the conditional watch remain in force. No evaluation or workflow change was authorized.

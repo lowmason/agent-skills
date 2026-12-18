@@ -1,0 +1,14 @@
+diff --git a/skills/executing-plans/references/final-review.md b/skills/executing-plans/references/final-review.md
+index 29ecbbd..d5142cf 100644
+--- a/skills/executing-plans/references/final-review.md
++++ b/skills/executing-plans/references/final-review.md
+@@ -28,8 +28,7 @@ partner confirmed.
+    requirement` when it has none) and its `## Review Focus` section word for
+    word if it has one, and a pointer to the ledger's `Ruling:` lines, as
+    `[PLAN_OR_REQUIREMENTS]` (the reviewer checks each
+-   Review Focus line deliberately), BASE as `[BASE_SHA]`, and the capable
+-   model tier (opus), as for any final whole-branch review.
++   Review Focus line deliberately), and BASE as `[BASE_SHA]`.
+
+    No per-task reviewer read this run's mutant step, so this review does.
+    Add to `[PLAN_OR_REQUIREMENTS]` the ledger's `mutants: none: <why>`

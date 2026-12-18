@@ -6,6 +6,8 @@ license: MIT
 disable-model-invocation: true
 ---
 
+Run only when the user directly requests `$deferred` or explicitly selects this skill from `/skills` with task context. A reference in prose never authorizes execution. Invocation does not approve side effects.
+
 Triage the deferred-work backlog in the current project. The triage pass
 (steps 1–4) is read-only. Edits to `specs/deferred_items.md` happen only in
 step 5, only for items the user selected, and only in the forms step 5
@@ -74,5 +76,3 @@ backlog (derive-roadmap's gap rubric records the same boundary).
    the listed text as **Markers** says and run it again. Commit both files,
    and `specs/history.md` when the pass wrote an entry, with the pass's other
    edits.
-
-Run this only when the user's message invokes `$deferred` or picks this skill from `/skills`, and take the argument from the text after `$deferred`. If this skill loaded any other way, do not run it: tell the user it runs on `$deferred`, and stop.

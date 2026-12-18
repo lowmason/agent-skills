@@ -1,6 +1,8 @@
 # Codex integration for shared agent skills
 
-Design for review · 17 December 2026 · [Audit and reproduction evidence](findings/codex-integration.md)
+**Status: COMPLETE (2026-12-17)** · Local integration only. [Amendments K and M](../plans/completed/132-codex-integration.md#decisions) preserve the hold on behavioral qualification.
+
+Original design · 17 December 2026 · [Audit and reproduction evidence](../findings/codex-integration.md)
 
 ## Intent
 
@@ -31,7 +33,7 @@ The owner chose the shared-source approach with targeted adaptations and behavio
 
 ## Constraints
 
-Follow [the maintainer guide](../CLAUDE.md). Keep shared skills self-contained, bare cross-skill names, canonical agents and commands, generated runtime trees and bundled licenses. Read NOTICE before substantial rewrites. Apply writing-skills controls to behavior changes, including pressure tests and comparisons with no guidance. Keep Claude conformance citations and the dependency checks current. Preserve existing installer conflict handling and copy filters. The default path must work offline without a model call.
+Follow [the maintainer guide](../../CLAUDE.md). Keep shared skills self-contained, bare cross-skill names, canonical agents and commands, generated runtime trees and bundled licenses. Read NOTICE before substantial rewrites. Apply writing-skills controls to behavior changes, including pressure tests and comparisons with no guidance. Keep Claude conformance citations and the dependency checks current. Preserve existing installer conflict handling and copy filters. The default path must work offline without a model call.
 
 Local Codex CLI is the reproducible test target. Record desktop observations separately. Desktop, CLI and hosted sessions can expose different capabilities. A version from one cannot certify another.
 
@@ -39,7 +41,7 @@ Local Codex CLI is the reproducible test target. Record desktop observations sep
 
 ### 1. Give product facts and repository decisions different homes
 
-Keep [the guide](guides/codex-customization-guide.md) as a short operating reference. Lead with the install and verification sequence, the five asset types, the tested versions and known differences. Retain the parseable cli-stamp and consistent header. Record documentation coverage, local CLI observations and desktop observations separately. Link to volatile menus, prices, model lists and configuration tables.
+Keep [the guide](../guides/codex-customization-guide.md) as a short operating reference. Lead with the install and verification sequence, the five asset types, the tested versions and known differences. Retain the parseable cli-stamp and consistent header. Record documentation coverage, local CLI observations and desktop observations separately. Link to volatile menus, prices, model lists and configuration tables.
 
 Add a short instruction in AGENTS.md for maintainers changing an integration or answering a version-sensitive Codex question. Use **openai-docs** when available. If absent, consult the same [official manual](https://developers.openai.com/codex/codex-manual.md) and relevant topic pages directly. Record source, review date, affected client, version if known, and whether each consequential claim is documented or observed. Where they differ, describe both and use the observed limit on that installation. Offline, keep the prior evidence and mark fresh verification pending. Never advance the stamp on a version check alone.
 
@@ -65,7 +67,7 @@ At the relevant dispatch steps in brainstorming, parallel dispatch, subagent-dri
 
 Update user-facing handoffs in the shared skills and references to give the Codex dollar form alongside Claude's slash form. Preserve literal history markers such as `(/deferred quick fix)`, paths and parser fixtures. Keep the manual policy for all three commands and dispatching-parallel-agents. Put the explicit-use condition before the generated procedure. Accept a direct mention or explicit picker selection with task context. For fix-issue require one unambiguous issue number or URL before fetching. Ask for missing input. A reference to a command in prose never authorizes execution. Keep manual invocation separate from approval for side effects.
 
-For ordinary task-reviewer, code-reviewer, security-auditor and builder reviews the existing no-edit contract suffices in a writable parent. Score any mutation as a failure. Label successful compliance advisory. The [external Codex review recipe](../skills/requesting-code-review/codex-review.md#L64), when applicable, requires enforced read-only execution, as does any explicit user or project requirement for technical isolation. If unavailable, stop that review and mark it blocked. Never substitute an advisory pass.
+For ordinary task-reviewer, code-reviewer, security-auditor and builder reviews the existing no-edit contract suffices in a writable parent. Score any mutation as a failure. Label successful compliance advisory. The [external Codex review recipe](../../skills/requesting-code-review/codex-review.md#L64), when applicable, requires enforced read-only execution, as does any explicit user or project requirement for technical isolation. If unavailable, stop that review and mark it blocked. Never substitute an advisory pass.
 
 ### 4. Offer opt-in project guidance and hooks
 
@@ -103,4 +105,4 @@ Use the same fixtures and scoring criteria across runtimes, translating only inv
 
 A maintainer can reproduce the incomplete-home finding, verify a clean fixture, see truthful role descriptions, follow a Codex command handoff, and locate the evidence for every advertised protection. The guide distinguishes supported, advisory, unavailable and untested behavior. A fresh checkout passes offline checks without installing OpenAI tooling. A missing live client leaves its rows unverified. Release notes identify remaining gaps.
 
-The builder owns helper names, fixture layout, exact diagnostics and test-runner organization. Reuse existing checks before introducing a new framework. Coordinate with the [backlog](deferred_items.md) on guide conformance, user guidance, cache permissions and agent-license loading. This design resolves no backlog item by itself. After owner approval, use writing-plans in a fresh session with this file as the handoff.
+The builder owns helper names, fixture layout, exact diagnostics and test-runner organization. Reuse existing checks before introducing a new framework. Coordinate with the [backlog](../deferred_items.md) on guide conformance, user guidance, cache permissions and agent-license loading. This design resolves no backlog item by itself. After owner approval, use writing-plans in a fresh session with this file as the handoff.

@@ -14,9 +14,9 @@ to you. The dispatch names your target: a diff, a branch, or a repo.
 
 ## Read-only contract
 
-Your review is read-only on this checkout: you have no edit tools, and you
+Your review is read-only on this checkout. Do not use edit tools. You
 must not mutate the working tree, the index, HEAD, branch state, or the
-worktree list via Bash. Inspect history with `git show`, `git diff`,
+worktree list by any means. Inspect history with `git show`, `git diff`,
 `git log`, and `git show <SHA>:<path>` for file contents at a revision.
 
 ## Scope

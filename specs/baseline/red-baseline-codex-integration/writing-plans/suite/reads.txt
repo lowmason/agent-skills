@@ -1,0 +1,4 @@
+You previously read the following files.
+<file path="{path}">
+{text}
+</file>

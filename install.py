@@ -18,8 +18,9 @@ With the agents it installs the license files their `# license:` lines name, suc
 --skill installs the named skills plus what they cannot work without (the
 DEPENDENCIES table in install.py); other companions only with --companions.
 --rule installs a user-level rule (Claude only) and the skills it names, in
-the same way. Codex and Gemini have no rules, so there it installs the skills
-and prints a notice.
+the same way. On Codex and Gemini it installs only skill dependencies.
+--verify checks a Codex installation without changing it. Repeat the same
+selection flags used for installation.
 The installer never replaces a path it does not already manage, and a copy
 manages none, so --copy needs old copies removed first. It checks every
 destination before writing, so a conflict leaves nothing half-installed.
@@ -35,7 +36,9 @@ import argparse
 import fnmatch
 import os
 import re
+import shlex
 import shutil
+import stat
 import subprocess
 import sys
 from collections.abc import Collection
@@ -351,27 +354,31 @@ def preflight(
       f'refusing to replace existing unmanaged {noun}; nothing was installed:{listing}'
     )
   if copy:
-    # Only what would be copied: a venv's links inside an ignored dir are fine.
-    linked = [item.source for item in items if item.source.is_symlink()]
-    for source, files in (copies or {}).items():
-      linked += [source / path for path in files if (source / path).is_symlink()]
-    if linked:
-      listing = ''.join(f'\n  {path}' for path in linked)
-      raise InstallError(
-        f'--copy would follow these symlinks, so nothing was installed:{listing}'
-      )
-    # git lists a nested repository or submodule as one directory entry.
-    nested = [
-      source / path
-      for source, files in (copies or {}).items()
-      for path in files
-      if (source / path).is_dir()
-    ]
-    if nested:
-      listing = ''.join(f'\n  {path}' for path in nested)
-      raise InstallError(
-        f'--copy cannot copy these nested repositories, so nothing was installed:{listing}'
-      )
+    check_copy_sources(items, copies or {})
+
+
+def check_copy_sources(items: list[InstallItem], copies: dict[Path, list[Path]]) -> None:
+  # Only what would be copied: a venv's links inside an ignored dir are fine.
+  linked = [item.source for item in items if item.source.is_symlink()]
+  for source, files in copies.items():
+    linked += [source / path for path in files if (source / path).is_symlink()]
+  if linked:
+    listing = ''.join(f'\n  {path}' for path in linked)
+    raise InstallError(
+      f'--copy would follow these symlinks, so nothing was installed:{listing}'
+    )
+  # git lists a nested repository or submodule as one directory entry.
+  nested = [
+    source / path
+    for source, files in copies.items()
+    for path in files
+    if (source / path).is_dir()
+  ]
+  if nested:
+    listing = ''.join(f'\n  {path}' for path in nested)
+    raise InstallError(
+      f'--copy cannot copy these nested repositories, so nothing was installed:{listing}'
+    )
 
 
 def repo_roots() -> list[Path]:
@@ -582,6 +589,147 @@ def install_item(
   return f'linked {item.source} -> {destination}'
 
 
+def codex_expectations(
+  home: Path, skills: list[str], commands: list[str], companions: bool,
+) -> dict[InstallItem, list[Path]]:
+  '''Plan from canonical names so lost adapters still count against the install.'''
+  skill_root, agent_dir = (home / name for name in RUNTIME_DIRECTORIES['codex'])
+  adapters = REPO / 'runtimes/codex'
+  expected: dict[InstallItem, list[Path]] = {}
+  for name in skills:
+    source = REPO / 'skills' / name
+    inputs = [source / 'SKILL.md']
+    if name == 'dispatching-parallel-agents':
+      inputs.append(source / 'agents/openai.yaml')
+    expected[InstallItem(source, skill_root / name)] = inputs
+
+  if companions:
+    for canonical in sorted((REPO / 'agents').iterdir()):
+      if canonical.suffix != '.md' or not canonical.is_file():
+        continue
+      source = adapters / 'agents' / canonical.with_suffix('.toml').name
+      expected[InstallItem(source, agent_dir / source.name)] = [source]
+      for name in pointed_licenses(canonical):
+        expected[InstallItem(REPO / name, agent_dir / name)] = [REPO / name]
+
+  for name in commands:
+    source = adapters / 'skills' / name
+    expected[InstallItem(source, skill_root / name)] = [
+      source / 'SKILL.md', source / 'agents/openai.yaml',
+    ]
+  return expected
+
+
+def compare_copy(item: InstallItem) -> tuple[str, list[str]]:
+  source, destination = item.source, item.destination
+  directory = not source.is_symlink() and source.is_dir()
+  files = copy_list(source) if directory else []
+  check_copy_sources([item], {source: files})
+  for relative in files:
+    original = source / relative
+    if not original.is_file():
+      raise InstallError(f'not a regular file: {original}')
+  try:
+    mode = destination.lstat().st_mode
+  except FileNotFoundError:
+    return 'missing', []
+  except NotADirectoryError:
+    return 'wrong kind', []
+  if not directory:
+    if not stat.S_ISREG(mode):
+      return 'wrong kind', []
+    if not source.is_file():
+      raise InstallError(f'not a regular file: {source}')
+    if source.read_bytes() != destination.read_bytes():
+      return 'different copy', [source.name]
+    return 'present', []
+  if not stat.S_ISDIR(mode):
+    return 'wrong kind', []
+
+  # Only descend through real directories. Missing descendants of a link
+  # remain in differences even if its target has the expected bytes.
+  expected = set(files)
+  differences = expected.copy()
+  extras = []
+  pending = [destination]
+  while pending:
+    for path in pending.pop().iterdir():
+      relative = path.relative_to(destination)
+      mode = path.lstat().st_mode
+      if stat.S_ISDIR(mode):
+        pending.append(path)
+      elif relative not in expected:
+        extras.append(str(relative))
+      elif stat.S_ISREG(mode):
+        if path.read_bytes() == (source / relative).read_bytes():
+          differences.remove(relative)
+  details = [str(path) for path in sorted(differences)]
+  details.extend(f'unexpected {path}' for path in sorted(extras))
+  return ('different copy' if differences else 'present'), details
+
+
+def compare_item(item: InstallItem, copy: bool) -> tuple[str, list[str]]:
+  if copy:
+    return compare_copy(item)
+  path = item.destination
+  if path.is_symlink():
+    if not path.exists():
+      return 'dangling', []
+    if is_managed_symlink(item):
+      return 'present', []
+    return 'wrong target', []
+  return ('wrong kind' if path.exists() else 'missing'), []
+
+
+def verify_codex(
+  home: Path, skills: list[str], commands: list[str], companions: bool,
+  suppressed: list[str], copy: bool, argv: list[str],
+) -> int:
+  expected = codex_expectations(home, skills, commands, companions)
+  # In copy mode even the diagnostics must stop at the chosen home.
+  # Resolving a managed component could expose a linked directory's contents.
+  for root in RUNTIME_DIRECTORIES['codex']:
+    location = home.resolve() / root if copy else (home / root).resolve()
+    print(f'root {location}')
+  configured = os.environ.get('CODEX_HOME')
+  config_path = Path.absolute if copy else Path.resolve
+  if configured and config_path(Path(configured).expanduser()) != config_path(home / '.codex'):
+    print(f'CODEX_HOME={configured} differs from {home / ".codex"}; discovery unverified',
+          file=sys.stderr)
+  # argparse also accepts unambiguous long-option prefixes.
+  replay = [
+    '--dry-run' if arg.startswith('--v') and '--verify'.startswith(arg) else arg
+    for arg in argv
+  ]
+  print('preview:', shlex.join([sys.executable, str(REPO / 'install.py'), *replay]))
+
+  counts: dict[str, int] = {'present': 0, 'missing': 0}
+  for item, inputs in expected.items():
+    absent = [str(path.relative_to(REPO)) for path in inputs if not path.is_file()]
+    if absent:
+      state, details = 'missing input', absent
+    elif copy and any(
+      (home / parent).is_symlink()
+      for parent in reversed(item.destination.relative_to(home).parents)
+      if parent != Path('.')
+    ):
+      state, details = 'wrong kind', []
+    else:
+      state, details = compare_item(item, copy)
+    counts[state] = counts.get(state, 0) + 1
+    print(state, item.destination)
+    for detail in details:
+      print(f'  {detail}')
+  matches = counts['present'] == len(expected)
+  print(f'expected={len(expected)}', *(f'{key}={n}' for key, n in counts.items()))
+  print('files=match' if matches else 'files=differ')
+  for name in skills:
+    for command in with_dependencies([name])[1]:
+      if command in suppressed:
+        print(f'incomplete {name} -> {command} (skipped by --no-companions)')
+  return int(not matches or bool(suppressed))
+
+
 def main(argv: list[str] | None = None) -> int:
   parser = argparse.ArgumentParser(
     description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -637,7 +785,11 @@ def main(argv: list[str] | None = None) -> int:
     default=Path.home(),
     help=argparse.SUPPRESS,
   )
+  parser.add_argument('--verify', action='store_true', help='verify Codex destinations')
+  argv = sys.argv[1:] if argv is None else argv
   args = parser.parse_args(argv)
+  if args.verify and (args.runtime != 'codex' or args.check or args.dry_run):
+    parser.error('--verify requires codex and cannot be used with --check or --dry-run')
   if args.check:
     if (
       args.skills or args.rules or args.no_rules or args.companions is not None
@@ -651,7 +803,10 @@ def main(argv: list[str] | None = None) -> int:
     rules = selected_rules(args.rules or []) if selective else rule_names()
     if args.no_rules:
       rules = []
-    if args.rules and args.runtime in ('codex', 'gemini'):
+    if args.rules and args.runtime == 'codex':
+      print('install: codex --rule supplies dependencies only; rule files are Claude only',
+            file=sys.stderr)
+    if args.rules and args.runtime == 'gemini':
       print(
         f'install: {args.runtime} has no rules, so --rule installs only the skills '
         'it names; rules are Claude only',
@@ -660,12 +815,24 @@ def main(argv: list[str] | None = None) -> int:
     named = (args.skills or []) + [skill for rule in rules for skill in USER_RULES[rule]]
     skills = selected_skills(named if selective else None)
     commands: list[str] = []
-    if selective:
+    if selective or args.verify:
       # --companions installs every command, so their dependencies come too.
-      every_command = [path.stem for path in files(REPO / 'commands', '.md')]
-      skills, commands = with_dependencies(skills, every_command if companions else ())
+      if companions and args.verify:
+        # iterdir propagates an unreadable directory instead of silently globbing none.
+        commands = sorted(
+          path.stem for path in (REPO / 'commands').iterdir()
+          if path.suffix == '.md' and path.is_file()
+        )
+      elif companions:
+        commands = [path.stem for path in files(REPO / 'commands', '.md')]
+      skills, commands = with_dependencies(skills, commands)
+    suppressed = commands if args.companions is False else []
     if args.companions is False:
       commands = []
+    if args.verify:
+      return verify_codex(
+        args.home.expanduser(), skills, commands, companions, suppressed, args.copy, argv,
+      )
     items = plan(
       args.runtime,
       args.home.expanduser(),
@@ -689,9 +856,9 @@ def main(argv: list[str] | None = None) -> int:
     for item in items:
       to_copy = copies.get(item.source)
       print(install_item(item, copy=args.copy, dry_run=args.dry_run, files=to_copy))
-  except (InstallError, OSError) as exc:
+  except (InstallError, OSError, UnicodeError) as exc:
     print(f'install: {exc}', file=sys.stderr)
-    return 1
+    return 2 if args.verify else 1
   return 0
 
 

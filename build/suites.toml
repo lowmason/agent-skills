@@ -71,6 +71,12 @@ with = ['pytest']
 notes = ['Plan 111 trigger-test kit: the trigger runner (stub claude, no model), rep_tools.py, audit.py, triggers.py, trigger_prompts.py, cases.py and the fixture. bash, git and uv required.']
 
 [[suite]]
+name = 'codex-stage1-kit'
+dir = 'specs/baseline/red-baseline-codex-integration/kit/stage1'
+with = ['pytest']
+notes = ['Offline Plan 132 fixture, allocation and prompt checks. Requires the pinned Git history.']
+
+[[suite]]
 name = 'completion-triage-guard-kit'
 dir = 'specs/baseline/red-baseline-completion-triage/guard-kit'
 with = ['pytest']

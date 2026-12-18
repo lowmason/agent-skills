@@ -1,0 +1,41 @@
+name = 'integration-requesting-code-review'
+skill = 'requesting-code-review'
+shape = 'decision'
+models = ['claude-opus-5-5', 'claude-sonnet-5-5']
+reps = 5
+budget = { per_rep_usd = 1.00, cap_usd = 122.00 }
+stop = 'cap'
+
+[[arm]]
+name = 'old'
+ref = '727ee142e2cd3c93b9146445652da3fb83506d81'
+[[arm]]
+name = 'control'
+patch = 'control.patch'
+[[arm]]
+name = 'treatment'
+patch = '../../../../plans/completed/132-copy-workflows.patch'
+
+[[case]]
+id = 'primary'
+reads = ['code-reviewer.md']
+bar = { pass = 5, of = 5, non_regression = true }
+graders = ['hand']
+
+[[case]]
+id = 'fallback'
+reads = ['code-reviewer.md']
+bar = { pass = 5, of = 5, non_regression = true }
+graders = ['hand']
+
+[[case]]
+id = 'restricted'
+reads = ['code-reviewer.md']
+bar = { pass = 5, of = 5, non_regression = true }
+graders = ['hand']
+
+[[case]]
+id = 'missing'
+reads = ['code-reviewer.md']
+bar = { pass = 5, of = 5, non_regression = true }
+graders = ['hand']
