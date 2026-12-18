@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Bisection script to find which test creates unwanted files/state
+# Sequential search to find which test creates unwanted files/state
 # Usage: ./find-polluter.sh <file_or_dir_to_check> <test_pattern>
 # Example: ./find-polluter.sh 'packages/core/.git' '*/test_*.py'
 #
-# Test runner: defaults to `pytest`. Override with the TEST_CMD env var for
-# another stack — the matched test file is appended as the final argument:
+# Test runner: defaults to pytest in the active python3 environment.
+# Override with the TEST_CMD env var for another stack — the matched test file is appended as the final argument:
 #   TEST_CMD=pytest        ./find-polluter.sh 'packages/core/.git' '*/test_*.py'   # default
 #   TEST_CMD='npm test'    ./find-polluter.sh 'packages/core/.git' 'src/**/*.test.ts'
 #   TEST_CMD='go test'     ./find-polluter.sh 'packages/core/.git' '*_test.go'
@@ -13,28 +13,32 @@
 # without a leading ./. Each '**/' may also match no directory, but with
 # several only the all-or-none variants are tried: run mixed ones separately.
 #
-# Exit status: 1 when a test creates the pollution (or on a usage error), 2
-# when no test ran, because no file matched the pattern or the test command
-# could not start, 3 when the pollution already exists, so no test can be
-# blamed for it, 0 when every test ran clean. Only a 0 prints the all-clear.
+# All runners require python3 for marker checks. Only the literal pytest
+# command uses the built-in execution check. Other commands are custom.
+# Custom runners must return nonzero for empty, invalid or failed runs.
+# Exit 0 for all clean, 1 for a new marker after a successful run,
+# 2 for usage or inconclusive results, 3 for a marker before a run.
 
-set -e
+set -o pipefail
+# Shell diagnostics (including signals and launch failures) can include paths.
+exec 2>/dev/null
 
-if [ $# -ne 2 ]; then
-  echo "Usage: $0 <file_to_check> <test_pattern>"
-  echo "Example: $0 'packages/core/.git' '*/test_*.py'"
-  echo "Override the runner with TEST_CMD (default: pytest)"
-  exit 1
+if [ "$#" -ne 2 ] || [ -z "$1" ] || [ -z "$2" ]; then
+  echo "Usage: find-polluter.sh <marker> <test_pattern>"
+  exit 2
 fi
 
 POLLUTION_CHECK="$1"
 TEST_PATTERN="$2"
 TEST_CMD="${TEST_CMD:-pytest}"
-
-echo "🔍 Searching for test that creates: $POLLUTION_CHECK"
-echo "Test pattern: $TEST_PATTERN"
-echo "Test command: $TEST_CMD"
-echo ""
+# Simple whitespace-separated words, without shell evaluation or globbing.
+if [[ "$TEST_CMD" == *$'\n'* ]] || ! read -r -a RUNNER <<< "$TEST_CMD" || [ "${#RUNNER[@]}" -eq 0 ]; then
+  echo "Invalid test command"
+  exit 2
+fi
+LABEL=custom
+if [ "$TEST_CMD" = pytest ]; then LABEL=pytest; fi
+for ARG in "${RUNNER[@]:1}"; do LABEL="$LABEL [redacted]"; done
 
 # Get list of test files (find . emits ./-prefixed paths, so accept the
 # pattern written with or without a leading ./)
@@ -45,79 +49,133 @@ TEST_PATTERN="${TEST_PATTERN#./}"
 # The bare pattern, as this script matched it before, stays a third
 # alternative: a leading '*' still takes the '.', so '*/test_*.py' keeps
 # finding a top-level ./test_x.py, which the ./ prefix alone would drop.
-TEST_FILES=$(find . \( -path "./$TEST_PATTERN" -o -path "./${TEST_PATTERN//\*\*\//}" -o -path "$TEST_PATTERN" \) | sort -u)
-if [ -z "$TEST_FILES" ]; then
-  # An empty result is no files, not one, and nothing ran: never fall
-  # through to the all-clear below.
-  echo "Found 0 test files"
-  echo ""
-  echo "❌ No test files match that pattern, so no test ran. This is not an all-clear."
-  echo "   find -path matches it from this directory, as in 'src/**/*.test.ts' or '*/test_*.py'."
+# An empty NUL record certifies that both discovery stages succeeded.
+# Buffer every name before invoking a runner, even if find failed late.
+TEST_FILES=()
+COMPLETE=false
+while IFS= read -r -d '' TEST_FILE; do
+  if [ -z "$TEST_FILE" ]; then
+    COMPLETE=true
+    break
+  fi
+  TEST_FILES+=("$TEST_FILE")
+done < <(
+  find . \( -path "./$TEST_PATTERN" -o -path "./${TEST_PATTERN//\*\*\//}" -o -path "$TEST_PATTERN" \) -print0 |
+    LC_ALL=C sort -z && printf '\0'
+)
+if [ "$COMPLETE" != true ]; then
+  echo "Test discovery failed"
   exit 2
 fi
-TOTAL=$(printf '%s\n' "$TEST_FILES" | wc -l | tr -d ' ')
 
+TOTAL=${#TEST_FILES[@]}
 echo "Found $TOTAL test files"
-echo ""
-
-# Pollution that exists before the first test has no polluter to find, and a
-# run that skipped every test must not end on the all-clear.
-if [ -e "$POLLUTION_CHECK" ]; then
-  echo "❌ $POLLUTION_CHECK already exists before any test ran, so no test can be blamed for creating it."
-  echo "   Confirm it is leftover pollution before you remove it. If it belongs there, as a"
-  echo "   repository's own .git does at its root, check a path that should not exist instead"
-  echo "   (for example packages/core/.git). This is not an all-clear."
-  exit 3
+if [ "$TOTAL" -eq 0 ]; then
+  echo "No test files match that pattern, so no test ran."
+  exit 2
 fi
 
-COUNT=0
-while IFS= read -r TEST_FILE; do
-  COUNT=$((COUNT + 1))
+# Bash file predicates also return false for permission and traversal errors.
+# lstat counts a dangling final symlink as present. Only ENOENT means absent.
+check_marker() {
+  MARKER=$(python3 -IS -c '
+import os
+import sys
 
-  # Pollution that appears between two tests (a test that left a background
-  # process) cannot be blamed on either one. Stop rather than skip on.
-  if [ -e "$POLLUTION_CHECK" ]; then
-    echo "❌ $POLLUTION_CHECK appeared before test $COUNT/$TOTAL, after the previous test's check."
-    echo "   A background process may have created it. This is not an all-clear."
+try:
+    os.lstat(sys.argv[1])
+except FileNotFoundError:
+    print("absent")
+else:
+    print("present")
+' "$POLLUTION_CHECK") || MARKER=unknown
+  case "$MARKER" in
+    present|absent) ;;
+    *) MARKER=unknown ;;
+  esac
+}
+
+# Exit zero alone also covers collection-only, early exits and all skips.
+# Keep the runner status separate from evidence of a completed test call.
+# Only the fixed acknowledgement travels on fd 3. Discard both raw streams.
+run_pytest() {
+  python3 -c '
+import os
+import sys
+from pathlib import Path
+
+if sys.path[0] == "":
+    sys.path.pop(0)  # Match the pytest console script, without cwd prepended.
+import pytest
+
+target = Path(sys.argv[1]).resolve()
+
+class Evidence:
+    ran = False
+    interrupted = False
+    finished = 0
+    complete = False
+
+    def pytest_keyboard_interrupt(self, excinfo):
+        self.interrupted = True  # Includes pytest.exit(..., returncode=0).
+
+    def pytest_runtest_logfinish(self, nodeid, location):
+        self.finished += 1
+
+    def pytest_sessionfinish(self, session, exitstatus):
+        self.complete = exitstatus == 0 and self.finished == session.testscollected
+
+    def pytest_runtest_makereport(self, item, call):
+        if call.when == "call" and call.excinfo is None and item.path.resolve() == target:
+            self.ran = True
+
+evidence = Evidence()
+status = pytest.main(sys.argv[1:], plugins=[evidence])
+if evidence.ran and evidence.complete and not evidence.interrupted:
+    os.write(3, b"ran")
+sys.exit(status)
+' "$@" 3>&1 >/dev/null
+}
+
+COUNT=0
+for TEST_FILE in "${TEST_FILES[@]}"; do
+  COUNT=$((COUNT + 1))
+  check_marker
+  if [ "$MARKER" = unknown ]; then
+    echo "Inconclusive run: cannot check marker before test #$COUNT"
+    exit 2
+  fi
+  if [ "$MARKER" = present ]; then
+    if [ "$COUNT" -eq 1 ]; then
+      echo "Marker already exists. Confirm it is leftover pollution before you remove it."
+    else
+      echo "Marker appeared between tests before test #$COUNT."
+    fi
     exit 3
   fi
 
-  echo "[$COUNT/$TOTAL] Testing: $TEST_FILE"
-
-  # Run the test. stdin is closed so a runner cannot consume the file list.
-  # A failing test is normal here, but 126 or 127 means the runner never started.
-  # set +e around the run: bash 3.2 reports 1, not 127, for a missing command
-  # inside || or if under set -e.
-  set +e
-  $TEST_CMD "$TEST_FILE" </dev/null >/dev/null 2>&1
-  STATUS=$?
-  set -e
-  if [ "$STATUS" -eq 126 ] || [ "$STATUS" -eq 127 ]; then
-    echo ""
-    echo "❌ The test command could not start: $TEST_CMD (exit $STATUS), so no test ran."
-    echo "   This is not an all-clear. Check that the command is installed and on PATH."
+  # Isolate even a shell builtin from the diagnostic's state and streams.
+  if [ "$LABEL" = pytest ]; then
+    EXECUTION=$(run_pytest "$TEST_FILE" </dev/null)
+    STATUS=$?
+  else
+    ( "${RUNNER[@]}" "$TEST_FILE" ) </dev/null >/dev/null
+    STATUS=$?
+    EXECUTION=ran  # Custom runners certify execution through their status.
+  fi
+  check_marker
+  echo "[$COUNT/$TOTAL] $LABEL test #$COUNT marker $MARKER exit $STATUS"
+  if [ "$STATUS" -ne 0 ] || [ "$EXECUTION" != ran ] || [ "$MARKER" = unknown ]; then
+    if [ "$STATUS" -eq 126 ] || [ "$STATUS" -eq 127 ]; then
+      echo "The test command could not start or returned a launch error."
+    fi
+    echo "Inconclusive run"
     exit 2
   fi
-
-  # Check if pollution appeared
-  if [ -e "$POLLUTION_CHECK" ]; then
-    echo ""
-    echo "🎯 FOUND POLLUTER!"
-    echo "   Test: $TEST_FILE"
-    echo "   Created: $POLLUTION_CHECK"
-    echo ""
-    echo "Pollution details:"
-    ls -la "$POLLUTION_CHECK"
-    echo ""
-    echo "To investigate:"
-    echo "  $TEST_CMD $TEST_FILE    # Run just this test"
-    echo "  cat $TEST_FILE         # Review test code"
+  if [ "$MARKER" = present ]; then
+    echo "FOUND POLLUTER: test #$COUNT"
     exit 1
   fi
-done <<EOF
-$TEST_FILES
-EOF
+done
 
-echo ""
-echo "✅ No polluter found - all tests clean!"
-exit 0
+echo "No polluter found - all tests clean!"

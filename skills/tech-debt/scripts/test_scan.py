@@ -10,6 +10,7 @@ script a PATH of symlinks to just the tools it calls.
 """
 
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -17,7 +18,7 @@ from pathlib import Path
 import pytest
 
 SCAN = Path(__file__).resolve().parent / 'scan.sh'
-BASH = shutil.which('bash') or '/bin/bash'
+BASH = '/bin/bash' if Path('/bin/bash').exists() else shutil.which('bash')
 GREP_ARM_TOOLS = ('git', 'grep', 'find', 'sort', 'basename', 'dirname', 'cat', 'tr')
 
 SEEDS = 'Magic seeds'
@@ -108,12 +109,13 @@ def late():
 
 
 def git(root, *args):
-    subprocess.run(
+    return subprocess.run(
         ['git', *args],
         cwd=root,
         check=True,
         capture_output=True,
-        env={**os.environ, 'GIT_CONFIG_GLOBAL': '/dev/null', 'GIT_CONFIG_NOSYSTEM': '1'},
+        env={'PATH': os.environ['PATH'], 'HOME': str(root.parent), 'GIT_ALLOW_PROTOCOL': 'file',
+             'GIT_TERMINAL_PROMPT': '0', 'GIT_CONFIG_GLOBAL': '/dev/null', 'GIT_CONFIG_NOSYSTEM': '1'},
     )
 
 
@@ -161,49 +163,87 @@ def notebook_project(tmp_path):
     return root
 
 
-def scan(root, arm, tmp_path):
-    """Run scan.sh on `root` and return its report split into {section title: [lines]}."""
+def invoke(root, arm, tmp_path, stdout=subprocess.PIPE, broken=None):
+    """Run the scanner with isolated paths and capture its exit status and streams."""
     if arm == 'rg':
         if not shutil.which('rg'):
             pytest.skip('rg is not installed, so only the grep arm can run')
         path = os.environ['PATH']
     else:
         shim = tmp_path / 'grep-arm-bin'
-        shim.mkdir()
+        shim.mkdir(exist_ok=True)
         for tool in GREP_ARM_TOOLS:
             found = shutil.which(tool)
-            if found:
+            if found and not (shim / tool).exists():
                 (shim / tool).symlink_to(found)
         assert not (shim / 'rg').exists()
         path = str(shim)
-    result = subprocess.run(
-        [BASH, str(SCAN), str(root)],
-        capture_output=True,
-        text=True,
+    if broken:
+        stub = tmp_path / ('git' if broken == 'partial-index' else broken)
+        prefix = ''
+        if broken == 'partial-index':
+            prefix = (
+                'case "$1" in\n'
+                '  rev-parse) echo .git; exit 0 ;;\n'
+                '  ls-files) printf "SENTINEL_136.pem\\0" ;;\n'
+                'esac\n'
+            )
+        stub.write_text('#!/bin/sh\n' + prefix + 'echo SENTINEL_136 >&2\nexit 2\n')
+        stub.chmod(0o755)
+        path = f'{tmp_path}:{path}'
+    command = [BASH, str(SCAN), str(root)]
+    if root == '-':
+        # Bash 3.2 unsets inherited OLDPWD. Set it in the process running the script.
+        command = [BASH, '-c', 'OLDPWD="$PWD/SENTINEL_136_previous"; source "$0" "$@"', str(SCAN), '-']
+    return subprocess.run(
+        command,
+        cwd=tmp_path,
+        stdout=stdout, stderr=subprocess.PIPE, text=True,
         env={
             'PATH': path,
+            'GIT_ALLOW_PROTOCOL': 'file',
+            'GIT_TERMINAL_PROMPT': '0',
             'HOME': str(tmp_path),
             'GIT_CEILING_DIRECTORIES': str(tmp_path),
             'GIT_CONFIG_GLOBAL': '/dev/null',
             'GIT_CONFIG_NOSYSTEM': '1',
         },
     )
+
+
+def scan(root, arm, tmp_path):
+    result = invoke(root, arm, tmp_path)
     assert result.returncode == 0, result.stderr
-    assert 'command not found' not in result.stderr, result.stderr
+    assert not result.stderr
     sections, current = {}, None
     for line in result.stdout.splitlines():
         if line.startswith('========== '):
             current = line.strip('= ')
             sections[current] = []
-        elif current is not None:
+        elif line:
+            assert current and re.fullmatch(r'file=[1-9]\d*( line=[1-9]\d*)? count=1', line)
             sections[current].append(line)
     return sections
+
+
+def inventory(root):
+    return sorted(
+        (str(p.relative_to(root)) for p in root.rglob('*')
+         if p.is_file() and '.git' not in p.relative_to(root).parts),
+        key=os.fsencode,
+    )
+
+
+def row(root, name, line=None):
+    number = inventory(root).index(name) + 1
+    location = f' line={line}' if line else ''
+    return f'file={number}{location} count=1'
 
 
 def section(sections, prefix):
     matches = [lines for title, lines in sections.items() if title.startswith(prefix)]
     assert len(matches) == 1, f'expected one section starting {prefix!r}, got {list(sections)}'
-    return '\n'.join(matches[0])
+    return matches[0]
 
 
 @pytest.mark.parametrize('arm', ['rg', 'grep'])
@@ -211,30 +251,20 @@ def test_seed_battery_flags_every_magic_seed_idiom(project, tmp_path, arm):
     """PRNGKey(42) was the only JAX idiom caught: the new-style jax.random.key(42), the same call
     through `from jax import random`, and torch.manual_seed(42) all passed silently."""
     hits = section(scan(project, arm, tmp_path), SEEDS)
-    for line in (
-        'jax.random.PRNGKey(42)',
-        'jax.random.key(42)',
-        'random.key(42)',
-        'torch.manual_seed(42)',
-        'np.random.seed(7)',
-    ):
-        assert line in hits, f'{line} was not flagged:\n{hits}'
-    assert 'seed_from_name' not in hits  # a derived seed is the fix, not debt
+    assert hits == [row(project, 'src/signals.py', n) for n in range(6, 11)]
 
 
 @pytest.mark.parametrize('arm', ['rg', 'grep'])
 def test_committed_model_artifacts_are_listed(project, tmp_path, arm):
     hits = section(scan(project, arm, tmp_path), ARTIFACTS)
-    for name in ('a.ckpt', 'b.pt', 'c.pth', 'd.safetensors', 'e.pkl', 'f.joblib'):
-        assert f'weights/{name}' in hits, f'{name} was not listed:\n{hits}'
-    assert 'notes.txt' not in hits and 'table.parquet' not in hits
-    assert 'weights.pty' not in hits  # the suffix is matched whole
+    names = ('a.ckpt', 'b.pt', 'c.pth', 'd.safetensors', 'e.pkl', 'f.joblib')
+    assert hits == [row(project, f'weights/{name}') for name in names]
 
 
 @pytest.mark.parametrize('arm', ['rg', 'grep'])
 def test_only_committed_artifacts_count(project, tmp_path, arm):
     """The section asks what is committed, so an untracked local checkpoint is not debt."""
-    assert 'local_only.pt' not in section(scan(project, arm, tmp_path), ARTIFACTS)
+    assert row(project, 'weights/local_only.pt') not in section(scan(project, arm, tmp_path), ARTIFACTS)
 
 
 @pytest.mark.parametrize('arm', ['rg', 'grep'])
@@ -242,7 +272,7 @@ def test_artifacts_outside_git_are_found_by_walking_the_tree(tmp_path, arm):
     root = tmp_path / 'plain'
     root.mkdir()
     (root / 'model.safetensors').write_bytes(b'\x00')
-    assert 'model.safetensors' in section(scan(root, arm, tmp_path), ARTIFACTS)
+    assert row(root, 'model.safetensors') in section(scan(root, arm, tmp_path), ARTIFACTS)
 
 
 @pytest.mark.parametrize('arm', ['rg', 'grep'])
@@ -250,72 +280,62 @@ def test_migration_debt_flags_pandas_and_pymc_imports(project, tmp_path, arm):
     """The skill names a Polars / NumPyro stack, but nothing flagged an import of either library
     it is migrating away from."""
     hits = section(scan(project, arm, tmp_path), MIGRATION)
-    for line in (
-        'import pandas as pd',
-        'from pandas import DataFrame',
-        'import pymc as pm',
-        'from pymc import Model',
-        'import pymc3',
-        '    import pandas',
-    ):
-        assert line in hits, f'{line!r} was not flagged:\n{hits}'
-    for line in ('import polars', 'import numpyro', 'import pandasql', 'import pymc_extras'):
-        assert line not in hits, f'{line!r} should not be flagged:\n{hits}'
+    assert hits == [row(project, 'src/frames.py', n) for n in (1, 4, 5, 6, 7, 13)]
 
 
 @pytest.mark.parametrize('arm', ['rg', 'grep'])
 def test_marimo_notebook_outside_notebooks_dir_is_scratch(notebook_project, tmp_path, arm):
     hits = section(scan(notebook_project, arm, tmp_path), SCRATCH)
-    assert 'explore_root.py' in hits, hits
-    assert 'analysis/notebooks/nested_nb.py' in hits, hits  # only the root notebooks/ holds deliverables
+    assert row(notebook_project, 'explore_root.py') in hits, hits
+    assert row(notebook_project, 'analysis/notebooks/nested_nb.py') in hits, hits  # only the root notebooks/ holds deliverables
 
 
 @pytest.mark.parametrize('arm', ['rg', 'grep'])
 def test_marimo_notebook_under_notebooks_dir_is_not_scratch(notebook_project, tmp_path, arm):
     """A notebook in the root notebooks/ is a deliverable, even when the name rule's `scratchpad` matches it."""
     hits = section(scan(notebook_project, arm, tmp_path), SCRATCH)
-    for name in ('report_nb.py', 'scratchpad_record.py', 'deep dive.py', 'nb_helpers.py'):
-        assert name not in hits, f'{name} was listed:\n{hits}'
+    for name in ('report_nb.py', 'scratchpad_record.py', 'q3/deep dive.py', 'nb_helpers.py'):
+        assert row(notebook_project, 'notebooks/' + name) not in hits, f'{name} was listed:\n{hits}'
 
 
 @pytest.mark.parametrize('arm', ['rg', 'grep'])
 def test_marimo_notebooks_are_not_untested_modules(notebook_project, tmp_path, arm):
     hits = section(scan(notebook_project, arm, tmp_path), UNTESTED)
-    notebooks = ('explore_root.py', 'nested_nb.py', 'scratchpad_nb.py', 'report_nb.py', 'deep dive.py',
-                 'scratchpad_record.py')
-    for name in notebooks:
-        assert name not in hits, f'{name} is a notebook, not a module:\n{hits}'
+    assert hits == [
+        row(notebook_project, name)
+        for name in ('notebooks/nb_helpers.py', 'src/model_core.py', 'src/uses_marimo.py')
+    ]
     for name in ('src/model_core.py', 'notebooks/nb_helpers.py'):  # a module stays listed wherever it sits
-        assert name in hits, f'{name} was not listed:\n{hits}'
+        assert row(notebook_project, name) in hits, f'{name} was not listed:\n{hits}'
 
 
 @pytest.mark.parametrize('arm', ['rg', 'grep'])
 def test_notebook_ipynb_name_rule_is_unchanged(notebook_project, tmp_path, arm):
     hits = section(scan(notebook_project, arm, tmp_path), SCRATCH)
-    assert 'scratchpad.ipynb' in hits, hits
-    assert 'notebooks/Untitled1.ipynb' in hits, hits  # the name rule holds in notebooks/ too
-    assert 'analysis_record.ipynb' not in hits, hits
+    assert row(notebook_project, 'scratchpad.ipynb') in hits, hits
+    assert row(notebook_project, 'notebooks/Untitled1.ipynb') in hits, hits  # the name rule holds in notebooks/ too
+    assert row(notebook_project, 'notebooks/analysis_record.ipynb') not in hits, hits
 
 
 @pytest.mark.parametrize('arm', ['rg', 'grep'])
 def test_marimo_mention_without_app_line_is_not_a_notebook(notebook_project, tmp_path, arm):
     sections = scan(notebook_project, arm, tmp_path)
-    assert 'uses_marimo.py' not in section(sections, SCRATCH)
-    assert 'src/uses_marimo.py' in section(sections, UNTESTED)
+    assert row(notebook_project, 'src/uses_marimo.py') not in section(sections, SCRATCH)
+    assert row(notebook_project, 'src/uses_marimo.py') in section(sections, UNTESTED)
 
 
 @pytest.mark.parametrize('arm', ['rg', 'grep'])
 def test_scratch_lists_each_notebook_once(notebook_project, tmp_path, arm):
     """scratchpad_nb.py matches the name rule and the marimo rule. The section lists it once."""
     hits = section(scan(notebook_project, arm, tmp_path), SCRATCH)
-    assert hits.count('scratchpad_nb.py') == 1, hits
+    assert hits.count(row(notebook_project, 'scratchpad_nb.py')) == 1, hits
 
 
 @pytest.mark.parametrize('arm', ['rg', 'grep'])
 def test_untested_modules_unchanged_without_notebooks(project, tmp_path, arm):
     """With no notebook in the repo, an empty notebook list must not filter out every module."""
     hits = section(scan(project, arm, tmp_path), UNTESTED)
-    assert 'src/signals.py' in hits and 'src/frames.py' in hits, hits
+    assert row(project, 'src/signals.py') in hits and row(project, 'src/frames.py') in hits, hits
 
 
 @pytest.mark.parametrize('prefix', VENDORED_PREFIXES)
@@ -339,9 +359,132 @@ def test_grep_arm_skips_installed_packages(tmp_path, prefix):
 
     sections = scan(root, 'grep', tmp_path)
 
-    for title, lines in sections.items():
-        for line in lines:
-            assert 'marimo/_tutorials' not in line, f'{prefix} listed in {title!r}:\n{line}'
-    # Controls: pruning must not blank the scan of the project itself.
-    assert 'explore_root.py' in section(sections, SCRATCH)
-    assert 'src/signals.py' in section(sections, SEEDS)
+    assert section(sections, SCRATCH) == ['file=1 count=1']
+    assert section(sections, SEEDS) == [f'file=2 line={n} count=1' for n in range(6, 11)]
+    assert section(sections, UNTESTED) == ['file=2 count=1']
+    assert sum(map(len, sections.values())) == 7
+
+
+@pytest.mark.parametrize('arm', ['rg', 'grep'])
+def test_redacted_channels(project, tmp_path, arm):
+    (project / 'SENTINEL_136:\nname.py').write_text('token = "SENTINEL_136"  # TODO TODO\n')
+    (project / 'SENTINEL_136.pem').touch()
+    git(project, 'add', '-A')
+    proc = invoke(project, arm, tmp_path)
+    report = tmp_path / 'report'
+    with report.open('w') as stream:
+        redirected = invoke(project, arm, tmp_path, stdout=stream)
+    assert proc.returncode == redirected.returncode == 0
+    assert proc.stderr == redirected.stderr == ''
+    assert report.read_text() == proc.stdout
+    assert 'SENTINEL_136' not in proc.stdout
+    sections = scan(project, arm, tmp_path)
+    assert section(sections, 'Unimplemented') == ['file=2 line=1 count=1']
+    assert section(sections, 'Committed secrets') == ['file=1 count=1', 'file=2 line=1 count=1']
+
+
+@pytest.mark.parametrize('arm', ['rg', 'grep'])
+def test_ignored_notebook_untouched(project, tmp_path, arm):
+    notebook = project / 'scratchpad_SENTINEL_136.ipynb'
+    (project / '.gitignore').write_text('*.ipynb\n')
+    notebook.write_bytes(b'{"cells":["SENTINEL_136"]}')
+    before = notebook.read_bytes()
+    status = git(project, 'status', '--porcelain', '--ignored').stdout
+    assert b'!! scratchpad_' in status
+    proc = invoke(project, arm, tmp_path)
+    assert proc.returncode == 0
+    assert notebook.read_bytes() == before
+    assert git(project, 'status', '--porcelain', '--ignored').stdout == status
+    assert 'SENTINEL_136' not in proc.stdout + proc.stderr
+
+
+@pytest.mark.parametrize('arm', ['rg', 'grep'])
+@pytest.mark.parametrize('failure', ['missing', 'search', 'git', 'partial-index'])
+def test_fixed_failure(project, tmp_path, arm, failure):
+    if failure == 'missing':
+        proc = invoke(project / 'SENTINEL_136', arm, tmp_path)
+    else:
+        proc = invoke(project, arm, tmp_path, broken=arm if failure == 'search' else failure)
+    assert proc.returncode == 2
+    assert proc.stderr == 'Scan failed. Check root and search tools.\n'
+    assert proc.stdout == ''
+
+
+@pytest.mark.parametrize('arm', ['rg', 'grep'])
+def test_no_match(tmp_path, arm):
+    root = tmp_path / 'plain'
+    root.mkdir()
+    (root / 'clean.txt').write_text('clean')
+    proc = invoke(root, arm, tmp_path)
+    assert proc.returncode == 0 and proc.stderr == ''
+    assert 'file=' not in proc.stdout
+
+
+@pytest.mark.parametrize('arm', ['rg', 'grep'])
+def test_private_lookup(tmp_path, arm):
+    root = tmp_path / 'private'
+    root.mkdir()
+    git(tmp_path, 'init', '-q', str(root))
+    files = {
+        'clean': 'nothing',
+        'a.pem': '',
+        'first:\nfile.py': '# TODO TODO\nseed = 42\n',
+        'second.py': 'seed = 42 # TODO\n',
+        'tests/test_second.py': '',
+    }
+    for name, content in files.items():
+        (root / name).parent.mkdir(exist_ok=True)
+        (root / name).write_text(content)
+    git(root, 'add', '-A')
+    (root / 'a.pem').unlink()  # Present only in the index.
+    before = inventory(root)
+    sections = scan(root, arm, tmp_path)
+    assert inventory(root) == before
+    names = sorted(files, key=os.fsencode)
+
+    def resolve(prefix):
+        return [names[int(hit.split()[0][5:]) - 1] for hit in section(sections, prefix)]
+
+    assert resolve('Committed secrets') == ['a.pem']
+    assert resolve('Unimplemented') == resolve(SEEDS) == ['first:\nfile.py', 'second.py']
+    assert resolve(UNTESTED) == ['first:\nfile.py']
+    assert section(sections, SEEDS) == ['file=3 line=2 count=1', 'file=4 line=1 count=1']
+
+
+@pytest.mark.parametrize('arm', ['rg', 'grep'])
+def test_binary_matches_do_not_mask_text(tmp_path, arm):
+    root = tmp_path / 'tree'
+    root.mkdir()
+    (root / 'binary.pkl').write_bytes(b'\x00TODO seed=42')
+    (root / 'main.py').write_text('seed=42')
+    sections = scan(root, arm, tmp_path)
+    assert section(sections, ARTIFACTS) == ['file=1 count=1']
+    assert section(sections, SEEDS) == ['file=2 line=1 count=1']
+
+
+@pytest.mark.parametrize('arm', ['rg', 'grep'])
+def test_literal_dash_root(tmp_path, arm):
+    previous = tmp_path / 'SENTINEL_136_previous'
+    previous.mkdir()
+    (previous / 'other.py').write_text('seed = 42')
+    root = tmp_path / '-'
+    root.mkdir()
+    (root / 'target.py').write_text('# TODO')
+    proc = invoke('-', arm, tmp_path)
+    assert proc.returncode == 0 and proc.stderr == ''
+    assert 'SENTINEL_136' not in proc.stdout
+    assert proc.stdout == invoke(root, arm, tmp_path).stdout
+    assert section(scan('-', arm, tmp_path), 'Unimplemented') == ['file=1 line=1 count=1']
+
+
+@pytest.mark.parametrize('arm', ['rg', 'grep'])
+def test_malformed_parent_git(tmp_path, arm):
+    root = tmp_path / 'project' / 'nested'
+    root.mkdir(parents=True)
+    (root / 'model.pkl').touch()
+    assert section(scan(root, arm, tmp_path), ARTIFACTS) == ['file=1 count=1']
+    (root.parent / '.git').write_text('gitdir: SENTINEL_136_missing\n')
+    proc = invoke(root, arm, tmp_path)
+    assert proc.returncode == 2
+    assert proc.stdout == ''
+    assert proc.stderr == 'Scan failed. Check root and search tools.\n'

@@ -1,0 +1,52 @@
+diff --git a/skills/document-python-package/SKILL.md b/skills/document-python-package/SKILL.md
+--- a/skills/document-python-package/SKILL.md
++++ b/skills/document-python-package/SKILL.md
+@@ -29,10 +29,16 @@ The layer exists because the release and the official text disagree. In
+ `build` writes an ephemeral `great-docs/` folder. The main branch and its
+ skills describe an unreleased `docs/` layout. So the official skills are read
+ only from the release tag that matches the locked version, and the preflight
+-fetches that copy.
++checks that copy. A fetch requires permission to access the pinned release.
+ 
+ ## Preflight first
+ 
++Before running preflight, check whether it may need to fetch. If the cache
++is missing, proceed only with permission for the reviewed source and locked
++release. If either is uncertain, stop before fetching. A manifest created
++from that copy can detect later drift. It cannot authenticate the original
++release or a cache changed together with its manifest.
++
+ Run it from the package root, and act on its last line:
+ 
+ ```bash
+@@ -56,7 +62,12 @@ Exit 1 is a stop:
+ 
+ - **Version outside `>=0.17.0,<0.18`.** Report the version and the range. The fix is to pin back into the range and run `uv lock`. Widening the range is a repo change after a new spike, never a decision at run time.
+ - **Layout `docs` or `both`.** Report the paths. That layout belongs to an unreleased great-docs.
+-- **Fetch failed** (no network, no tag, no git). Report git's error. Never fall back to the main branch, the docs site or `great-docs skill install`.
++- **Cache or fetch failed.** Verify all five files below against the manifest,
++  including their digests, source, locked tag and recorded commit. Stop on an
++  incomplete or mismatched entry, including a legacy cache without a manifest.
++  Preserve it. Do not automatically refetch, regenerate metadata from the
++  suspect files or use a different source. Repair requires separate approval
++  for the reviewed pin and a recovery plan.
+ - **Quarto missing.** Point the user to https://quarto.org/docs/get-started/.
+ 
+ ## Which text wins
+@@ -156,7 +167,15 @@ Follow `write-user-guide`. `write-with-asd-ste100` shapes the prose.
+ 
+ - Docstring examples run when their docstring changes, and on any build with no `_freeze/` cache, such as CI without a committed cache. Keep them fast and deterministic: no MCMC, no network, fixed seeds.
+ - Put slow work, such as MCMC, in user-guide pages under `freeze: auto`. Commit the `_freeze/` cache, so that CI renders the pages without running the code again.
+-- After the code on a frozen page changes, render locally and commit the new cache.
++- After a package change, trace changed functions and dependencies to affected
++  examples, including unchanged pages with frozen output. Run the affected fast
++  examples in isolation and check their results. Preserve unrelated caches.
++  Report skipped or blocked checks and unresolved imports. Even if every
++  identified fast example passes, state which other examples might be affected
++  and where coverage remains uncertain. If you cannot identify them, say so.
++  A cached rendering cannot verify changed code.
++  Keep the full frozen-example check separate. Refresh affected renderings only
++  when authorized.
+ 
+ ## Deploy
+ 
