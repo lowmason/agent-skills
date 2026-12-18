@@ -4,6 +4,9 @@ from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 import hashlib
 import os
+from pathlib import Path
+import re
+import subprocess
 import stat
 from typing import NamedTuple
 import unicodedata
@@ -170,3 +173,127 @@ def copy_path(path: str) -> str:
         except FileNotFoundError:
             return sibling
         raise Unsafe('occupied sibling')
+
+
+def _git(directory, *args, allowed=(0,), stderr=b''):
+    result = subprocess.run(
+        ['git', '--literal-pathspecs', '--no-optional-locks', '--no-lazy-fetch',
+         '--no-replace-objects', '-c', 'core.fsmonitor=false', *args],
+        cwd=directory, stdin=subprocess.DEVNULL, capture_output=True,
+        env={'PATH': os.environ.get('PATH', os.defpath), 'LC_ALL': 'C',
+             'GIT_CONFIG_NOSYSTEM': '1', 'GIT_CONFIG_GLOBAL': os.devnull,
+             'GIT_TERMINAL_PROMPT': '0', 'GIT_ALLOW_PROTOCOL': ''},
+    )
+    if result.returncode not in allowed or result.stderr != stderr:
+        raise Unsafe('git check failed')
+    return result
+
+
+def _exists(path):
+    try:
+        path.lstat()
+    except FileNotFoundError:
+        return False
+    return True
+
+
+def _worktree(directory):
+    for parent in (directory, *directory.parents):
+        marker = parent / '.git'
+        if _exists(marker):
+            if marker.is_symlink() or not (marker.is_file() or marker.is_dir()):
+                raise Unsafe('invalid repository')
+            return parent
+        if parent.name == '.git' or (_exists(parent / 'HEAD') and (
+                _exists(parent / 'objects') or _exists(parent / 'refs'))):
+            raise Unsafe('possible bare repository')
+    return None
+
+
+def _head(directory, width):
+    result = _git(directory, 'rev-parse', '--verify', '--quiet', 'HEAD^{commit}', allowed=(0, 1))
+    if result.returncode == 0:
+        if not re.fullmatch(rb'[0-9a-f]{%d}\n' % width, result.stdout):
+            raise Unsafe('invalid head')
+        return result.stdout[:-1].decode(), None
+    ref = _git(directory, 'symbolic-ref', 'HEAD').stdout
+    if result.stdout or not re.fullmatch(rb'refs/heads/[^\n]+\n', ref):
+        raise Unsafe('uncertain head')
+    name = ref[:-1].decode()
+    if _git(directory, 'show-ref', '--exists', name, allowed=(2,),
+            stderr=b'error: reference does not exist\n').stdout:
+        raise Unsafe('uncertain branch')
+    return None, name
+
+
+def _record(raw, name, width, *, index):
+    if not raw:
+        return None
+    prefix = rb'H (100644|100755|120000) ' if index else rb'(100644|100755|120000) blob '
+    suffix = rb' 0' if index else b''
+    match = re.fullmatch(prefix + rb'([0-9a-f]{%d})' % width + suffix
+                         + b'\t' + re.escape(os.fsencode(name)) + b'\0', raw)
+    if not match:
+        raise Unsafe('unexpected git entry')
+    return tuple(field.decode() for field in match.groups())
+
+
+def _git_decision(source):
+    path = Path(source.path).absolute()
+    directory, name = path.parent, path.name
+    root = _worktree(directory)
+    if root is None:
+        if not _git(directory, '--version').stdout.startswith(b'git version '):
+            raise Unsafe('git unavailable')
+        return False, ('outside repository',)
+    metadata = _git(directory, 'rev-parse', '--show-toplevel', '--absolute-git-dir',
+                    '--is-inside-work-tree', '--show-object-format').stdout
+    fields = metadata.split(b'\n')
+    if (len(fields) != 5 or fields[0] != bytes(root) or not fields[1].startswith(b'/')
+            or fields[2] != b'true' or fields[3] not in (b'sha1', b'sha256') or fields[4]):
+        raise Unsafe('invalid worktree')
+    algorithm = fields[3].decode()
+    digest = source.git_sha1 if algorithm == 'sha1' else source.git_sha256
+    width = len(digest)
+    head, unborn = _head(directory, width)
+    raw = _git(directory, 'ls-files', '-v', '--stage', '-z', '--', name).stdout
+    index = _record(raw, name, width, index=True)
+    facts = (metadata.decode(), head, unborn, index)
+    if index is None:
+        return False, facts
+    mode, oid = index
+    if (mode == '120000') != source.is_link:
+        raise Unsafe('index type mismatch')
+    if source.is_link:
+        return False, facts
+    tree = None
+    if head:
+        raw = _git(directory, 'ls-tree', '-z', head, '--', name).stdout
+        tree = _record(raw, name, width, index=False)
+    blob = _git(directory, 'cat-file', 'blob', oid).stdout
+    header = f'blob {len(blob)}\0'.encode()
+    if hashlib.new(algorithm, header + blob, usedforsecurity=False).hexdigest() != oid:
+        raise Unsafe('invalid blob')
+    actual_mode = '100755' if source.entry.mode & stat.S_IXUSR else '100644'
+    clean = index == tree == (actual_mode, digest) and source.entry.nlink == 1
+    return clean, (*facts, tree)
+
+
+def _select(source):
+    clean, facts = _git_decision(source)
+    destination = source.path if clean else copy_path(source.path)
+    return {
+        'decision': 'IN_PLACE' if clean else 'COPY',
+        'source': source.path,
+        'destination': destination,
+        'reason': 'clean tracked file' if clean else 'preserve original',
+    }, facts
+
+
+def select(path: str) -> dict:
+    try:
+        result, _ = _select(inspect_source(path))
+        return result
+    except (Unsafe, OSError, UnicodeError):
+        return {'decision': 'STOP', 'source': path, 'destination': None,
+                'reason': 'check failed'}

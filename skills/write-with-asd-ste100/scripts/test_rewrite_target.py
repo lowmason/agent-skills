@@ -3,10 +3,13 @@
 import hashlib
 import os
 from pathlib import Path
+import shutil
+import subprocess
+from types import SimpleNamespace
 
 import pytest
 
-from rewrite_target import Unsafe, copy_path, inspect_source
+from rewrite_target import Unsafe, copy_path, inspect_source, select
 
 
 @pytest.fixture
@@ -192,3 +195,194 @@ def test_replaced_regular_source_never_read(manual_link, monkeypatch):
     with pytest.raises(Unsafe):
         inspect_source(str(original))
     assert not replacement.exists()
+
+
+DIRTY_GUIDE = b'author edit\n'
+
+
+def _fixture_git(*args, data=None):
+    return subprocess.run(
+        ['git', '--literal-pathspecs', '-c', 'user.name=Fixture',
+         '-c', 'user.email=fixture@example.invalid', '-c', 'core.hooksPath=/dev/null',
+         '-c', 'maintenance.auto=false', *args],
+        input=data, capture_output=True, check=True,
+        env={'PATH': os.environ['PATH'], 'GIT_CONFIG_NOSYSTEM': '1',
+             'GIT_CONFIG_GLOBAL': os.devnull, 'GIT_NO_LAZY_FETCH': '1'},
+    ).stdout
+
+
+@pytest.fixture(scope='module')
+def template(tmp_path_factory):
+    root = tmp_path_factory.mktemp('repo')
+    with pytest.MonkeyPatch.context() as patch:
+        patch.chdir(root)
+        _fixture_git('init', '--template=', '-b', 'fixture')
+        Path('docs').mkdir()
+        Path('docs/manual.md').write_bytes(b'original\n')
+        Path('docs/guide.md').symlink_to('manual.md')
+        for name in ['a.md', '-a.md', '*.md', '[a].md', '?.md', 'a space.md']:
+            Path(name).write_bytes(b'original\n')
+        Path('.gitignore').write_text('ignored.md\n')
+        _fixture_git('add', '.')
+        _fixture_git('commit', '-m', 'fixture')
+    return root
+
+
+@pytest.fixture
+def repo(template, tmp_path, monkeypatch):
+    shutil.copytree(template, tmp_path, symlinks=True, dirs_exist_ok=True)
+    monkeypatch.chdir(tmp_path)
+    return tmp_path
+
+
+@pytest.fixture
+def tracked_link(repo):
+    manual = Path('docs/manual.md')
+    manual.write_bytes(DIRTY_GUIDE)
+    return manual
+
+
+def test_tracked_link(tracked_link):
+    result = select('docs/guide.md')
+    assert (result['decision'], result['destination']) == ('COPY', 'docs/guide.ste.md')
+    assert tracked_link.read_bytes() == DIRTY_GUIDE
+
+
+@pytest.fixture(params=['*.md', '?.md', '[a].md', '-a.md', 'a space.md'])
+def dirty_literal(request, repo):
+    Path(request.param).write_bytes(DIRTY_GUIDE)
+    return request.param
+
+
+def test_literal(dirty_literal):
+    assert select(dirty_literal)['decision'] == 'COPY'
+
+
+@pytest.fixture
+def state(request, repo, monkeypatch):
+    case = request.param
+    path = Path('a.md')
+    trap = Path('trap')
+    if case == 'clean':
+        Path('a.ste.md').touch()
+        monkeypatch.setenv('GIT_DIR', '/nonexistent')
+        monkeypatch.setenv('GIT_INDEX_FILE', '/nonexistent')
+    elif case == 'nested':
+        monkeypatch.chdir('docs')
+        path = Path('manual.md')
+    elif case in ('dirty', 'staged', 'occupied'):
+        path.write_bytes(DIRTY_GUIDE)
+        if case == 'staged':
+            _fixture_git('add', 'a.md')
+        if case == 'occupied':
+            Path('a.ste.md').symlink_to('missing')
+    elif case == 'staged-mode':
+        _fixture_git('update-index', '--chmod=+x', 'a.md')
+        path.chmod(0o755)
+    elif case == 'mode':
+        path.chmod(0o755)
+    elif case == 'hard':
+        Path('alias').hardlink_to(path)
+    elif case == 'normalized':
+        Path('.gitattributes').write_text('a.md text eol=crlf\n')
+        path.write_bytes(b'original\r\n')
+        assert not _fixture_git('diff', '--', 'a.md')
+    elif case == 'trap':
+        Path('.gitattributes').write_text('a.md filter=trap\n')
+        with Path('.git/config').open('a') as config:
+            config.write('[filter "trap"]\n clean = touch trap && cat\n'
+                         '[core]\n fsmonitor = touch trap && echo\n')
+        path.write_bytes(DIRTY_GUIDE)
+    elif case in ('untracked', 'ignored'):
+        path = Path(case + '.md')
+        path.touch()
+    elif case in ('link', 'wrong-type'):
+        path.unlink()
+        path.symlink_to('docs/manual.md')
+        if case == 'link':
+            _fixture_git('rm', '--cached', 'a.md')
+    elif case == 'was-link':
+        path = Path('docs/guide.md')
+        path.unlink()
+        path.touch()
+    elif case == 'no-repo':
+        Path('.git').rename('old')
+        path.touch()
+    elif case == 'missing':
+        monkeypatch.setenv('PATH', '/nonexistent')
+    elif case == 'bare':
+        monkeypatch.chdir('.git')
+        path.touch()
+    elif case == 'broken':
+        Path('.git').rename('old')
+        Path('.git').write_text('gitdir: missing\n')
+    elif case == 'index':
+        Path('.git/index').write_bytes(b'bad')
+    elif case == 'bad-head':
+        Path('.git/refs/heads/fixture').write_text('f' * 40 + '\n')
+    elif case == 'unborn':
+        _fixture_git('symbolic-ref', 'HEAD', 'refs/heads/new')
+    elif case in ('skip-worktree', 'assume-unchanged'):
+        _fixture_git('update-index', '--' + case, 'a.md')
+    elif case in ('conflict', 'link-conflict'):
+        if case == 'link-conflict':
+            path = Path('docs/guide.md')
+        mode, oid, *_ = _fixture_git('ls-files', '-s', '--', str(path)).split()
+        record = b'%s %s 2\t%s\n' % (mode, oid, bytes(path))
+        _fixture_git('rm', '--cached', str(path))
+        _fixture_git('update-index', '--index-info', data=record)
+    else:
+        pytest.fail(case)
+    return SimpleNamespace(path=str(path), trap=trap)
+
+
+@pytest.mark.parametrize('state, expected, destination', [
+    ('clean', 'IN_PLACE', 'a.md'), ('nested', 'IN_PLACE', 'manual.md'),
+    ('ignored', 'COPY', 'ignored.ste.md'), ('untracked', 'COPY', 'untracked.ste.md'),
+    *((case, 'COPY', 'a.ste.md') for case in (
+        'dirty', 'staged', 'staged-mode', 'mode', 'hard', 'normalized', 'trap',
+        'link', 'unborn', 'no-repo')),
+    *((case, 'STOP', None) for case in (
+        'missing', 'broken', 'bare', 'index', 'bad-head', 'occupied', 'conflict',
+        'link-conflict', 'skip-worktree', 'assume-unchanged', 'wrong-type', 'was-link')),
+], indirect=['state'])
+def test_state(state, expected, destination):
+    result = select(state.path)
+    assert (result['decision'], result['destination']) == (expected, destination)
+    assert not state.trap.exists()
+
+
+def test_git_isolation(repo, monkeypatch):
+    run = subprocess.run
+    monkeypatch.setenv('GIT_PROXY_COMMAND', 'unexpected')
+
+    def observe(args, **kwargs):
+        env = kwargs['env']
+        assert 'GIT_PROXY_COMMAND' not in env
+        assert env['GIT_TERMINAL_PROMPT'] == '0'
+        assert env['GIT_ALLOW_PROTOCOL'] == ''
+        assert {'--no-lazy-fetch', '--no-optional-locks', 'core.fsmonitor=false'} <= set(args)
+        assert 'status' not in args and 'diff' not in args
+        return run(args, **kwargs)
+
+    monkeypatch.setattr(subprocess, 'run', observe)
+    assert select('a.md')['decision'] == 'IN_PLACE'
+
+
+@pytest.mark.parametrize('command', ['ls-files', 'ls-tree', 'cat-file'])
+def test_git_unexpected_output(repo, command, monkeypatch):
+    run = subprocess.run
+
+    def corrupt(args, **kwargs):
+        result = run(args, **kwargs)
+        if command in args:
+            result.stdout *= 2
+        return result
+
+    monkeypatch.setattr(subprocess, 'run', corrupt)
+    assert select('a.md')['decision'] == 'STOP'
+
+
+def test_git_missing_commit_on_link(tracked_link):
+    Path('.git/refs/heads/fixture').write_text('f' * 40 + '\n')
+    assert select('docs/guide.md')['decision'] == 'STOP'
