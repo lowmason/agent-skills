@@ -65,7 +65,7 @@ Write prose for people about 80% of the way to ASD-STE100 Simplified Technical E
 
 ### Rewrite a document
 
-Follow [references/document-rewrite.md](references/document-rewrite.md). In short: rewrite a clean, tracked file in place and leave it uncommitted, or write a copy beside it. Never commit. A `SKILL.md`, an agent file or a command file goes to the writing-skills skill instead.
+Follow [references/document-rewrite.md](references/document-rewrite.md). Use the target helper before you read the document and again before you write. Edit only the destination it confirms. Stop if a check fails. Never commit. Hand a skill, agent or command definition to the writing-skills skill instead.
 
 ### Explain
 
