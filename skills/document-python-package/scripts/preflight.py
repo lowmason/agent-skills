@@ -19,9 +19,12 @@ repository.
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -44,10 +47,11 @@ QUARTO_TIMEOUT_S = 60
 GIT_TIMEOUT_S = 60
 NONE = 'none'
 STOP = 'stop: '
+REQUIRED = ('great-docs', 'configure-site', 'revise-docstrings', 'write-user-guide', 'author-skills')
 
 
 class FetchError(Exception):
-    '''The official skills could not be fetched. The message is git's error.'''
+    '''The official skills could not be fetched or verified.'''
 
 
 def locked_version(root: Path) -> str | None:
@@ -112,16 +116,78 @@ def _git(*args: str) -> str:
     return proc.stdout.strip()
 
 
+def _read_file(path: Path) -> bytes:
+    if not stat.S_ISREG(path.lstat().st_mode):
+        raise FetchError('expected a regular file')
+    content = path.read_bytes()
+    if not content.decode('utf-8').strip():
+        raise FetchError('empty cache file')
+    return content
+
+
+def _require_directory(path: Path) -> None:
+    if not stat.S_ISDIR(path.lstat().st_mode):
+        raise FetchError('expected a real directory')
+
+
+def _manifest(root: Path, tag: str, commit: str, remote: str) -> dict:
+    _require_directory(root / 'skills')
+    files = {}
+    for name in REQUIRED:
+        folder = root / 'skills' / name
+        _require_directory(folder)
+        path = folder / 'SKILL.md'
+        files[path.relative_to(root).as_posix()] = hashlib.sha256(_read_file(path)).hexdigest()
+    return {'remote_sha256': hashlib.sha256(remote.encode()).hexdigest(),
+            'tag': tag, 'commit': commit, 'files': files}
+
+
+def _unique_fields(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise FetchError('duplicate metadata field')
+    return fields
+
+
+def validate_cache(dest: Path, version: str, remote: str) -> Path:
+    """Detect local drift. Coordinated file and metadata replacement is undetectable."""
+    try:
+        _require_directory(dest)
+        source = _read_file(dest / 'SOURCE').decode('utf-8')
+        fields = _unique_fields([line.split(': ', 1) for line in source.splitlines()])
+        tag = f'v{version}'
+        if (not in_range(version) or fields.keys() != {'tag', 'commit', 'fetched'}
+                or fields['tag'] != tag
+                or not re.fullmatch(r'[0-9a-f]{40}(?:[0-9a-f]{24})?', fields['commit'])):
+            raise FetchError('invalid release metadata')
+        timestamp = '%Y-%m-%dT%H:%M:%SZ'
+        if datetime.strptime(fields['fetched'], timestamp).strftime(timestamp) != fields['fetched']:
+            raise FetchError('invalid fetch timestamp')
+        manifest = json.loads(_read_file(dest / 'MANIFEST.json'), object_pairs_hook=_unique_fields)
+        if manifest != _manifest(dest, tag, fields['commit'], remote):
+            raise FetchError('cache does not match the expected source and files')
+    except (OSError, ValueError, RecursionError) as exc:
+        raise FetchError('incomplete or unreadable cache') from exc
+    return dest / 'skills'
+
+
 def fetch_skills(version: str, remote: str) -> Path:
-    '''The cached skills/ folder of tag v<version>. A cache folder with a SOURCE
-    file is complete and is reused. Any other is deleted and fetched again, in a
-    temporary folder beside it that is renamed into place.'''
-    parent = cache_root()
-    dest = parent / version
-    if (dest / 'SOURCE').is_file():
-        return dest / 'skills'
-    if dest.exists():
-        shutil.rmtree(dest)
+    """The caller must authorize the source (including overrides) and locked release."""
+    if not in_range(version):
+        raise FetchError('unsupported release')
+    dest = cache_root() / version
+    try:
+        try:
+            dest.lstat()
+        except FileNotFoundError:
+            return _fetch_missing(dest, version, remote)
+        return validate_cache(dest, version, remote)
+    except (OSError, UnicodeError) as exc:
+        raise FetchError('could not read or write the skills cache') from exc
+
+
+def _fetch_missing(dest: Path, version: str, remote: str) -> Path:
+    parent = dest.parent
     parent.mkdir(parents=True, exist_ok=True)
     staging = Path(tempfile.mkdtemp(prefix=f'.{version}-', dir=parent))
     tag = f'v{version}'
@@ -133,13 +199,51 @@ def fetch_skills(version: str, remote: str) -> Path:
         if not (repo / 'skills').is_dir():
             raise FetchError(f'tag {tag} has no skills/ folder')
         commit = _git('-C', str(repo), 'rev-parse', 'HEAD')
+        if commit != _git('-C', str(repo), 'rev-parse', '--verify', f'refs/tags/{tag}^{{commit}}'):
+            raise FetchError('checkout does not match the release tag')
+        # core.symlinks=false makes a Git link look like a regular text file.
+        entries = _git('-C', str(repo), 'ls-tree', '-r', commit, '--', 'skills')
+        if any(entry.startswith('120000 ') for entry in entries.splitlines()):
+            raise FetchError('release contains a symbolic link')
+        manifest = _manifest(repo, tag, commit, remote)
+        for root, dirs, files in os.walk(repo / 'skills'):
+            if any((Path(root) / name).is_symlink() for name in dirs + files):
+                raise FetchError('release contains a symbolic link')
         out.mkdir()
         shutil.copytree(repo / 'skills', out / 'skills')
         fetched = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
         (out / 'SOURCE').write_text(f'tag: {tag}\ncommit: {commit}\nfetched: {fetched}\n')
-        out.rename(dest)
+        (out / 'MANIFEST.json').write_text(json.dumps(manifest))
+        return publish_cache(out, dest, version, remote)
     finally:
         shutil.rmtree(staging, ignore_errors=True)
+
+
+def publish_cache(staged: Path, dest: Path, version: str, remote: str) -> Path:
+    """Serialize first publication. A competing writer may have won during fetch."""
+    validate_cache(staged, version, remote)
+    lock = dest.with_name(f'.{dest.name}.lock')
+    try:
+        lock.mkdir()
+    except FileExistsError as exc:
+        raise FetchError('cache publication already in progress') from exc
+    except OSError as exc:
+        raise FetchError('cannot lock the skills cache') from exc
+
+    try:
+        try:
+            dest.lstat()
+        except FileNotFoundError:
+            staged.rename(dest)
+        else:
+            return validate_cache(dest, version, remote)
+    except OSError as exc:
+        raise FetchError('cannot publish the skills cache') from exc
+    finally:
+        try:
+            lock.rmdir()
+        except OSError as exc:
+            raise FetchError('cannot release the skills cache lock') from exc
     return dest / 'skills'
 
 

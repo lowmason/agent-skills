@@ -1,0 +1,179 @@
+diff --git a/skills/tech-debt/SKILL.md b/skills/tech-debt/SKILL.md
+--- a/skills/tech-debt/SKILL.md
++++ b/skills/tech-debt/SKILL.md
+@@ -34,8 +34,7 @@ The danger is not the cruft itself; it is **losing track of which parts are trus
+ A nowcast that quietly depends on a notebook nobody can rerun, or a QCEW pull that breaks
+ the moment it runs on a colleague's laptop, is a correctness problem wearing a tidiness
+ costume. The job of this skill is a periodic triage that keeps the *load-bearing* parts
+-trustworthy — and, just as importantly, gives you permission to **delete** the parts that
+-were always meant to be throwaway.
++trustworthy and identifies work that may be safe to retire.
+ 
+ The single most important judgment in this whole skill: **DELETE vs HARDEN.** Do not
+ over-engineer a throwaway, and do not leave a load-bearing thing fragile. Most of the
+@@ -48,12 +47,25 @@ than an opportunistic fix, it stops and defers here.
+ 
+ ## Workflow overview
+ 
+-1. **Sweep** — Run `<this-skill-dir>/scripts/scan.sh <repo>` to surface candidate signals (grep recipes
+-   below if you want to run them by hand). Every hit is a *candidate*, not a verdict.
++Report only by default. Treat DELETE, HARDEN and CONVERT as recommendations.
++Before acting, check authority separately for each target and operation, including
++conversion, execution, remediation, moves and deletion. Never assume Git can
++restore ignored, untracked or modified work. Preserve it when scope is unclear.
++Keep matched text, sensitive names and paths out of all output, including errors,
++TODOs and saved reports. Use the scan’s file numbers, categories and counts.
++File numbers apply to this scan alone. For private lookup, an authorized
++maintainer must use the same unchanged checkout, backend and exclusions.
++Combine the paths the backend found with all paths in the Git index, including
++tracked files missing from disk. Sort by path bytes and remove duplicates. Number all
++paths starting at 1, including those with no findings. Never print
++or save a mapping. Discard the numbers if the inventory changed or its order
++is uncertain.
++
++1. **Sweep** — Run `<this-skill-dir>/scripts/scan.sh <repo>` to surface candidate signals. Every hit is a *candidate*, not a verdict.
+ 2. **Classify** — Assign each finding a category (correctness, reproducibility,
+    maintainability, onboarding/docs, security). See **Categories**.
+ 3. **Triage DELETE vs HARDEN** — For each finding, decide whether the code is dead
+-   exploratory work (delete it) or load-bearing-but-fragile (harden it). This is the
++   exploratory work to retire or fragile work to strengthen. This is the
+    crux. See **The DELETE/HARDEN decision**.
+ 4. **Prioritize** — Score each surviving item by impact × effort. See **Prioritization**.
+ 5. **Report** — Produce a prioritized backlog table (location, category, impact, effort,
+@@ -124,17 +136,10 @@ This is the heart of the skill. For every finding, ask one question before anyth
+ 
+ > **Is this code load-bearing — does any current, trusted output depend on it?**
+ 
+-If **no** → **DELETE.** Don't refactor it, don't add types, don't write tests for it,
+-don't even document it. The single most common mistake in research-code cleanup is
+-*hardening a throwaway*: someone adds type hints and a test suite to an `archive/` script
+-that should have been a `git rm`. The whole point of an exploratory branch is that you're
+-allowed to throw it away. Deleting dead code is the highest-leverage, lowest-risk action
+-available — git remembers it if you ever need it back. There is one exception. A scratch `.ipynb`
+-that is not load-bearing but holds an analysis record worth keeping goes to CONVERT. A
+-marimo `.py` notebook of that kind moves into `notebooks/`. See the scratch-notebook rule
+-below.
+-
+-If **yes** → **HARDEN**, proportionally to how load-bearing it is:
++If **no**, consider retirement after checking ownership and recoverability.
++Preserve notebooks that hold an analysis record. See the scratch-notebook rule below.
++
++If **yes**, recommend **HARDEN**. Consider these options for separately authorized work:
+ - Pull the logic out of a notebook into an importable, runnable module.
+ - Replace hardcoded paths with config/CLI args/`pathlib` relative to the repo.
+ - Add a derived, descriptive seed (see `bayesian-workflow`).
+@@ -148,34 +153,20 @@ If **yes** → **HARDEN**, proportionally to how load-bearing it is:
+ 
+ A few rules of thumb for the ambiguous middle:
+ 
+-- **Duplicated v1/v2/v3 (the `claims_model` family):** decide which is canonical *first*, then
+-  DELETE the others or move them out of the way with a one-line note saying which won and
+-  why. Leaving three live copies is itself the correctness risk.
+-- **Scratch notebook beside prod code:** if the model imports from it or you can't
+-  reproduce the output without it, it's load-bearing → HARDEN (extract to a module). If
+-  it's just where you doodled charts and it holds nothing to re-read, → DELETE. Between
+-  the two sits an `.ipynb` that is not load-bearing. It is worth keeping as an analysis
+-  record, such as a finding the team will re-read. That one → CONVERT into a marimo
+-  notebook in `notebooks/`. In steps 2 to 4, write `marimo` as `uv run marimo` where the
+-  repo declares marimo as a dependency. Otherwise write `uvx marimo` in steps 2 and 3,
+-  and `uv run --with marimo marimo` in step 4. Run every step from the repo root, and
+-  write the notebook's path from the root in place of `<name>.ipynb`.
+-  1. Choose `notebooks/<name>.py` as the target. If that file exists, pick another name,
+-     because `marimo convert` overwrites it without asking.
+-  2. `marimo convert <name>.ipynb -o notebooks/<name>.py`
+-  3. `marimo check notebooks/<name>.py`. Fix each cell it reports. A cell of notes that
+-     is not Python becomes a markdown cell, or goes.
+-  4. `marimo export html notebooks/<name>.py -o /tmp/<name>.html`. This runs the
+-     notebook. Compare its outputs with the outputs saved in the `.ipynb`, because
+-     `marimo convert` drops saved outputs and `marimo check` runs no cell.
+-  5. Delete the `.ipynb` only when the outputs match. Otherwise keep it, and log the gap
+-     as a backlog row.
+-
+-  A marimo `.py` notebook outside `notebooks/` needs no convert. Move it into
+-  `notebooks/` when it is worth keeping (`git mv` when git tracks it, else `mv`).
+-  Otherwise DELETE it. Before the move, if `notebooks/<name>.py` exists, pick another
+-  name, as in step 1. After the move, run the notebook once and fix any path or import
+-  that breaks.
++- **Duplicated v1/v2/v3 scripts:** identify the canonical version with the owner.
++  Recommend what to retain and explain why. Leave the copies in place.
++- **Scratch notebook beside production code:** recommend HARDEN for dependencies,
++  CONVERT for a valuable analysis record, or retirement only for confirmed
++  throwaway work. Preserve the original in all three cases during triage.
++  For separately authorized follow-up, check each permission before proceeding.
++  1. Conversion needs an unused target under `notebooks/`. An authorized
++     `marimo convert` can overwrite an existing target and drops saved output.
++     An existing marimo notebook only needs a move if approved.
++  2. `marimo check` checks structure. Editing cells requires remediation authority.
++  3. `marimo export html` runs code. Obtain execution authority first, use a
++     fresh output location and compare with saved results. Report any mismatch.
++  4. Keep the original unless outputs match and deletion has separate explicit
++     approval. Missing evidence or uncertain recovery means keep the original.
+ - **`Optional`/`Any`:** these are not automatically debt. `Optional[SecretStr]` for an
+   API key that legitimately may be absent is correct. Flag a region only when the looseness
+   hides a real shape you depend on.
+@@ -183,12 +174,9 @@ A few rules of thumb for the ambiguous middle:
+   finding. The action is "trace dependents to confirm," and the fact that you couldn't tell
+   is itself a maintainability cost worth logging.
+ 
+-Resist the urge to fix everything in one pass. A good triage often produces more `git rm`
+-than refactor.
+-
+ ## Prioritization
+ 
+-Score each *surviving* (HARDEN or CONVERT) item — deletes are usually just-do-it — on two axes:
++Score each *surviving* (HARDEN or CONVERT) item — deletions need separate authority — on two axes:
+ 
+ - **Impact (H/M/L):** what breaks, and how visibly, if you ignore it? Correctness and
+   security findings start at High. A typo in a docstring is Low.
+@@ -198,42 +186,29 @@ Score each *surviving* (HARDEN or CONVERT) item — deletes are usually just-do-
+ Then order by leverage, not by score alone:
+ 
+ 1. **Security findings** — always first, regardless of effort.
+-2. **High-impact / Small-effort** — the wins. Delete the dead `archive/`, kill the
+-   duplicate repo, swap a hardcoded path for a config var.
++2. **High-impact / Small-effort** — propose the smallest useful change first.
+ 3. **High-impact / Large-effort** — schedule deliberately; these are projects, not chores
+    (e.g. extracting `scratchpad.ipynb` logic into a tested pipeline).
+ 4. **Low-impact / anything** — batch or defer; don't let these crowd out the wins.
+ 
+-Bias toward shipping the cheap high-impact items. Periodic triage beats a heroic
+-once-a-year refactor that never finishes.
+-
+ ## The backlog
+ 
+ The deliverable is a single prioritized table. Keep it scannable; one row per finding.
+ 
+ | Location | Category | Impact | Effort | Action |
+ |---|---|---|---|---|
+-| `.env` (tracked) | Security | High | S | Rotate key, `git rm --cached`, add to `.gitignore` — **do first** |
+-| `src/pkg/archive/` (3 files) | Maintainability | Low | S | DELETE — dead exploratory branch; git retains history |
+-| `claims_model` / `claims-model` / `claims_model_bsts` | Correctness | High | M | Confirm canonical repo; archive or delete the other two |
+-| `scratchpad.ipynb` beside `src/` | Reproducibility | High | M | Extract load-bearing transforms into a runnable module; then DELETE notebook |
+-| `Untitled3.ipynb` beside `src/` (no dependents, a finding worth keeping) | Reproducibility | Low | S | CONVERT: `marimo convert` into a free name in `notebooks/` (never over an existing file), `marimo check`, run it and compare its outputs, then delete the `.ipynb` if they match |
+-| `import_csv.py:160` hardcoded `/Users/...` | Reproducibility | High | S | Replace with config/CLI path relative to repo root |
+-| `model.py` (no test) | Correctness | Med | M | HARDEN: add one end-to-end + output-schema characterization test |
+-| `pyproject.toml` `Add your description here` | Onboarding | Low | S | Write a one-line description |
+-| empty `README.md` | Onboarding | Med | S | Add purpose, install, run, data-source notes (lean on CLAUDE.md culture) |
+-| `forecast()` seed `PRNGKey(42)` | Reproducibility | Med | S | Derive a descriptive seed (see `bayesian-workflow`) |
+-
+-Close the report with a one-paragraph synthesis: the two or three things to do *this week*
+-(usually: rotate the key, delete the dead code, pick the canonical repo) and the one
+-larger project worth scheduling. A backlog the reader can't act on is just a longer
+-version of the grep output.
++| File 3 (1 finding) | Security | High | S | Request authorized review of potential exposure |
++| File 5 (3 findings) | Maintainability | Low | S | Verify recovery and propose retirement |
++| File 7 (1 finding) | Reproducibility | High | M | Check dependencies and preserve the notebook |
++| File 9, line 160 (1 finding) | Reproducibility | High | S | Propose a configurable relative path |
++
++Close with two or three recommended priorities and one larger project worth
++scheduling. End the scan there. A recommendation grants no authority to act.
+ 
+ ## Common mistakes
+ 
+ - **Hardening throwaways.** Adding tests, types, and docs to code in `archive/` that
+-  should be deleted. If it's dead, `git rm` it — the WORST outcome of this skill is a
+-  beautifully maintained dead branch.
++  should be deleted. Propose retirement and wait for authorization.
+ - **Deleting load-bearing "scratch."** The mirror error: a notebook *named* like a
+   doodle that actually computes a transform the pipeline depends on. Always check
+   dependents before deleting.
