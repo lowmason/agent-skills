@@ -363,3 +363,11 @@ def test_sparse_scores_follow_rep_order(tmp_path):
     row = next(r for r in _rows(report.report([data], s)) if r[1:3] == ['control', OPUS])
     assert row[3] == '1/3 PFF'
     assert row[9:] == ['6', '3', '3', '1', '2', '0', '3', '0', 'no']
+
+
+def test_inventory_order_and_excess(tmp_path):
+    s = _suite_with_bar(tmp_path, False)
+    data = _result({('treatment', SONNET): 'PPPPFF'})
+    rows = _rows(report.report([data], s))
+    assert [(r[1], r[2]) for r in rows] == [(arm.name, model) for model in s.models for arm in s.arms]
+    assert rows[-1][9:] == ['5', '6', '6', '4', '2', '0', '0', '1', 'no']
