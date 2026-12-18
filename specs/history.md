@@ -1404,3 +1404,11 @@ checkouts and kept the branches at `017445d`, `afcf51a`, `4d25986`, `d9eea21` an
 [Plan 132](plans/completed/132-codex-integration.md#decisions) remains complete.
 [Amendment K](baseline/red-baseline-codex-integration/task7-readiness.md#amendment-k)
 and the conditional watch remain in force. No evaluation or workflow change was authorized.
+
+## 135-evaluation-reporting-integrity — 2026-12-18
+Plan: specs/plans/completed/135-evaluation-reporting-integrity.md · Spec: specs/software-development-workflow.md (live) · Roadmap: specs/software-development-workflow-roadmap.md, Stage 1
+
+Differences from the design:
+- Deviation (Task 2): The implementer prepared Task 2 in scratch. The controller replayed the failing tests and applied the unchanged draft in the worktree before committing and repeating the checks. Source: plan, Task 2.
+- Deviation (Task 3): Review added a separate void-only coverage test after the initial Task 3 commit. Source: plan, Task 3.
+- Deviation (Task 4): Review added explicit type checks and regression tests for malformed stamps and repetition identities, and rejection of duplicate planned groups. Absent identity fields retain the approved disclosure. Source: plan, Task 4.

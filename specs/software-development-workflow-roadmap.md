@@ -4,7 +4,7 @@
 
 ## Gap analysis
 
-**Source** · [specs/software-development-workflow.md](software-development-workflow.md) · **Provisional** · 17 December 2026 · Partition awaiting owner approval.
+**Source** · [specs/software-development-workflow.md](software-development-workflow.md) · Partition approved 18 December 2026 (RD1–RD5). Each stage retains its own review and authorization.
 
 Local `768b465` with fetched `6e1b551` checked for divergent work. Evidence paths are repository-relative. R1 and R2 are retained baselines. The other 28 requirements each have one stage. Apply source §§1–2 and §§8–9 throughout. The 132 boundary is defined in §2. Its plan and the approved upstream monitor have their own review paths and no duplicate stages here.
 
@@ -41,11 +41,15 @@ Local `768b465` with fetched `6e1b551` checked for divergent work. Evidence path
 | R29 | implemented-differently | `skills/bayesian-workflow/references/state-space.md:236` | Seasonal structure gets a mention. Require usable seasonal and calendar examples with comparable likelihoods. |
 | R30 | missing | none found | Checked `skills/`, `README.md` and `NOTICE` for `recommend-llm-application` and its measurement contract. |
 
-## Open questions
+## Reconciliation · 18 December 2026
 
-- **Storage and authority.** The §9 proposal keeps canonical artifacts authoritative. Confirm that Stage 4 will settle the storage choice at design review. Until that decision the private rule remains in force.
-- **Scope of the two TODOs.** The single-Describe change is local. The upstream monitor is a separate approved design. Confirm the intended pair or identify a different outstanding action privately.
-- **Statistical scope.** The default places the three statistical projects in Stages 21–24. Splitting numerical diagnostics from generalization lets the latter establish the profile contract first.
+The gap table records the original assessment. The owner settled the following decisions against local main at `bfa962f`. The cached remote-tracking tip was an ancestor. No fetch was performed. The earlier local branch has separate history. Its single-Describe direction survives in `e227264`.
+
+- **RD1.** Keep the 25 stages in order. R1 and R2 remain baselines. No stage has a completion stamp. Stage 1 is first and uses the shared reporter outside the frozen campaigns. Stages 20 and 23 have independent inputs. Preserve all other dependencies.
+- **RD2.** Keep the private handoff policy and canonical authority in source §1. Stage 4 decides storage at design review. The §9 storage proposal has no effect before that decision.
+- **RD3.** Stage 10 owns the single-Describe change. The separate approved Plan 133 now covers nine upstream entries across seven repository URLs. Its implementation remains outstanding. This updates the planning status in the historical §2 comparison.
+- **RD4.** Keep the statistical and measurement work in Stages 21–24, including the Stage 21 profile contract before Stage 22 diagnostics.
+- **RD5.** Plan 132 is retired after local integration. Amendment K remains in force under M. Preserve its allocation and verify the evidence for each affected surface, especially Stages 13 and 21. Require explicit rebaselining where evidence is unavailable. Plan 134 closed separately on `codex/134-document-rewrite-safety` at `d12096f`. Its implementation stays isolated, its 36 positions unused and its deployment withheld. Neither closure qualifies model behavior or completes a stage.
 
 ## Stages
 
@@ -53,7 +57,7 @@ This order follows the source’s safety-first priorities with one exception. St
 
 Use the first unticked stage with satisfied inputs. A later independent stage can be ready while another input is unavailable. Reconcile changed dependencies and material changes with the owner before handoff. A finding authorizes no rollout. Do not treat private notes, open deferrals or tentative choices as approval.
 
-- [ ] Stage 1: Report evaluation results faithfully
+- [x] Stage 1: Report evaluation results faithfully
       Objective: Repair the measurement used by later behavior trials.
       Spec: §3 (R6)
       Gap closed: R6
@@ -61,6 +65,9 @@ Use the first unticked stage with satisfied inputs. A later independent stage ca
       Produces: Tested counts and verdicts.
       Exit: 4/5 shows a failure and incomplete 1/5 adds no perfect case.
       ROUTING: writing-plans
+
+> Stage 1: COMPLETE (2026-12-18) — implemented by plan 135 (specs/plans/completed/135-evaluation-reporting-integrity.md). Its Handoff section names what Stages 2–4, 6, 10, 12, 15–19, 21 and 24–25 consume.
+> Next: resume the roadmap.
 
 - [ ] Stage 2: Prevent leaks and false success
       Objective: Correct the three diagnostic helpers with synthetic fixtures.
@@ -294,6 +301,6 @@ On completion place this stamp under the stage. Use the retired plan path. Drop 
 
 Read each authoritative stamp and its plan's `## Handoff to later stages`. Reconcile against the integrated target. When amending an entry, cite `plan <id>, Handoff` and date the resolution. Bring unrecorded differences, material scope changes and unmet dependencies to the owner together. Preserve settled decisions and provisional status until their gates are met.
 
-Settle the partition and all open questions together. Record the decision, remove the provisional label and resolved block together, and commit before handing off the first stage.
+Record the approved reconciliation in Git before the first execution handoff, once the owner authorizes commits.
 
 Before retiring either file, run the rubric again across R1–R30 on the accumulated system. Give the implementing plan or baseline, test or path and line, deviations, finding and related deferred disposition for every verdict. A stamp alone is insufficient. Resolve each unmet row with a new stage or a conscious written deferral. Preserve shared sources until then. Do not start another Describe round.

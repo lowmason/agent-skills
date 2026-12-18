@@ -357,6 +357,8 @@ def cmd_tally(s: suite.Suite, args) -> int:
 
 def cmd_report(s: suite.Suite, args) -> int:
     run_dirs = [Path(run).resolve() for run in args.run]
+    if len(set(run_dirs)) != len(run_dirs):
+        raise CliError('duplicate run directory')
     results = [report.load_results(root / RESULTS_FILE) for root in run_dirs]
     _round_of(run_dirs)
     print(report.report(results, s), end='')
