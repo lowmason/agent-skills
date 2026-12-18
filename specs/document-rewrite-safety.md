@@ -31,7 +31,7 @@ For Git, distinguish a genuinely absent repository from broken metadata, access 
 
 ## R3. Recheck the same decision
 
-From the skill's scripts directory the interface is `python3 rewrite_target.py [--expect FINGERPRINT] -- PATH`. Invoke the installed script by its full path from the authorized directory. Emit one JSON object with decision, source, destination, reason and fingerprint. Return exit 0 for IN_PLACE or COPY with a relative destination and a lowercase 64-hex SHA-256 fingerprint. STOP returns exit 2, null destination and null fingerprint. Use stable short reasons without content or exception dumps. Missing, inconsistent or malformed output and any execution failure mean stop.
+Amendment E requires uv, Python 3.11+, Git and POSIX filesystem support. The helper has no third-party dependencies. From the skill's scripts directory the interface is `uv run rewrite_target.py [--expect FINGERPRINT] -- PATH`. Invoke the installed script by its full path from the authorized directory. Emit one JSON object with decision, source, destination, reason and fingerprint. Return exit 0 for IN_PLACE or COPY with a relative destination and a lowercase 64-hex SHA-256 fingerprint. STOP returns exit 2, null destination and null fingerprint. Use stable short reasons without content or exception dumps. Missing, inconsistent or malformed output and any execution failure mean stop.
 
 Bind the fingerprint to the root and parent identities, requested path, file and target identities, link text, mode, link count, timestamps, content digest, relevant Git facts, decision, destination and, for COPY, its absence. Use an unambiguous encoding. Reject changes observed during inspection. The digest is a change detector, never authorization. Preserve no state on disk.
 

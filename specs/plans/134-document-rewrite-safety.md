@@ -55,6 +55,8 @@ Approved for isolated offline execution with local commits · 2026-12-17 · Base
 
 ## Decisions
 
+- **D10** (owner, execution, 2026-12-17): Approved E. Invoke the helper with uv run, declare Python 3.11+ and an empty dependency list, and state uv, Git and POSIX requirements. Leave the vendored linter unchanged. The orphan-file check required applying the first approved patch in Task 1. The portability check requires the second in Task 3. Applied in: Tasks 1, 3 and 4.
+
 - **D9** (owner, plan review, 2026-12-17): Approved the spec, plan, defaults A–D in order above, exact copy patch and isolated offline execution with local commits including disposable fixtures. Applied in: Global Constraints and Tasks 1–5.
 
 - **D1** (owner, design review, 2026-12-17): Option B, a deterministic read-only selector. Applied in: Tasks 1–3.
@@ -73,6 +75,9 @@ Run each command from the repository root unless grouped. Each test example defi
 ### Task 1: Classify paths and refuse unsafe destinations
 
 **Files:**
+- Create: `specs/plans/134-copy.patch`
+- Modify: `skills/write-with-asd-ste100/SKILL.md`
+- Modify: `skills/write-with-asd-ste100/references/document-rewrite.md`
 - Create: `skills/write-with-asd-ste100/scripts/rewrite_target.py`
 - Test: `skills/write-with-asd-ste100/scripts/test_rewrite_target.py`
 
@@ -140,6 +145,9 @@ def test_literal(dirty_literal):
 ### Task 3: Verify the decision and detect changed originals
 
 **Files:**
+- Create: `specs/plans/134-copy-runner.patch`
+- Modify: `skills/write-with-asd-ste100/SKILL.md`
+- Modify: `skills/write-with-asd-ste100/references/document-rewrite.md`
 - Modify: `skills/write-with-asd-ste100/scripts/rewrite_target.py`
 - Test: `skills/write-with-asd-ste100/scripts/test_rewrite_target.py`
 
@@ -183,8 +191,8 @@ def test_read_only(observed):
 - Consumes: Task 3 CLI.
 - Produces: One isolated skill candidate with the reviewed instructions and helper.
 
-- [ ] **Step 1: Verify the approved patch.** Run `git apply --check specs/plans/134-copy.patch`. Expect silence and exit 0. On failure stop for a new patch and owner review. Confirm the checkout serves no live skill link.
-- [ ] **Step 2: Apply only in the isolated checkout.** Run `git apply specs/plans/134-copy.patch`. Expect silence and exit 0. Check both changed files against the approved patch with `git apply --reverse --check specs/plans/134-copy.patch`. No live control or treatment is authorized.
+- [ ] **Step 1: Replay the approved patches.** In a disposable export of the two skill files at bfa962f, check and apply 134-copy.patch then 134-copy-runner.patch with git apply --check and git apply. Stop on mismatch. Confirm the checkout serves no live skill link.
+- [ ] **Step 2: Compare both files.** Require cmp equality with the isolated candidate. Record the integration checks in this plan. No live control or treatment is authorized.
 - [ ] **Step 3: Check packaging.** From the root run the following in a subshell. Expect success for each fresh temporary home. No client starts.
 
 ```bash

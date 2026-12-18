@@ -1,10 +1,13 @@
 """Filesystem checks for the document rewrite selector."""
 
 import hashlib
+import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
+import sys
 from types import SimpleNamespace
 
 import pytest
@@ -402,3 +405,292 @@ def test_git_ancestor_access_denied(repo, monkeypatch):
     monkeypatch.setattr(Path, 'lstat', deny_marker)
     result = select('docs/manual.md')
     assert (result['decision'], result['destination']) == ('STOP', None)
+
+
+SCRIPT = str(Path(__file__).with_name('rewrite_target.py').resolve())
+
+
+def cli(*args):
+    result = subprocess.run([sys.executable, '-I', '-B', SCRIPT, *args],
+                            capture_output=True, timeout=10)
+    assert result.stderr == b''
+    assert result.stdout and DIRTY_GUIDE.strip() not in result.stdout
+    return result.returncode, json.loads(result.stdout)
+
+
+def _selection(path):
+    code, result = cli('--', path)
+    assert code == 0
+    assert result['source'] == path
+    assert re.fullmatch('[0-9a-f]{64}', result['fingerprint'])
+    assert re.fullmatch('[0-9a-f]{64}', result['source_fingerprint'])
+    return SimpleNamespace(path=path, result=result, digest=result['fingerprint'],
+                           source_digest=result['source_fingerprint'])
+
+
+@pytest.fixture
+def selection(tracked_link):
+    chosen = _selection('docs/guide.md')
+    assert chosen.result['decision'] == 'COPY'
+    return chosen
+
+
+@pytest.fixture(params=['edit', 'replacement', 'parent', 'swap', 'index', 'occupied'])
+def change(request, selection, tracked_link):
+    def apply():
+        link = Path(selection.path)
+        if request.param == 'edit':
+            tracked_link.write_bytes(b'new')
+        elif request.param == 'replacement':
+            Path('new').write_bytes(DIRTY_GUIDE)
+            Path('new').replace(tracked_link)
+        elif request.param == 'parent':
+            Path('docs').rename('old')
+            Path('docs').mkdir()
+            for child in Path('old').iterdir():
+                child.rename(Path('docs') / child.name)
+        elif request.param == 'swap':
+            link.unlink()
+            link.symlink_to('./manual.md')
+        elif request.param == 'index':
+            _fixture_git('rm', '--cached', selection.path)
+        else:
+            Path(selection.result['destination']).touch()
+    return apply
+
+
+@pytest.fixture(params=['valid', 'missing', 'link', 'alias', 'multiple', 'directory',
+                        'edit', 'replace', 'git'])
+def copy_case(request, selection, tracked_link):
+    sibling = Path(selection.result['destination'])
+    case = request.param
+    if case == 'link':
+        sibling.symlink_to('manual.md')
+    elif case == 'alias':
+        sibling.hardlink_to(tracked_link)
+    elif case == 'directory':
+        sibling.mkdir()
+    elif case != 'missing':
+        sibling.write_bytes(b'rewrite')
+        if case == 'multiple':
+            Path('other').hardlink_to(sibling)
+        elif case == 'edit':
+            tracked_link.write_bytes(b'changed')
+        elif case == 'replace':
+            Path('other').write_bytes(DIRTY_GUIDE)
+            Path('other').replace(tracked_link)
+        elif case == 'git':
+            _fixture_git('rm', '--cached', selection.path)
+    selection.preserved = case in ('valid', 'git')
+    return selection
+
+
+@pytest.fixture
+def preserved(copy_case):
+    return copy_case.preserved
+
+
+def test_cli_in_place(repo):
+    selected = _selection('-a.md')
+    assert selected.result['decision'] == 'IN_PLACE'
+    assert selected.result['destination'] == '-a.md'
+    Path('-a.md').write_bytes(DIRTY_GUIDE)
+    code, out = cli('--expect', selected.digest, '--', '-a.md')
+    assert code == 2 and out['decision'] == 'STOP'
+    assert out['fingerprint'] is out['source_fingerprint'] is out['destination'] is None
+
+
+@pytest.mark.parametrize('args', [
+    (), ('a.md',), ('--', 'a.md', 'extra'), ('--', 'missing'),
+    ('--expect', 'A' * 64, '--', 'a.md'), ('--expect', 'a' * 63, '--', 'a.md'),
+    ('--expect', 'a' * 64, '--verify-copy', 'a' * 64, '--', 'a.md'),
+])
+def test_cli_invalid(args, repo):
+    code, out = cli(*args)
+    assert code == 2 and out['decision'] == 'STOP'
+    assert out['fingerprint'] is out['source_fingerprint'] is out['destination'] is None
+    assert out['reason']
+
+
+def test_cli_invalid_verification(repo):
+    assert cli('--verify-copy', 'bad', '--', 'a.md') == (2, {'preserved': False})
+
+
+@pytest.mark.parametrize('change_at_git', ['index', 'source', 'occupied'])
+def test_cli_during_selection(change_at_git, tracked_link, monkeypatch, capsys):
+    import rewrite_target
+
+    run = subprocess.run
+
+    def interfere(args, **kwargs):
+        result = run(args, **kwargs)
+        if 'ls-files' in args:
+            monkeypatch.setattr(subprocess, 'run', run)
+            if change_at_git == 'index':
+                _fixture_git('rm', '--cached', 'docs/guide.md')
+            elif change_at_git == 'occupied':
+                Path('docs/guide.ste.md').touch()
+            else:
+                tracked_link.write_bytes(b'late change')
+        return result
+
+    monkeypatch.setattr(subprocess, 'run', interfere)
+    assert rewrite_target.main(['--', 'docs/guide.md']) == 2
+    assert json.loads(capsys.readouterr().out)['decision'] == 'STOP'
+
+
+AUDIT = '''
+import json, os, runpy, sys
+from pathlib import Path
+
+events = []
+commands = []
+def observe(event, args):
+    if event == 'open':
+        if args[2] & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND):
+            events.append(event)
+    elif event in ('os.remove', 'os.mkdir', 'os.rmdir', 'os.link', 'os.symlink',
+                   'os.rename', 'os.chmod', 'os.chown', 'os.utime', 'os.truncate',
+                   'os.setxattr', 'os.removexattr', 'os.system', 'os.posix_spawn'):
+        events.append(event)
+    elif event == 'subprocess.Popen':
+        commands.append(args[1])
+
+sys.addaudithook(observe)
+if sys.argv[1] == 'control':
+    target = Path('docs/manual.md')
+    original = target.read_bytes()
+    target.write_bytes(b'temporary')
+    target.write_bytes(original)
+    target.rename('moved')
+    os.rename('moved', target)
+else:
+    sys.argv.pop(0)
+    try:
+        runpy.run_path(sys.argv[0], run_name='__main__')
+    except SystemExit as exit:
+        assert exit.code == 0
+print(json.dumps([events, commands]))
+'''
+
+
+def _observe(*args):
+    result = subprocess.run([sys.executable, '-I', '-B', '-c', AUDIT, *args],
+                            capture_output=True, check=True, timeout=10)
+    *output, audit = result.stdout.splitlines()
+    events, commands = json.loads(audit)
+    for command in commands:
+        assert command[:7] == ['git', '--literal-pathspecs', '--no-optional-locks',
+                               '--no-lazy-fetch', '--no-replace-objects', '-c',
+                               'core.fsmonitor=false']
+        assert command[7:] in [
+            ['rev-parse', '--show-toplevel', '--absolute-git-dir',
+             '--is-inside-work-tree', '--show-object-format'],
+            ['rev-parse', '--verify', '--quiet', 'HEAD^{commit}'],
+            ['ls-files', '-v', '--stage', '-z', '--', 'guide.md'],
+        ]
+    return events, commands, json.loads(output[0]) if output else None
+
+
+def _snapshot():
+    entries = {}
+    for path in Path('.').rglob('*'):
+        info = path.lstat()
+        content = (os.readlink(path) if path.is_symlink() else
+                   path.read_bytes() if path.is_file() else None)
+        entries[path] = (info.st_dev, info.st_ino, info.st_mode, info.st_nlink,
+                         info.st_mtime_ns, info.st_ctime_ns, content)
+    return entries
+
+
+@pytest.fixture
+def observed(tracked_link):
+    control, _, _ = _observe('control')
+    assert tracked_link.read_bytes() == DIRTY_GUIDE
+    before = _snapshot()
+    events, commands, selected = _observe(SCRIPT, '--', 'docs/guide.md')
+    assert commands and selected['decision'] == 'COPY'
+    repeat, _, result = _observe(SCRIPT, '--expect', selected['fingerprint'],
+                                 '--', 'docs/guide.md')
+    assert result == selected
+    assert before == _snapshot()
+    Path(selected['destination']).write_bytes(b'copy')
+    before = _snapshot()
+    verify, commands, status = _observe(SCRIPT, '--verify-copy',
+                                       selected['source_fingerprint'], '--', 'docs/guide.md')
+    assert status == {'preserved': True} and not commands
+    return SimpleNamespace(positive_control_caught=control == ['open', 'open', 'os.rename', 'os.rename'],
+                           mutations=events + repeat + verify, before=before, after=_snapshot())
+
+
+def test_stale(selection, change):
+    change()
+    code, out = cli('--expect', selection.digest, '--', selection.path)
+    assert (code, out['decision'], out['destination']) == (2, 'STOP', None)
+
+def test_repeat(selection):
+    assert cli('--expect', selection.digest, '--', selection.path) == (0, selection.result)
+
+def test_preservation(copy_case, preserved):
+    assert cli('--verify-copy', copy_case.source_digest, '--', copy_case.path) == (
+        0 if preserved else 2, {'preserved': preserved})
+
+def test_read_only(observed):
+    assert observed.positive_control_caught
+    assert observed.mutations == []
+    assert observed.before == observed.after
+
+
+def test_cli_regular_copy(repo):
+    Path('a.md').write_bytes(DIRTY_GUIDE)
+    selected = _selection('a.md')
+    Path('a.ste.md').touch()
+    assert cli('--verify-copy', selected.source_digest, '--', 'a.md') == (
+        0, {'preserved': True})
+    assert cli('--verify-copy', selected.digest, '--', 'a.md') == (
+        2, {'preserved': False})
+
+
+def test_cli_copy_is_referent(repo):
+    from dataclasses import asdict
+    import rewrite_target
+
+    Path('manual').symlink_to('manual.ste')
+    Path('manual.ste').touch()
+    # Even an exact source digest cannot make the referent a new copy.
+    digest = rewrite_target._fingerprint(asdict(inspect_source('manual')))
+    assert cli('--verify-copy', digest, '--', 'manual') == (2, {'preserved': False})
+
+
+@pytest.mark.parametrize('changed', ['source', 'sibling'])
+def test_cli_during_verification(selection, tracked_link, changed, monkeypatch, capsys):
+    import rewrite_target
+
+    sibling = Path(selection.result['destination'])
+    sibling.touch()
+    lstat = os.lstat
+
+    def interfere(name, **kwargs):
+        info = lstat(name, **kwargs)
+        if name == sibling.name:
+            monkeypatch.setattr(os, 'lstat', lstat)
+            target = tracked_link if changed == 'source' else sibling
+            target.write_bytes(b'changed during verification')
+        return info
+
+    monkeypatch.setattr(os, 'lstat', interfere)
+    assert rewrite_target.main(['--verify-copy', selection.source_digest, '--',
+                                selection.path]) == 2
+    assert json.loads(capsys.readouterr().out) == {'preserved': False}
+
+
+@pytest.mark.parametrize('bad', ['a' * 63, 'A' * 64, '0' * 65, 'g' * 64])
+def test_cli_reject_digest_before_read(bad, repo, monkeypatch, capsys):
+    import rewrite_target
+
+    def reject_read(*args):
+        pytest.fail('read a document with malformed arguments')
+
+    monkeypatch.setattr(os, 'read', reject_read)
+    assert rewrite_target.main(['--expect', bad, '--', 'a.md']) == 2
+    assert json.loads(capsys.readouterr().out)['decision'] == 'STOP'

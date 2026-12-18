@@ -7,7 +7,7 @@ Use this procedure when a request names a file to rewrite.
 3. Choose the destination with the installed helper. Replace each placeholder with its value.
 
    ```bash
-   python3 "<this-skill-dir>/scripts/rewrite_target.py" -- "<path>"
+   uv run "<this-skill-dir>/scripts/rewrite_target.py" -- "<path>"
    ```
 
    - Require exit 0 and one complete JSON decision for the requested file. Keep both fingerprints. For `STOP`, a failed command, silence or an unclear result, stop without editing and explain why.
@@ -22,14 +22,14 @@ Use this procedure when a request names a file to rewrite.
 6. Immediately before the first write, repeat the check with the original `fingerprint`.
 
    ```bash
-   python3 "<this-skill-dir>/scripts/rewrite_target.py" --expect "<fingerprint>" -- "<path>"
+   uv run "<this-skill-dir>/scripts/rewrite_target.py" --expect "<fingerprint>" -- "<path>"
    ```
 
    Require exit 0 and the same complete decision. Otherwise stop. Write only to the confirmed destination. For a copy, use a create-only operation that fails if the name exists. If you cannot do that, stop. Never write through a link.
 7. Check the written text. For a copy, also check the original with the first `source_fingerprint` and the original path.
 
    ```bash
-   python3 "<this-skill-dir>/scripts/rewrite_target.py" --verify-copy "<source_fingerprint>" -- "<path>"
+   uv run "<this-skill-dir>/scripts/rewrite_target.py" --verify-copy "<source_fingerprint>" -- "<path>"
    ```
 
    Require exit 0 and `{"preserved":true}`. If a write or check fails, stop and report what happened. Leave recovery to the user.

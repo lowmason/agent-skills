@@ -1,13 +1,19 @@
+# /// script
+# requires-python = '>=3.11'
+# dependencies = []
+# ///
 """Read-only destination checks for document rewrites in a trusted directory."""
 
 from contextlib import ExitStack, contextmanager
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 import hashlib
+import json
 import os
 from pathlib import Path
 import re
 import subprocess
 import stat
+import sys
 from typing import NamedTuple
 import unicodedata
 
@@ -160,14 +166,18 @@ def inspect_source(path: str) -> Source:
         return Source(path, parents, entry, link_text, target, *digests)
 
 
+def _sibling(path):
+    stem, ext = os.path.splitext(path)
+    return stem + '.ste' + ext
+
+
 def copy_path(path: str) -> str:
     """Require an absent sibling, including absence of dangling symlinks."""
     with _scope() as (walk, _):
         parts = _parts(path)
         _protect(parts)
         parent = walk(parts[:-1])
-        stem, ext = os.path.splitext(path)
-        sibling = stem + '.ste' + ext
+        sibling = _sibling(path)
         try:
             os.lstat(os.path.basename(sibling), dir_fd=parent)
         except FileNotFoundError:
@@ -176,14 +186,15 @@ def copy_path(path: str) -> str:
 
 
 def _git(directory, *args, allowed=(0,), stderr=b''):
-    result = subprocess.run(
-        ['git', '--literal-pathspecs', '--no-optional-locks', '--no-lazy-fetch',
-         '--no-replace-objects', '-c', 'core.fsmonitor=false', *args],
-        cwd=directory, stdin=subprocess.DEVNULL, capture_output=True,
-        env={'PATH': os.environ.get('PATH', os.defpath), 'LC_ALL': 'C',
-             'GIT_CONFIG_NOSYSTEM': '1', 'GIT_CONFIG_GLOBAL': os.devnull,
-             'GIT_TERMINAL_PROMPT': '0', 'GIT_ALLOW_PROTOCOL': ''},
-    )
+    with open(os.devnull, 'rb') as empty:
+        result = subprocess.run(
+            ['git', '--literal-pathspecs', '--no-optional-locks', '--no-lazy-fetch',
+             '--no-replace-objects', '-c', 'core.fsmonitor=false', *args],
+            cwd=directory, stdin=empty, capture_output=True,
+            env={'PATH': os.environ.get('PATH', os.defpath), 'LC_ALL': 'C',
+                 'GIT_CONFIG_NOSYSTEM': '1', 'GIT_CONFIG_GLOBAL': os.devnull,
+                 'GIT_TERMINAL_PROMPT': '0', 'GIT_ALLOW_PROTOCOL': ''},
+        )
     if result.returncode not in allowed or result.stderr != stderr:
         raise Unsafe('git check failed')
     return result
@@ -297,3 +308,77 @@ def select(path: str) -> dict:
     except (Unsafe, OSError, UnicodeError):
         return {'decision': 'STOP', 'source': path, 'destination': None,
                 'reason': 'check failed'}
+
+
+def _fingerprint(value):
+    canonical = json.dumps(value, sort_keys=True, separators=(',', ':'))
+    return hashlib.sha256(canonical.encode('ascii')).hexdigest()
+
+
+def _decision(path, expected):
+    source = inspect_source(path)
+    result, git = _select(source)
+    if (result, git) != _select(source) or source != inspect_source(path):
+        raise Unsafe('changed during selection')
+    if result['decision'] == 'COPY':
+        copy_path(path)
+    result['source_fingerprint'] = _fingerprint(asdict(source))
+    result['fingerprint'] = _fingerprint((result, git))
+    if expected is not None and expected != result['fingerprint']:
+        raise Unsafe('stale decision')
+    return result
+
+
+def _copy_facts(source):
+    with _scope() as (walk, _):
+        parts = _parts(_sibling(source.path))
+        info = _facts(os.lstat(parts[-1], dir_fd=walk(parts[:-1])))
+        if not stat.S_ISREG(info.mode) or info.nlink != 1:
+            raise Unsafe('unsafe copy')
+        for original in (source.entry, source.target):
+            if (info.dev, info.ino) == (original.dev, original.ino):
+                raise Unsafe('aliased copy')
+        return info
+
+
+def _preserved(path, expected):
+    source = inspect_source(path)
+    copy = _copy_facts(source)
+    return (_fingerprint(asdict(source)) == expected
+            and source == inspect_source(path)
+            and copy == _copy_facts(source))
+
+
+def main(argv: list[str]) -> int:
+    """Print one decision or a verification-only status. Never write a file."""
+    verify = argv[:1] == ['--verify-copy']
+    path = argv[-1] if len(argv) >= 2 and argv[-2] == '--' else None
+    try:
+        if path is None:
+            raise Unsafe('missing path')
+        if len(argv) == 2:
+            expected = None
+        elif (len(argv) == 4 and argv[0] in ('--expect', '--verify-copy')
+              and re.fullmatch('[0-9a-f]{64}', argv[1])):
+            expected = argv[1]
+        else:
+            raise Unsafe('invalid arguments')
+        if verify:
+            if not _preserved(path, expected):
+                raise Unsafe('preservation failed')
+            output = {'preserved': True}
+        else:
+            output = _decision(path, expected)
+    except (ValueError, OSError, NotImplementedError):
+        output = {'preserved': False} if verify else {
+            'decision': 'STOP', 'source': path, 'destination': None,
+            'reason': 'check failed', 'fingerprint': None, 'source_fingerprint': None,
+        }
+        print(json.dumps(output))
+        return 2
+    print(json.dumps(output))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))
