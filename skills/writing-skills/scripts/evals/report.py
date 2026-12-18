@@ -176,6 +176,41 @@ def load_results(path: Path) -> dict:
     return _load_json(path, RESULTS_FILE)
 
 
+def _validate_inputs(results: list[dict], s: suite.Suite) -> list[str]:
+    """Check all available identities before pooling reps across the selected runs."""
+    inventory = {(case.id, arm.name, model) for case in s.cases for arm in s.arms for model in s.models}
+    expected_hash = suite.suite_hash(s.dir)
+    rounds, run_ids = set(), set()
+    incomplete = False
+    for result in results:
+        stamp = result.get('stamp', {})
+        if stamp.get('suite') is not None and stamp['suite'] != s.name:
+            raise ReportError('run suite name differs from the loaded suite')
+        if stamp.get('suite_hash') is not None and stamp['suite_hash'] != expected_hash:
+            raise ReportError('run suite hash differs from the loaded suite')
+        if stamp.get('round') is not None:
+            rounds.add(stamp['round'])
+            if len(rounds) > 1:
+                raise ReportError('the runs span more than one round')
+        run_id = stamp.get('run_id')
+        if run_id:
+            if run_id in run_ids:
+                raise ReportError(f'duplicate run ID {run_id!r}')
+            run_ids.add(run_id)
+        if not run_id or any(stamp.get(key) is None for key in ('suite', 'suite_hash', 'round')):
+            incomplete = True
+        seen = set()
+        for rep in result['reps']:
+            cell = rep['case'], rep['arm'], rep['model']
+            if cell not in inventory:
+                raise ReportError(f'cell outside suite: {cell!r}')
+            key = cell, rep['rep']
+            if key in seen:
+                raise ReportError(f'duplicate rep {key!r} in run {run_id!r}')
+            seen.add(key)
+    return ['Run identity incomplete. Some duplicate runs may be undetectable.', ''] if incomplete else []
+
+
 def _cell_reps(results: list[dict]) -> dict[tuple, list[dict]]:
     cells: dict[tuple, list[dict]] = defaultdict(list)
     for result in results:
@@ -270,6 +305,7 @@ def _comparison(case: suite.Case, model: str, arm: str, control: str, counts: di
 
 def report(results: list[dict], s: suite.Suite) -> str:
     """The Markdown score table, then the two-arm tests, the all-pass rates, flags and the footnote."""
+    disclosures = _validate_inputs(results, s)
     cells = _cell_reps(results)
     control = s.control.name
     rows, comparisons, flags = [], [], []
@@ -301,6 +337,7 @@ def report(results: list[dict], s: suite.Suite) -> str:
                 if is_control and not case.bar.non_regression and cell.complete and cell.failed == 0:
                     flags.append(f'{case.id} {model}: control shows no failure: nothing to fix.')
     lines = [COLUMNS, RULER, *rows, '', 'Observed = 0 means no supplied observations.', '']
+    lines += disclosures
     lines += comparisons + ([''] if comparisons else [])
     for (arm_name, model), group in sorted(groups.items()):
         lines += _coverage(arm_name, model, group) + ['']

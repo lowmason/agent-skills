@@ -543,3 +543,107 @@ def test_void_only_coverage_and_comparison(tmp_path):
     assert f'All-pass rate, treatment {OPUS}: unavailable' in table
     assert f'K1 {OPUS} treatment above control: comparison withheld (treatment unavailable)' in table
     assert 'Fisher one-sided' not in table
+
+
+def _snapshot(folder):
+    return {p: p.read_bytes() for p in folder.rglob('*') if p.is_file()}
+
+
+@pytest.mark.parametrize('conflict, reason', [
+    ('path', 'duplicate run directory'),
+    ('copy', 'duplicate run ID'),
+    ('rep', 'duplicate rep'),
+    ('suite', 'suite name'),
+    ('suite_hash', 'suite hash'),
+    ('case', 'outside suite'),
+    ('arm', 'outside suite'),
+    ('model', 'outside suite'),
+    ('round', 'more than one round'),
+])
+def test_identity_conflict(tmp_path, capsys, conflict, reason):
+    s, root = make_run(tmp_path, reps=1)
+    data = _results(root)
+    data['stamp']['suite_hash'] = suite.suite_hash(s.dir)
+    (root / 'results.json').write_text(json.dumps(data))
+    other = root.with_name('run8')
+    if conflict == 'path':
+        other.symlink_to(root)
+    else:
+        other.mkdir()
+        if conflict != 'copy':
+            data['stamp']['run_id'] = other.name
+        if conflict == 'rep':
+            data['reps'].append(dict(data['reps'][0], void=['LEAK']))
+        elif conflict in ('suite', 'suite_hash', 'round'):
+            data['stamp'][conflict] = 2 if conflict == 'round' else 'foreign'
+        elif conflict in ('case', 'arm', 'model'):
+            data['reps'][0][conflict] = 'unknown'
+        (other / 'results.json').write_text(json.dumps(data))
+    argv = ['report', str(s.dir), '--run', str(root), '--run', str(other)]
+    before = _snapshot(tmp_path)
+    assert cli.main(argv) == 2
+    out, err = capsys.readouterr()
+    assert not out and len(err.splitlines()) == 1 and reason in err
+    assert _snapshot(tmp_path) == before
+
+
+def test_two_runs(tmp_path, capsys):
+    s = _suite_with_bar(tmp_path, False)
+    argv = ['report', str(s.dir)]
+    for run, pattern in [('run7', 'PP'), ('run8', 'PPP')]:
+        root = tmp_path / 'round1' / run
+        root.mkdir(parents=True)
+        data = _result({('control', OPUS): pattern})
+        data['stamp'].update(suite=s.name, suite_hash=suite.suite_hash(s.dir), round=1, run_id=run)
+        (root / 'results.json').write_text(json.dumps(data))
+        argv.extend(['--run', str(root)])
+    before = _snapshot(tmp_path)
+    assert cli.main(argv) == 0
+    assert '5/5 PPPPP' in capsys.readouterr().out
+    assert _snapshot(tmp_path) == before
+    del data['stamp']['suite_hash']
+    (root / 'results.json').write_text(json.dumps(data))
+    before = _snapshot(tmp_path)
+    assert cli.main(argv) == 0
+    legacy_table = capsys.readouterr().out
+    assert 'identity incomplete' in legacy_table
+    assert '5/5 PPPPP' in legacy_table
+    assert _snapshot(tmp_path) == before
+
+
+def test_direct_duplicate(tmp_path):
+    s, root = make_run(tmp_path)
+    data = _results(root)
+    data['stamp']['suite_hash'] = suite.suite_hash(s.dir)
+    with pytest.raises(report.ReportError, match='duplicate run'):
+        report.report([data, data], s)
+
+
+def test_direct_mixed_rounds(tmp_path):
+    s, root = make_run(tmp_path)
+    data = _results(root)
+    other = deepcopy(data)
+    other['stamp'].update(round=2, run_id='run8')
+    with pytest.raises(report.ReportError, match='more than one round'):
+        report.report([data, other], s)
+
+
+@pytest.mark.parametrize('field', ['suite', 'suite_hash', 'run_id', 'round'])
+def test_legacy_identity(tmp_path, capsys, field):
+    s, root = make_run(tmp_path)
+    data = _results(root)
+    data['stamp']['suite_hash'] = suite.suite_hash(s.dir)
+    assert 'identity incomplete' not in report.report([data], s)
+    del data['stamp'][field]
+    (root / 'results.json').write_text(json.dumps(data))
+    assert cli.main(['report', str(s.dir), '--run', str(root)]) == 0
+    assert capsys.readouterr().out.count('identity incomplete') == 1
+
+
+def test_unstamped_identical_runs(tmp_path):
+    s = _suite_with_bar(tmp_path, False)
+    data = _result({('control', OPUS): 'P'})
+    del data['stamp']
+    table = report.report([data, deepcopy(data)], s)
+    assert table.count('identity incomplete') == 1
+    assert '2/2 PP' in table
