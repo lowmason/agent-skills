@@ -9,7 +9,7 @@ import hashlib
 import json
 import math
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -225,13 +225,17 @@ def _bar_text(case: suite.Case) -> str:
     return f'{bar.passes} of {bar.of}' + (' non-regression' if bar.non_regression else '')
 
 
-def _verdict(case: suite.Case, arm_is_control: bool, cell: Counts, control: Counts) -> str:
+def _status(cell: Counts) -> str:
     if cell.valid == 0:
         return 'unavailable'
     if cell.excess:
         return 'excess'
+    return 'complete' if cell.complete else INCOMPLETE
+
+
+def _verdict(case: suite.Case, arm_is_control: bool, cell: Counts, control: Counts) -> str:
     if not cell.complete:
-        return INCOMPLETE
+        return _status(cell)
     if case.bar.non_regression:
         if arm_is_control:
             return RECORDED_ONLY
@@ -242,17 +246,38 @@ def _verdict(case: suite.Case, arm_is_control: bool, cell: Counts, control: Coun
     return MET if cell.passed >= case.bar.passes else MISSED
 
 
+def _coverage(arm: str, model: str, cells: list[Counts]) -> list[str]:
+    groups = Counter(_status(cell) for cell in cells)
+    complete = groups['complete']
+    perfect = sum(cell.complete and cell.failed == 0 for cell in cells)
+    rate = f'{perfect}/{complete}' if complete else 'unavailable'
+    breakdown = ', '.join(f'{key} {groups[key]}' for key in (INCOMPLETE, 'unavailable', 'excess'))
+    return [f'All-pass rate, {arm} {model}: {rate}',
+            f'Coverage, {arm} {model}: {complete}/{len(cells)} ({breakdown})']
+
+
+def _comparison(case: suite.Case, model: str, arm: str, control: str, counts: dict[str, Counts], verdict: str) -> str:
+    reasons = [f'{name} {_status(counts[name])}' for name in (arm, control) if not counts[name].complete]
+    if verdict == DOES_NOT_BIND:
+        reasons.append(f'{control} missed')
+    if reasons:
+        reason = ', '.join(reasons)
+        return f'{case.id} {model} {arm} above {control}: comparison withheld ({reason})'
+    a, b = counts[arm], counts[control]
+    p = fisher_one_sided(a.passed, a.valid, b.passed, b.valid)
+    return f'Fisher one-sided, {arm} above {control}, {case.id} {model}: p={p:.3f}'
+
+
 def report(results: list[dict], s: suite.Suite) -> str:
     """The Markdown score table, then the two-arm tests, the all-pass rates, flags and the footnote."""
     cells = _cell_reps(results)
     control = s.control.name
-    rows, fisher, flags = [], [], []
-    all_pass: dict[tuple, list[bool]] = defaultdict(list)
+    rows, comparisons, flags = [], [], []
+    groups: dict[tuple, list[Counts]] = defaultdict(list)
     for case in s.cases:
         for model in s.models:
             counts = {arm.name: _counts_for_cell(cells.get((case.id, arm.name, model), []), case.bar.of)
                       for arm in s.arms}
-            c_pass, c_n = counts[control].passed, counts[control].valid
             for arm in s.arms:
                 reps = cells.get((case.id, arm.name, model), [])
                 cell = counts[arm.name]
@@ -261,23 +286,24 @@ def report(results: list[dict], s: suite.Suite) -> str:
                 is_control = arm.name == control
                 verdict = _verdict(case, is_control, cell, counts[control])
                 interval = '[{:.2f}, {:.2f}]'.format(*wilson(passes, n)) if n else '-'
+                if n and not cell.complete:
+                    interval += ' (observed only)'
+                score = f'{passes}/{n} {pattern}' if n else '-'
                 cost = sum(r.get('cost_usd') or 0 for r in reps)
                 complete = 'yes' if cell.complete else 'no'
-                rows.append(f'| {case.id} | {arm.name} | {model} | {passes}/{n} {pattern} | {_bar_text(case)} '
+                rows.append(f'| {case.id} | {arm.name} | {model} | {score} | {_bar_text(case)} '
                             f'| {verdict} | {interval} | ${cost:.{CENTS}f} | {cell.void} |'
                             f' {cell.planned} | {cell.observed} | {n} | {passes} | {cell.failed} | {cell.ungraded} |'
                             f' {cell.missing} | {cell.excess} | {complete} |')
-                if n:
-                    all_pass[(arm.name, model)].append(passes == n)
-                if not is_control and n and c_n:
-                    fisher.append(f'Fisher one-sided, {arm.name} above {control}, {case.id} {model}: '
-                                  f'p={fisher_one_sided(passes, n, c_pass, c_n):.3f}')
+                groups[arm.name, model].append(cell)
+                if not is_control:
+                    comparisons.append(_comparison(case, model, arm.name, control, counts, verdict))
                 if is_control and not case.bar.non_regression and cell.complete and cell.failed == 0:
                     flags.append(f'{case.id} {model}: control shows no failure: nothing to fix.')
     lines = [COLUMNS, RULER, *rows, '', 'Observed = 0 means no supplied observations.', '']
-    lines += fisher + ([''] if fisher else [])
-    rates = [f'All-pass rate, {arm} {model}: {sum(flags_)}/{len(flags_)}' for (arm, model), flags_ in sorted(all_pass.items())]
-    lines += rates + ([''] if rates else [])
+    lines += comparisons + ([''] if comparisons else [])
+    for (arm_name, model), group in sorted(groups.items()):
+        lines += _coverage(arm_name, model, group) + ['']
     lines += flags + ([''] if flags else [])
     unblind = sorted({f'{c} {a} {m}' for (c, a, m), reps in cells.items() if any(r.get('blind') is False for r in reps)})
     if unblind:

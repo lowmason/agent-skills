@@ -3,6 +3,8 @@
 import hashlib
 import json
 import shutil
+from copy import deepcopy
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -448,3 +450,81 @@ def test_non_regression_control_at_threshold_binds(tmp_path):
     table = report.report([_result({('control', OPUS): 'PPPPF', ('treatment', OPUS): 'PPPFF'})], s)
     assert _opus_row(table)[5] == 'recorded only'
     assert _opus_row(table, 'treatment')[5] == 'missed'
+
+
+def test_partial_comparison(tmp_path):
+    s = _suite_with_bar(tmp_path, False)
+    partial = report.report([_result({('control', OPUS): 'PPPPF', ('treatment', OPUS): 'P'})], s)
+    assert f'All-pass rate, treatment {OPUS}: unavailable' in partial
+    assert 'Fisher one-sided' not in partial
+    assert 'comparison withheld' in partial and 'incomplete' in partial
+    assert '[0.21, 1.00]' in partial
+
+
+def test_mixed_coverage(tmp_path):
+    s = _suite_with_bar(tmp_path, False)
+    case = s.cases[0]
+    s = replace(s, cases=[case, replace(case, id='K2'), replace(case, id='K3')])
+    data = _result({('treatment', OPUS): 'PPPPP'})
+    data['reps'].append(dict(data['reps'][0], case='K2'))
+    mixed = report.report([data], s)
+    assert f'All-pass rate, treatment {OPUS}: 1/1' in mixed
+    assert f'Coverage, treatment {OPUS}: 1/3' in mixed
+    assert f'Coverage, treatment {SONNET}: 0/3' in mixed
+    assert '0/0' not in mixed
+
+
+def test_nonbinding_comparison(tmp_path):
+    s = _suite_with_bar(tmp_path, True)
+    nonbinding = report.report([_result({('control', OPUS): 'PPPFF', ('treatment', OPUS): 'PPPPP'})], s)
+    assert 'Fisher one-sided' not in nonbinding
+
+
+def test_report_is_read_only(tmp_path):
+    s = _suite_with_bar(tmp_path, False)
+    data = _result({('treatment', OPUS): 'PPPPP'})
+    data['reps'][0].update(alt={'strict': 'F'}, blind=False)
+    before = deepcopy(data)
+    table = report.report([data], s)
+    assert data == before
+    assert 'Not blind' in table and '5/5 PPPPP' in table
+
+
+def test_coverage_categories_and_intervals(tmp_path):
+    s = _suite_with_bar(tmp_path, False)
+    data = _result({('control', OPUS): 'P', ('treatment', OPUS): 'PPPPPP',
+                    ('control', SONNET): 'PPPPF', ('treatment', SONNET): [None]})
+    table = report.report([data], s)
+    assert f'Coverage, control {OPUS}: 0/1 (incomplete 1, unavailable 0, excess 0)' in table
+    assert f'Coverage, treatment {OPUS}: 0/1 (incomplete 0, unavailable 0, excess 1)' in table
+    assert f'Coverage, treatment {SONNET}: 0/1 (incomplete 0, unavailable 1, excess 0)' in table
+    assert f'All-pass rate, control {SONNET}: 0/1' in table
+    assert f'All-pass rate, treatment {SONNET}: unavailable' in table
+    assert _opus_row(table)[6] == '[0.21, 1.00] (observed only)'
+    assert _opus_row(table, 'treatment')[6] == '[0.61, 1.00] (observed only)'
+    empty = next(r for r in _rows(table) if r[1:3] == ['treatment', SONNET])
+    assert empty[3] == empty[6] == '-'
+    assert 'Fisher one-sided' not in table
+
+
+def test_comparison_requires_both_complete_groups(tmp_path):
+    s = _suite_with_bar(tmp_path, False)
+    for pattern, reason in [('', 'unavailable'), ('P', 'incomplete'), ('PPPPPP', 'excess'),
+                            (['P'] * 5 + [None], 'incomplete')]:
+        for arm, other in [('control', 'treatment'), ('treatment', 'control')]:
+            table = report.report([_result({(arm, OPUS): pattern, (other, OPUS): 'PPPPP'})], s)
+            assert 'Fisher one-sided' not in table
+            assert f'K1 {OPUS} treatment above control: comparison withheld ({arm} {reason})' in table
+            assert f'All-pass rate, {other} {OPUS}: 1/1' in table
+            assert f'All-pass rate, {arm} {OPUS}: unavailable' in table
+
+
+def test_non_regression_comparisons_and_descriptive_rates(tmp_path):
+    s = _suite_with_bar(tmp_path, True)
+    data = _result({('control', OPUS): 'PPPFF', ('treatment', OPUS): 'PPPPP',
+                    ('control', SONNET): 'PPPPF', ('treatment', SONNET): 'PPPFF'})
+    table = report.report([data], s)
+    assert f'K1 {OPUS} treatment above control: comparison withheld (control missed)' in table
+    assert f'All-pass rate, treatment {OPUS}: 1/1' in table
+    assert f'All-pass rate, control {OPUS}: 0/1' in table
+    assert f'Fisher one-sided, treatment above control, K1 {SONNET}: p=0.917' in table
