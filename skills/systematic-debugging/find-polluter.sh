@@ -3,8 +3,8 @@
 # Usage: ./find-polluter.sh <file_or_dir_to_check> <test_pattern>
 # Example: ./find-polluter.sh 'packages/core/.git' '*/test_*.py'
 #
-# Test runner: defaults to `pytest`. Override with the TEST_CMD env var for
-# another stack — the matched test file is appended as the final argument:
+# Test runner: defaults to pytest in the active python3 environment.
+# Override with the TEST_CMD env var for another stack — the matched test file is appended as the final argument:
 #   TEST_CMD=pytest        ./find-polluter.sh 'packages/core/.git' '*/test_*.py'   # default
 #   TEST_CMD='npm test'    ./find-polluter.sh 'packages/core/.git' 'src/**/*.test.ts'
 #   TEST_CMD='go test'     ./find-polluter.sh 'packages/core/.git' '*_test.go'
@@ -13,6 +13,8 @@
 # without a leading ./. Each '**/' may also match no directory, but with
 # several only the all-or-none variants are tried: run mixed ones separately.
 #
+# All runners require python3 for marker checks. Only the literal pytest
+# command uses the built-in execution check. Other commands are custom.
 # Custom runners must return nonzero for empty, invalid or failed runs.
 # Exit 0 for all clean, 1 for a new marker after a successful run,
 # 2 for usage or inconclusive results, 3 for a marker before a run.
@@ -73,14 +75,77 @@ if [ "$TOTAL" -eq 0 ]; then
   exit 2
 fi
 
-marker_present() {
-  [ -e "$POLLUTION_CHECK" ] || [ -L "$POLLUTION_CHECK" ]
+# Bash file predicates also return false for permission and traversal errors.
+# lstat counts a dangling final symlink as present. Only ENOENT means absent.
+check_marker() {
+  MARKER=$(python3 -IS -c '
+import os
+import sys
+
+try:
+    os.lstat(sys.argv[1])
+except FileNotFoundError:
+    print("absent")
+else:
+    print("present")
+' "$POLLUTION_CHECK") || MARKER=unknown
+  case "$MARKER" in
+    present|absent) ;;
+    *) MARKER=unknown ;;
+  esac
+}
+
+# Exit zero alone also covers collection-only, early exits and all skips.
+# Keep the runner status separate from evidence of a completed test call.
+# Only the fixed acknowledgement travels on fd 3. Discard both raw streams.
+run_pytest() {
+  python3 -c '
+import os
+import sys
+from pathlib import Path
+
+if sys.path[0] == "":
+    sys.path.pop(0)  # Match the pytest console script, without cwd prepended.
+import pytest
+
+target = Path(sys.argv[1]).resolve()
+
+class Evidence:
+    ran = False
+    interrupted = False
+    finished = 0
+    complete = False
+
+    def pytest_keyboard_interrupt(self, excinfo):
+        self.interrupted = True  # Includes pytest.exit(..., returncode=0).
+
+    def pytest_runtest_logfinish(self, nodeid, location):
+        self.finished += 1
+
+    def pytest_sessionfinish(self, session, exitstatus):
+        self.complete = exitstatus == 0 and self.finished == session.testscollected
+
+    def pytest_runtest_makereport(self, item, call):
+        if call.when == "call" and call.excinfo is None and item.path.resolve() == target:
+            self.ran = True
+
+evidence = Evidence()
+status = pytest.main(sys.argv[1:], plugins=[evidence])
+if evidence.ran and evidence.complete and not evidence.interrupted:
+    os.write(3, b"ran")
+sys.exit(status)
+' "$@" 3>&1 >/dev/null
 }
 
 COUNT=0
 for TEST_FILE in "${TEST_FILES[@]}"; do
   COUNT=$((COUNT + 1))
-  if marker_present; then
+  check_marker
+  if [ "$MARKER" = unknown ]; then
+    echo "Inconclusive run: cannot check marker before test #$COUNT"
+    exit 2
+  fi
+  if [ "$MARKER" = present ]; then
     if [ "$COUNT" -eq 1 ]; then
       echo "Marker already exists. Confirm it is leftover pollution before you remove it."
     else
@@ -90,12 +155,17 @@ for TEST_FILE in "${TEST_FILES[@]}"; do
   fi
 
   # Isolate even a shell builtin from the diagnostic's state and streams.
-  ( "${RUNNER[@]}" "$TEST_FILE" ) </dev/null >/dev/null
-  STATUS=$?
-  MARKER=absent
-  if marker_present; then MARKER=present; fi
+  if [ "$LABEL" = pytest ]; then
+    EXECUTION=$(run_pytest "$TEST_FILE" </dev/null)
+    STATUS=$?
+  else
+    ( "${RUNNER[@]}" "$TEST_FILE" ) </dev/null >/dev/null
+    STATUS=$?
+    EXECUTION=ran  # Custom runners certify execution through their status.
+  fi
+  check_marker
   echo "[$COUNT/$TOTAL] $LABEL test #$COUNT marker $MARKER exit $STATUS"
-  if [ "$STATUS" -ne 0 ]; then
+  if [ "$STATUS" -ne 0 ] || [ "$EXECUTION" != ran ] || [ "$MARKER" = unknown ]; then
     if [ "$STATUS" -eq 126 ] || [ "$STATUS" -eq 127 ]; then
       echo "The test command could not start or returned a launch error."
     fi
