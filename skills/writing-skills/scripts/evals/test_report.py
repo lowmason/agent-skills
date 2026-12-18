@@ -371,3 +371,14 @@ def test_inventory_order_and_excess(tmp_path):
     rows = _rows(report.report([data], s))
     assert [(r[1], r[2]) for r in rows] == [(arm.name, model) for model in s.models for arm in s.arms]
     assert rows[-1][9:] == ['5', '6', '6', '4', '2', '0', '0', '1', 'no']
+
+
+def test_void_without_verdict_counts_toward_cost_and_observations(tmp_path):
+    s = _suite_with_bar(tmp_path, False)
+    data = _result({('control', OPUS): 'PPPP'})
+    data['reps'].append({'case': 'K1', 'arm': 'control', 'model': OPUS, 'rep': 9, 'void': ['LEAK'],
+                         'cost_usd': 0.25, 'tokens': {}})
+    row = next(r for r in _rows(report.report([data], s)) if r[1:3] == ['control', OPUS])
+    assert row[3] == '4/4 PPPP'
+    assert row[7:9] == ['$2.25', '1']
+    assert row[9:] == ['5', '5', '4', '4', '0', '0', '1', '0', 'no']
