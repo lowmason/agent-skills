@@ -214,6 +214,16 @@ Great Docs discovery and the pin and ready routes already exist. Page-only refre
 
 Rechecked all three proposals with Git in check-only mode. Static coverage leaves §9 evidence and separate approval of each exact candidate outstanding. Amendment K and Plan 134’s conditional deferral remain in force.
 
+### PR #352 review corrections
+
+The original 182-test run missed successful pytest exits without test execution and marker lookup errors. Six collection-only or skipped cases and eight marker errors reproduced false success across both Bash versions. Four further cases showed that a zero-status interruption after a passing test could produce an all-clear or false attribution. The default runner now uses pytest from the active `python3` environment. It requires a successful call for the requested file, completion of the selected tests and no interruption. Custom commands still certify execution by exit status. All runners need Python 3 for isolated marker checks. An unknown marker state stops with 2.
+
+Two projects using the same relative Git source spelling and release could share the wrong cache. Both `./vendor.git` and `vendor.git` reproduced this. Bind local paths to the caller’s directory before cloning and hashing. Leave URLs and scp-style sources unchanged. Old relative-string manifests require separately authorized repair. A mismatch must leave the cache intact without fetching.
+
+The revised R3 proposal normalizes both path lists relative to the scan root before deduplication. It remains held for protected-baseline reconciliation and exact approval. The R4 and R5 proposals are unchanged. Both corrected helpers differ from the R4 and R5 [evaluation design](../plan-136-r4-r5-evaluation-design.md) pins. Block evaluation and dependent work on these changed inputs pending explicit digest reconciliation. Preserve the original design and downstream pins.
+
+The earlier whitespace result covered the tracked implementation only. The published range failed the blanket check on 49 single-space context lines, including two at patch EOF. Those spaces encode unchanged blank lines in unified diffs. Check the three exact proposals for applicability and added whitespace without applying them. Check every other path against PR #352’s reviewed merge base `124e86a`, whose tree matches the original execution baseline `12444b8`. Recheck the merge base if the branch changes.
+
 ## Final verification and completion
 
 Run in the isolated execution checkout with the offline settings above:
@@ -221,7 +231,12 @@ Run in the isolated execution checkout with the offline settings above:
 ```bash
 uv run python build/run_suites.py tech-debt systematic-debugging document-python-package
 bash build/run_commit_lints.sh
-git diff --check 12444b8
+git diff --check 124e86a -- . \
+  ':(exclude)specs/plans/136-copy-tech.patch' \
+  ':(exclude)specs/plans/136-copy-debug.patch' \
+  ':(exclude)specs/plans/136-copy-docs.patch'
+git apply --check --whitespace=error-all specs/plans/136-copy-tech.patch \
+  specs/plans/136-copy-debug.patch specs/plans/136-copy-docs.patch
 git status --short
 ```
 

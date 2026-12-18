@@ -24,12 +24,12 @@ diff --git a/skills/tech-debt/SKILL.md b/skills/tech-debt/SKILL.md
 +Keep matched text, sensitive names and paths out of all output, including errors,
 +TODOs and saved reports. Use the scan’s file numbers, categories and counts.
 +File numbers apply to this scan alone. For private lookup, an authorized
-+maintainer must use the same unchanged checkout, backend and exclusions.
-+Combine the paths the backend found with all paths in the Git index, including
-+tracked files missing from disk. Sort by path bytes and remove duplicates. Number all
-+paths starting at 1, including those with no findings. Never print
-+or save a mapping. Discard the numbers if the inventory changed or its order
-+is uncertain.
++maintainer must use the same unchanged scan root, checkout, backend and exclusions.
++Combine backend paths with Git index paths under that root, even excluded
++or missing tracked files. Use paths relative to the scan root in both lists.
++Strip the leading `./`, preserve path bytes and use NUL separators. Sort by
++byte value, count duplicates once and number from 1 even without findings.
++Never print or save a mapping. Discard stale or uncertain numbers.
 +
 +1. **Sweep** — Run `<this-skill-dir>/scripts/scan.sh <repo>` to surface candidate signals. Every hit is a *candidate*, not a verdict.
  2. **Classify** — Assign each finding a category (correctness, reproducibility,

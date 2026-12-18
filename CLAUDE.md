@@ -82,7 +82,7 @@ uv run python build/run_suites.py --check
 # build/run_commit_lints.sh runs all of them; build/githooks/pre-commit runs it on each commit once enabled
 # (an owner step: git config core.hooksPath build/githooks writes repo config every worktree reads); the hook lints
 # the working tree, untracked drafts included except by the drift lint, which reads tracked files only.
-# .github/workflows/lints.yml runs them on PRs and main as an advisory check; the hook is the gate.
+# .github/workflows/lints.yml runs them on PRs and main; the protect-main ruleset requires its commit-lints check.
 # Frontmatter, provenance and guide-conformance lints (run before committing any Claude Code artifact); add --strict to the first, a report and not a gate, when preparing a claude.ai upload or a spec-only validator run
 uv run --with pyyaml python build/check_frontmatter.py
 uv run python build/check_provenance.py

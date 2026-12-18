@@ -282,3 +282,77 @@ def test_failed_discovery(bash, project, tmp_path, monkeypatch):
     result = find_polluter(bash, project, 'tests/*.py', runner)
     assert_inconclusive(result)
     assert not log.exists()
+
+
+@pytest.mark.parametrize('bash', BASHES)
+@pytest.mark.parametrize('source', ['environment', 'config', 'skipped'])
+def test_no_pytest_execution(bash, project, source):
+    env = runner_env(project, 'pytest')
+    if source == 'environment':
+        env['PYTEST_ADDOPTS'] = '--collect-only'
+    elif source == 'config':
+        (project / 'pytest.ini').write_text('[pytest]\naddopts = --co\n')
+    else:
+        (project / 'tests/test_a.py').write_text(
+            'import pytest\n@pytest.mark.skip\ndef test_a(): pass\n'
+        )
+    result = subprocess.run(
+        [bash, str(SCRIPT), MARKER, 'tests/*.py'], cwd=project,
+        env=env, capture_output=True, text=True,
+    )
+    assert_inconclusive(result)
+    assert 'pytest test #1 marker absent exit 0' in result.stdout
+    assert_private(result, 'test_a.py')
+
+
+@pytest.mark.parametrize('bash', BASHES)
+@pytest.mark.parametrize('kind', ['loop', 'file', 'long', 'after'])
+def test_uncheckable_marker(bash, project, tmp_path, kind):
+    runner, log = make_runner(tmp_path)
+    parent = project / MARKER
+    marker = f'{MARKER}/child'
+    if kind == 'loop':
+        parent.symlink_to(MARKER)
+    elif kind == 'file':
+        parent.touch()
+    elif kind == 'long':
+        marker = MARKER * 300
+    else:
+        with runner.open('a') as stub:
+            stub.write(f'touch {MARKER}\n')
+    result = subprocess.run(
+        [bash, str(SCRIPT), marker, 'tests/*.py'], cwd=project,
+        env=runner_env(project, runner), capture_output=True, text=True,
+    )
+    assert_inconclusive(result)
+    assert ran(log) == (['./tests/test_a.py'] if kind == 'after' else [])
+    if kind == 'after':
+        assert 'marker unknown exit 0' in result.stdout
+
+
+@pytest.mark.parametrize('bash', BASHES)
+def test_dangling_marker_is_present(bash, project, tmp_path):
+    (project / MARKER).symlink_to('missing')
+    runner, log = make_runner(tmp_path)
+    result = find_polluter(bash, project, 'tests/*.py', runner)
+    assert result.returncode == 3
+    assert not log.exists()
+
+
+@pytest.mark.parametrize('bash', BASHES)
+@pytest.mark.parametrize('pollutes', [False, True])
+def test_interrupted_pytest_zero_status(bash, project, pollutes):
+    (project / 'tests/test_a.py').write_text(
+        'from pathlib import Path\n'
+        'import pytest\n'
+        'def test_first(): pass\n'
+        'def test_stop():\n'
+        f'    if {pollutes}: Path("{MARKER}").touch()\n'
+        '    pytest.exit("SENTINEL_136", returncode=0)\n'
+        'def test_last(): Path("last").touch()\n'
+    )
+    result = find_polluter(bash, project, 'tests/*.py', 'pytest')
+    assert not (project / 'last').exists()
+    assert (project / MARKER).exists() == pollutes
+    assert 'exit 0' in result.stdout
+    assert_inconclusive(result)
