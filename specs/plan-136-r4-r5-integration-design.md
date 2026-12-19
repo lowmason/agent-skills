@@ -8,7 +8,7 @@
 
 Require one dedicated repository controller for R4–R5. It separates offline registration preparation from committed verification and authorized execution. It verifies the committed campaign before each operational action, derives the one next action and mediates both access to materials and delivery. A separate restricted execution environment must make it the **only** route to campaign resources. If that exclusivity cannot be demonstrated, block registration. A successful command, receipt or native report alone cannot establish it.
 
-The [approved evaluation design](plan-136-r4-r5-evaluation-design.md) governs cases, model labels, isolation, comparisons and decisions. [Plan 137](plans/137-plan-136-r4-r5-evaluation-design.md) D1 and D4–D9 govern the offline reference. At base `12444b8984b777379d9ba7a5aebea22a10421a76`, the reviewed snapshot and its verification records remain private. The 288 tests demonstrate synthetic behavior. The simulator trusts its registration flag, callbacks, history and in-memory archive. Its single fake probe and six grade locks say nothing about real call counts or isolation.
+The [approved evaluation design](plan-136-r4-r5-evaluation-design.md) governs cases, model labels, isolation, comparisons and decisions. [Plan 137](plans/completed/137-plan-136-r4-r5-evaluation-design.md) D1 and D4–D9 govern the offline reference. At base `12444b8984b777379d9ba7a5aebea22a10421a76`, the reviewed snapshot and its verification records remain private. The 288 tests demonstrate synthetic behavior. The simulator trusts its registration flag, callbacks, history and in-memory archive. Its single fake probe and six grade locks say nothing about real call counts or isolation.
 
 ### Why a separate entry point
 

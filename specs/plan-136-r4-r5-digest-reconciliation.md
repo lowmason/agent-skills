@@ -49,7 +49,7 @@ Withhold prior output evidence unless a separately authorized review demonstrate
 
 ## 5. Preserve Plan 137 as historical reference
 
-Keep [Plan 137](plans/137-plan-136-r4-r5-evaluation-design.md) D1 and D4–D9, its initial inventory, original reports and review evidence unchanged.
+Keep [Plan 137](plans/completed/137-plan-136-r4-r5-evaluation-design.md) D1 and D4–D9, its initial inventory, original reports and review evidence unchanged.
 
 | Historical record | SHA-256 |
 |---|---|
