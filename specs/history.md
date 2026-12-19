@@ -1412,3 +1412,11 @@ Differences from the design:
 - Deviation (Task 2): The implementer prepared Task 2 in scratch. The controller replayed the failing tests and applied the unchanged draft in the worktree before committing and repeating the checks. Source: plan, Task 2.
 - Deviation (Task 3): Review added a separate void-only coverage test after the initial Task 3 commit. Source: plan, Task 3.
 - Deviation (Task 4): Review added explicit type checks and regression tests for malformed stamps and repetition identities, and rejection of duplicate planned groups. Absent identity fields retain the approved disclosure. Source: plan, Task 4.
+
+## 137-plan-136-r4-r5-evaluation-design — 2026-12-19
+Plan: specs/plans/completed/137-plan-136-r4-r5-evaluation-design.md · Spec: specs/plan-136-r4-r5-evaluation-design.md (live)
+
+The offline harness merged at `bdd831a`. The historical run recorded 288 passes with zero failures, errors or skips. All 102 evidence rows matched across the five synthetic checks. Closure leaves Plan 136 and all operational gates unchanged.
+
+Differences from the design:
+- Deviation (Task 7): The owner authorized independent general-purpose reviewers for all seven tasks and final review when the dedicated roles were unavailable. Reviews were advisory. Source: plan, Task 7.

@@ -10,7 +10,7 @@
 
 **Tech Stack:** Repository Python 3.13, standard library, SQLite, local Git fixtures and pytest in the approved isolated environment.
 
-**Spec:** [Approved integration design](../plan-136-r4-r5-integration-design.md), [approved evaluation design](../plan-136-r4-r5-evaluation-design.md) and [Plan 137](137-plan-136-r4-r5-evaluation-design.md). Supports [Plan 136 Task 5](136-prevent-leaks-and-false-success.md) only.
+**Spec:** [Approved integration design](../plan-136-r4-r5-integration-design.md), [approved evaluation design](../plan-136-r4-r5-evaluation-design.md) and [Plan 137](completed/137-plan-136-r4-r5-evaluation-design.md). Supports [Plan 136 Task 5](136-prevent-leaks-and-false-success.md) only.
 
 **Status (2026-12-18):** All six plan defaults approved (D7–D12). Task 1 awaits separate read-only authorization. Readiness is unverified. Implementation and registration remain blocked.
 
