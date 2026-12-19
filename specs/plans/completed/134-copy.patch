@@ -1,0 +1,68 @@
+diff --git a/skills/write-with-asd-ste100/SKILL.md b/skills/write-with-asd-ste100/SKILL.md
+index 5183d0e..6ef3b6f 100644
+--- a/skills/write-with-asd-ste100/SKILL.md
++++ b/skills/write-with-asd-ste100/SKILL.md
+@@ -65,7 +65,7 @@ Write prose for people about 80% of the way to ASD-STE100 Simplified Technical E
+ 
+ ### Rewrite a document
+ 
+-Follow [references/document-rewrite.md](references/document-rewrite.md). In short: rewrite a clean, tracked file in place and leave it uncommitted, or write a copy beside it. Never commit. A `SKILL.md`, an agent file or a command file goes to the writing-skills skill instead.
++Follow [references/document-rewrite.md](references/document-rewrite.md). Use the target helper before you read the document and again before you write. Edit only the destination it confirms. Stop if a check fails. Never commit. Hand a skill, agent or command definition to the writing-skills skill instead.
+ 
+ ### Explain
+ 
+diff --git a/skills/write-with-asd-ste100/references/document-rewrite.md b/skills/write-with-asd-ste100/references/document-rewrite.md
+index 61f9990..f6bc645 100644
+--- a/skills/write-with-asd-ste100/references/document-rewrite.md
++++ b/skills/write-with-asd-ste100/references/document-rewrite.md
+@@ -2,24 +2,35 @@
+ 
+ Use this procedure when a request names a file to rewrite.
+ 
+-1. Read the file that the request names.
+-2. If the file is a skill (`SKILL.md`), a subagent definition or a slash-command file, stop. A rewrite of it is a skill edit, so hand off to the writing-skills skill. If that skill is not available, say why you did not rewrite the file.
+-3. Choose the target.
+-   - Rewrite the file in place when it is not a symbolic link, git tracks it and it has no uncommitted edits. Run all three commands. The first two must succeed, and the third must print nothing.
++1. Check the request and the file names. For a skill definition (`SKILL.md`), an agent definition or a command file, stop and hand off to the writing-skills skill. This includes known aliases. If that skill is unavailable, explain why you stopped.
++2. Work from the authorized document directory. Use a quoted relative path. Check the link names and the number of hard links first. If a file has several names, confirm from trusted context that it is an ordinary document. Stop if its scope or purpose is uncertain.
++3. Choose the destination with the installed helper. Replace each placeholder with its value.
+ 
+-     ```bash
+-     test ! -L <path>
+-     git ls-files --error-unmatch <path>
+-     git status --porcelain -- <path>
+-     ```
++   ```bash
++   python3 "<this-skill-dir>/scripts/rewrite_target.py" -- "<path>"
++   ```
++
++   - Require exit 0 and one complete JSON decision for the requested file. Keep both fingerprints. For `STOP`, a failed command, silence or an unclear result, stop without editing and explain why.
++   - `IN_PLACE` selects the requested file. `COPY` selects a new sibling such as `setup.ste.md` for `setup.md`. Confirm permission for the destination. Leave the link and its target unchanged.
++4. Read the document. Run the linter on the original and keep its counts.
++
++   ```bash
++   python3 "<this-skill-dir>/scripts/ste-lint.py" --json -- "<path>"
++   ```
++
++5. Prepare the rewrite without editing the file. Rewrite the file section by section, under the meaning rules in SKILL.md. Keep these parts unchanged: the frontmatter, fenced and inline code, URLs and link targets, quoted text and the table structure. Keep the headings too, unless the request asks to change them. The prose inside a table cell may change.
++6. Immediately before the first write, repeat the check with the original `fingerprint`.
++
++   ```bash
++   python3 "<this-skill-dir>/scripts/rewrite_target.py" --expect "<fingerprint>" -- "<path>"
++   ```
+ 
+-   - In every other case, outside a git repository too, write `<stem>.ste<ext>` beside the file: `setup.ste.md` beside `setup.md`. If that file exists, stop and ask.
+-4. Run the linter on the original, and keep its counts:
++   Require exit 0 and the same complete decision. Otherwise stop. Write only to the confirmed destination. For a copy, use a create-only operation that fails if the name exists. If you cannot do that, stop. Never write through a link.
++7. Check the written text. For a copy, also check the original with the first `source_fingerprint` and the original path.
+ 
+    ```bash
+-   python3 <this-skill-dir>/scripts/ste-lint.py --json <path>
++   python3 "<this-skill-dir>/scripts/rewrite_target.py" --verify-copy "<source_fingerprint>" -- "<path>"
+    ```
+ 
+-5. Rewrite the file section by section, under the meaning rules in SKILL.md. Keep these parts unchanged: the frontmatter, fenced and inline code, URLs and link targets, quoted text and the table structure. Keep the headings too, unless the request asks to change them. The prose inside a table cell may change.
+-6. Run the linter on the result.
+-7. Reply with a short summary: the path that you wrote, the audience and rule set, the linter counts before and after, and any `Kept as-is:` notes. Never commit. In place, `git diff` shows the change and `git restore <path>` undoes it.
++   Require exit 0 and `{"preserved":true}`. If a write or check fails, stop and report what happened. Leave recovery to the user.
++8. Run the linter on the result. Report the path written, audience, rule set, counts before and after and any `Kept as-is:` notes. Never commit.

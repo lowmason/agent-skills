@@ -2,6 +2,7 @@
 name: write-with-asd-ste100
 description: Use when a request names ASD-STE100, Simplified Technical English, STE, "80% STE", or strict or full STE. Also use it for a request for Karpathy-style writing or plain technical English, or for a rewrite of a text or a file in STE. Use it too for text that another agent or a program must parse. Examples are a prompt, a tool description, a subagent brief and an error string. Trigger on "rewrite this in STE", "make this 80% STE", "agent mode", "strict STE" and "plain technical English". Not for everyday replies, which the always-on rule shapes.
 license: MIT
+compatibility: Document rewrites require uv, Python 3.11+, Git and POSIX filesystem support.
 # cc-guide: skills.description skills.arguments skills.progressive-disclosure @2.1.326
 ---
 
@@ -65,7 +66,7 @@ Write prose for people about 80% of the way to ASD-STE100 Simplified Technical E
 
 ### Rewrite a document
 
-Follow [references/document-rewrite.md](references/document-rewrite.md). In short: rewrite a clean, tracked file in place and leave it uncommitted, or write a copy beside it. Never commit. A `SKILL.md`, an agent file or a command file goes to the writing-skills skill instead.
+Follow [references/document-rewrite.md](references/document-rewrite.md). Use the target helper before you read the document and again before you write. Edit only the destination it confirms. Stop if a check fails. Never commit. Hand a skill, agent or command definition to the writing-skills skill instead.
 
 ### Explain
 
