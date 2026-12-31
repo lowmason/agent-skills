@@ -509,6 +509,33 @@ def refuse_publication(dest):
     return injected
 
 
+@pytest.mark.parametrize('failure', ['invalid-winner', 'rename-error'])
+def test_publish_cache_raises_fetch_error(cached, bare, monkeypatch, failure):
+    dest = cached
+    staged = dest.rename(dest.with_name('staged'))
+    remote = bare.as_uri()
+    assert preflight.validate_cache(staged, '0.17.0', remote) == staged / 'skills'
+    sibling = dest.with_name('0.17.1')
+    sibling.mkdir()
+    (sibling / 'notes').write_bytes(b'untouched')
+    other_version = snapshot(sibling)
+    if failure == 'invalid-winner':
+        dest.mkdir()
+        (dest / 'notes').write_bytes(b'incomplete')
+        competing_entry = snapshot(dest)
+    else:
+        monkeypatch.setattr(Path, 'rename', refuse_publication(dest))
+
+    with pytest.raises(preflight.FetchError):
+        preflight.publish_cache(staged, dest, '0.17.0', remote)
+
+    if failure == 'invalid-winner':
+        assert snapshot(dest) == competing_entry
+    else:
+        assert not dest.exists()
+    assert snapshot(sibling) == other_version
+
+
 @pytest.mark.parametrize('outcome', ['success', 'restored', 'backup-retained'])
 def test_repair_preserves_prior(cached, bare, tmp_path, monkeypatch, capsys, outcome):
     """Simulate a maintainer's recovery entirely inside the disposable fixture."""
