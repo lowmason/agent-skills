@@ -217,6 +217,13 @@ def test_runner_inconclusive(bash, project, tmp_path, status):
 
 
 @pytest.mark.parametrize('bash', BASHES)
+def test_default_runner_ignores_project_pathlib_during_startup(bash, project):
+    (project / 'pathlib.py').write_text('raise RuntimeError("SENTINEL_136")\n')
+    result = find_polluter(bash, project, 'tests/*.py', 'pytest')
+    assert result.returncode == 0 and 'all tests clean' in result.stdout
+
+
+@pytest.mark.parametrize('bash', BASHES)
 def test_empty_after_clean(bash, project):
     passing = find_polluter(bash, project, 'tests/*.py', 'pytest')
     assert passing.returncode == 0 and 'all tests clean' in passing.stdout

@@ -100,12 +100,13 @@ else:
 # Only the fixed acknowledgement travels on fd 3. Discard both raw streams.
 run_pytest() {
   python3 -c '
-import os
 import sys
-from pathlib import Path
 
 if sys.path[0] == "":
     sys.path.pop(0)  # Match the pytest console script, without cwd prepended.
+
+import os
+from pathlib import Path
 import pytest
 
 target = Path(sys.argv[1]).resolve()
