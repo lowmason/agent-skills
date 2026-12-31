@@ -168,6 +168,37 @@ section() {
   printf '\n========== %s ==========\n%s' "$1" "${rows[++section_id]-}"
 }
 
+# Git can ignore an empty .git directory or a dangling link. Check the
+# physical directories it searched, excluding the nearest strict ceiling.
+ordinary_non_repo() {
+  local dir=$PWD rest=${GIT_CEILING_DIRECTORIES-} ceiling= entry literal=0
+  while [[ -n "$rest" ]]; do
+    entry=${rest%%:*}
+    if [[ "$rest" == *:* ]]; then rest=${rest#*:}; else rest=; fi
+    # An empty element tells Git that subsequent paths need no realpath.
+    if [[ -z "$entry" ]]; then literal=1; continue; fi
+    [[ "$entry" == /* ]] || continue
+    if (( ! literal )); then
+      # Preserve trailing newlines in directory names.
+      entry=$(cd -P -- "$entry" && printf '%s.' "$PWD") || continue
+      entry=${entry%.}
+    fi
+    # Git accepts one trailing separator on a literal ancestor.
+    [[ "$entry" != *// ]] || continue
+    [[ "$entry" == / ]] || entry=${entry%/}
+    if [[ "$PWD" == "${entry%/}/"* && ${#entry} -gt ${#ceiling} ]]; then
+      ceiling=$entry
+    fi
+  done
+  while [[ "$dir" != "$ceiling" ]]; do
+    [[ ! -e "$dir/.git" && ! -L "$dir/.git" ]] || return 1
+    [[ "$dir" != / ]] || break
+    dir=${dir%/*}
+    dir=${dir:-/}
+  done
+  return 0
+}
+
 # Git also returns 128 for broken metadata. Match the full C-locale
 # diagnostic against each physical ancestor, stopping at any .git entry.
 at_mount_boundary() {
@@ -195,8 +226,11 @@ scan() {
     tracked || return 2
   else
     [[ $? == 128 && ! -e .git && ! -L .git ]] || return 2
-    [[ "$git_error" == 'fatal: not a git repository (or any of the parent directories): .git' ]] ||
+    if [[ "$git_error" == 'fatal: not a git repository (or any of the parent directories): .git' ]]; then
+      ordinary_non_repo || return 2
+    else
       at_mount_boundary "$git_error" || return 2
+    fi
   fi
   inventory || return 2
   number_files

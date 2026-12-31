@@ -163,8 +163,11 @@ def notebook_project(tmp_path):
     return root
 
 
-def invoke(root, arm, tmp_path, stdout=subprocess.PIPE, broken=None):
-    """Run the scanner with isolated paths and capture its exit status and streams."""
+def invoke(root, arm, tmp_path, stdout=subprocess.PIPE, broken=None, ceilings=None):
+    """Run the scanner with isolated paths and capture its exit status and streams.
+
+    Git stops searching at tmp_path unless ceilings gives another value. False unsets the variable.
+    """
     if arm == 'rg':
         if not shutil.which('rg'):
             pytest.skip('rg is not installed, so only the grep arm can run')
@@ -204,10 +207,12 @@ def invoke(root, arm, tmp_path, stdout=subprocess.PIPE, broken=None):
             'GIT_ALLOW_PROTOCOL': 'file',
             'GIT_TERMINAL_PROMPT': '0',
             'HOME': str(tmp_path),
-            'GIT_CEILING_DIRECTORIES': str(tmp_path),
+            **({} if ceilings is False else
+               {'GIT_CEILING_DIRECTORIES': str(tmp_path) if ceilings is None else ceilings}),
             'GIT_CONFIG_GLOBAL': '/dev/null',
             'GIT_CONFIG_NOSYSTEM': '1',
         },
+        timeout=60,  # A walk that never stops at / must fail, not hang the suite.
     )
 
 
@@ -491,6 +496,65 @@ def test_malformed_parent_git(tmp_path, arm):
 
 
 @pytest.mark.parametrize('arm', ['rg', 'grep'])
+@pytest.mark.parametrize('entry', ['empty', 'dangling'])
+def test_broken_git_ancestor(tmp_path, arm, entry):
+    parent = tmp_path / 'SENTINEL_136_parent'
+    root = parent / 'child' / 'nested'
+    root.mkdir(parents=True)
+    (root / 'model.pkl').touch()
+    link = tmp_path / 'link'
+    link.symlink_to(root)
+    if entry == 'empty':
+        (parent / '.git').mkdir()
+    else:
+        (parent / '.git').symlink_to('SENTINEL_136_missing')
+    proc = invoke(link, arm, tmp_path)
+    assert proc.returncode == 2
+    assert proc.stdout == ''
+    assert proc.stderr == 'Scan failed. Check root and search tools.\n'
+
+
+@pytest.mark.parametrize('arm', ['rg', 'grep'])
+def test_non_git_scan_without_ceilings(tmp_path, arm):
+    """Users seldom set GIT_CEILING_DIRECTORIES, so the ancestor walk must end at /."""
+    if any(os.path.lexists(parent / '.git') for parent in (tmp_path, *tmp_path.parents)):
+        pytest.skip('a .git entry above tmp_path makes this scan ambiguous')
+    root = tmp_path / 'plain'
+    root.mkdir()
+    (root / 'model.pkl').touch()
+    proc = invoke(root, arm, tmp_path, ceilings=False)
+    assert proc.returncode == 0 and proc.stderr == ''
+    assert proc.stdout == invoke(root, arm, tmp_path).stdout
+    assert 'file=1 count=1' in proc.stdout
+
+
+@pytest.mark.parametrize('arm', ['rg', 'grep'])
+def test_git_ceiling_excludes_ancestor(tmp_path, arm):
+    parent = tmp_path / 'parent'
+    root = parent / 'nested'
+    root.mkdir(parents=True)
+    (root / 'model.pkl').touch()
+    expected = invoke(root, arm, tmp_path)
+    assert expected.returncode == 0 and 'file=1 count=1' in expected.stdout
+    (parent / '.git').mkdir()
+    alias = tmp_path / 'alias'
+    alias.symlink_to(parent)
+    # The nearest ceiling applies in either order, and a missing one is skipped.
+    for ceilings in (f'{tmp_path}:{alias}/', f'{parent}:{tmp_path}', f'{tmp_path}/missing:{parent}',
+                     f':{parent}', f':{parent}/'):
+        proc = invoke(root, arm, tmp_path, ceilings=ceilings)
+        assert proc.returncode == 0 and proc.stderr == ''
+        assert proc.stdout == expected.stdout
+    # After an empty element Git takes all later entries literally, without resolving links.
+    # It ignores relative entries and the scan root itself.
+    for ceilings in (f':{alias}', f':{tmp_path}:{alias}', f'{tmp_path}::{alias}', f':{parent}//',
+                     f'..:{tmp_path}', str(root), ''):
+        proc = invoke(root, arm, tmp_path, ceilings=ceilings)
+        assert proc.returncode == 2 and proc.stdout == ''
+        assert proc.stderr == 'Scan failed. Check root and search tools.\n'
+
+
+@pytest.mark.parametrize('arm', ['rg', 'grep'])
 def test_root_parent_after_symlink(tmp_path, arm):
     target = tmp_path / 'target'
     (target / 'child').mkdir(parents=True)
@@ -502,13 +566,15 @@ def test_root_parent_after_symlink(tmp_path, arm):
 
 
 @pytest.mark.parametrize('arm', ['rg', 'grep'])
-@pytest.mark.parametrize('case', ['plain', 'extra-error', 'broken-metadata'])
+@pytest.mark.parametrize('case', ['plain', 'extra-error', 'broken-metadata', 'broken-parent'])
 def test_git_mount_boundary(tmp_path, arm, case, monkeypatch):
-    root = tmp_path / 'plain'
-    root.mkdir()
+    root = tmp_path / 'parent' / 'plain'
+    root.mkdir(parents=True)
     (root / 'model.pkl').touch()
     if case == 'broken-metadata':
         (root / '.git').mkdir()
+    if case == 'broken-parent':
+        (root.parent / '.git').mkdir()
     stub = tmp_path / 'git'
     stub.write_text(
         '#!/bin/sh\n'
