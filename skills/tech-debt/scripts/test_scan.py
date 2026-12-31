@@ -539,16 +539,16 @@ def test_git_ceiling_excludes_ancestor(tmp_path, arm):
     (parent / '.git').mkdir()
     alias = tmp_path / 'alias'
     alias.symlink_to(parent)
-    # The nearest ceiling applies in either order, and a missing one is skipped.
+    # The nearest ceiling wins in either order. Missing and relative entries are skipped.
     for ceilings in (f'{tmp_path}:{alias}/', f'{parent}:{tmp_path}', f'{tmp_path}/missing:{parent}',
-                     f':{parent}', f':{parent}/'):
+                     f'..:{parent}', f':{parent}', f':{parent}/'):
         proc = invoke(root, arm, tmp_path, ceilings=ceilings)
         assert proc.returncode == 0 and proc.stderr == ''
         assert proc.stdout == expected.stdout
     # After an empty element Git takes all later entries literally, without resolving links.
-    # It ignores relative entries and the scan root itself.
+    # Relative entries, the scan root, and empty or unset lists leave the parent in scope.
     for ceilings in (f':{alias}', f':{tmp_path}:{alias}', f'{tmp_path}::{alias}', f':{parent}//',
-                     f'..:{tmp_path}', str(root), ''):
+                     f'..:{tmp_path}', str(root), '', False):
         proc = invoke(root, arm, tmp_path, ceilings=ceilings)
         assert proc.returncode == 2 and proc.stdout == ''
         assert proc.stderr == 'Scan failed. Check root and search tools.\n'
