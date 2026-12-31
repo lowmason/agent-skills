@@ -488,3 +488,41 @@ def test_malformed_parent_git(tmp_path, arm):
     assert proc.returncode == 2
     assert proc.stdout == ''
     assert proc.stderr == 'Scan failed. Check root and search tools.\n'
+
+
+@pytest.mark.parametrize('arm', ['rg', 'grep'])
+def test_root_parent_after_symlink(tmp_path, arm):
+    target = tmp_path / 'target'
+    (target / 'child').mkdir(parents=True)
+    (target / 'model.pkl').touch()
+    other = tmp_path / 'other'
+    other.mkdir()
+    (other / 'link').symlink_to(target / 'child')
+    assert section(scan(other / 'link' / '..', arm, tmp_path), ARTIFACTS) == ['file=1 count=1']
+
+
+@pytest.mark.parametrize('arm', ['rg', 'grep'])
+@pytest.mark.parametrize('case', ['plain', 'extra-error', 'broken-metadata'])
+def test_git_mount_boundary(tmp_path, arm, case, monkeypatch):
+    root = tmp_path / 'plain'
+    root.mkdir()
+    (root / 'model.pkl').touch()
+    if case == 'broken-metadata':
+        (root / '.git').mkdir()
+    stub = tmp_path / 'git'
+    stub.write_text(
+        '#!/bin/sh\n'
+        'echo "fatal: not a git repository (or any parent up to mount point $HOME)" >&2\n'
+        'echo "Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set)." >&2\n'
+        + ('echo SENTINEL_136 >&2\n' if case == 'extra-error' else '')
+        + 'exit 128\n'
+    )
+    stub.chmod(0o755)
+    monkeypatch.setenv('PATH', f'{tmp_path}:{os.environ["PATH"]}')
+    if case == 'plain':
+        assert section(scan(root, arm, tmp_path), ARTIFACTS) == ['file=1 count=1']
+    else:
+        proc = invoke(root, arm, tmp_path)
+        assert proc.returncode == 2
+        assert proc.stdout == ''
+        assert proc.stderr == 'Scan failed. Check root and search tools.\n'

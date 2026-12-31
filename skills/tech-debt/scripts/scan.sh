@@ -168,11 +168,25 @@ section() {
   printf '\n========== %s ==========\n%s' "$1" "${rows[++section_id]-}"
 }
 
+# Git also returns 128 for broken metadata. Match the full C-locale
+# diagnostic against each physical ancestor, stopping at any .git entry.
+at_mount_boundary() {
+  local mount=$PWD prefix='fatal: not a git repository (or any parent up to mount point'
+  local suffix='Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).'
+  while [[ ! -e "$mount/.git" && ! -L "$mount/.git" ]]; do
+    [[ "$1" == "$prefix $mount)"$'\n'"$suffix" ]] && return 0
+    [[ "$mount" != / ]] || break
+    mount=${mount%/*}
+    mount=${mount:-/}
+  done
+  return 1
+}
+
 scan() {
   local root=${1-.} git_error
   # Even after --, Bash treats a lone dash as OLDPWD and prints its path.
   [[ "$root" == - ]] && root=./-
-  [[ $# -le 1 && -d "$root" ]] && cd -- "$root" || return 2
+  [[ $# -le 1 && -d "$root" ]] && cd -P -- "$root" || return 2
   local have_rg=0 in_git=0 total=0 tracked_count=0 test_count=0 section_id=0 i
   local -a files tracked_paths ordinals notebooks rows tests
   command -v rg >/dev/null && have_rg=1
@@ -180,10 +194,9 @@ scan() {
     in_git=1
     tracked || return 2
   else
-    # Git also returns 128 for broken metadata in a parent directory.
-    # Allow traversal only for the ordinary C-locale non-repository message.
-    [[ $? == 128 && ! -e .git &&
-       "$git_error" == 'fatal: not a git repository (or any of the parent directories): .git' ]] || return 2
+    [[ $? == 128 && ! -e .git && ! -L .git ]] || return 2
+    [[ "$git_error" == 'fatal: not a git repository (or any of the parent directories): .git' ]] ||
+      at_mount_boundary "$git_error" || return 2
   fi
   inventory || return 2
   number_files
