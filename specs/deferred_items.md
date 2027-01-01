@@ -4376,3 +4376,15 @@ review and the Plan Completion gate (2026-10-27) add the others.
       After clearance and approvals, capture controls, evaluate the [candidate](plans/completed/132-copy-workflows.patch)
       before deciding whether to apply it, and report paired outcomes and limitations.
       [Plan 132](plans/completed/132-codex-integration.md#decisions) grants no launch authority.
+
+## 134-document-rewrite-safety — 2026-12-18
+
+- [ ] Qualify the document rewrite candidate `5792b53` before considering deployment (Plan 134, R41–R44).
+      Revisit if: the owner or repository supplies a qualifying evidence record or approved method
+      change listed in the [closure record](baseline/red-baseline-document-rewrite-safety/CLOSURE.md#r41-and-r42--conditional-deferral).
+      Size: plan. Participant isolation, independent attempt capture, identity separation and
+      provider-only access remain unverified. Reassess only the affected prerequisite offline.
+      Preserve the [Option B kit](baseline/red-baseline-document-rewrite-safety/option_b/README.md),
+      all 36 unused positions, the checkpoint at 22 and amendment K. A new version alone is insufficient.
+      Keep [Plan 114 D11](#114-ste-drift-and-obligation-word--2026-11-27) open until its native
+      symbolic-link regression criteria are met. No live run or deployment follows from this item.

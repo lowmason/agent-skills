@@ -1,0 +1,42 @@
+diff --git a/skills/write-with-asd-ste100/SKILL.md b/skills/write-with-asd-ste100/SKILL.md
+index 6ef3b6f..e320728 100644
+--- a/skills/write-with-asd-ste100/SKILL.md
++++ b/skills/write-with-asd-ste100/SKILL.md
+@@ -2,6 +2,7 @@
+ name: write-with-asd-ste100
+ description: Use when a request names ASD-STE100, Simplified Technical English, STE, "80% STE", or strict or full STE. Also use it for a request for Karpathy-style writing or plain technical English, or for a rewrite of a text or a file in STE. Use it too for text that another agent or a program must parse. Examples are a prompt, a tool description, a subagent brief and an error string. Trigger on "rewrite this in STE", "make this 80% STE", "agent mode", "strict STE" and "plain technical English". Not for everyday replies, which the always-on rule shapes.
+ license: MIT
++compatibility: Document rewrites require uv, Python 3.11+, Git and POSIX filesystem support.
+ # cc-guide: skills.description skills.arguments skills.progressive-disclosure @2.1.326
+ ---
+ 
+diff --git a/skills/write-with-asd-ste100/references/document-rewrite.md b/skills/write-with-asd-ste100/references/document-rewrite.md
+index f6bc645..01da580 100644
+--- a/skills/write-with-asd-ste100/references/document-rewrite.md
++++ b/skills/write-with-asd-ste100/references/document-rewrite.md
+@@ -7,7 +7,7 @@ Use this procedure when a request names a file to rewrite.
+ 3. Choose the destination with the installed helper. Replace each placeholder with its value.
+ 
+    ```bash
+-   python3 "<this-skill-dir>/scripts/rewrite_target.py" -- "<path>"
++   uv run "<this-skill-dir>/scripts/rewrite_target.py" -- "<path>"
+    ```
+ 
+    - Require exit 0 and one complete JSON decision for the requested file. Keep both fingerprints. For `STOP`, a failed command, silence or an unclear result, stop without editing and explain why.
+@@ -22,14 +22,14 @@ Use this procedure when a request names a file to rewrite.
+ 6. Immediately before the first write, repeat the check with the original `fingerprint`.
+ 
+    ```bash
+-   python3 "<this-skill-dir>/scripts/rewrite_target.py" --expect "<fingerprint>" -- "<path>"
++   uv run "<this-skill-dir>/scripts/rewrite_target.py" --expect "<fingerprint>" -- "<path>"
+    ```
+ 
+    Require exit 0 and the same complete decision. Otherwise stop. Write only to the confirmed destination. For a copy, use a create-only operation that fails if the name exists. If you cannot do that, stop. Never write through a link.
+ 7. Check the written text. For a copy, also check the original with the first `source_fingerprint` and the original path.
+ 
+    ```bash
+-   python3 "<this-skill-dir>/scripts/rewrite_target.py" --verify-copy "<source_fingerprint>" -- "<path>"
++   uv run "<this-skill-dir>/scripts/rewrite_target.py" --verify-copy "<source_fingerprint>" -- "<path>"
+    ```
+ 
+    Require exit 0 and `{"preserved":true}`. If a write or check fails, stop and report what happened. Leave recovery to the user.
